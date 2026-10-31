@@ -1,0 +1,18 @@
+import { Module } from '@nestjs/common';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { ZodValidationPipe } from 'nestjs-zod';
+import { AuthModule } from './auth/auth.module';
+import { CoreModule } from './common/core.module';
+import { AppExceptionFilter } from './common/errors';
+import { DatabaseModule } from './db/database';
+import { HealthController } from './health/health.controller';
+
+@Module({
+  imports: [CoreModule, DatabaseModule, AuthModule],
+  controllers: [HealthController],
+  providers: [
+    { provide: APP_PIPE, useClass: ZodValidationPipe },
+    { provide: APP_FILTER, useClass: AppExceptionFilter },
+  ],
+})
+export class AppModule {}

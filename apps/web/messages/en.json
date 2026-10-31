@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "title": "UFE — Your finances, clear",
+    "description": "Personal, household and business finances in one ledger."
+  },
+  "home": {
+    "eyebrow": "Personal · Household · Business",
+    "title": "What you really have, always in view.",
+    "lead": "UFE keeps your accounts, your commitments and your year in one ledger. Every figure opens to show where it comes from.",
+    "cta": "Create my account",
+    "signinSoon": "Sign-in is coming soon",
+    "promise": "Exporting everything is free, always."
+  },
+  "register": {
+    "title": "Create your account",
+    "lead": "All you need is an email and a password. We will send you a link to confirm it.",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 10 characters.",
+    "show": "Show",
+    "hide": "Hide",
+    "submit": "Create account",
+    "submitting": "Creating…",
+    "errors": {
+      "email": "Enter a valid email, like name@example.com.",
+      "password": "The password must be at least 10 characters.",
+      "generic": "We could not create the account. Try again in a moment."
+    }
+  },
+  "checkEmail": {
+    "title": "Check your email",
+    "body": "If {email} can be registered, a confirmation link is on its way. Your account cannot be used until you confirm it.",
+    "spam": "Not there? Check your spam folder or ask for another link.",
+    "resend": "Send another link",
+    "resending": "Sending…",
+    "resent": "Done. If it applies, we sent you a new link."
+  },
+  "verify": {
+    "title": "Confirm your email",
+    "lead": "Tap the button to confirm this email is yours.",
+    "button": "Confirm my email",
+    "working": "Confirming…",
+    "successTitle": "Email confirmed",
+    "successBody": "Your account is ready. You can now sign in to UFE.",
+    "alreadyTitle": "Already confirmed",
+    "alreadyBody": "This email was confirmed before. There is nothing else to do.",
+    "expiredTitle": "This link has expired",
+    "expiredBody": "For your security, links expire after 24 hours. Nothing was confirmed.",
+    "expiredResend": "Send me a new link",
+    "expiredSent": "Done. Check your email: we sent you a new link.",
+    "invalidTitle": "This link is not valid",
+    "invalidBody": "It may be incomplete or no longer exist. Copy the full link from the email or ask for a new one.",
+    "missingToken": "The confirmation link is missing. Open it from the email we sent you.",
+    "registerAgain": "Sign up again",
+    "error": "Something went wrong. Try again in a moment."
+  },
+  "language": {
+    "label": "Language"
+  }
+}

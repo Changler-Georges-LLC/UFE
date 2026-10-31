@@ -1,0 +1,56 @@
+import type { Metadata, Viewport } from 'next';
+import { Bricolage_Grotesque, Inter } from 'next/font/google';
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { LogoMark } from '@/components/Logo';
+import { getMessages } from '@/lib/locale.server';
+import './globals.css';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const bricolage = Bricolage_Grotesque({
+  subsets: ['latin'],
+  weight: ['500', '700', '800'],
+  variable: '--font-bricolage',
+  display: 'swap',
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { m } = await getMessages();
+  return {
+    title: m.meta.title,
+    description: m.meta.description,
+    applicationName: 'UFE',
+    icons: { icon: '/icon.svg', apple: '/icon.svg' },
+    appleWebApp: { capable: true, title: 'UFE', statusBarStyle: 'default' },
+  };
+}
+
+export const viewport: Viewport = {
+  themeColor: '#0E1A2B',
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { locale, m } = await getMessages();
+  return (
+    <html lang={locale === 'es' ? 'es-DO' : locale} className={`${inter.variable} ${bricolage.variable}`}>
+      <body>
+        <div className="shell">
+          <header className="topbar">
+            <Link href="/" className="brand" aria-label="UFE">
+              <LogoMark />
+              UFE
+            </Link>
+          </header>
+          <main className="main">{children}</main>
+          <footer className="footer">
+            <span>{m.home.promise}</span>
+            <LanguageSwitcher current={locale} label={m.language.label} />
+          </footer>
+        </div>
+      </body>
+    </html>
+  );
+}
