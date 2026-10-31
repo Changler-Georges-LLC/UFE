@@ -7,6 +7,7 @@ import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
 import { emailVerificationTokens, User, users } from '../db/schema';
 import { MailQueue } from '../mail/mail-queue';
+import { SpacesService } from '../spaces/spaces.service';
 import { generateToken, hashPassword, hashToken, normalizeEmail } from './credentials';
 
 /** A new link is not sent more often than this, however many times it is requested. */
@@ -23,6 +24,7 @@ export class RegistrationService {
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
     private readonly mail: MailQueue,
+    private readonly spaces: SpacesService,
   ) {}
 
   /**
@@ -42,6 +44,9 @@ export class RegistrationService {
         .onConflictDoNothing({ target: users.email })
         .returning();
       if (!user) return null;
+      // FR-004 / US-003: the personal space is born with the account. It is unreachable until
+      // the email is verified, because nothing reaches a space without a verified session (AC-01.1).
+      await this.spaces.createPersonalSpace(tx, user.id, this.clock.now());
       return { user, token: await this.issueToken(tx, user.id) };
     });
 

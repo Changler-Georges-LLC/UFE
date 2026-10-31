@@ -119,14 +119,26 @@
     }
   },
   "account": {
-    "greeting": "Hola",
     "signedInAs": "Entraste como {email}.",
-    "soon": "Tu espacio personal y tu Disponible real llegan en las próximas historias.",
     "sessionUntil": "Esta sesión vence el {date}.",
     "signOut": "Salir",
     "signOutEverywhere": "Salir en todos mis dispositivos",
     "signOutEverywhereHint": "Úsalo si perdiste un teléfono o entraste en una computadora ajena.",
     "working": "Saliendo…",
-    "error": "No pudimos cerrar la sesión. Inténtalo de nuevo."
+    "error": "No pudimos cerrar la sesión. Inténtalo de nuevo.",
+    "spacesLabel": "Tus espacios",
+    "personalTitle": "Tu espacio personal está listo",
+    "personalBody": "Aquí vivirá toda tu vida financiera: cuentas, gastos, compromisos y metas. Solo tú puedes verlo.",
+    "currency": "Moneda",
+    "currencyValue": "Peso dominicano (RD$)",
+    "timezone": "Zona horaria",
+    "timezoneValue": "Santo Domingo",
+    "next": "Lo próximo: tus cuentas y tu Disponible real.",
+    "sessionTitle": "Tu sesión"
+  },
+  "spaceKinds": {
+    "personal": "Personal",
+    "household": "Hogar",
+    "business": "Negocio"
   }
 }

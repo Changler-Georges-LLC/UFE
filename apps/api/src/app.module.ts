@@ -6,9 +6,10 @@ import { CoreModule } from './common/core.module';
 import { AppExceptionFilter } from './common/errors';
 import { DatabaseModule } from './db/database';
 import { HealthController } from './health/health.controller';
+import { SpacesModule } from './spaces/spaces.module';
 
 @Module({
-  imports: [CoreModule, DatabaseModule, AuthModule],
+  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

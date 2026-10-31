@@ -82,8 +82,16 @@ export class AuthController {
   }
 
   @Get('session')
-  current(@CurrentSession() auth: ActiveSession): { user: PublicUser; expiresAt: string } {
-    return { user: publicUser(auth.user), expiresAt: auth.session.expiresAt.toISOString() };
+  current(@CurrentSession() auth: ActiveSession): {
+    user: PublicUser;
+    activeSpaceId: string | null;
+    expiresAt: string;
+  } {
+    return {
+      user: publicUser(auth.user),
+      activeSpaceId: auth.activeSpaceId,
+      expiresAt: auth.session.expiresAt.toISOString(),
+    };
   }
 
   /** Sign out of this device. */

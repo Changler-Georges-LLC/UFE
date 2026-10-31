@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { MailModule } from '../mail/mail-queue';
+import { SpacesModule } from '../spaces/spaces.module';
 import { AuthController } from './auth.controller';
 import { PasswordResetService } from './password-reset.service';
 import { RateLimitService } from './rate-limit.service';
@@ -10,7 +11,7 @@ import { SessionService } from './session.service';
 import { SignInService } from './sign-in.service';
 
 @Module({
-  imports: [MailModule],
+  imports: [MailModule, SpacesModule],
   controllers: [AuthController],
   providers: [
     RegistrationService,

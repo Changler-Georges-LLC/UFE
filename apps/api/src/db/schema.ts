@@ -42,6 +42,67 @@ export const emailVerificationTokens = pgTable(
   ],
 );
 
+export const SPACE_KINDS = ['personal', 'household', 'business'] as const;
+export type SpaceKind = (typeof SPACE_KINDS)[number];
+
+/** FR-008: the six roles. What each may do lives in one authorization service, not here. */
+export const ROLES = ['owner', 'administrator', 'contributor', 'viewer', 'professional', 'support'] as const;
+export type Role = (typeof ROLES)[number];
+
+/**
+ * FR-005: a space owns its own ledger and chart of accounts; records never merge across spaces.
+ * FR-004: every user has exactly one personal space, created at sign-up.
+ */
+export const spaces = pgTable(
+  'spaces',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind').$type<SpaceKind>().notNull(),
+    /** Null only for a personal space, which the interface names in the reader's language. */
+    name: text('name'),
+    ownerUserId: uuid('owner_user_id')
+      .notNull()
+      .references(() => users.id),
+    /** ISO 4217; the currency the space reports in (one per space). */
+    functionalCurrency: text('functional_currency').notNull().default('DOP'),
+    /** IANA zone; due dates and period boundaries are computed in it. */
+    timezone: text('timezone').notNull().default('America/Santo_Domingo'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('spaces_one_personal_per_user').on(t.ownerUserId).where(sql`${t.kind} = 'personal'`),
+    check('spaces_kind_known', sql`${t.kind} in ('personal', 'household', 'business')`),
+    check('spaces_named_unless_personal', sql`${t.kind} = 'personal' or ${t.name} is not null`),
+    check('spaces_currency_iso', sql`${t.functionalCurrency} ~ '^[A-Z]{3}$'`),
+  ],
+);
+
+/** A user's access to a space. Nothing is granted except through an active membership. */
+export const memberships = pgTable(
+  'memberships',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    role: text('role').$type<Role>().notNull(),
+    status: text('status').$type<'active' | 'removed'>().notNull().default('active'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('memberships_space_user_key').on(t.spaceId, t.userId),
+    index('memberships_user_idx').on(t.userId),
+    check(
+      'memberships_role_known',
+      sql`${t.role} in ('owner', 'administrator', 'contributor', 'viewer', 'professional', 'support')`,
+    ),
+    check('memberships_status_known', sql`${t.status} in ('active', 'removed')`),
+  ],
+);
+
 /**
  * FR-002: a session lives in an httpOnly cookie. Only the token's hash is stored, the expiry
  * is fixed at creation (it never slides), and revocation is a timestamp, not a delete.
@@ -58,6 +119,8 @@ export const sessions = pgTable(
     expiresAt: timestamptz('expires_at').notNull(),
     revokedAt: timestamptz('revoked_at'),
     revokedReason: text('revoked_reason'),
+    /** FR-006: the active space is part of the session. Defaults to the personal space. */
+    activeSpaceId: uuid('active_space_id').references(() => spaces.id),
     ip: text('ip'),
     userAgent: text('user_agent'),
   },
@@ -115,3 +178,5 @@ export type User = typeof users.$inferSelect;
 export type EmailVerificationToken = typeof emailVerificationTokens.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
+export type Space = typeof spaces.$inferSelect;
+export type Membership = typeof memberships.$inferSelect;
