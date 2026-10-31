@@ -4,6 +4,7 @@ import { AppError } from '../common/errors';
 import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
 import { User, users } from '../db/schema';
+import { SpacesService } from '../spaces/spaces.service';
 import { hashPassword, normalizeEmail, verifyPassword } from './credentials';
 import { RateLimitService } from './rate-limit.service';
 import { SessionService } from './session.service';
@@ -31,6 +32,7 @@ export class SignInService {
     @Inject(ENV) private readonly env: Env,
     private readonly sessions: SessionService,
     private readonly limits: RateLimitService,
+    private readonly spaces: SpacesService,
   ) {}
 
   /** US-002 / FR-002 / AC-01.3. */
@@ -66,7 +68,9 @@ export class SignInService {
 
     await this.limits.clear('sign_in_failure_email', email);
     if (meta.presentedToken) await this.sessions.revokeByToken(meta.presentedToken, 'rotated');
-    const session = await this.sessions.create(user.id, meta);
+    // FR-004: the personal space is where a new session lands.
+    const activeSpaceId = await this.spaces.personalSpaceId(user.id);
+    const session = await this.sessions.create(user.id, { ...meta, activeSpaceId });
     return { ...session, user };
   }
 

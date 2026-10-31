@@ -119,14 +119,26 @@
     }
   },
   "account": {
-    "greeting": "Hello",
     "signedInAs": "You are signed in as {email}.",
-    "soon": "Your personal space and your available money arrive in the next stories.",
     "sessionUntil": "This session expires on {date}.",
     "signOut": "Sign out",
     "signOutEverywhere": "Sign out on all my devices",
     "signOutEverywhereHint": "Use it if you lost a phone or signed in on someone else’s computer.",
     "working": "Signing out…",
-    "error": "We could not sign you out. Try again."
+    "error": "We could not sign you out. Try again.",
+    "spacesLabel": "Your spaces",
+    "personalTitle": "Your personal space is ready",
+    "personalBody": "This is where your whole financial life will live: accounts, spending, commitments and goals. Only you can see it.",
+    "currency": "Currency",
+    "currencyValue": "Dominican peso (RD$)",
+    "timezone": "Time zone",
+    "timezoneValue": "Santo Domingo",
+    "next": "Next: your accounts and your available money.",
+    "sessionTitle": "Your session"
+  },
+  "spaceKinds": {
+    "personal": "Personal",
+    "household": "Household",
+    "business": "Business"
   }
 }

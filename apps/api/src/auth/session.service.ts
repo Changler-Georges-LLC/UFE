@@ -4,6 +4,7 @@ import { Clock } from '../common/clock';
 import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
 import { Session, sessions, User, users } from '../db/schema';
+import { SpacesService } from '../spaces/spaces.service';
 import { generateToken, hashToken } from './credentials';
 
 export const SESSION_COOKIE = 'ufe_session';
@@ -15,6 +16,8 @@ type Executor = Pick<Database, 'insert' | 'update' | 'select'>;
 export interface ActiveSession {
   session: Session;
   user: User;
+  /** FR-006: the space this session is working in; the personal space unless switched. */
+  activeSpaceId: string | null;
 }
 
 @Injectable()
@@ -23,6 +26,7 @@ export class SessionService {
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
+    private readonly spaces: SpacesService,
   ) {}
 
   get ttlMs(): number {
@@ -32,7 +36,7 @@ export class SessionService {
   /** Returns the raw token for the cookie; only its hash is stored. */
   async create(
     userId: string,
-    meta: { ip?: string; userAgent?: string },
+    meta: { ip?: string; userAgent?: string; activeSpaceId?: string | null },
     db: Executor = this.db,
   ): Promise<{ token: string; expiresAt: Date }> {
     const now = this.clock.now();
@@ -43,6 +47,7 @@ export class SessionService {
       tokenHash: hashToken(token),
       createdAt: now,
       expiresAt,
+      activeSpaceId: meta.activeSpaceId ?? null,
       ip: meta.ip ?? null,
       userAgent: meta.userAgent?.slice(0, 500) ?? null,
     });
@@ -64,7 +69,8 @@ export class SessionService {
         ),
       );
     if (!row || !row.user.emailVerifiedAt) return null;
-    return row;
+    const activeSpaceId = row.session.activeSpaceId ?? (await this.spaces.personalSpaceId(row.user.id));
+    return { ...row, activeSpaceId };
   }
 
   async revoke(sessionId: string, reason: RevokeReason, db: Executor = this.db): Promise<void> {

@@ -1,0 +1,80 @@
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { and, asc, eq } from 'drizzle-orm';
+import { AppError } from '../common/errors';
+import { Database, DB } from '../db/database';
+import { Membership, memberships, Role, Space, spaces } from '../db/schema';
+
+type Executor = Pick<Database, 'insert' | 'select'>;
+
+export interface SpaceView {
+  id: string;
+  kind: Space['kind'];
+  name: string | null;
+  functionalCurrency: string;
+  timezone: string;
+  role: Role;
+}
+
+const toView = (space: Space, membership: Membership): SpaceView => ({
+  id: space.id,
+  kind: space.kind,
+  name: space.name,
+  functionalCurrency: space.functionalCurrency,
+  timezone: space.timezone,
+  role: membership.role,
+});
+
+@Injectable()
+export class SpacesService {
+  private readonly logger = new Logger('Access');
+
+  constructor(@Inject(DB) private readonly db: Database) {}
+
+  /** FR-004: called inside the registration transaction, so an account never exists without one. */
+  async createPersonalSpace(db: Executor, userId: string, now: Date): Promise<Space> {
+    const [space] = await db
+      .insert(spaces)
+      .values({ kind: 'personal', ownerUserId: userId, createdAt: now })
+      .returning();
+    if (!space) throw new Error('personal space was not created');
+    await db.insert(memberships).values({ spaceId: space.id, userId, role: 'owner', createdAt: now });
+    return space;
+  }
+
+  async personalSpaceId(userId: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ id: spaces.id })
+      .from(spaces)
+      .where(and(eq(spaces.ownerUserId, userId), eq(spaces.kind, 'personal')));
+    return row?.id ?? null;
+  }
+
+  /** Only spaces the user is an active member of exist, as far as they can tell (AC-01.6). */
+  async listForUser(userId: string): Promise<SpaceView[]> {
+    const rows = await this.db
+      .select({ space: spaces, membership: memberships })
+      .from(memberships)
+      .innerJoin(spaces, eq(spaces.id, memberships.spaceId))
+      .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')))
+      .orderBy(asc(spaces.createdAt));
+    return rows.map((r) => toView(r.space, r.membership));
+  }
+
+  /**
+   * FR-009: membership is resolved on the server before any data is read. A space that does not
+   * exist and one the user may not see get the same answer, so ids cannot be probed (AC-01.4).
+   */
+  async requireMembership(userId: string, spaceId: string): Promise<SpaceView> {
+    const [row] = await this.db
+      .select({ space: spaces, membership: memberships })
+      .from(memberships)
+      .innerJoin(spaces, eq(spaces.id, memberships.spaceId))
+      .where(and(eq(memberships.userId, userId), eq(memberships.spaceId, spaceId), eq(memberships.status, 'active')));
+    if (!row) {
+      // Recorded until the audit stream (DEV-007/DEV-010) takes it over.
+      this.logger.warn(`forbidden space access user=${userId} space=${spaceId}`);
+      throw new AppError(HttpStatus.FORBIDDEN, 'forbidden', 'You do not have access to this space.');
+    }
+    return toView(row.space, row.membership);
+  }
+}

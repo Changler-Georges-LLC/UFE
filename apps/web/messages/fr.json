@@ -119,14 +119,26 @@
     }
   },
   "account": {
-    "greeting": "Bonjour",
     "signedInAs": "Vous êtes connecté avec {email}.",
-    "soon": "Votre espace personnel et votre argent disponible arrivent dans les prochaines étapes.",
     "sessionUntil": "Cette session expire le {date}.",
     "signOut": "Se déconnecter",
     "signOutEverywhere": "Me déconnecter de tous mes appareils",
     "signOutEverywhereHint": "Utilisez-le si vous avez perdu un téléphone ou vous êtes connecté sur l'ordinateur de quelqu'un d'autre.",
     "working": "Déconnexion…",
-    "error": "Nous n'avons pas pu vous déconnecter. Réessayez."
+    "error": "Nous n'avons pas pu vous déconnecter. Réessayez.",
+    "spacesLabel": "Vos espaces",
+    "personalTitle": "Votre espace personnel est prêt",
+    "personalBody": "C’est ici que vivra toute votre vie financière : comptes, dépenses, engagements et objectifs. Vous seul pouvez le voir.",
+    "currency": "Devise",
+    "currencyValue": "Peso dominicain (RD$)",
+    "timezone": "Fuseau horaire",
+    "timezoneValue": "Saint-Domingue",
+    "next": "Ensuite : vos comptes et votre argent disponible.",
+    "sessionTitle": "Votre session"
+  },
+  "spaceKinds": {
+    "personal": "Personnel",
+    "household": "Foyer",
+    "business": "Entreprise"
   }
 }
