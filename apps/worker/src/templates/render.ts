@@ -36,16 +36,18 @@ function layout(paragraphs: string[], button: { label: string; url: string }, fo
   ].join('');
 }
 
+function formatWhen(intlLocale: string, iso: string): string {
+  return new Intl.DateTimeFormat(intlLocale, { dateStyle: 'long', timeStyle: 'short', timeZone: TIME_ZONE }).format(
+    new Date(iso),
+  );
+}
+
 export function renderEmail(job: EmailJob): RenderedEmail {
   const m = MESSAGES[job.locale];
 
   switch (job.kind) {
     case 'verify-email': {
-      const when = new Intl.DateTimeFormat(m.intlLocale, {
-        dateStyle: 'long',
-        timeStyle: 'short',
-        timeZone: TIME_ZONE,
-      }).format(new Date(job.expiresAt));
+      const when = formatWhen(m.intlLocale, job.expiresAt);
       const v = m.verify;
       return {
         to: job.to,
@@ -61,6 +63,26 @@ export function renderEmail(job: EmailJob): RenderedEmail {
         subject: a.subject,
         text: [a.body, '', `${a.button}: ${job.signInUrl}`, '', a.ignore, '', m.signature].join('\n'),
         html: layout([a.body], { label: a.button, url: job.signInUrl }, [a.ignore, m.signature]),
+      };
+    }
+    case 'password-reset': {
+      const r = m.passwordReset;
+      const when = formatWhen(m.intlLocale, job.expiresAt);
+      return {
+        to: job.to,
+        subject: r.subject,
+        text: [r.body, '', `${r.button}: ${job.resetUrl}`, '', r.expires(when), r.ignore, '', m.signature].join('\n'),
+        html: layout([r.body], { label: r.button, url: job.resetUrl }, [r.expires(when), r.ignore, m.signature]),
+      };
+    }
+    case 'password-changed': {
+      const c = m.passwordChanged;
+      const body = c.body(formatWhen(m.intlLocale, job.changedAt));
+      return {
+        to: job.to,
+        subject: c.subject,
+        text: [body, '', c.notYou, `${c.button}: ${job.forgotUrl}`, '', m.signature].join('\n'),
+        html: layout([body, c.notYou], { label: c.button, url: job.forgotUrl }, [m.signature]),
       };
     }
   }

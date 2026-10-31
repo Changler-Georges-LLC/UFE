@@ -41,9 +41,21 @@ export function VerifyEmail({ token, m }: Props) {
 
   switch (outcome) {
     case 'verified':
-      return <Panel tone="green" title={m.successTitle} body={m.successBody} />;
+      return (
+        <Panel tone="green" title={m.successTitle} body={m.successBody}>
+          <Link href="/entrar" className="btn btn-primary btn-block">
+            {m.signIn}
+          </Link>
+        </Panel>
+      );
     case 'already':
-      return <Panel tone="green" title={m.alreadyTitle} body={m.alreadyBody} />;
+      return (
+        <Panel tone="green" title={m.alreadyTitle} body={m.alreadyBody}>
+          <Link href="/entrar" className="btn btn-primary btn-block">
+            {m.signIn}
+          </Link>
+        </Panel>
+      );
     case 'expired':
       return (
         <Panel tone="orange" title={m.expiredTitle} body={m.expiredBody}>

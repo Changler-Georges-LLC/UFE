@@ -8,8 +8,8 @@
     "title": "What you really have, always in view.",
     "lead": "UFE keeps your accounts, your commitments and your year in one ledger. Every figure opens to show where it comes from.",
     "cta": "Create my account",
-    "signinSoon": "Sign-in is coming soon",
-    "promise": "Exporting everything is free, always."
+    "promise": "Exporting everything is free, always.",
+    "signIn": "Sign in"
   },
   "register": {
     "title": "Create your account",
@@ -52,9 +52,81 @@
     "invalidBody": "It may be incomplete or no longer exist. Copy the full link from the email or ask for a new one.",
     "missingToken": "The confirmation link is missing. Open it from the email we sent you.",
     "registerAgain": "Sign up again",
-    "error": "Something went wrong. Try again in a moment."
+    "error": "Something went wrong. Try again in a moment.",
+    "signIn": "Sign in to UFE"
   },
   "language": {
     "label": "Language"
+  },
+  "signIn": {
+    "title": "Sign in to UFE",
+    "lead": "Use your account email and password.",
+    "email": "Email",
+    "password": "Password",
+    "show": "Show",
+    "hide": "Hide",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "forgot": "Forgot your password?",
+    "noAccount": "No account yet?",
+    "register": "Create one",
+    "errors": {
+      "invalid": "The email or password is incorrect.",
+      "notVerified": "Confirm your email before signing in. Check your inbox or ask for another link.",
+      "resend": "Send another link",
+      "resent": "Done. If it applies, we sent you a new link.",
+      "rateLimited": "Too many attempts. For your security, wait {minutes} minutes and try again.",
+      "missing": "Enter your email and password.",
+      "generic": "We could not sign you in. Try again in a moment."
+    }
+  },
+  "forgot": {
+    "title": "Recover your access",
+    "lead": "Enter your account email and we will send you a link to choose a new password.",
+    "email": "Email",
+    "submit": "Send link",
+    "submitting": "Sending…",
+    "sentTitle": "Check your email",
+    "sentBody": "If {email} has an account, a link is on its way. It works once and expires in an hour.",
+    "back": "Back to sign in",
+    "errors": {
+      "email": "Enter a valid email, like name@example.com.",
+      "rateLimited": "You already asked for several links. Wait {minutes} minutes before asking again.",
+      "generic": "We could not send the link. Try again in a moment."
+    }
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "lead": "When you save it, we will sign you out on every device.",
+    "password": "New password",
+    "hint": "At least 10 characters.",
+    "show": "Show",
+    "hide": "Hide",
+    "submit": "Save password",
+    "submitting": "Saving…",
+    "doneTitle": "Password updated",
+    "doneBody": "You can now sign in with your new password.",
+    "signIn": "Sign in",
+    "expiredTitle": "This link has expired",
+    "expiredBody": "For your security, links expire after an hour. Your password did not change.",
+    "invalidTitle": "This link is not valid",
+    "invalidBody": "It may have been used already or be incomplete. Your password did not change.",
+    "missingToken": "The link is missing. Open it from the email we sent you.",
+    "requestNew": "Ask for a new link",
+    "errors": {
+      "password": "The password must be at least 10 characters.",
+      "generic": "We could not save the password. Try again in a moment."
+    }
+  },
+  "account": {
+    "greeting": "Hello",
+    "signedInAs": "You are signed in as {email}.",
+    "soon": "Your personal space and your available money arrive in the next stories.",
+    "sessionUntil": "This session expires on {date}.",
+    "signOut": "Sign out",
+    "signOutEverywhere": "Sign out on all my devices",
+    "signOutEverywhereHint": "Use it if you lost a phone or signed in on someone else’s computer.",
+    "working": "Signing out…",
+    "error": "We could not sign you out. Try again."
   }
 }

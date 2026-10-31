@@ -1,3 +1,4 @@
+import fastifyCookie from '@fastify/cookie';
 import { INestApplication } from '@nestjs/common';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 
@@ -6,8 +7,9 @@ export function fastifyAdapter(): FastifyAdapter {
   return new FastifyAdapter({ trustProxy: true });
 }
 
-export function configureApp(app: INestApplication): NestFastifyApplication {
+export async function configureApp(app: INestApplication): Promise<NestFastifyApplication> {
   const fastifyApp = app as NestFastifyApplication;
+  await fastifyApp.register(fastifyCookie);
   fastifyApp.setGlobalPrefix('v1');
   fastifyApp.enableShutdownHooks();
   return fastifyApp;

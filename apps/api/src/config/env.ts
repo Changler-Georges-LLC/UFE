@@ -8,6 +8,17 @@ const EnvSchema = z.object({
   /** Public origin of the web app; links in emails point here. */
   WEB_URL: z.url(),
   EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().int().positive().default(24),
+  /** FR-002: fixed session lifetime; it does not slide with activity. */
+  SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  /** FR-003: reset links are short-lived. */
+  PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(60),
+  /** AC-01.3: failed sign-ins allowed per email inside the window before refusing. */
+  SIGN_IN_MAX_FAILURES: z.coerce.number().int().positive().default(5),
+  SIGN_IN_MAX_FAILURES_PER_IP: z.coerce.number().int().positive().default(20),
+  SIGN_IN_WINDOW_MINUTES: z.coerce.number().int().positive().default(15),
+  PASSWORD_RESET_MAX_PER_EMAIL: z.coerce.number().int().positive().default(3),
+  PASSWORD_RESET_MAX_PER_IP: z.coerce.number().int().positive().default(10),
+  PASSWORD_RESET_WINDOW_MINUTES: z.coerce.number().int().positive().default(60),
   SENTRY_DSN: z.string().optional(),
 });
 

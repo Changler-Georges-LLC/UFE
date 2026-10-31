@@ -197,6 +197,27 @@ h2 {
   width: 100%;
 }
 
+.btn-on-dark {
+  background: transparent;
+  color: #fff;
+  border-color: rgb(255 255 255 / 0.35);
+  min-height: 52px;
+}
+.btn-on-dark:hover {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+.link-button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ---------- Home ---------- */
 
 .hero {
@@ -250,12 +271,29 @@ h2 {
   min-height: 52px;
   padding: 0 24px;
 }
-.hero-note {
-  color: #aeb8c8;
-  font-size: 14px;
-}
 
 /* ---------- Auth card ---------- */
+
+.stack {
+  display: grid;
+  gap: 10px;
+}
+.hint-text {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+.card-links a {
+  font-weight: 600;
+}
 
 .auth {
   display: grid;

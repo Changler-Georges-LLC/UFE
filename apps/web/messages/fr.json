@@ -8,8 +8,8 @@
     "title": "Ce que vous avez vraiment, toujours sous les yeux.",
     "lead": "UFE tient vos comptes, vos engagements et votre année dans un seul registre. Chaque chiffre s'ouvre pour montrer d'où il vient.",
     "cta": "Créer mon compte",
-    "signinSoon": "La connexion arrive bientôt",
-    "promise": "Tout exporter est gratuit, toujours."
+    "promise": "Tout exporter est gratuit, toujours.",
+    "signIn": "Se connecter"
   },
   "register": {
     "title": "Créez votre compte",
@@ -52,9 +52,81 @@
     "invalidBody": "Il est peut-être incomplet ou n'existe plus. Copiez le lien complet depuis l'e-mail ou demandez-en un nouveau.",
     "missingToken": "Le lien de confirmation est manquant. Ouvrez-le depuis l'e-mail que nous vous avons envoyé.",
     "registerAgain": "Se réinscrire",
-    "error": "Une erreur s'est produite. Réessayez dans un instant."
+    "error": "Une erreur s'est produite. Réessayez dans un instant.",
+    "signIn": "Se connecter à UFE"
   },
   "language": {
     "label": "Langue"
+  },
+  "signIn": {
+    "title": "Connectez-vous à UFE",
+    "lead": "Utilisez l'adresse e-mail et le mot de passe de votre compte.",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "submit": "Se connecter",
+    "submitting": "Connexion…",
+    "forgot": "Mot de passe oublié ?",
+    "noAccount": "Pas encore de compte ?",
+    "register": "En créer un",
+    "errors": {
+      "invalid": "L'adresse e-mail ou le mot de passe est incorrect.",
+      "notVerified": "Confirmez votre adresse avant de vous connecter. Consultez vos e-mails ou demandez un autre lien.",
+      "resend": "Envoyer un autre lien",
+      "resent": "C'est fait. Le cas échéant, nous vous avons envoyé un nouveau lien.",
+      "rateLimited": "Trop de tentatives. Pour votre sécurité, attendez {minutes} minutes avant de réessayer.",
+      "missing": "Saisissez votre adresse e-mail et votre mot de passe.",
+      "generic": "Nous n'avons pas pu vous connecter. Réessayez dans un instant."
+    }
+  },
+  "forgot": {
+    "title": "Récupérez votre accès",
+    "lead": "Saisissez l’adresse de votre compte et nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+    "email": "Adresse e-mail",
+    "submit": "Envoyer le lien",
+    "submitting": "Envoi…",
+    "sentTitle": "Vérifiez vos e-mails",
+    "sentBody": "Si {email} a un compte, un lien est en route. Il ne fonctionne qu'une fois et expire dans une heure.",
+    "back": "Retour à la connexion",
+    "errors": {
+      "email": "Saisissez une adresse valide, comme nom@exemple.com.",
+      "rateLimited": "Vous avez déjà demandé plusieurs liens. Attendez {minutes} minutes avant de recommencer.",
+      "generic": "Nous n'avons pas pu envoyer le lien. Réessayez dans un instant."
+    }
+  },
+  "reset": {
+    "title": "Choisissez un nouveau mot de passe",
+    "lead": "En l'enregistrant, nous vous déconnecterons de tous vos appareils.",
+    "password": "Nouveau mot de passe",
+    "hint": "Au moins 10 caractères.",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "submit": "Enregistrer",
+    "submitting": "Enregistrement…",
+    "doneTitle": "Mot de passe mis à jour",
+    "doneBody": "Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.",
+    "signIn": "Se connecter",
+    "expiredTitle": "Ce lien a expiré",
+    "expiredBody": "Pour votre sécurité, les liens expirent après une heure. Votre mot de passe n'a pas changé.",
+    "invalidTitle": "Ce lien n'est pas valide",
+    "invalidBody": "Il a peut-être déjà été utilisé ou il est incomplet. Votre mot de passe n'a pas changé.",
+    "missingToken": "Le lien est manquant. Ouvrez-le depuis l'e-mail que nous vous avons envoyé.",
+    "requestNew": "Demander un nouveau lien",
+    "errors": {
+      "password": "Le mot de passe doit comporter au moins 10 caractères.",
+      "generic": "Nous n'avons pas pu enregistrer le mot de passe. Réessayez dans un instant."
+    }
+  },
+  "account": {
+    "greeting": "Bonjour",
+    "signedInAs": "Vous êtes connecté avec {email}.",
+    "soon": "Votre espace personnel et votre argent disponible arrivent dans les prochaines étapes.",
+    "sessionUntil": "Cette session expire le {date}.",
+    "signOut": "Se déconnecter",
+    "signOutEverywhere": "Me déconnecter de tous mes appareils",
+    "signOutEverywhereHint": "Utilisez-le si vous avez perdu un téléphone ou vous êtes connecté sur l'ordinateur de quelqu'un d'autre.",
+    "working": "Déconnexion…",
+    "error": "Nous n'avons pas pu vous déconnecter. Réessayez."
   }
 }

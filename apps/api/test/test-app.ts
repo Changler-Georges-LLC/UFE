@@ -8,7 +8,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { AppModule } from '../src/app.module';
 import { configureApp, fastifyAdapter } from '../src/app';
 import { Clock } from '../src/common/clock';
-import { ENV, Env } from '../src/config/env';
+import { ENV, Env, loadEnv } from '../src/config/env';
 import { Database, DB } from '../src/db/database';
 import { MIGRATIONS_FOLDER } from '../src/db/migrate';
 import * as schema from '../src/db/schema';
@@ -33,14 +33,14 @@ export class FakeMailQueue extends MailQueue {
   }
 }
 
-export const TEST_ENV: Env = {
+/** Real defaults from the schema, so tests run with the same limits as production. */
+export const TEST_ENV: Env = loadEnv({
   NODE_ENV: 'test',
-  PORT: 0,
+  PORT: '4000',
   DATABASE_URL: 'postgres://unused',
   REDIS_URL: 'redis://unused',
   WEB_URL: 'https://app.ufe.test',
-  EMAIL_VERIFICATION_TTL_HOURS: 24,
-};
+});
 
 export interface TestApp {
   app: NestFastifyApplication;
@@ -72,7 +72,7 @@ export async function createTestApp(): Promise<TestApp> {
     .useValue(mail)
     .compile();
 
-  const app = configureApp(moduleRef.createNestApplication<NestFastifyApplication>(fastifyAdapter()));
+  const app = await configureApp(moduleRef.createNestApplication<NestFastifyApplication>(fastifyAdapter()));
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
 

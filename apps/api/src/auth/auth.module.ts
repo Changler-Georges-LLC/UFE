@@ -1,11 +1,27 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { MailModule } from '../mail/mail-queue';
 import { AuthController } from './auth.controller';
+import { PasswordResetService } from './password-reset.service';
+import { RateLimitService } from './rate-limit.service';
 import { RegistrationService } from './registration.service';
+import { OriginGuard, SessionGuard } from './session.guard';
+import { SessionService } from './session.service';
+import { SignInService } from './sign-in.service';
 
 @Module({
   imports: [MailModule],
   controllers: [AuthController],
-  providers: [RegistrationService],
+  providers: [
+    RegistrationService,
+    SignInService,
+    SessionService,
+    PasswordResetService,
+    RateLimitService,
+    // Order matters: the origin check runs before any session is looked up.
+    { provide: APP_GUARD, useClass: OriginGuard },
+    { provide: APP_GUARD, useClass: SessionGuard },
+  ],
+  exports: [SessionService],
 })
 export class AuthModule {}

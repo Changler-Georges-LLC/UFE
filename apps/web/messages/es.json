@@ -8,8 +8,8 @@
     "title": "Lo que tienes de verdad, siempre a la vista.",
     "lead": "UFE lleva tus cuentas, tus compromisos y tu año en un solo libro. Cada cifra se puede abrir para ver de dónde sale.",
     "cta": "Crear mi cuenta",
-    "signinSoon": "Entrar llega pronto",
-    "promise": "Exportar todo es gratis, siempre."
+    "promise": "Exportar todo es gratis, siempre.",
+    "signIn": "Entrar"
   },
   "register": {
     "title": "Crea tu cuenta",
@@ -52,9 +52,81 @@
     "invalidBody": "Puede que esté incompleto o que ya no exista. Copia el enlace completo del correo o pide uno nuevo.",
     "missingToken": "Falta el enlace de confirmación. Ábrelo desde el correo que te enviamos.",
     "registerAgain": "Volver a registrarme",
-    "error": "Algo salió mal. Inténtalo de nuevo en un momento."
+    "error": "Algo salió mal. Inténtalo de nuevo en un momento.",
+    "signIn": "Entrar a UFE"
   },
   "language": {
     "label": "Idioma"
+  },
+  "signIn": {
+    "title": "Entra a UFE",
+    "lead": "Usa el correo y la contraseña de tu cuenta.",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "submit": "Entrar",
+    "submitting": "Entrando…",
+    "forgot": "¿Olvidaste tu contraseña?",
+    "noAccount": "¿No tienes cuenta?",
+    "register": "Crear una",
+    "errors": {
+      "invalid": "El correo o la contraseña no son correctos.",
+      "notVerified": "Confirma tu correo antes de entrar. Revisa tu bandeja o pide otro enlace.",
+      "resend": "Enviar otro enlace",
+      "resent": "Listo. Si corresponde, te enviamos un enlace nuevo.",
+      "rateLimited": "Demasiados intentos. Por seguridad, espera {minutes} minutos y vuelve a intentarlo.",
+      "missing": "Escribe tu correo y tu contraseña.",
+      "generic": "No pudimos iniciar sesión. Inténtalo de nuevo en un momento."
+    }
+  },
+  "forgot": {
+    "title": "Recupera tu acceso",
+    "lead": "Escribe el correo de tu cuenta y te enviaremos un enlace para elegir una contraseña nueva.",
+    "email": "Correo electrónico",
+    "submit": "Enviar enlace",
+    "submitting": "Enviando…",
+    "sentTitle": "Revisa tu correo",
+    "sentBody": "Si {email} tiene una cuenta, te llegará un enlace. Sirve una sola vez y vence en una hora.",
+    "back": "Volver a entrar",
+    "errors": {
+      "email": "Escribe un correo válido, como nombre@ejemplo.com.",
+      "rateLimited": "Ya pediste varios enlaces. Espera {minutes} minutos antes de pedir otro.",
+      "generic": "No pudimos enviar el enlace. Inténtalo de nuevo en un momento."
+    }
+  },
+  "reset": {
+    "title": "Elige una contraseña nueva",
+    "lead": "Al guardarla, cerraremos tu sesión en todos tus dispositivos.",
+    "password": "Contraseña nueva",
+    "hint": "Al menos 10 caracteres.",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "submit": "Guardar contraseña",
+    "submitting": "Guardando…",
+    "doneTitle": "Contraseña actualizada",
+    "doneBody": "Ya puedes entrar con tu contraseña nueva.",
+    "signIn": "Entrar",
+    "expiredTitle": "Este enlace venció",
+    "expiredBody": "Por seguridad, los enlaces vencen en una hora. Tu contraseña no cambió.",
+    "invalidTitle": "Este enlace no es válido",
+    "invalidBody": "Puede que ya se haya usado o que esté incompleto. Tu contraseña no cambió.",
+    "missingToken": "Falta el enlace. Ábrelo desde el correo que te enviamos.",
+    "requestNew": "Pedir un enlace nuevo",
+    "errors": {
+      "password": "La contraseña debe tener al menos 10 caracteres.",
+      "generic": "No pudimos guardar la contraseña. Inténtalo de nuevo en un momento."
+    }
+  },
+  "account": {
+    "greeting": "Hola",
+    "signedInAs": "Entraste como {email}.",
+    "soon": "Tu espacio personal y tu Disponible real llegan en las próximas historias.",
+    "sessionUntil": "Esta sesión vence el {date}.",
+    "signOut": "Salir",
+    "signOutEverywhere": "Salir en todos mis dispositivos",
+    "signOutEverywhereHint": "Úsalo si perdiste un teléfono o entraste en una computadora ajena.",
+    "working": "Saliendo…",
+    "error": "No pudimos cerrar la sesión. Inténtalo de nuevo."
   }
 }
