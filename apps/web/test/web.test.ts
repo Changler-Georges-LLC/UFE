@@ -1,6 +1,7 @@
 import { LOCALES } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
 import { parseError, postJson } from '@/lib/api';
+import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
@@ -97,5 +98,32 @@ describe('verification page outcome', () => {
     [{ ok: false as const, status: 0, error: { code: 'network_error', message: '' } }, 'error'],
   ])('maps %o to %s', (result, expected) => {
     expect(verifyOutcome(result)).toBe(expected);
+  });
+});
+
+describe('sign-in errors', () => {
+  const err = (code: string, details?: unknown) => ({ code, message: '', details });
+
+  it.each([
+    ['invalid_credentials', { kind: 'invalid' }],
+    ['email_not_verified', { kind: 'not_verified' }],
+    ['internal_error', { kind: 'generic' }],
+  ])('%s -> %o', (code, expected) => {
+    expect(signInProblem(err(code))).toEqual(expected);
+  });
+
+  it('turns the retry delay into whole minutes', () => {
+    expect(signInProblem(err('rate_limited', { retryAfterSeconds: 900 }))).toEqual({ kind: 'rate_limited', minutes: 15 });
+    expect(retryMinutes(err('rate_limited', { retryAfterSeconds: 61 }))).toBe(2);
+    expect(retryMinutes(err('rate_limited'), 60)).toBe(60);
+  });
+
+  it.each([
+    [null, 'done'],
+    [err('reset_token_expired'), 'expired'],
+    [err('reset_token_invalid'), 'invalid'],
+    [err('network_error'), 'error'],
+  ])('reset %o -> %s', (error, expected) => {
+    expect(resetOutcome(error)).toBe(expected);
   });
 });

@@ -58,3 +58,33 @@ describe('already-registered email', () => {
     expect(email.subject.length).toBeGreaterThan(0);
   });
 });
+
+describe('password emails', () => {
+  it.each(LOCALES)('the reset email carries the link and its expiry in %s', (locale) => {
+    const resetUrl = 'https://app.ufe.test/restablecer?token=abc_DEF-123';
+    const email = renderEmail({
+      kind: 'password-reset',
+      to: 'maria@example.com',
+      locale,
+      resetUrl,
+      expiresAt: '2026-11-14T16:00:00.000Z',
+    });
+    expect(email.html).toContain(`href="${resetUrl}"`);
+    expect(email.text).toContain(resetUrl);
+    expect(email.text).toMatch(/2026/);
+  });
+
+  it('the changed-password notice says when, in Dominican time, and how to undo it', () => {
+    const email = renderEmail({
+      kind: 'password-changed',
+      to: 'maria@example.com',
+      locale: 'es',
+      changedAt: '2026-11-14T15:00:00.000Z',
+      forgotUrl: 'https://app.ufe.test/recuperar',
+    });
+    expect(email.subject).toBe('Tu contraseña de UFE cambió');
+    expect(email.text).toMatch(/14 de noviembre de 2026/);
+    expect(email.text).toMatch(/11:00/);
+    expect(email.html).toContain('href="https://app.ufe.test/recuperar"');
+  });
+});

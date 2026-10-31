@@ -18,7 +18,9 @@ export default async function HomePage() {
         <Link href="/registro" className="btn btn-accent">
           {m.home.cta}
         </Link>
-        <span className="hero-note">{m.home.signinSoon}</span>
+        <Link href="/entrar" className="btn btn-on-dark">
+          {m.home.signIn}
+        </Link>
       </div>
     </section>
   );

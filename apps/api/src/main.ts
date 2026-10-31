@@ -7,7 +7,7 @@ import { configureApp, fastifyAdapter } from './app';
 import { ENV, Env } from './config/env';
 
 async function bootstrap(): Promise<void> {
-  const app = configureApp(await NestFactory.create<NestFastifyApplication>(AppModule, fastifyAdapter()));
+  const app = await configureApp(await NestFactory.create<NestFastifyApplication>(AppModule, fastifyAdapter()));
   const env = app.get<Env>(ENV);
   await app.listen(env.PORT, '0.0.0.0');
 }

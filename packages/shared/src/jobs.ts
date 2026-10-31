@@ -18,4 +18,18 @@ export type EmailJob =
       to: string;
       locale: Locale;
       signInUrl: string;
+    }
+  | {
+      kind: 'password-reset';
+      to: string;
+      locale: Locale;
+      resetUrl: string;
+      expiresAt: string;
+    }
+  | {
+      kind: 'password-changed';
+      to: string;
+      locale: Locale;
+      changedAt: string;
+      forgotUrl: string;
     };
