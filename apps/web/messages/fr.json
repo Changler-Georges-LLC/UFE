@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "title": "UFE — Vos finances, claires",
+    "description": "Finances personnelles, du foyer et de l'entreprise dans un seul registre."
+  },
+  "home": {
+    "eyebrow": "Personnel · Foyer · Entreprise",
+    "title": "Ce que vous avez vraiment, toujours sous les yeux.",
+    "lead": "UFE tient vos comptes, vos engagements et votre année dans un seul registre. Chaque chiffre s'ouvre pour montrer d'où il vient.",
+    "cta": "Créer mon compte",
+    "signinSoon": "La connexion arrive bientôt",
+    "promise": "Tout exporter est gratuit, toujours."
+  },
+  "register": {
+    "title": "Créez votre compte",
+    "lead": "Il suffit d'une adresse e-mail et d'un mot de passe. Nous vous enverrons un lien pour la confirmer.",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "passwordHint": "Au moins 10 caractères.",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "submit": "Créer le compte",
+    "submitting": "Création…",
+    "errors": {
+      "email": "Saisissez une adresse valide, comme nom@exemple.com.",
+      "password": "Le mot de passe doit comporter au moins 10 caractères.",
+      "generic": "Nous n'avons pas pu créer le compte. Réessayez dans un instant."
+    }
+  },
+  "checkEmail": {
+    "title": "Vérifiez vos e-mails",
+    "body": "Si {email} peut être inscrite, un lien de confirmation est en route. Votre compte n'est pas utilisable tant que vous ne l'avez pas confirmé.",
+    "spam": "Rien reçu ? Regardez dans les spams ou demandez un autre lien.",
+    "resend": "Envoyer un autre lien",
+    "resending": "Envoi…",
+    "resent": "C'est fait. Le cas échéant, nous vous avons envoyé un nouveau lien."
+  },
+  "verify": {
+    "title": "Confirmez votre adresse",
+    "lead": "Appuyez sur le bouton pour confirmer que cette adresse vous appartient.",
+    "button": "Confirmer mon adresse",
+    "working": "Confirmation…",
+    "successTitle": "Adresse confirmée",
+    "successBody": "Votre compte est prêt. Vous pouvez maintenant vous connecter à UFE.",
+    "alreadyTitle": "Déjà confirmée",
+    "alreadyBody": "Cette adresse a déjà été confirmée. Vous n'avez rien d'autre à faire.",
+    "expiredTitle": "Ce lien a expiré",
+    "expiredBody": "Pour votre sécurité, les liens expirent après 24 heures. Rien n'a été confirmé.",
+    "expiredResend": "M'envoyer un nouveau lien",
+    "expiredSent": "C'est fait. Consultez vos e-mails : nous vous avons envoyé un nouveau lien.",
+    "invalidTitle": "Ce lien n'est pas valide",
+    "invalidBody": "Il est peut-être incomplet ou n'existe plus. Copiez le lien complet depuis l'e-mail ou demandez-en un nouveau.",
+    "missingToken": "Le lien de confirmation est manquant. Ouvrez-le depuis l'e-mail que nous vous avons envoyé.",
+    "registerAgain": "Se réinscrire",
+    "error": "Une erreur s'est produite. Réessayez dans un instant."
+  },
+  "language": {
+    "label": "Langue"
+  }
+}

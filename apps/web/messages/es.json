@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "title": "UFE — Tus finanzas, claras",
+    "description": "Finanzas personales, del hogar y del negocio en un solo libro."
+  },
+  "home": {
+    "eyebrow": "Personal · Hogar · Negocio",
+    "title": "Lo que tienes de verdad, siempre a la vista.",
+    "lead": "UFE lleva tus cuentas, tus compromisos y tu año en un solo libro. Cada cifra se puede abrir para ver de dónde sale.",
+    "cta": "Crear mi cuenta",
+    "signinSoon": "Entrar llega pronto",
+    "promise": "Exportar todo es gratis, siempre."
+  },
+  "register": {
+    "title": "Crea tu cuenta",
+    "lead": "Solo necesitas un correo y una contraseña. Te enviaremos un enlace para confirmarlo.",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "passwordHint": "Al menos 10 caracteres.",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "submit": "Crear cuenta",
+    "submitting": "Creando…",
+    "errors": {
+      "email": "Escribe un correo válido, como nombre@ejemplo.com.",
+      "password": "La contraseña debe tener al menos 10 caracteres.",
+      "generic": "No pudimos crear la cuenta. Inténtalo de nuevo en un momento."
+    }
+  },
+  "checkEmail": {
+    "title": "Revisa tu correo",
+    "body": "Si {email} puede registrarse, te llegará un enlace para confirmarlo. Tu cuenta no se puede usar hasta que lo confirmes.",
+    "spam": "¿No llega? Revisa la carpeta de spam o pide otro enlace.",
+    "resend": "Enviar otro enlace",
+    "resending": "Enviando…",
+    "resent": "Listo. Si corresponde, te enviamos un enlace nuevo."
+  },
+  "verify": {
+    "title": "Confirma tu correo",
+    "lead": "Toca el botón para confirmar que este correo es tuyo.",
+    "button": "Confirmar mi correo",
+    "working": "Confirmando…",
+    "successTitle": "Correo confirmado",
+    "successBody": "Tu cuenta está lista. Ya puedes entrar a UFE.",
+    "alreadyTitle": "Ya estaba confirmado",
+    "alreadyBody": "Este correo ya fue confirmado antes. No tienes que hacer nada más.",
+    "expiredTitle": "Este enlace venció",
+    "expiredBody": "Por seguridad, los enlaces vencen a las 24 horas. No se confirmó nada.",
+    "expiredResend": "Enviarme un enlace nuevo",
+    "expiredSent": "Listo. Revisa tu correo: te enviamos un enlace nuevo.",
+    "invalidTitle": "Este enlace no es válido",
+    "invalidBody": "Puede que esté incompleto o que ya no exista. Copia el enlace completo del correo o pide uno nuevo.",
+    "missingToken": "Falta el enlace de confirmación. Ábrelo desde el correo que te enviamos.",
+    "registerAgain": "Volver a registrarme",
+    "error": "Algo salió mal. Inténtalo de nuevo en un momento."
+  },
+  "language": {
+    "label": "Idioma"
+  }
+}

@@ -1,1 +1,12 @@
 .DS_Store
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+next-env.d.ts
+.claude/launch.json

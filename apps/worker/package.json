@@ -1,0 +1,27 @@
+{
+  "name": "@ufe/worker",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "node --watch -r ../../tools/swc-register.cjs src/main.ts",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sentry/node": "^11.10.0",
+    "@ufe/shared": "workspace:*",
+    "bullmq": "^6.5.2",
+    "ioredis": "^6.0.0",
+    "nodemailer": "^10.3.1",
+    "postmark": "^5.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}
