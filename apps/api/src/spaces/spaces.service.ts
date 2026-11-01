@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { Action, can } from '../authz/permissions';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
@@ -98,7 +98,8 @@ export class SpacesService {
       .from(memberships)
       .innerJoin(spaces, eq(spaces.id, memberships.spaceId))
       .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')))
-      .orderBy(asc(spaces.createdAt));
+      // Your own personal space first, then the others in the order you joined them.
+      .orderBy(sql`case when ${spaces.kind} = 'personal' then 0 else 1 end`, asc(memberships.createdAt));
     return rows.map((r) => toView(r.space, r.membership));
   }
 

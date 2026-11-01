@@ -8,7 +8,7 @@ import { postJson } from '@/lib/api';
 import { signInProblem, type SignInProblem } from '@/lib/auth-errors';
 import { format, type Messages } from '@/lib/i18n';
 
-export function SignInForm({ m }: { m: Messages['signIn'] }) {
+export function SignInForm({ m, next = '/inicio' }: { m: Messages['signIn']; next?: string }) {
   const router = useRouter();
   const emailId = useId();
   const [email, setEmail] = useState('');
@@ -28,7 +28,8 @@ export function SignInForm({ m }: { m: Messages['signIn'] }) {
     const result = await postJson('/v1/auth/session', { email: email.trim(), password });
     setSubmitting(false);
     if (result.ok) {
-      router.replace('/inicio');
+      // `next` was checked on the server to be a path on this site.
+      router.replace(next);
       router.refresh();
       return;
     }
