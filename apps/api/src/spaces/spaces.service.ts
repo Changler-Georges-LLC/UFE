@@ -1,5 +1,6 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
+import { Action, can } from '../authz/permissions';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Membership, memberships, Role, Space, SpaceKind, spaces } from '../db/schema';
@@ -62,6 +63,16 @@ export class SpacesService {
         .returning();
       return toView(space, membership!);
     });
+  }
+
+  /** Membership first, then the role matrix. Both refusals look the same to the caller. */
+  async requirePermission(userId: string, spaceId: string, action: Action): Promise<SpaceView> {
+    const space = await this.requireMembership(userId, spaceId);
+    if (!can(space.role, action)) {
+      this.logger.warn(`forbidden action=${action} user=${userId} space=${spaceId} role=${space.role}`);
+      throw new AppError(HttpStatus.FORBIDDEN, 'forbidden', 'You do not have access to this space.');
+    }
+    return space;
   }
 
   async isActiveMember(userId: string, spaceId: string): Promise<boolean> {

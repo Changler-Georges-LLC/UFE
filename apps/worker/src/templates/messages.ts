@@ -1,5 +1,10 @@
 import type { Locale } from '@ufe/shared';
 
+/** Ends a sentence with one period, even when it already ends in an abbreviation such as "p. m.". */
+export function sentence(text: string): string {
+  return text.endsWith('.') ? text : `${text}.`;
+}
+
 /** Email copy. Spanish (es-DO) is written first; English and French follow it. */
 export interface EmailMessages {
   intlLocale: string;
@@ -30,6 +35,16 @@ export interface EmailMessages {
     notYou: string;
     button: string;
   };
+  invitation: {
+    subject: (space: string) => string;
+    body: (inviter: string, kind: string, space: string, role: string) => string;
+    kinds: { household: string; business: string };
+    roles: { administrator: string; contributor: string; viewer: string; professional: string };
+    nothingYet: string;
+    button: string;
+    expires: (when: string) => string;
+    ignore: string;
+  };
   signature: string;
 }
 
@@ -41,7 +56,7 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       greeting: 'Hola:',
       body: 'Gracias por registrarte en UFE. Confirma tu correo para empezar a usar tu cuenta.',
       button: 'Confirmar mi correo',
-      expires: (when) => `Este enlace vence el ${when}.`,
+      expires: (when) => sentence(`Este enlace vence el ${when}`),
       ignore: 'Si no creaste una cuenta en UFE, ignora este mensaje. No se hará nada.',
     },
     alreadyRegistered: {
@@ -54,14 +69,25 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       subject: 'Restablece tu contraseña de UFE',
       body: 'Pediste una contraseña nueva para tu cuenta de UFE. Usa este enlace para elegirla.',
       button: 'Elegir una contraseña nueva',
-      expires: (when) => `El enlace sirve una sola vez y vence el ${when}.`,
+      expires: (when) => sentence(`El enlace sirve una sola vez y vence el ${when}`),
       ignore: 'Si no lo pediste, ignora este mensaje. Tu contraseña no cambia.',
     },
     passwordChanged: {
       subject: 'Tu contraseña de UFE cambió',
-      body: (when) => `La contraseña de tu cuenta cambió el ${when}. Cerramos la sesión en todos tus dispositivos.`,
+      body: (when) => `${sentence(`La contraseña de tu cuenta cambió el ${when}`)} Cerramos la sesión en todos tus dispositivos.`,
       notYou: 'Si no fuiste tú, restablécela ahora mismo.',
       button: 'Restablecer mi contraseña',
+    },
+    invitation: {
+      subject: (space) => `Te invitaron a ${space} en UFE`,
+      body: (inviter, kind, space, role) => `${inviter} te invitó a unirte ${kind} «${space}» en UFE como ${role}.`,
+      // Contracted with the preposition: "unirte al hogar", never "a el hogar".
+      kinds: { household: 'al hogar', business: 'al negocio' },
+      roles: { administrator: 'administrador/a', contributor: 'colaborador/a', viewer: 'lector/a', professional: 'profesional' },
+      nothingYet: 'No tendrás acceso a nada hasta que aceptes la invitación.',
+      button: 'Ver la invitación',
+      expires: (when) => sentence(`La invitación vence el ${when}`),
+      ignore: 'Si no conoces a esta persona, ignora este mensaje. No se hará nada.',
     },
     signature: 'El equipo de UFE',
   },
@@ -72,7 +98,7 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       greeting: 'Hello,',
       body: 'Thanks for signing up for UFE. Confirm your email to start using your account.',
       button: 'Confirm my email',
-      expires: (when) => `This link expires on ${when}.`,
+      expires: (when) => sentence(`This link expires on ${when}`),
       ignore: 'If you did not create a UFE account, ignore this message. Nothing will happen.',
     },
     alreadyRegistered: {
@@ -85,14 +111,24 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       subject: 'Reset your UFE password',
       body: 'You asked for a new password for your UFE account. Use this link to choose it.',
       button: 'Choose a new password',
-      expires: (when) => `The link works once and expires on ${when}.`,
+      expires: (when) => sentence(`The link works once and expires on ${when}`),
       ignore: 'If you did not ask for this, ignore this message. Your password stays the same.',
     },
     passwordChanged: {
       subject: 'Your UFE password changed',
-      body: (when) => `Your account password changed on ${when}. We signed you out on every device.`,
+      body: (when) => `${sentence(`Your account password changed on ${when}`)} We signed you out on every device.`,
       notYou: 'If this was not you, reset it right away.',
       button: 'Reset my password',
+    },
+    invitation: {
+      subject: (space) => `You are invited to ${space} on UFE`,
+      body: (inviter, kind, space, role) => `${inviter} invited you to join ${kind} "${space}" on UFE as ${role}.`,
+      kinds: { household: 'the household', business: 'the business' },
+      roles: { administrator: 'an administrator', contributor: 'a contributor', viewer: 'a viewer', professional: 'a professional' },
+      nothingYet: 'You will not have access to anything until you accept the invitation.',
+      button: 'See the invitation',
+      expires: (when) => sentence(`The invitation expires on ${when}`),
+      ignore: 'If you do not know this person, ignore this message. Nothing will happen.',
     },
     signature: 'The UFE team',
   },
@@ -103,7 +139,7 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       greeting: 'Bonjour,',
       body: 'Merci de vous être inscrit sur UFE. Confirmez votre adresse e-mail pour commencer à utiliser votre compte.',
       button: 'Confirmer mon adresse',
-      expires: (when) => `Ce lien expire le ${when}.`,
+      expires: (when) => sentence(`Ce lien expire le ${when}`),
       ignore: "Si vous n'avez pas créé de compte UFE, ignorez ce message. Rien ne se passera.",
     },
     alreadyRegistered: {
@@ -116,14 +152,24 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       subject: 'Réinitialisez votre mot de passe UFE',
       body: 'Vous avez demandé un nouveau mot de passe pour votre compte UFE. Utilisez ce lien pour le choisir.',
       button: 'Choisir un nouveau mot de passe',
-      expires: (when) => `Le lien ne fonctionne qu'une fois et expire le ${when}.`,
+      expires: (when) => sentence(`Le lien ne fonctionne qu'une fois et expire le ${when}`),
       ignore: "Si vous ne l'avez pas demandé, ignorez ce message. Votre mot de passe ne change pas.",
     },
     passwordChanged: {
       subject: 'Votre mot de passe UFE a changé',
-      body: (when) => `Le mot de passe de votre compte a changé le ${when}. Nous vous avons déconnecté de tous vos appareils.`,
+      body: (when) => `${sentence(`Le mot de passe de votre compte a changé le ${when}`)} Nous vous avons déconnecté de tous vos appareils.`,
       notYou: "Si ce n'était pas vous, réinitialisez-le immédiatement.",
       button: 'Réinitialiser mon mot de passe',
+    },
+    invitation: {
+      subject: (space) => `Vous êtes invité à ${space} sur UFE`,
+      body: (inviter, kind, space, role) => `${inviter} vous a invité à rejoindre ${kind} « ${space} » sur UFE en tant que ${role}.`,
+      kinds: { household: 'le foyer', business: "l'entreprise" },
+      roles: { administrator: 'administrateur·rice', contributor: 'contributeur·rice', viewer: 'lecteur·rice', professional: 'professionnel·le' },
+      nothingYet: "Vous n'aurez accès à rien tant que vous n'aurez pas accepté l'invitation.",
+      button: "Voir l'invitation",
+      expires: (when) => sentence(`L'invitation expire le ${when}`),
+      ignore: "Si vous ne connaissez pas cette personne, ignorez ce message. Rien ne se passera.",
     },
     signature: "L'équipe UFE",
   },

@@ -1,0 +1,152 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { DEFAULT_LOCALE, isLocale } from '@ufe/shared';
+import { and, asc, eq, gt, sql } from 'drizzle-orm';
+import { generateToken, hashToken, normalizeEmail } from '../auth/credentials';
+import { invitableRoles } from '../authz/permissions';
+import { Clock } from '../common/clock';
+import { AppError } from '../common/errors';
+import { ENV, Env } from '../config/env';
+import { Database, DB } from '../db/database';
+import { Invitation, invitations, memberships, Role, User, users } from '../db/schema';
+import { MailQueue } from '../mail/mail-queue';
+import { SpacesService } from './spaces.service';
+
+type InvitableRole = 'administrator' | 'contributor' | 'viewer' | 'professional';
+
+export interface InvitationView {
+  id: string;
+  email: string;
+  role: Role;
+  status: Invitation['status'];
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface MemberView {
+  userId: string;
+  email: string;
+  role: Role;
+  since: string;
+}
+
+const toView = (i: Invitation): InvitationView => ({
+  id: i.id,
+  email: i.email,
+  role: i.role,
+  status: i.status,
+  expiresAt: i.expiresAt.toISOString(),
+  createdAt: i.createdAt.toISOString(),
+});
+
+@Injectable()
+export class InvitationsService {
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    @Inject(ENV) private readonly env: Env,
+    private readonly clock: Clock,
+    private readonly mail: MailQueue,
+    private readonly spaces: SpacesService,
+  ) {}
+
+  /**
+   * US-007 / FR-007. Creates (or refreshes) a pending invitation and emails a link to accept it.
+   * Nothing is granted here: the invitee gains access only by accepting (US-008).
+   */
+  async invite(inviter: User, spaceId: string, input: { email: string; role: InvitableRole }): Promise<InvitationView> {
+    const space = await this.spaces.requirePermission(inviter.id, spaceId, 'space.invite');
+    if (space.kind === 'personal') {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'personal_space_not_shareable', 'A personal space cannot be shared.');
+    }
+    if (!invitableRoles(space.role, space.kind).includes(input.role)) {
+      throw new AppError(HttpStatus.FORBIDDEN, 'role_not_assignable', 'You cannot invite someone with this role here.', {
+        assignable: invitableRoles(space.role, space.kind),
+      });
+    }
+
+    const email = normalizeEmail(input.email);
+    const [existingUser] = await this.db.select().from(users).where(eq(users.email, email));
+    if (existingUser && (await this.spaces.isActiveMember(existingUser.id, spaceId))) {
+      throw new AppError(HttpStatus.CONFLICT, 'already_member', 'This person is already a member of the space.');
+    }
+
+    const now = this.clock.now();
+    const token = generateToken();
+    const expiresAt = new Date(now.getTime() + this.env.INVITATION_TTL_DAYS * 86_400_000);
+    const values = {
+      role: input.role,
+      invitedByUserId: inviter.id,
+      tokenHash: hashToken(token),
+      expiresAt,
+      createdAt: now,
+    };
+
+    // Inviting the same person again replaces the open invitation: new link, new role, new expiry.
+    const invitation = await this.db.transaction(async (tx) => {
+      const [refreshed] = await tx
+        .update(invitations)
+        .set(values)
+        .where(and(eq(invitations.spaceId, spaceId), eq(invitations.email, email), eq(invitations.status, 'pending')))
+        .returning();
+      if (refreshed) return refreshed;
+      const [created] = await tx.insert(invitations).values({ ...values, spaceId, email }).returning();
+      return created!;
+    });
+
+    // Written in the invitee's language when they already have an account, else the inviter's.
+    const locale = [existingUser?.locale, inviter.locale].find(isLocale) ?? DEFAULT_LOCALE;
+    await this.mail.enqueue({
+      kind: 'space-invitation',
+      to: email,
+      locale,
+      inviterEmail: inviter.email,
+      spaceKind: space.kind,
+      spaceName: space.name ?? '',
+      role: input.role,
+      acceptUrl: `${this.env.WEB_URL}/invitacion?token=${encodeURIComponent(token)}`,
+      expiresAt: expiresAt.toISOString(),
+    });
+
+    return toView(invitation);
+  }
+
+  /** Open invitations that can still be accepted. */
+  async listPending(userId: string, spaceId: string): Promise<InvitationView[]> {
+    await this.spaces.requirePermission(userId, spaceId, 'space.invite');
+    const rows = await this.db
+      .select()
+      .from(invitations)
+      .where(
+        and(
+          eq(invitations.spaceId, spaceId),
+          eq(invitations.status, 'pending'),
+          gt(invitations.expiresAt, this.clock.now()),
+        ),
+      )
+      .orderBy(asc(invitations.createdAt));
+    return rows.map(toView);
+  }
+
+  async revoke(userId: string, spaceId: string, invitationId: string): Promise<void> {
+    await this.spaces.requirePermission(userId, spaceId, 'space.invite');
+    const [row] = await this.db
+      .update(invitations)
+      .set({ status: 'revoked', respondedAt: this.clock.now() })
+      .where(
+        and(eq(invitations.id, invitationId), eq(invitations.spaceId, spaceId), eq(invitations.status, 'pending')),
+      )
+      .returning({ id: invitations.id });
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'invitation_not_found', 'No open invitation with this id.');
+  }
+
+  async listMembers(userId: string, spaceId: string): Promise<MemberView[]> {
+    await this.spaces.requirePermission(userId, spaceId, 'space.members.read');
+    const rows = await this.db
+      .select({ userId: users.id, email: users.email, role: memberships.role, since: memberships.createdAt })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(and(eq(memberships.spaceId, spaceId), eq(memberships.status, 'active')))
+      // The owner first, then everyone in the order they joined.
+      .orderBy(sql`case when ${memberships.role} = 'owner' then 0 else 1 end`, asc(memberships.createdAt), asc(users.email));
+    return rows.map((r) => ({ ...r, since: r.since.toISOString() }));
+  }
+}

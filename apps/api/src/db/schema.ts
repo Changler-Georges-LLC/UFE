@@ -103,6 +103,44 @@ export const memberships = pgTable(
   ],
 );
 
+export const INVITATION_STATUSES = ['pending', 'accepted', 'declined', 'revoked'] as const;
+export type InvitationStatus = (typeof INVITATION_STATUSES)[number];
+
+/**
+ * FR-007: an invitation is a pending membership bound to an email. It grants nothing until it is
+ * accepted (US-008). Only the token's hash is stored. Expiry is a date, not a status, so an expired
+ * invitation keeps its history.
+ */
+export const invitations = pgTable(
+  'invitations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    email: text('email').notNull(),
+    role: text('role').$type<Role>().notNull(),
+    invitedByUserId: uuid('invited_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    tokenHash: text('token_hash').notNull(),
+    status: text('status').$type<InvitationStatus>().notNull().default('pending'),
+    expiresAt: timestamptz('expires_at').notNull(),
+    respondedAt: timestamptz('responded_at'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('invitations_token_hash_key').on(t.tokenHash),
+    // One open invitation per person per space; inviting again refreshes it.
+    uniqueIndex('invitations_one_pending').on(t.spaceId, t.email).where(sql`${t.status} = 'pending'`),
+    index('invitations_email_idx').on(t.email),
+    check('invitations_email_normalized', sql`${t.email} = lower(btrim(${t.email}))`),
+    check('invitations_status_known', sql`${t.status} in ('pending', 'accepted', 'declined', 'revoked')`),
+    // The owner is never invited, and support access is consent-based, not an invitation.
+    check('invitations_role_invitable', sql`${t.role} in ('administrator', 'contributor', 'viewer', 'professional')`),
+  ],
+);
+
 /**
  * FR-002: a session lives in an httpOnly cookie. Only the token's hash is stored, the expiry
  * is fixed at creation (it never slides), and revocation is a timestamp, not a delete.
@@ -180,3 +218,4 @@ export type Session = typeof sessions.$inferSelect;
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
 export type Space = typeof spaces.$inferSelect;
 export type Membership = typeof memberships.$inferSelect;
+export type Invitation = typeof invitations.$inferSelect;

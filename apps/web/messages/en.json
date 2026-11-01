@@ -181,5 +181,47 @@
     "switching": "Switching…",
     "error": "We could not switch spaces. Try again.",
     "activeLabel": "Active space"
+  },
+  "members": {
+    "link": "Members",
+    "title": "Members of {name}",
+    "back": "Back to home",
+    "membersTitle": "Who is here",
+    "since": "Since {date}",
+    "you": "You",
+    "pendingTitle": "Pending invitations",
+    "pendingEmpty": "No pending invitations.",
+    "expires": "Expires {date}",
+    "revoke": "Cancel invitation",
+    "revoking": "Cancelling…",
+    "inviteTitle": "Invite someone",
+    "inviteLead": "They will get an email. They will not have access to anything until they accept.",
+    "email": "Email",
+    "role": "Role",
+    "submit": "Send invitation",
+    "submitting": "Sending…",
+    "sent": "Done: we sent the invitation to {email}.",
+    "readOnly": "Only someone who manages this space can see its members and invite people.",
+    "personal": "Your personal space is yours alone. It cannot be shared.",
+    "errors": {
+      "email": "Enter a valid email, like name@example.com.",
+      "alreadyMember": "That person is already a member of this space.",
+      "role": "You cannot invite with that role here.",
+      "generic": "We could not send the invitation. Try again in a moment."
+    },
+    "roles": {
+      "owner": "Owner",
+      "administrator": "Administrator",
+      "contributor": "Contributor",
+      "viewer": "Viewer",
+      "professional": "Professional",
+      "support": "Support"
+    },
+    "roleHelp": {
+      "administrator": "Manages the space and can invite other people.",
+      "contributor": "Records entries and uploads documents within their permissions.",
+      "viewer": "Only sees what is shared with their role; records and changes nothing.",
+      "professional": "Reviews, comments and prepares the close, but never records or approves alone. Their access expires after 90 days."
+    }
   }
 }

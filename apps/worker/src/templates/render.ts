@@ -75,6 +75,17 @@ export function renderEmail(job: EmailJob): RenderedEmail {
         html: layout([r.body], { label: r.button, url: job.resetUrl }, [r.expires(when), r.ignore, m.signature]),
       };
     }
+    case 'space-invitation': {
+      const inv = m.invitation;
+      const body = inv.body(job.inviterEmail, inv.kinds[job.spaceKind], job.spaceName, inv.roles[job.role]);
+      const expires = inv.expires(formatWhen(m.intlLocale, job.expiresAt));
+      return {
+        to: job.to,
+        subject: inv.subject(job.spaceName),
+        text: [body, inv.nothingYet, '', `${inv.button}: ${job.acceptUrl}`, '', expires, inv.ignore, '', m.signature].join('\n'),
+        html: layout([body, inv.nothingYet], { label: inv.button, url: job.acceptUrl }, [expires, inv.ignore, m.signature]),
+      };
+    }
     case 'password-changed': {
       const c = m.passwordChanged;
       const body = c.body(formatWhen(m.intlLocale, job.changedAt));
