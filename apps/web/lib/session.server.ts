@@ -67,3 +67,18 @@ export async function apiGet<T>(path: string): Promise<ApiGet<T>> {
     return { ok: false, status: 0 };
   }
 }
+
+/** A public POST to the API from the server, with no session attached. */
+export async function apiPostPublic<T>(path: string, body: unknown): Promise<ApiGet<T>> {
+  try {
+    const res = await fetch(`${apiUrl()}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    });
+    return res.ok ? { ok: true, data: (await res.json()) as T } : { ok: false, status: res.status };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}

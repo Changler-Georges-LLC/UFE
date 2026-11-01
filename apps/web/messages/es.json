@@ -223,5 +223,37 @@
       "viewer": "Solo ve lo que se comparte con su rol; no registra ni cambia nada.",
       "professional": "Revisa, comenta y prepara el cierre, pero no registra ni aprueba solo. Su acceso vence a los 90 días."
     }
+  },
+  "invitation": {
+    "title": "Te invitaron a {space}",
+    "lead": "{inviter} te invitó a unirte {kind} como {role}.",
+    "kinds": {
+      "household": "al hogar",
+      "business": "al negocio"
+    },
+    "forEmail": "Invitación para {email}",
+    "expires": "Vence el {date}.",
+    "nothingYet": "No tendrás acceso a nada hasta que aceptes. Si la rechazas, no se comparte nada contigo.",
+    "accept": "Aceptar y entrar",
+    "accepting": "Aceptando…",
+    "decline": "Rechazar",
+    "declining": "Rechazando…",
+    "signInToAccept": "Entrar para aceptar",
+    "register": "Crear una cuenta",
+    "registerHint": "Regístrate con {email}, confirma tu correo y vuelve a abrir este enlace.",
+    "mismatch": "Esta invitación es para {invited}, pero entraste como {current}. Sal y entra con la cuenta correcta.",
+    "signOut": "Salir de esta cuenta",
+    "declinedTitle": "Invitación rechazada",
+    "declinedBody": "No se compartió nada contigo. Puedes cerrar esta página.",
+    "acceptedTitle": "Esta invitación ya fue aceptada",
+    "acceptedBody": "Si eres tú, entra y encontrarás el espacio en tus espacios.",
+    "expiredTitle": "Esta invitación venció",
+    "expiredBody": "Pide a quien te invitó que te envíe una nueva.",
+    "revokedTitle": "Esta invitación fue cancelada",
+    "revokedBody": "Quien te invitó la canceló. Si crees que es un error, pídele una nueva.",
+    "invalidTitle": "Este enlace no es válido",
+    "invalidBody": "Puede que esté incompleto o que lo hayan reemplazado por una invitación más reciente. Usa el enlace del correo más reciente.",
+    "goHome": "Ir al inicio",
+    "error": "Algo salió mal. Inténtalo de nuevo en un momento."
   }
 }

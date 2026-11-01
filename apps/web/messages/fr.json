@@ -223,5 +223,37 @@
       "viewer": "Ne voit que ce qui est partagé avec son rôle ; n'enregistre et ne modifie rien.",
       "professional": "Relit, commente et prépare la clôture, mais n'enregistre ni n'approuve jamais seul. Son accès expire après 90 jours."
     }
+  },
+  "invitation": {
+    "title": "Vous êtes invité à {space}",
+    "lead": "{inviter} vous a invité à rejoindre {kind} en tant que {role}.",
+    "kinds": {
+      "household": "le foyer",
+      "business": "l'entreprise"
+    },
+    "forEmail": "Invitation pour {email}",
+    "expires": "Expire le {date}.",
+    "nothingYet": "Vous n'aurez accès à rien tant que vous n'aurez pas accepté. Si vous refusez, rien n'est partagé avec vous.",
+    "accept": "Accepter et ouvrir",
+    "accepting": "Acceptation…",
+    "decline": "Refuser",
+    "declining": "Refus…",
+    "signInToAccept": "Se connecter pour accepter",
+    "register": "Créer un compte",
+    "registerHint": "Inscrivez-vous avec {email}, confirmez votre adresse et rouvrez ce lien.",
+    "mismatch": "Cette invitation est pour {invited}, mais vous êtes connecté avec {current}. Déconnectez-vous et connectez-vous avec le bon compte.",
+    "signOut": "Se déconnecter de ce compte",
+    "declinedTitle": "Invitation refusée",
+    "declinedBody": "Rien n'a été partagé avec vous. Vous pouvez fermer cette page.",
+    "acceptedTitle": "Cette invitation a déjà été acceptée",
+    "acceptedBody": "Si c'était vous, connectez-vous et vous trouverez l'espace parmi vos espaces.",
+    "expiredTitle": "Cette invitation a expiré",
+    "expiredBody": "Demandez à la personne qui vous a invité de vous en envoyer une nouvelle.",
+    "revokedTitle": "Cette invitation a été annulée",
+    "revokedBody": "La personne qui vous a invité l'a annulée. Si vous pensez que c'est une erreur, demandez-lui-en une nouvelle.",
+    "invalidTitle": "Ce lien n'est pas valide",
+    "invalidBody": "Il est peut-être incomplet, ou il a été remplacé par une invitation plus récente. Utilisez le lien du dernier e-mail.",
+    "goHome": "Aller à l'accueil",
+    "error": "Une erreur s'est produite. Réessayez dans un instant."
   }
 }

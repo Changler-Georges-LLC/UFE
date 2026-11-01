@@ -5,6 +5,7 @@ import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
+import { safeNext } from '@/lib/redirect';
 
 function keys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];
@@ -151,5 +152,20 @@ describe('API client methods', () => {
     const result = await sendJson('PUT', '/v1/auth/session/space', { spaceId: 'x' }, capture);
     expect(seen).toEqual({ method: 'PUT', body: JSON.stringify({ spaceId: 'x' }) });
     expect(result).toEqual({ ok: true, status: 200, data: { activeSpaceId: 'x' } });
+  });
+});
+
+describe('where to go after signing in', () => {
+  it.each([
+    ['/invitacion?token=abc', '/invitacion?token=abc'],
+    ['/inicio', '/inicio'],
+    [undefined, '/inicio'],
+    [['/a', '/b'], '/inicio'],
+    ['https://evil.example', '/inicio'],
+    ['//evil.example', '/inicio'],
+    ['/\\evil.example', '/inicio'],
+    ['javascript:alert(1)', '/inicio'],
+  ])('%j -> %s', (value, expected) => {
+    expect(safeNext(value)).toBe(expected);
   });
 });

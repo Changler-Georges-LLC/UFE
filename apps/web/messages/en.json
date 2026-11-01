@@ -223,5 +223,37 @@
       "viewer": "Only sees what is shared with their role; records and changes nothing.",
       "professional": "Reviews, comments and prepares the close, but never records or approves alone. Their access expires after 90 days."
     }
+  },
+  "invitation": {
+    "title": "You are invited to {space}",
+    "lead": "{inviter} invited you to join {kind} as {role}.",
+    "kinds": {
+      "household": "the household",
+      "business": "the business"
+    },
+    "forEmail": "Invitation for {email}",
+    "expires": "Expires on {date}.",
+    "nothingYet": "You will not have access to anything until you accept. If you decline, nothing is shared with you.",
+    "accept": "Accept and open",
+    "accepting": "Accepting…",
+    "decline": "Decline",
+    "declining": "Declining…",
+    "signInToAccept": "Sign in to accept",
+    "register": "Create an account",
+    "registerHint": "Sign up with {email}, confirm your email and open this link again.",
+    "mismatch": "This invitation is for {invited}, but you are signed in as {current}. Sign out and sign in with the right account.",
+    "signOut": "Sign out of this account",
+    "declinedTitle": "Invitation declined",
+    "declinedBody": "Nothing was shared with you. You can close this page.",
+    "acceptedTitle": "This invitation was already accepted",
+    "acceptedBody": "If that was you, sign in and you will find the space among your spaces.",
+    "expiredTitle": "This invitation has expired",
+    "expiredBody": "Ask the person who invited you to send a new one.",
+    "revokedTitle": "This invitation was cancelled",
+    "revokedBody": "The person who invited you cancelled it. If you think that is a mistake, ask them for a new one.",
+    "invalidTitle": "This link is not valid",
+    "invalidBody": "It may be incomplete, or it was replaced by a newer invitation. Use the link from the most recent email.",
+    "goHome": "Go to home",
+    "error": "Something went wrong. Try again in a moment."
   }
 }
