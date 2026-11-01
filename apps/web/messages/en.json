@@ -140,5 +140,21 @@
     "personal": "Personal",
     "household": "Household",
     "business": "Business"
+  },
+  "newHousehold": {
+    "link": "Create household",
+    "title": "Create a household",
+    "lead": "A household is a separate space for shared money: household bills, contributions and dependents. Your personal money stays yours alone.",
+    "name": "Household name",
+    "nameHint": "For example: Peralta home.",
+    "privacy": "When it is created, you are the only member and no account is shared. You decide what to share, and with whom.",
+    "submit": "Create household",
+    "submitting": "Creating…",
+    "cancel": "Cancel",
+    "errors": {
+      "name": "Enter a name of up to 80 characters.",
+      "generic": "We could not create the household. Try again in a moment."
+    },
+    "created": "Done: {name} now appears in your spaces."
   }
 }

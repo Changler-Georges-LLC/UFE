@@ -10,3 +10,10 @@ export function isValidEmail(raw: string): boolean {
 export function isValidPassword(password: string): boolean {
   return password.length >= PASSWORD_MIN && password.length <= PASSWORD_MAX && password.trim().length > 0;
 }
+
+export const SPACE_NAME_MAX = 80;
+
+export function isValidSpaceName(name: string): boolean {
+  const trimmed = name.trim();
+  return trimmed.length > 0 && trimmed.length <= SPACE_NAME_MAX;
+}

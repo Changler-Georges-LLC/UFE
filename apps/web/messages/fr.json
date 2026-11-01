@@ -140,5 +140,21 @@
     "personal": "Personnel",
     "household": "Foyer",
     "business": "Entreprise"
+  },
+  "newHousehold": {
+    "link": "Créer un foyer",
+    "title": "Créez un foyer",
+    "lead": "Un foyer est un espace à part pour l'argent partagé : factures de la maison, contributions et personnes à charge. Votre argent personnel reste à vous seul.",
+    "name": "Nom du foyer",
+    "nameHint": "Par exemple : Maison Peralta.",
+    "privacy": "À sa création, vous en êtes le seul membre et aucun compte n'est partagé. C'est vous qui décidez quoi partager, et avec qui.",
+    "submit": "Créer le foyer",
+    "submitting": "Création…",
+    "cancel": "Annuler",
+    "errors": {
+      "name": "Saisissez un nom d'au plus 80 caractères.",
+      "generic": "Nous n'avons pas pu créer le foyer. Réessayez dans un instant."
+    },
+    "created": "C'est fait : {name} apparaît maintenant dans vos espaces."
   }
 }
