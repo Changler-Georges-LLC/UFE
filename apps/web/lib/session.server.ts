@@ -50,3 +50,20 @@ export async function getSpaces(): Promise<SpaceSummary[]> {
     return [];
   }
 }
+
+export type ApiGet<T> = { ok: true; data: T } | { ok: false; status: number };
+
+/** A GET to the API on behalf of the signed-in user. */
+export async function apiGet<T>(path: string): Promise<ApiGet<T>> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return { ok: false, status: 401 };
+  try {
+    const res = await fetch(`${apiUrl()}${path}`, {
+      headers: { cookie: `${SESSION_COOKIE}=${token}` },
+      cache: 'no-store',
+    });
+    return res.ok ? { ok: true, data: (await res.json()) as T } : { ok: false, status: res.status };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}

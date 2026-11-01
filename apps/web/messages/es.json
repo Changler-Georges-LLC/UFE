@@ -181,5 +181,47 @@
     "switching": "Cambiando…",
     "error": "No pudimos cambiar de espacio. Inténtalo de nuevo.",
     "activeLabel": "Espacio activo"
+  },
+  "members": {
+    "link": "Miembros",
+    "title": "Miembros de {name}",
+    "back": "Volver al inicio",
+    "membersTitle": "Quiénes están",
+    "since": "Desde el {date}",
+    "you": "Tú",
+    "pendingTitle": "Invitaciones pendientes",
+    "pendingEmpty": "No hay invitaciones pendientes.",
+    "expires": "Vence el {date}",
+    "revoke": "Cancelar invitación",
+    "revoking": "Cancelando…",
+    "inviteTitle": "Invitar a alguien",
+    "inviteLead": "La persona recibirá un correo. No tendrá acceso a nada hasta que acepte.",
+    "email": "Correo electrónico",
+    "role": "Rol",
+    "submit": "Enviar invitación",
+    "submitting": "Enviando…",
+    "sent": "Listo: enviamos la invitación a {email}.",
+    "readOnly": "Solo quien administra este espacio puede ver los miembros e invitar.",
+    "personal": "Tu espacio personal es solo tuyo. No se puede compartir.",
+    "errors": {
+      "email": "Escribe un correo válido, como nombre@ejemplo.com.",
+      "alreadyMember": "Esa persona ya es miembro de este espacio.",
+      "role": "No puedes invitar con ese rol aquí.",
+      "generic": "No pudimos enviar la invitación. Inténtalo de nuevo en un momento."
+    },
+    "roles": {
+      "owner": "Propietario/a",
+      "administrator": "Administrador/a",
+      "contributor": "Colaborador/a",
+      "viewer": "Lector/a",
+      "professional": "Profesional",
+      "support": "Soporte"
+    },
+    "roleHelp": {
+      "administrator": "Gestiona el espacio y puede invitar a otras personas.",
+      "contributor": "Registra movimientos y sube documentos dentro de sus permisos.",
+      "viewer": "Solo ve lo que se comparte con su rol; no registra ni cambia nada.",
+      "professional": "Revisa, comenta y prepara el cierre, pero no registra ni aprueba solo. Su acceso vence a los 90 días."
+    }
   }
 }

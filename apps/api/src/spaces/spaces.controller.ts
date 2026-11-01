@@ -1,7 +1,9 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
+import { can, invitableRoles } from '../authz/permissions';
 import { Clock } from '../common/clock';
+import type { Role } from '../db/schema';
 import { CreateSpaceDto } from './spaces.dto';
 import { SpacesService, SpaceView } from './spaces.service';
 
@@ -32,7 +34,15 @@ export class SpacesController {
   async get(
     @CurrentSession() auth: ActiveSession,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
-  ): Promise<{ space: SpaceView }> {
-    return { space: await this.spaces.requireMembership(auth.user.id, id) };
+  ): Promise<{ space: SpaceView; permissions: { canInvite: boolean; assignableRoles: Role[] } }> {
+    const space = await this.spaces.requireMembership(auth.user.id, id);
+    // The client draws its controls from this; the API still enforces every action itself.
+    return {
+      space,
+      permissions: {
+        canInvite: can(space.role, 'space.invite') && space.kind !== 'personal',
+        assignableRoles: invitableRoles(space.role, space.kind),
+      },
+    };
   }
 }

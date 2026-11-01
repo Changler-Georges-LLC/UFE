@@ -88,3 +88,70 @@ describe('password emails', () => {
     expect(email.html).toContain('href="https://app.ufe.test/recuperar"');
   });
 });
+
+describe('space invitation email', () => {
+  const job = {
+    kind: 'space-invitation' as const,
+    to: 'luis@example.com',
+    inviterEmail: 'maria@example.com',
+    spaceKind: 'household' as const,
+    spaceName: 'Casa Peralta',
+    role: 'contributor' as const,
+    acceptUrl: 'https://app.ufe.test/invitacion?token=abc_DEF-123',
+    expiresAt: '2026-11-21T15:00:00.000Z',
+  };
+
+  it.each(LOCALES)('names who invited, to what, with which role, and links to it in %s', (locale) => {
+    const email = renderEmail({ ...job, locale });
+    expect(email.subject).toContain('Casa Peralta');
+    expect(email.text).toContain('maria@example.com');
+    expect(email.html).toContain(`href="${job.acceptUrl}"`);
+    expect(email.text).toMatch(/2026/);
+  });
+
+  it('reads naturally in Spanish and says nothing is granted yet', () => {
+    const email = renderEmail({ ...job, locale: 'es' });
+    expect(email.text).toContain('maria@example.com te invitó a unirte al hogar «Casa Peralta» en UFE como colaborador/a.');
+    expect(email.text).toContain('No tendrás acceso a nada hasta que aceptes la invitación.');
+  });
+
+  it('escapes a space name chosen by the inviter', () => {
+    const email = renderEmail({ ...job, locale: 'en', spaceName: '<img src=x onerror=alert(1)>' });
+    expect(email.html).not.toContain('<img src=x');
+    expect(email.html).toContain('&lt;img src=x');
+  });
+});
+
+describe('punctuation', () => {
+  // 20:47 in Santo Domingo; es-DO writes it "8:47 p. m.", which must not gain a second period.
+  const evening = '2026-11-08T00:47:00.000Z';
+  const jobs = [
+    { kind: 'verify-email' as const, to: 'a@b.do', verifyUrl: 'https://x.test/v', expiresAt: evening },
+    { kind: 'password-reset' as const, to: 'a@b.do', resetUrl: 'https://x.test/r', expiresAt: evening },
+    { kind: 'password-changed' as const, to: 'a@b.do', changedAt: evening, forgotUrl: 'https://x.test/f' },
+    {
+      kind: 'space-invitation' as const,
+      to: 'a@b.do',
+      inviterEmail: 'm@b.do',
+      spaceKind: 'business' as const,
+      spaceName: 'Colmado',
+      role: 'viewer' as const,
+      acceptUrl: 'https://x.test/i',
+      expiresAt: evening,
+    },
+  ];
+
+  it.each(LOCALES.flatMap((locale) => jobs.map((job) => [locale, job.kind, job] as const)))(
+    'no double period in %s %s',
+    (locale, _kind, job) => {
+      const email = renderEmail({ ...job, locale });
+      expect(email.text).not.toMatch(/\.\./);
+      expect(email.html).not.toMatch(/\.\./);
+    },
+  );
+
+  it('keeps the abbreviation and one period in Spanish', () => {
+    const email = renderEmail({ ...jobs[3]!, locale: 'es' });
+    expect(email.text).toMatch(/8:47\s?p\.\s?m\.\n/);
+  });
+});

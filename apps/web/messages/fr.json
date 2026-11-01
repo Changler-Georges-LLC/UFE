@@ -181,5 +181,47 @@
     "switching": "Changement…",
     "error": "Nous n'avons pas pu changer d'espace. Réessayez.",
     "activeLabel": "Espace actif"
+  },
+  "members": {
+    "link": "Membres",
+    "title": "Membres de {name}",
+    "back": "Retour à l'accueil",
+    "membersTitle": "Qui est là",
+    "since": "Depuis le {date}",
+    "you": "Vous",
+    "pendingTitle": "Invitations en attente",
+    "pendingEmpty": "Aucune invitation en attente.",
+    "expires": "Expire le {date}",
+    "revoke": "Annuler l'invitation",
+    "revoking": "Annulation…",
+    "inviteTitle": "Inviter quelqu’un",
+    "inviteLead": "La personne recevra un e-mail. Elle n'aura accès à rien tant qu'elle n'aura pas accepté.",
+    "email": "Adresse e-mail",
+    "role": "Rôle",
+    "submit": "Envoyer l'invitation",
+    "submitting": "Envoi…",
+    "sent": "C'est fait : nous avons envoyé l'invitation à {email}.",
+    "readOnly": "Seule une personne qui gère cet espace peut voir ses membres et inviter.",
+    "personal": "Votre espace personnel est à vous seul. Il ne peut pas être partagé.",
+    "errors": {
+      "email": "Saisissez une adresse valide, comme nom@exemple.com.",
+      "alreadyMember": "Cette personne est déjà membre de cet espace.",
+      "role": "Vous ne pouvez pas inviter avec ce rôle ici.",
+      "generic": "Nous n'avons pas pu envoyer l'invitation. Réessayez dans un instant."
+    },
+    "roles": {
+      "owner": "Propriétaire",
+      "administrator": "Administrateur·rice",
+      "contributor": "Contributeur·rice",
+      "viewer": "Lecteur·rice",
+      "professional": "Professionnel·le",
+      "support": "Assistance"
+    },
+    "roleHelp": {
+      "administrator": "Gère l'espace et peut inviter d'autres personnes.",
+      "contributor": "Enregistre des écritures et dépose des documents selon ses permissions.",
+      "viewer": "Ne voit que ce qui est partagé avec son rôle ; n'enregistre et ne modifie rien.",
+      "professional": "Relit, commente et prépare la clôture, mais n'enregistre ni n'approuve jamais seul. Son accès expire après 90 jours."
+    }
   }
 }

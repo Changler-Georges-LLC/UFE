@@ -1,0 +1,41 @@
+import type { Role, SpaceKind } from '../db/schema';
+
+/**
+ * FR-008: the role matrix, in one place. Every check in the product asks this module; a second
+ * permission mechanism anywhere else is a defect (E01 build note).
+ */
+export const ACTIONS = ['space.read', 'space.members.read', 'space.invite'] as const;
+export type Action = (typeof ACTIONS)[number];
+
+const MATRIX: Record<Role, readonly Action[]> = {
+  owner: ['space.read', 'space.members.read', 'space.invite'],
+  administrator: ['space.read', 'space.members.read', 'space.invite'],
+  contributor: ['space.read'],
+  viewer: ['space.read'],
+  professional: ['space.read'],
+  // Support reads only what a user consents to share for a case; that path does not exist yet.
+  support: [],
+};
+
+export function can(role: Role, action: Action): boolean {
+  return MATRIX[role].includes(action);
+}
+
+/** The roles each kind of space can hand out by invitation. */
+const INVITABLE_BY_KIND: Record<SpaceKind, readonly Role[]> = {
+  // A personal space is private to its owner (EDS 1.4): nobody is ever invited into it.
+  personal: [],
+  household: ['administrator', 'contributor', 'viewer'],
+  // The professional seat exists only inside a business space (E31).
+  business: ['administrator', 'contributor', 'viewer', 'professional'],
+};
+
+/**
+ * What `inviter` may grant in a space of `kind`. Administrators can bring people in but cannot
+ * create more administrators; only the owner can.
+ */
+export function invitableRoles(inviter: Role, kind: SpaceKind): Role[] {
+  if (!can(inviter, 'space.invite')) return [];
+  const roles = INVITABLE_BY_KIND[kind];
+  return inviter === 'owner' ? [...roles] : roles.filter((r) => r !== 'administrator');
+}

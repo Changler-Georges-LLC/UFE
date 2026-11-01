@@ -22,6 +22,13 @@
       "when": 1793488743495,
       "tag": "0002_spaces",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793493575428,
+      "tag": "0003_invitations",
+      "breakpoints": true
     }
   ]
 }

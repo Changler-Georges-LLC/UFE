@@ -19,6 +19,8 @@ const EnvSchema = z.object({
   PASSWORD_RESET_MAX_PER_EMAIL: z.coerce.number().int().positive().default(3),
   PASSWORD_RESET_MAX_PER_IP: z.coerce.number().int().positive().default(10),
   PASSWORD_RESET_WINDOW_MINUTES: z.coerce.number().int().positive().default(60),
+  /** FR-007: how long an invitation can be accepted. */
+  INVITATION_TTL_DAYS: z.coerce.number().int().positive().default(7),
   SENTRY_DSN: z.string().optional(),
 });
 

@@ -27,6 +27,17 @@ export type EmailJob =
       expiresAt: string;
     }
   | {
+      kind: 'space-invitation';
+      to: string;
+      locale: Locale;
+      inviterEmail: string;
+      spaceKind: 'household' | 'business';
+      spaceName: string;
+      role: 'administrator' | 'contributor' | 'viewer' | 'professional';
+      acceptUrl: string;
+      expiresAt: string;
+    }
+  | {
       kind: 'password-changed';
       to: string;
       locale: Locale;
