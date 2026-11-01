@@ -156,5 +156,21 @@
       "generic": "We could not create the household. Try again in a moment."
     },
     "created": "Done: {name} now appears in your spaces."
+  },
+  "newBusiness": {
+    "link": "Create business",
+    "title": "Create a business",
+    "lead": "A business keeps its own books: sales, purchases, customers, suppliers and stock. Business money never mixes with your personal money.",
+    "name": "Business name",
+    "nameHint": "For example: La Esquina corner shop.",
+    "privacy": "When it is created, you are the only member, and the business works fully that way. If you ever want to, you can give other people access with set permissions and for a limited time.",
+    "submit": "Create business",
+    "submitting": "Creating…",
+    "cancel": "Cancel",
+    "errors": {
+      "name": "Enter a name of up to 80 characters.",
+      "generic": "We could not create the business. Try again in a moment."
+    },
+    "created": "Done: {name} now appears in your spaces."
   }
 }

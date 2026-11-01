@@ -440,7 +440,7 @@ h2 {
   gap: 4px;
   background: #e7e9e1;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: 24px;
 }
 .space-bar {
   display: flex;
@@ -448,6 +448,11 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+.space-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .space-pill {
   display: inline-flex;

@@ -7,7 +7,10 @@ import { postJson } from '@/lib/api';
 import type { Messages } from '@/lib/i18n';
 import { isValidSpaceName, SPACE_NAME_MAX } from '@/lib/validation';
 
-export function NewHouseholdForm({ m }: { m: Messages['newHousehold'] }) {
+export type SharedSpaceKind = 'household' | 'business';
+
+/** Creates a household (US-004) or business (US-005) space; the two differ only in their words and icon. */
+export function NewSpaceForm({ kind, m }: { kind: SharedSpaceKind; m: Messages['newHousehold'] }) {
   const router = useRouter();
   const nameId = useId();
   const hintId = useId();
@@ -26,7 +29,7 @@ export function NewHouseholdForm({ m }: { m: Messages['newHousehold'] }) {
     }
     setFieldError(null);
     setSubmitting(true);
-    const result = await postJson<{ space: { id: string } }>('/v1/spaces', { kind: 'household', name: name.trim() });
+    const result = await postJson<{ space: { id: string } }>('/v1/spaces', { kind, name: name.trim() });
     if (result.ok) {
       router.push(`/inicio?creado=${encodeURIComponent(result.data.space.id)}`);
       router.refresh();
@@ -44,8 +47,18 @@ export function NewHouseholdForm({ m }: { m: Messages['newHousehold'] }) {
     <form className="card" onSubmit={onSubmit} noValidate>
       <div className="badge badge-blue" aria-hidden="true">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3 11l9-7 9 7" />
-          <path d="M5 10v10h14V10" />
+          {kind === 'household' ? (
+            <>
+              <path d="M3 11l9-7 9 7" />
+              <path d="M5 10v10h14V10" />
+            </>
+          ) : (
+            <>
+              <path d="M4 9h16l-1-5H5z" />
+              <path d="M5 9v11h14V9" />
+              <path d="M10 20v-5h4v5" />
+            </>
+          )}
         </svg>
       </div>
       <h1>{m.title}</h1>
