@@ -222,7 +222,14 @@
       "contributor": "Enregistre des écritures et dépose des documents selon ses permissions.",
       "viewer": "Ne voit que ce qui est partagé avec son rôle ; n'enregistre et ne modifie rien.",
       "professional": "Relit, commente et prépare la clôture, mais n'enregistre ni n'approuve jamais seul. Son accès expire après 90 jours."
-    }
+    },
+    "remove": "Retirer",
+    "removeConfirm": "Retirer {email} ?",
+    "removeYes": "Oui, retirer",
+    "removeNo": "Non",
+    "removing": "Retrait…",
+    "removeHint": "Cette personne perd l'accès immédiatement. Ce qu'elle a enregistré reste à son nom.",
+    "removeError": "Nous n'avons pas pu retirer cette personne. Réessayez."
   },
   "invitation": {
     "title": "Vous êtes invité à {space}",

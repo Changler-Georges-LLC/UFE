@@ -75,7 +75,7 @@ export class InvitationResponseService {
         // A former member comes back with the role of this invitation, not the old one.
         await tx
           .update(memberships)
-          .set({ status: 'active', role: invitation.role, createdAt: now })
+          .set({ status: 'active', role: invitation.role, createdAt: now, removedAt: null, removedByUserId: null })
           .where(eq(memberships.id, existing.id));
       } else {
         await tx

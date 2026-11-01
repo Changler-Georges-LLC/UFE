@@ -222,7 +222,14 @@
       "contributor": "Records entries and uploads documents within their permissions.",
       "viewer": "Only sees what is shared with their role; records and changes nothing.",
       "professional": "Reviews, comments and prepares the close, but never records or approves alone. Their access expires after 90 days."
-    }
+    },
+    "remove": "Remove",
+    "removeConfirm": "Remove {email}?",
+    "removeYes": "Yes, remove",
+    "removeNo": "No",
+    "removing": "Removing…",
+    "removeHint": "They lose access right away. What they recorded stays under their name.",
+    "removeError": "We could not remove this person. Try again."
   },
   "invitation": {
     "title": "You are invited to {space}",

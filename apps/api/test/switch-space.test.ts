@@ -136,7 +136,7 @@ describe('US-006 switch between spaces without signing out', () => {
     const household = await createSpace(maria, 'household', 'Casa Peralta');
     await switchTo(maria, household);
 
-    await t.db.update(memberships).set({ status: 'removed' }).where(eq(memberships.spaceId, household));
+    await t.db.update(memberships).set({ status: 'removed', removedAt: t.clock.now() }).where(eq(memberships.spaceId, household));
 
     expect(await activeId(maria)).toBe(await personalId(maria));
     const list = (await request('GET', '/v1/spaces', undefined, maria)).json().spaces;
