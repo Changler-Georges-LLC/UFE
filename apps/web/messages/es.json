@@ -134,7 +134,11 @@
     "timezone": "Zona horaria",
     "timezoneValue": "Santo Domingo",
     "next": "Lo próximo: tus cuentas y tu Disponible real.",
-    "sessionTitle": "Tu sesión"
+    "sessionTitle": "Tu sesión",
+    "householdTitle": "Hogar: {name}",
+    "householdBody": "Aquí vivirá el dinero compartido de la casa: facturas, aportes y dependientes. Nada se comparte hasta que tú lo decidas.",
+    "businessTitle": "Negocio: {name}",
+    "businessBody": "Los libros de tu negocio: ventas, compras, clientes y suplidores. Nada de aquí se mezcla con tu dinero personal."
   },
   "spaceKinds": {
     "personal": "Personal",
@@ -172,5 +176,10 @@
       "generic": "No pudimos crear el negocio. Inténtalo de nuevo en un momento."
     },
     "created": "Listo: {name} ya aparece en tus espacios."
+  },
+  "switcher": {
+    "switching": "Cambiando…",
+    "error": "No pudimos cambiar de espacio. Inténtalo de nuevo.",
+    "activeLabel": "Espacio activo"
   }
 }

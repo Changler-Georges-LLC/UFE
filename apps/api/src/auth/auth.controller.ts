@@ -1,13 +1,15 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Post, Put, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ENV, Env } from '../config/env';
 import type { User } from '../db/schema';
+import { SpacesService } from '../spaces/spaces.service';
 import {
   ForgotPasswordDto,
   RegisterDto,
   ResendVerificationDto,
   ResetPasswordDto,
   SignInDto,
+  SwitchSpaceDto,
   VerifyEmailDto,
 } from './auth.dto';
 import { PasswordResetService } from './password-reset.service';
@@ -29,6 +31,7 @@ export class AuthController {
     private readonly signInService: SignInService,
     private readonly sessions: SessionService,
     private readonly passwordReset: PasswordResetService,
+    private readonly spaces: SpacesService,
   ) {
     this.secureCookies = env.NODE_ENV === 'production' || env.WEB_URL.startsWith('https://');
   }
@@ -92,6 +95,21 @@ export class AuthController {
       activeSpaceId: auth.activeSpaceId,
       expiresAt: auth.session.expiresAt.toISOString(),
     };
+  }
+
+  /**
+   * PUT /v1/auth/session/space — US-006 / FR-006. Switches the active space for this session,
+   * with no re-authentication. Membership is checked first; a refusal changes nothing.
+   */
+  @Put('session/space')
+  @HttpCode(HttpStatus.OK)
+  async switchSpace(
+    @CurrentSession() auth: ActiveSession,
+    @Body() body: SwitchSpaceDto,
+  ): Promise<{ activeSpaceId: string }> {
+    await this.spaces.requireMembership(auth.user.id, body.spaceId);
+    await this.sessions.setActiveSpace(auth.session.id, body.spaceId);
+    return { activeSpaceId: body.spaceId };
   }
 
   /** Sign out of this device. */

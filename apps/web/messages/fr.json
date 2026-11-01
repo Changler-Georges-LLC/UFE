@@ -134,7 +134,11 @@
     "timezone": "Fuseau horaire",
     "timezoneValue": "Saint-Domingue",
     "next": "Ensuite : vos comptes et votre argent disponible.",
-    "sessionTitle": "Votre session"
+    "sessionTitle": "Votre session",
+    "householdTitle": "Foyer : {name}",
+    "householdBody": "L'argent partagé de la maison vivra ici : factures, contributions et personnes à charge. Rien n'est partagé tant que vous ne l'avez pas décidé.",
+    "businessTitle": "Entreprise : {name}",
+    "businessBody": "Les comptes de votre entreprise : ventes, achats, clients et fournisseurs. Rien ici ne se mélange à votre argent personnel."
   },
   "spaceKinds": {
     "personal": "Personnel",
@@ -172,5 +176,10 @@
       "generic": "Nous n'avons pas pu créer l'entreprise. Réessayez dans un instant."
     },
     "created": "C'est fait : {name} apparaît maintenant dans vos espaces."
+  },
+  "switcher": {
+    "switching": "Changement…",
+    "error": "Nous n'avons pas pu changer d'espace. Réessayez.",
+    "activeLabel": "Espace actif"
   }
 }

@@ -134,7 +134,11 @@
     "timezone": "Time zone",
     "timezoneValue": "Santo Domingo",
     "next": "Next: your accounts and your available money.",
-    "sessionTitle": "Your session"
+    "sessionTitle": "Your session",
+    "householdTitle": "Household: {name}",
+    "householdBody": "The home’s shared money will live here: bills, contributions and dependents. Nothing is shared until you decide.",
+    "businessTitle": "Business: {name}",
+    "businessBody": "Your business books: sales, purchases, customers and suppliers. Nothing here mixes with your personal money."
   },
   "spaceKinds": {
     "personal": "Personal",
@@ -172,5 +176,10 @@
       "generic": "We could not create the business. Try again in a moment."
     },
     "created": "Done: {name} now appears in your spaces."
+  },
+  "switcher": {
+    "switching": "Switching…",
+    "error": "We could not switch spaces. Try again.",
+    "activeLabel": "Active space"
   }
 }

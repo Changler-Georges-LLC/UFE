@@ -1,6 +1,6 @@
 import { LOCALES } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
-import { parseError, postJson } from '@/lib/api';
+import { parseError, postJson, sendJson } from '@/lib/api';
 import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
@@ -138,5 +138,18 @@ describe('household name', () => {
     ['x'.repeat(81), false],
   ])('%j -> %s', (name, ok) => {
     expect(isValidSpaceName(name)).toBe(ok);
+  });
+});
+
+describe('API client methods', () => {
+  it('sends PUT with a JSON body', async () => {
+    let seen: { method?: string; body?: unknown } = {};
+    const capture = (async (_url: string, init?: RequestInit) => {
+      seen = { method: init?.method, body: init?.body };
+      return new Response(JSON.stringify({ activeSpaceId: 'x' }), { status: 200 });
+    }) as typeof fetch;
+    const result = await sendJson('PUT', '/v1/auth/session/space', { spaceId: 'x' }, capture);
+    expect(seen).toEqual({ method: 'PUT', body: JSON.stringify({ spaceId: 'x' }) });
+    expect(result).toEqual({ ok: true, status: 200, data: { activeSpaceId: 'x' } });
   });
 });

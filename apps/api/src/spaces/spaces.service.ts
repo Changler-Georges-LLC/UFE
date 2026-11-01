@@ -64,6 +64,14 @@ export class SpacesService {
     });
   }
 
+  async isActiveMember(userId: string, spaceId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(and(eq(memberships.userId, userId), eq(memberships.spaceId, spaceId), eq(memberships.status, 'active')));
+    return Boolean(row);
+  }
+
   async personalSpaceId(userId: string): Promise<string | null> {
     const [row] = await this.db
       .select({ id: spaces.id })

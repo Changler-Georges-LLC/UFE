@@ -454,7 +454,15 @@ h2 {
   flex-wrap: wrap;
   gap: 8px;
 }
+.switcher {
+  display: grid;
+  gap: 8px;
+}
 .space-pill {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -517,4 +525,38 @@ h2 {
   margin: 0;
   color: var(--blue-on-dark);
   font-size: 14px;
+}
+
+.space-pill:hover:not([aria-current='true']):not(:disabled) {
+  background: rgb(255 255 255 / 0.6);
+  color: var(--ink);
+}
+.space-pill:disabled {
+  cursor: progress;
+}
+.space-pill[aria-current='true'] {
+  cursor: default;
+}
+
+.active-space {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  max-width: 60vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.active-space:hover {
+  color: var(--ink);
+  background: #e9ebe4;
 }

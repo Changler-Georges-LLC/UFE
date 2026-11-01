@@ -22,11 +22,20 @@ export function parseError(body: unknown): ApiError {
 }
 
 /** POST to the API through this origin (Next forwards /v1 to the API). */
-export async function postJson<T>(path: string, body: unknown, fetchImpl: typeof fetch = fetch): Promise<ApiResult<T>> {
+export function postJson<T>(path: string, body: unknown, fetchImpl: typeof fetch = fetch): Promise<ApiResult<T>> {
+  return sendJson<T>('POST', path, body, fetchImpl);
+}
+
+export async function sendJson<T>(
+  method: 'POST' | 'PUT',
+  path: string,
+  body: unknown,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ApiResult<T>> {
   let res: Response;
   try {
     res = await fetchImpl(path, {
-      method: 'POST',
+      method,
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
       credentials: 'same-origin',
