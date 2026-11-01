@@ -140,5 +140,21 @@
     "personal": "Personal",
     "household": "Hogar",
     "business": "Negocio"
+  },
+  "newHousehold": {
+    "link": "Crear hogar",
+    "title": "Crea un hogar",
+    "lead": "Un hogar es un espacio aparte para el dinero compartido: facturas de la casa, aportes y dependientes. Tu dinero personal sigue siendo solo tuyo.",
+    "name": "Nombre del hogar",
+    "nameHint": "Por ejemplo: Casa Peralta.",
+    "privacy": "Al crearlo, solo tú eres miembro y no se comparte ninguna cuenta. Tú decides qué compartir y con quién.",
+    "submit": "Crear hogar",
+    "submitting": "Creando…",
+    "cancel": "Cancelar",
+    "errors": {
+      "name": "Escribe un nombre de hasta 80 caracteres.",
+      "generic": "No pudimos crear el hogar. Inténtalo de nuevo en un momento."
+    },
+    "created": "Listo: {name} ya aparece en tus espacios."
   }
 }

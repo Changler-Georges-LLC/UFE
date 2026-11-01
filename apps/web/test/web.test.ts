@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parseError, postJson } from '@/lib/api';
 import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
-import { isValidEmail, isValidPassword } from '@/lib/validation';
+import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 
 function keys(value: unknown, prefix = ''): string[] {
@@ -125,5 +125,18 @@ describe('sign-in errors', () => {
     [err('network_error'), 'error'],
   ])('reset %o -> %s', (error, expected) => {
     expect(resetOutcome(error)).toBe(expected);
+  });
+});
+
+describe('household name', () => {
+  it.each([
+    ['Casa Peralta', true],
+    ['  Casa  ', true],
+    ['   ', false],
+    ['', false],
+    ['x'.repeat(80), true],
+    ['x'.repeat(81), false],
+  ])('%j -> %s', (name, ok) => {
+    expect(isValidSpaceName(name)).toBe(ok);
   });
 });

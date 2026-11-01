@@ -2,7 +2,7 @@ import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { Membership, memberships, Role, Space, spaces } from '../db/schema';
+import { Membership, memberships, Role, Space, SpaceKind, spaces } from '../db/schema';
 
 type Executor = Pick<Database, 'insert' | 'select'>;
 
@@ -39,6 +39,29 @@ export class SpacesService {
     if (!space) throw new Error('personal space was not created');
     await db.insert(memberships).values({ spaceId: space.id, userId, role: 'owner', createdAt: now });
     return space;
+  }
+
+  /**
+   * FR-005: a user may hold any number of spaces; each is a separate container with its own books.
+   * The creator becomes the only member, so nothing is shared until someone is invited (FR-069).
+   */
+  async createSharedSpace(
+    userId: string,
+    input: { kind: Exclude<SpaceKind, 'personal'>; name: string },
+    now: Date,
+  ): Promise<SpaceView> {
+    return this.db.transaction(async (tx) => {
+      const [space] = await tx
+        .insert(spaces)
+        .values({ kind: input.kind, name: input.name, ownerUserId: userId, createdAt: now })
+        .returning();
+      if (!space) throw new Error('space was not created');
+      const [membership] = await tx
+        .insert(memberships)
+        .values({ spaceId: space.id, userId, role: 'owner', createdAt: now })
+        .returning();
+      return toView(space, membership!);
+    });
   }
 
   async personalSpaceId(userId: string): Promise<string | null> {

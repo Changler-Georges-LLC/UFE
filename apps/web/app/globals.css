@@ -441,11 +441,18 @@ h2 {
   background: #e7e9e1;
   padding: 4px;
   border-radius: 999px;
-  justify-self: start;
+}
+.space-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 .space-pill {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   min-height: 40px;
   padding: 0 16px;
   border-radius: 999px;
