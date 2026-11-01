@@ -156,5 +156,21 @@
       "generic": "Nous n'avons pas pu créer le foyer. Réessayez dans un instant."
     },
     "created": "C'est fait : {name} apparaît maintenant dans vos espaces."
+  },
+  "newBusiness": {
+    "link": "Créer une entreprise",
+    "title": "Créez une entreprise",
+    "lead": "Une entreprise tient ses propres comptes : ventes, achats, clients, fournisseurs et stock. L'argent de l'entreprise ne se mélange jamais à votre argent personnel.",
+    "name": "Nom de l'entreprise",
+    "nameHint": "Par exemple : Épicerie La Esquina.",
+    "privacy": "À sa création, vous en êtes le seul membre, et l'entreprise fonctionne pleinement ainsi. Si vous le souhaitez un jour, vous pourrez donner accès à d'autres personnes, avec des permissions et pour une durée limitée.",
+    "submit": "Créer l'entreprise",
+    "submitting": "Création…",
+    "cancel": "Annuler",
+    "errors": {
+      "name": "Saisissez un nom d'au plus 80 caractères.",
+      "generic": "Nous n'avons pas pu créer l'entreprise. Réessayez dans un instant."
+    },
+    "created": "C'est fait : {name} apparaît maintenant dans vos espaces."
   }
 }

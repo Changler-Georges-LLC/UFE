@@ -156,5 +156,21 @@
       "generic": "No pudimos crear el hogar. Inténtalo de nuevo en un momento."
     },
     "created": "Listo: {name} ya aparece en tus espacios."
+  },
+  "newBusiness": {
+    "link": "Crear negocio",
+    "title": "Crea un negocio",
+    "lead": "Un negocio tiene sus propios libros: ventas, compras, clientes, suplidores e inventario. El dinero del negocio nunca se mezcla con tu dinero personal.",
+    "name": "Nombre del negocio",
+    "nameHint": "Por ejemplo: Colmado La Esquina.",
+    "privacy": "Al crearlo, solo tú eres miembro. El negocio funciona completo así; si algún día quieres, podrás dar acceso a otras personas con permisos y por tiempo limitado.",
+    "submit": "Crear negocio",
+    "submitting": "Creando…",
+    "cancel": "Cancelar",
+    "errors": {
+      "name": "Escribe un nombre de hasta 80 caracteres.",
+      "generic": "No pudimos crear el negocio. Inténtalo de nuevo en un momento."
+    },
+    "created": "Listo: {name} ya aparece en tus espacios."
   }
 }

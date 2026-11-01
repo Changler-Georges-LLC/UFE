@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "dev": "node --watch -r ../../tools/swc-register.cjs src/main.ts",
+    "dev": "node --watch-path=src --watch-path=../../packages/shared/dist -r ../../tools/swc-register.cjs src/main.ts",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"

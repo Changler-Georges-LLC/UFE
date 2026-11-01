@@ -34,17 +34,21 @@ export default async function SignedInHome({
             </span>
           ))}
         </nav>
-        <Link href="/espacios/nuevo" className="btn btn-ghost">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          {m.newHousehold.link}
-        </Link>
+        <div className="space-actions">
+          <Link href="/espacios/nuevo?tipo=hogar" className="btn btn-ghost">
+            <SpaceIcon kind="household" />
+            {m.newHousehold.link}
+          </Link>
+          <Link href="/espacios/nuevo?tipo=negocio" className="btn btn-ghost">
+            <SpaceIcon kind="business" />
+            {m.newBusiness.link}
+          </Link>
+        </div>
       </div>
 
       {created?.name && (
         <div className="notice notice-ok" role="status">
-          {format(m.newHousehold.created, { name: created.name })}
+          {format((created.kind === 'business' ? m.newBusiness : m.newHousehold).created, { name: created.name })}
         </div>
       )}
 

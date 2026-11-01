@@ -21,7 +21,7 @@ export class SpacesController {
     return { spaces: list.map((s) => ({ ...s, isActive: s.id === auth.activeSpaceId })) };
   }
 
-  /** POST /v1/spaces — create a household space (US-004). The active space does not change. */
+  /** POST /v1/spaces — create a household (US-004) or business (US-005) space. The active space does not change. */
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async create(@CurrentSession() auth: ActiveSession, @Body() body: CreateSpaceDto): Promise<{ space: SpaceView }> {
