@@ -4,7 +4,9 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LogoMark } from '@/components/Logo';
+import { SpaceIcon } from '@/components/SpaceIcon';
 import { getMessages } from '@/lib/locale.server';
+import { getCurrentSession, getSpaces } from '@/lib/session.server';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -34,6 +36,8 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { locale, m } = await getMessages();
+  // FR-006: the active space is shown in the navigation on every screen.
+  const active = (await getCurrentSession()) ? (await getSpaces()).find((s) => s.isActive) : undefined;
   return (
     <html lang={locale === 'es' ? 'es-DO' : locale} className={`${inter.variable} ${bricolage.variable}`}>
       <body>
@@ -43,6 +47,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <LogoMark />
               UFE
             </Link>
+            {active && (
+              <Link href="/inicio" className="active-space" aria-label={`${m.switcher.activeLabel}: ${active.name ?? m.spaceKinds[active.kind]}`}>
+                <SpaceIcon kind={active.kind} />
+                {active.kind === 'personal' ? m.spaceKinds.personal : active.name}
+              </Link>
+            )}
           </header>
           <main className="main">{children}</main>
           <footer className="footer">

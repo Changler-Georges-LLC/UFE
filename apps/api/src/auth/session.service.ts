@@ -69,8 +69,19 @@ export class SessionService {
         ),
       );
     if (!row || !row.user.emailVerifiedAt) return null;
-    const activeSpaceId = row.session.activeSpaceId ?? (await this.spaces.personalSpaceId(row.user.id));
+    // FR-010: losing a membership ends access on the next request, so a stale active space
+    // falls back to the personal one rather than lingering.
+    const stored = row.session.activeSpaceId;
+    const activeSpaceId =
+      stored && (await this.spaces.isActiveMember(row.user.id, stored))
+        ? stored
+        : await this.spaces.personalSpaceId(row.user.id);
     return { ...row, activeSpaceId };
+  }
+
+  /** FR-006: changes this session's space only. The caller has already checked membership. */
+  async setActiveSpace(sessionId: string, spaceId: string): Promise<void> {
+    await this.db.update(sessions).set({ activeSpaceId: spaceId }).where(eq(sessions.id, sessionId));
   }
 
   async revoke(sessionId: string, reason: RevokeReason, db: Executor = this.db): Promise<void> {

@@ -48,3 +48,6 @@ export const ResetPasswordSchema = z.object({
   password: NewPassword,
 });
 export class ResetPasswordDto extends createZodDto(ResetPasswordSchema) {}
+
+export const SwitchSpaceSchema = z.object({ spaceId: z.uuid() });
+export class SwitchSpaceDto extends createZodDto(SwitchSpaceSchema) {}
