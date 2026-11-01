@@ -91,9 +91,13 @@ export const memberships = pgTable(
     role: text('role').$type<Role>().notNull(),
     status: text('status').$type<'active' | 'removed'>().notNull().default('active'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
+    /** FR-010: removal is recorded, never deleted, so history keeps its attribution. */
+    removedAt: timestamptz('removed_at'),
+    removedByUserId: uuid('removed_by_user_id').references(() => users.id),
   },
   (t) => [
     uniqueIndex('memberships_space_user_key').on(t.spaceId, t.userId),
+    check('memberships_removal_recorded', sql`(${t.status} = 'removed') = (${t.removedAt} is not null)`),
     index('memberships_user_idx').on(t.userId),
     check(
       'memberships_role_known',

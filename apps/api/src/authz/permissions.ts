@@ -4,12 +4,12 @@ import type { Role, SpaceKind } from '../db/schema';
  * FR-008: the role matrix, in one place. Every check in the product asks this module; a second
  * permission mechanism anywhere else is a defect (E01 build note).
  */
-export const ACTIONS = ['space.read', 'space.members.read', 'space.invite'] as const;
+export const ACTIONS = ['space.read', 'space.members.read', 'space.invite', 'space.members.remove'] as const;
 export type Action = (typeof ACTIONS)[number];
 
 const MATRIX: Record<Role, readonly Action[]> = {
-  owner: ['space.read', 'space.members.read', 'space.invite'],
-  administrator: ['space.read', 'space.members.read', 'space.invite'],
+  owner: ['space.read', 'space.members.read', 'space.invite', 'space.members.remove'],
+  administrator: ['space.read', 'space.members.read', 'space.invite', 'space.members.remove'],
   contributor: ['space.read'],
   viewer: ['space.read'],
   professional: ['space.read'],
@@ -38,4 +38,13 @@ export function invitableRoles(inviter: Role, kind: SpaceKind): Role[] {
   if (!can(inviter, 'space.invite')) return [];
   const roles = INVITABLE_BY_KIND[kind];
   return inviter === 'owner' ? [...roles] : roles.filter((r) => r !== 'administrator');
+}
+
+/**
+ * FR-010: who may remove whom. Nobody removes the owner; administrators remove the roles they could
+ * have invited, but not another administrator.
+ */
+export function canRemove(actor: Role, target: Role): boolean {
+  if (!can(actor, 'space.members.remove') || target === 'owner') return false;
+  return actor === 'owner' || target !== 'administrator';
 }

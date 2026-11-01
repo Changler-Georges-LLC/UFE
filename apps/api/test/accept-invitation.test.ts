@@ -238,7 +238,7 @@ describe('US-008 accept an invitation', () => {
     const [user] = await t.db.select().from(users).where(eq(users.email, 'luis@example.com'));
     await t.db
       .update(memberships)
-      .set({ status: 'removed' })
+      .set({ status: 'removed', removedAt: t.clock.now() })
       .where(and(eq(memberships.spaceId, casa), eq(memberships.userId, user!.id)));
 
     await accept(await invite(maria, casa, 'luis@example.com', 'viewer'), luis);

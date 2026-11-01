@@ -222,7 +222,14 @@
       "contributor": "Registra movimientos y sube documentos dentro de sus permisos.",
       "viewer": "Solo ve lo que se comparte con su rol; no registra ni cambia nada.",
       "professional": "Revisa, comenta y prepara el cierre, pero no registra ni aprueba solo. Su acceso vence a los 90 días."
-    }
+    },
+    "remove": "Quitar",
+    "removeConfirm": "¿Quitar a {email}?",
+    "removeYes": "Sí, quitar",
+    "removeNo": "No",
+    "removing": "Quitando…",
+    "removeHint": "Pierde el acceso de inmediato. Lo que haya registrado sigue a su nombre.",
+    "removeError": "No pudimos quitar a esta persona. Inténtalo de nuevo."
   },
   "invitation": {
     "title": "Te invitaron a {space}",

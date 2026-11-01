@@ -46,6 +46,17 @@ export class InvitationsController {
     await this.invitations.revoke(auth.user.id, spaceId, invitationId);
   }
 
+  /** DELETE /v1/spaces/:id/members/:userId — FR-010: access ends on the next request. */
+  @Delete('members/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async removeMember(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('userId', new ParseUUIDPipe({ version: '4' })) userId: string,
+  ): Promise<void> {
+    await this.invitations.removeMember(auth.user, spaceId, userId);
+  }
+
   @Get('members')
   async members(
     @CurrentSession() auth: ActiveSession,

@@ -164,7 +164,7 @@ describe('space isolation (FR-009)', () => {
   it('a removed membership grants nothing', async () => {
     const maria = await signedIn('maria@example.com');
     const id = (await request('GET', '/v1/spaces', undefined, maria)).json().spaces[0].id;
-    await t.db.update(memberships).set({ status: 'removed' });
+    await t.db.update(memberships).set({ status: 'removed', removedAt: t.clock.now() });
 
     expect((await request('GET', '/v1/spaces', undefined, maria)).json().spaces).toEqual([]);
     expect((await request('GET', `/v1/spaces/${id}`, undefined, maria)).statusCode).toBe(403);

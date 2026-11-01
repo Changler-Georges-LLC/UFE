@@ -2,7 +2,7 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { DEFAULT_LOCALE, isLocale } from '@ufe/shared';
 import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { generateToken, hashToken, normalizeEmail } from '../auth/credentials';
-import { invitableRoles } from '../authz/permissions';
+import { canRemove, invitableRoles } from '../authz/permissions';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { ENV, Env } from '../config/env';
@@ -27,6 +27,8 @@ export interface MemberView {
   email: string;
   role: Role;
   since: string;
+  /** Whether the caller may remove this member; the API checks again on removal. */
+  canRemove: boolean;
 }
 
 const toView = (i: Invitation): InvitationView => ({
@@ -139,7 +141,7 @@ export class InvitationsService {
   }
 
   async listMembers(userId: string, spaceId: string): Promise<MemberView[]> {
-    await this.spaces.requirePermission(userId, spaceId, 'space.members.read');
+    const space = await this.spaces.requirePermission(userId, spaceId, 'space.members.read');
     const rows = await this.db
       .select({ userId: users.id, email: users.email, role: memberships.role, since: memberships.createdAt })
       .from(memberships)
@@ -147,6 +149,61 @@ export class InvitationsService {
       .where(and(eq(memberships.spaceId, spaceId), eq(memberships.status, 'active')))
       // The owner first, then everyone in the order they joined.
       .orderBy(sql`case when ${memberships.role} = 'owner' then 0 else 1 end`, asc(memberships.createdAt), asc(users.email));
-    return rows.map((r) => ({ ...r, since: r.since.toISOString() }));
+    return rows.map((r) => ({
+      ...r,
+      since: r.since.toISOString(),
+      canRemove: r.userId !== userId && canRemove(space.role, r.role),
+    }));
+  }
+
+  /**
+   * FR-010 / AC-01.7. Access ends on the member's next request; the membership row stays, marked
+   * removed with who and when, so anything they did remains attributed to them. Invitations they
+   * sent that are still open die with their authority.
+   */
+  async removeMember(actor: User, spaceId: string, targetUserId: string): Promise<void> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'space.members.remove');
+    if (targetUserId === actor.id) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'cannot_remove_self', 'Leaving a space is not done by removal.');
+    }
+
+    await this.db.transaction(async (tx) => {
+      const [target] = await tx
+        .select()
+        .from(memberships)
+        .where(
+          and(
+            eq(memberships.spaceId, spaceId),
+            eq(memberships.userId, targetUserId),
+            eq(memberships.status, 'active'),
+          ),
+        )
+        .for('update');
+      if (!target) {
+        throw new AppError(HttpStatus.NOT_FOUND, 'member_not_found', 'No active member with this id in the space.');
+      }
+      if (target.role === 'owner') {
+        throw new AppError(HttpStatus.FORBIDDEN, 'cannot_remove_owner', 'The owner of a space cannot be removed.');
+      }
+      if (!canRemove(space.role, target.role)) {
+        throw new AppError(HttpStatus.FORBIDDEN, 'role_not_removable', 'You cannot remove a member with this role.');
+      }
+
+      const now = this.clock.now();
+      await tx
+        .update(memberships)
+        .set({ status: 'removed', removedAt: now, removedByUserId: actor.id })
+        .where(eq(memberships.id, target.id));
+      await tx
+        .update(invitations)
+        .set({ status: 'revoked', respondedAt: now })
+        .where(
+          and(
+            eq(invitations.spaceId, spaceId),
+            eq(invitations.invitedByUserId, targetUserId),
+            eq(invitations.status, 'pending'),
+          ),
+        );
+    });
   }
 }

@@ -29,6 +29,13 @@
       "when": 1793493575428,
       "tag": "0003_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793498045267,
+      "tag": "0004_membership_removal",
+      "breakpoints": true
     }
   ]
 }

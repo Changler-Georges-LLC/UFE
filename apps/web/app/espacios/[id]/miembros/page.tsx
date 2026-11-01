@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { InviteForm } from '@/components/InviteForm';
+import { RemoveMemberButton } from '@/components/RemoveMemberButton';
 import { RevokeInvitationButton } from '@/components/RevokeInvitationButton';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
@@ -18,6 +19,7 @@ interface Member {
   email: string;
   role: Role;
   since: string;
+  canRemove: boolean;
 }
 interface Invitation {
   id: string;
@@ -72,7 +74,7 @@ export default async function MembersPage({ params }: { params: Promise<{ id: st
               <ul className="people">
                 {members?.ok &&
                   members.data.members.map((member) => (
-                    <li key={member.userId}>
+                    <li key={member.userId} className="person-row">
                       <span className="avatar" aria-hidden="true">
                         {member.email.slice(0, 1).toUpperCase()}
                       </span>
@@ -84,6 +86,9 @@ export default async function MembersPage({ params }: { params: Promise<{ id: st
                         <span className="hint-text">{format(t.since, { date: dateFmt.format(new Date(member.since)) })}</span>
                       </span>
                       <span className="role-tag">{t.roles[member.role]}</span>
+                      {member.canRemove && (
+                        <RemoveMemberButton spaceId={space.id} userId={member.userId} email={member.email} m={t} />
+                      )}
                     </li>
                   ))}
               </ul>
