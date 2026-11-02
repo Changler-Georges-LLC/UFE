@@ -404,6 +404,28 @@
       "newest": "Back to the most recent",
       "group": "The sum of every account in this group.",
       "proofOne": "This balance is exactly the one line below. No figure is stored separately: it is always calculated from the entries."
+    },
+    "modeTransfer": "Transfer",
+    "transfer": {
+      "title": "Move money between your accounts",
+      "lead": "A transfer is not income or spending: the money is still yours, it only changes place. Paying your card is a transfer too.",
+      "from": "From",
+      "to": "To",
+      "description": "Description (optional)",
+      "descriptionHint": "For example: November savings",
+      "submit": "Transfer",
+      "submitting": "Transferring…",
+      "saved": "Done: you transferred {amount}.",
+      "tag": "Transfer",
+      "balance": "balance {amount}",
+      "noAccounts": "You need at least two money accounts to transfer.",
+      "errors": {
+        "from": "Choose the account the money leaves.",
+        "to": "Choose the account it goes to.",
+        "same": "Choose two different accounts.",
+        "amount": "Enter an amount above zero, with up to two decimals.",
+        "generic": "We could not make the transfer. Try again."
+      }
     }
   },
   "moneyAccounts": {

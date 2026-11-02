@@ -338,6 +338,11 @@ export const journalEntries = pgTable(
     reversesEntryId: uuid('reverses_entry_id').references((): AnyPgColumn => journalEntries.id),
     reversalReason: text('reversal_reason').$type<ReversalReason>(),
     reversalNote: text('reversal_note'),
+    /**
+     * FR-027: a transfer between the space's own money accounts. One action, two lines; it can never
+     * be income or spending (INV-06), because both lines sit on money accounts (checked in 0008).
+     */
+    isTransfer: boolean('is_transfer').notNull().default(false),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [

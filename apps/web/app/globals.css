@@ -1063,3 +1063,11 @@ h2 {
   font-family: var(--font-body);
   letter-spacing: 0;
 }
+
+.tag-blue {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.mode-tabs a {
+  font-size: 14px;
+}

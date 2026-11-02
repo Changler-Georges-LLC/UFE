@@ -404,6 +404,28 @@
       "newest": "Volver a los más recientes",
       "group": "Suma de todas las cuentas de este grupo.",
       "proofOne": "Este saldo es exactamente la única línea de abajo. Ninguna cifra se guarda aparte: se calcula siempre desde los asientos."
+    },
+    "modeTransfer": "Transferencia",
+    "transfer": {
+      "title": "Mover dinero entre tus cuentas",
+      "lead": "Una transferencia no es ingreso ni gasto: el dinero sigue siendo tuyo, solo cambia de lugar. Pagar la tarjeta también es una transferencia.",
+      "from": "Desde",
+      "to": "Hacia",
+      "description": "Descripción (opcional)",
+      "descriptionHint": "Por ejemplo: Ahorro de noviembre",
+      "submit": "Transferir",
+      "submitting": "Transfiriendo…",
+      "saved": "Listo: transferiste {amount}.",
+      "tag": "Transferencia",
+      "balance": "saldo {amount}",
+      "noAccounts": "Necesitas al menos dos cuentas de dinero para transferir.",
+      "errors": {
+        "from": "Elige de qué cuenta sale el dinero.",
+        "to": "Elige a qué cuenta va.",
+        "same": "Elige dos cuentas distintas.",
+        "amount": "Escribe un monto mayor que cero, con hasta dos decimales.",
+        "generic": "No pudimos hacer la transferencia. Inténtalo de nuevo."
+      }
     }
   },
   "moneyAccounts": {

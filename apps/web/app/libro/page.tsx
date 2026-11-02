@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { DetailedEntryForm } from '@/components/DetailedEntryForm';
 import { MovementForm } from '@/components/MovementForm';
 import { ReverseEntry } from '@/components/ReverseEntry';
+import { TransferForm } from '@/components/TransferForm';
 import { format, MESSAGES } from '@/lib/i18n';
 import {
   accountName,
@@ -28,7 +29,9 @@ export default async function LedgerPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const detailed = (await searchParams).modo === 'detallado';
+  const mode = (await searchParams).modo;
+  const detailed = mode === 'detallado';
+  const transfer = mode === 'transferencia';
   const session = await getCurrentSession();
   if (!session?.activeSpaceId) redirect('/entrar');
   const spaceId = session.activeSpaceId;
@@ -81,6 +84,7 @@ export default async function LedgerPage({
                       <span className="entry-main">
                         <span className="person-name">
                           {entry.description}
+                          {entry.isTransfer && <span className="tag tag-blue">{t.transfer.tag}</span>}
                           {entry.reversesEntryId && <span className="tag tag-orange">{r.reversalTag}</span>}
                           {entry.reversedByEntryId && <span className="tag">{r.reversedTag}</span>}
                         </span>
@@ -173,14 +177,27 @@ export default async function LedgerPage({
         {permissions.canPost ? (
           <div className="form-column">
             <nav className="mode-tabs" aria-label={t.formTitle}>
-              <Link href="/libro" aria-current={detailed ? undefined : 'page'}>
+              <Link href="/libro" aria-current={detailed || transfer ? undefined : 'page'}>
                 {t.modeMovement}
+              </Link>
+              <Link href="/libro?modo=transferencia" aria-current={transfer ? 'page' : undefined}>
+                {t.modeTransfer}
               </Link>
               <Link href="/libro?modo=detallado" aria-current={detailed ? 'page' : undefined}>
                 {t.modeDetailed}
               </Link>
             </nav>
-            {detailed ? (
+            {transfer ? (
+              <TransferForm
+                spaceId={space.id}
+                currency={space.functionalCurrency}
+                accounts={accounts}
+                today={today}
+                locale={locale}
+                m={t}
+                names={m.accountNames}
+              />
+            ) : detailed ? (
               <DetailedEntryForm
                 spaceId={space.id}
                 currency={space.functionalCurrency}

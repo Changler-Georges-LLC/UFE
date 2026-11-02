@@ -57,6 +57,13 @@
       "when": 1793590330895,
       "tag": "0007_money_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793591889616,
+      "tag": "0008_transfers",
+      "breakpoints": true
     }
   ]
 }
