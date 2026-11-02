@@ -2,6 +2,9 @@ import type { Messages } from './i18n';
 
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
 
+export type MoneyKind = 'cash' | 'bank' | 'debit_card' | 'credit_card' | 'savings' | 'prepaid' | 'payment';
+export const MONEY_KINDS: MoneyKind[] = ['cash', 'bank', 'debit_card', 'credit_card', 'savings', 'prepaid', 'payment'];
+
 export interface LedgerAccount {
   id: string;
   parentId: string | null;
@@ -10,6 +13,8 @@ export interface LedgerAccount {
   templateKey: string | null;
   name: string | null;
   isGroup: boolean;
+  moneyKind?: MoneyKind | null;
+  institution?: string | null;
   archived: boolean;
   balanceMinor: string;
 }

@@ -1037,3 +1037,29 @@ h2 {
     padding-left: 0;
   }
 }
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kind-grid {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.archived-accounts summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 8px 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.page-head h1 .tag {
+  margin-left: 10px;
+  vertical-align: middle;
+  font-family: var(--font-body);
+  letter-spacing: 0;
+}

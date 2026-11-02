@@ -24,7 +24,9 @@ export interface DrillLine {
 }
 
 export interface DrillDown {
-  account: Pick<Account, 'id' | 'code' | 'type' | 'templateKey' | 'name' | 'isGroup'>;
+  account: Pick<Account, 'id' | 'code' | 'type' | 'templateKey' | 'name' | 'isGroup' | 'moneyKind' | 'institution'> & {
+    archived: boolean;
+  };
   currency: string;
   /** AC-02.5: the balance, and the sum of every line below, which must be equal. */
   balanceMinor: string;
@@ -161,6 +163,9 @@ export class DrillDownService {
         templateKey: account.templateKey,
         name: account.name,
         isGroup: account.isGroup,
+        moneyKind: account.moneyKind,
+        institution: account.institution,
+        archived: account.archivedAt !== null,
       },
       currency: space.functionalCurrency,
       balanceMinor: (BigInt(total.net) * sign).toString(),
