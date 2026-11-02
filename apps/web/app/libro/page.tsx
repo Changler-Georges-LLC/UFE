@@ -108,17 +108,30 @@ export default async function LedgerPage({
             <h2 id="accounts-title">{t.accountsTitle}</h2>
             {TYPE_ORDER.map((type) => {
               const list = accounts.filter((a) => a.type === type && !a.isGroup && !a.archived);
+              const group = accounts.find((a) => a.type === type && a.isGroup && !a.parentId);
               if (list.length === 0) return null;
               return (
                 <div key={type} className="account-group">
-                  <h3>{t.types[type]}</h3>
+                  <h3>
+                    {group ? (
+                      <Link href={`/libro/cuentas/${group.id}`} className="account-link">
+                        <span>{t.types[type]}</span>
+                        <span className="num">{money(group.balanceMinor)}</span>
+                      </Link>
+                    ) : (
+                      t.types[type]
+                    )}
+                  </h3>
                   <ul className="accounts">
                     {list.map((a) => (
                       <li key={a.id}>
-                        <span>{accountName(a, m.accountNames)}</span>
-                        <span className={`num ${a.balanceMinor.startsWith('-') ? 'negative' : ''}`}>
-                          {money(a.balanceMinor)}
-                        </span>
+                        {/* US-012: every figure opens to the entries behind it. */}
+                        <Link href={`/libro/cuentas/${a.id}`} className="account-link">
+                          <span>{accountName(a, m.accountNames)}</span>
+                          <span className={`num ${a.balanceMinor.startsWith('-') ? 'negative' : ''}`}>
+                            {money(a.balanceMinor)}
+                          </span>
+                        </Link>
                       </li>
                     ))}
                   </ul>

@@ -133,8 +133,20 @@ export class LedgerService {
       .where(eq(accounts.spaceId, spaceId))
       .groupBy(accounts.id)
       .orderBy(asc(accounts.code));
-    return rows.map(({ account, debits, credits }) => {
-      const net = BigInt(debits) - BigInt(credits);
+    // A group's figure is the sum of its descendants (same type, so the sides agree); the
+    // drill-down of a group covers the same descendants (US-012).
+    const own = new Map(rows.map(({ account, debits, credits }) => [account.id, BigInt(debits) - BigInt(credits)]));
+    const parentOf = new Map(rows.map(({ account }) => [account.id, account.parentId]));
+    const rolled = new Map(own);
+    for (const [id, net] of own) {
+      let parent = parentOf.get(id);
+      while (parent) {
+        rolled.set(parent, (rolled.get(parent) ?? 0n) + net);
+        parent = parentOf.get(parent);
+      }
+    }
+    return rows.map(({ account }) => {
+      const net = rolled.get(account.id) ?? 0n;
       return {
         id: account.id,
         parentId: account.parentId,

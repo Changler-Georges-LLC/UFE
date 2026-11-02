@@ -389,6 +389,20 @@
         "already": "This movement was already reversed.",
         "generic": "We could not reverse it. Try again."
       }
+    },
+    "account": {
+      "back": "Back to the ledger",
+      "balance": "Balance",
+      "proof": "This balance is the exact sum of {count} lines. No figure is stored separately: it is always calculated from the entries.",
+      "download": "Download CSV",
+      "date": "Date",
+      "description": "Description",
+      "effect": "Movement",
+      "running": "Balance",
+      "empty": "This account has no movements yet.",
+      "older": "See earlier movements",
+      "newest": "Back to the most recent",
+      "group": "The sum of every account in this group."
     }
   }
 }

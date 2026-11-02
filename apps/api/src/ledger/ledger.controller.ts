@@ -9,13 +9,17 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AppError } from '../common/errors';
 import { REVERSAL_REASONS } from '../db/schema';
+import { CsvLocale, drillDownCsv } from './csv';
+import { DrillDown, DrillDownService } from './drilldown.service';
 import { AccountView, EntryView, LedgerService } from './ledger.service';
 
 /** INV-13: amounts are integer minor units sent as strings, so no client ever rounds a float. */
@@ -55,12 +59,23 @@ function requireIdempotencyKey(key: string | undefined): string {
   return key;
 }
 
+const DrillQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(500).default(100),
+  cursor: z.string().max(500).optional(),
+  order: z.enum(['newest', 'oldest']).default('newest'),
+});
+const CsvQuery = z.object({ lang: z.enum(['es', 'en', 'fr']).default('es') });
+const AccountId = new ParseUUIDPipe({ version: '4' });
+
 const ListQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) });
 const SpaceId = new ParseUUIDPipe({ version: '4' });
 
 @Controller('spaces/:id')
 export class LedgerController {
-  constructor(private readonly ledger: LedgerService) {}
+  constructor(
+    private readonly ledger: LedgerService,
+    private readonly drill: DrillDownService,
+  ) {}
 
   /** GET /v1/spaces/:id/accounts — accounts with balances derived from lines (FR-019). */
   @Get('accounts')
@@ -69,6 +84,39 @@ export class LedgerController {
     @Param('id', SpaceId) spaceId: string,
   ): Promise<{ accounts: AccountView[] }> {
     return { accounts: await this.ledger.listAccounts(auth.user.id, spaceId) };
+  }
+
+  /** GET /v1/spaces/:id/accounts/:accountId/lines — US-012: the exact lines behind a balance, paged. */
+  @Get('accounts/:accountId/lines')
+  async lines(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('accountId', AccountId) accountId: string,
+    @Query() query: Record<string, string>,
+  ): Promise<DrillDown> {
+    const parsed = DrillQuery.safeParse(query);
+    if (!parsed.success) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Invalid query.', parsed.error.issues);
+    }
+    return this.drill.lines(auth.user.id, spaceId, accountId, parsed.data);
+  }
+
+  /** The same drill-down as a CSV file, oldest first (FR-023: drill-downs are exportable). */
+  @Get('accounts/:accountId/lines.csv')
+  async linesCsv(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('accountId', AccountId) accountId: string,
+    @Query() query: Record<string, string>,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<string> {
+    const { lang } = CsvQuery.parse(query);
+    const drill = await this.drill.allLines(auth.user.id, spaceId, accountId);
+    void reply
+      .header('content-type', 'text/csv; charset=utf-8')
+      .header('content-disposition', `attachment; filename="cuenta-${drill.account.code}.csv"`)
+      .header('cache-control', 'no-store');
+    return drillDownCsv(drill, lang as CsvLocale);
   }
 
   /** POST /v1/spaces/:id/entries — post a journal entry; requires an idempotency key; refuses unbalanced. */

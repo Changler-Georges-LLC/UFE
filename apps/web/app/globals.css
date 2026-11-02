@@ -885,3 +885,155 @@ h2 {
   background: var(--orange-soft);
   color: var(--orange-ink);
 }
+
+/* ---------- Account drill-down ---------- */
+
+.account-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+  min-height: 32px;
+  align-items: center;
+}
+.account-link:hover {
+  color: var(--blue);
+}
+.account-link:hover .num {
+  text-decoration: underline;
+}
+.account-group h3 .account-link {
+  color: var(--muted);
+}
+.eyebrow-dark {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.balance-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.balance-card h2 {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.big-figure {
+  margin: 4px 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(32px, 5vw, 48px);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.big-figure.negative,
+.lines-table .negative {
+  color: var(--orange-ink);
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.lines-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.lines-table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lines-table td {
+  padding: 10px 10px 10px 0;
+  border-bottom: 1px solid #eef0ea;
+  vertical-align: top;
+}
+.lines-table .num-col {
+  text-align: right;
+  white-space: nowrap;
+  padding-right: 0;
+  padding-left: 10px;
+}
+.lines-table tr.is-reversed td:not(.num-col:last-child) {
+  color: var(--muted);
+}
+.lines-table .tag {
+  margin-left: 6px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.block {
+  display: block;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* On a phone, each line is a small card: what and how much first, then when and the running balance. */
+@media (max-width: 560px) {
+  .lines-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .lines-table,
+  .lines-table tbody {
+    display: block;
+  }
+  .lines-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eef0ea;
+  }
+  .lines-table td {
+    border: 0;
+    padding: 0;
+  }
+  .lines-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .lines-table td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .lines-table td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+    font-weight: 700;
+  }
+  .lines-table td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .lines-table .num-col {
+    padding-left: 0;
+  }
+}
