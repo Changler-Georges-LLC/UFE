@@ -6,6 +6,7 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
+import { horizonFromParam, statedExclusions } from '@/lib/available';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
 import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, CASH_COUNT_REASONS, cashVariance, MONEY_KINDS, movementLines, transferAccounts } from '@/lib/ledger';
 
@@ -333,5 +334,26 @@ describe('US-015 cash count', () => {
       for (const r of CASH_COUNT_REASONS) expect(MESSAGES[locale].cashCount.reasons[r].length).toBeGreaterThan(0);
       expect(MESSAGES[locale].accountNames.cash_over_short.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('US-016 available money on the page', () => {
+  it('reads the horizon from the Spanish URL, defaulting to this month', () => {
+    expect(horizonFromParam('ahora')).toBe('now');
+    expect(horizonFromParam('todo')).toBe('all');
+    expect(horizonFromParam(undefined)).toBe('month');
+    expect(horizonFromParam('mañana')).toBe('month');
+  });
+
+  it('states the exclusions that hold money, and always expected income', () => {
+    const money = {
+      excluded: [
+        { key: 'savings' as const, amountMinor: '800000', accounts: [] },
+        { key: 'credit_cards' as const, amountMinor: '0', accounts: [] },
+        { key: 'archived' as const, amountMinor: '0', accounts: [] },
+        { key: 'expected_income' as const, amountMinor: '0', accounts: [] },
+      ],
+    };
+    expect(statedExclusions(money as never)).toEqual(['savings', 'expected_income']);
   });
 });

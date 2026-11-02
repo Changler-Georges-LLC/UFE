@@ -20,6 +20,7 @@ import { AppError } from '../common/errors';
 import { REVERSAL_REASONS } from '../db/schema';
 import { CASH_COUNT_REASONS, MONEY_KINDS } from '../db/schema';
 import { AccountsService } from './accounts.service';
+import { AvailableMoney, AvailableMoneyService, HoldView } from './available-money.service';
 import { CashCountService, CashCountView } from './cash-count.service';
 import { CsvLocale, drillDownCsv } from './csv';
 import { DrillDown, DrillDownService } from './drilldown.service';
@@ -91,6 +92,16 @@ export const CashCountSchema = z.object({
 });
 export class CashCountDto extends createZodDto(CashCountSchema) {}
 
+export const HoldSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  amountMinor: AmountMinor,
+  expiresOn: z.iso.date(),
+  accountId: z.uuid().optional(),
+});
+export class HoldDto extends createZodDto(HoldSchema) {}
+
+const HorizonQuery = z.object({ horizon: z.enum(['now', 'month', 'all']).default('month') });
+
 const DrillQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(100),
   cursor: z.string().max(500).optional(),
@@ -109,7 +120,52 @@ export class LedgerController {
     private readonly drill: DrillDownService,
     private readonly accountsService: AccountsService,
     private readonly cashCounts: CashCountService,
+    private readonly available: AvailableMoneyService,
   ) {}
+
+  /** GET /v1/spaces/:id/available-money?horizon= — US-016: five components, each drillable. */
+  @Get('available-money')
+  async availableMoney(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Query() query: Record<string, string>,
+  ): Promise<AvailableMoney> {
+    const parsed = HorizonQuery.safeParse(query);
+    if (!parsed.success) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Unknown horizon.', parsed.error.issues);
+    }
+    return this.available.compute(auth.user.id, spaceId, parsed.data.horizon);
+  }
+
+  /** FR-034: a named, dated reduction of available money; never an entry. */
+  @Post('holds')
+  @HttpCode(HttpStatus.CREATED)
+  async createHold(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: HoldDto,
+  ): Promise<{ hold: HoldView }> {
+    return { hold: await this.available.createHold(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  @Get('holds')
+  async listHolds(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+  ): Promise<{ holds: HoldView[] }> {
+    return { holds: await this.available.listHolds(auth.user.id, spaceId) };
+  }
+
+  @Post('holds/:holdId/release')
+  @HttpCode(HttpStatus.OK)
+  async releaseHold(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('holdId', new ParseUUIDPipe({ version: '4' })) holdId: string,
+  ): Promise<{ hold: HoldView }> {
+    return { hold: await this.available.releaseHold(auth.user, spaceId, holdId) };
+  }
 
   /** POST /v1/spaces/:id/cash-counts — US-015: count the cash; a difference posts with its reason. */
   @Post('cash-counts')

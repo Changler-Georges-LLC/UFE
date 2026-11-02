@@ -506,5 +506,69 @@
       "reason": "Elige un motivo para la diferencia.",
       "generic": "No pudimos guardar el conteo. Inténtalo de nuevo."
     }
+  },
+  "available": {
+    "label": "Disponible real",
+    "horizons": {
+      "now": "Ahora",
+      "month": "Este mes",
+      "all": "Después de todo"
+    },
+    "captions": {
+      "now": "Lo que puedes usar hoy mismo.",
+      "month": "Lo que de verdad te queda hasta el {date}.",
+      "all": "Tu posición después de todo lo que tienes comprometido."
+    },
+    "components": {
+      "cash": "Efectivo",
+      "banks": "Bancos y billeteras",
+      "receivables": "Por cobrar confirmado",
+      "commitments": "Compromisos",
+      "holds": "Retenciones"
+    },
+    "notConnected": "Aún no se registra",
+    "period": "Período: {from} – {to}",
+    "periodOpen": "Desde hoy, sin fecha final",
+    "coverage": "{count} cuentas incluidas",
+    "partial": "Confianza parcial: todavía no registras compromisos ni cobros pendientes.",
+    "excludedNote": "No cuentan aquí: {list}.",
+    "excluded": {
+      "savings": "tus ahorros",
+      "credit_cards": "tus tarjetas de crédito",
+      "archived": "cuentas archivadas",
+      "expected_income": "ingresos esperados"
+    },
+    "detail": "Ver de dónde sale",
+    "detailTitle": "De dónde sale tu Disponible real",
+    "back": "Volver al inicio",
+    "excludedTitle": "Lo que no cuenta",
+    "excludedHelp": {
+      "savings": "Dinero apartado: no es para gastar.",
+      "credit_cards": "Es dinero prestado, no tuyo.",
+      "archived": "Cuentas que ya no usas.",
+      "expected_income": "Lo esperado no se gasta hasta que llega."
+    },
+    "empty": "Nada aquí.",
+    "holds": {
+      "title": "Retenciones",
+      "lead": "Dinero que tienes pero no puedes usar por un tiempo, como un depósito de hotel. No mueve ningún saldo y deja de contar cuando vence.",
+      "name": "Qué es",
+      "nameHint": "Por ejemplo: Depósito del hotel",
+      "amount": "Monto",
+      "expiresOn": "Cuenta hasta el",
+      "add": "Agregar retención",
+      "adding": "Agregando…",
+      "release": "Liberar",
+      "releasing": "Liberando…",
+      "until": "hasta el {date}",
+      "released": "liberada",
+      "expired": "vencida",
+      "errors": {
+        "name": "Escribe qué es.",
+        "amount": "Escribe un monto mayor que cero.",
+        "date": "La fecha tiene que ser hoy o después.",
+        "generic": "No pudimos guardar la retención."
+      }
+    }
   }
 }
