@@ -98,6 +98,11 @@ function SpaceHero({ space, m }: { space: SpaceSummary; m: Messages }) {
           <dd>{space.timezone === 'America/Santo_Domingo' ? m.account.timezoneValue : space.timezone}</dd>
         </div>
       </dl>
+      <div className="hero-actions">
+        <Link href="/libro" className="btn btn-accent">
+          {m.ledger.link}
+        </Link>
+      </div>
       {space.kind !== 'personal' && (space.role === 'owner' || space.role === 'administrator') && (
         <Link href={`/espacios/${space.id}/miembros`} className="btn btn-on-dark hero-link">
           {m.members.link}

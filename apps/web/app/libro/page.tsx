@@ -1,0 +1,129 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { MovementForm } from '@/components/MovementForm';
+import { format, MESSAGES } from '@/lib/i18n';
+import {
+  accountName,
+  describeMovement,
+  entryTotalMinor,
+  type LedgerAccount,
+  type LedgerEntry,
+  TYPE_ORDER,
+} from '@/lib/ledger';
+import { getLocale } from '@/lib/locale.server';
+import { formatMinor } from '@/lib/money';
+import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+
+interface SpaceDetail {
+  space: Omit<SpaceSummary, 'isActive'>;
+  permissions: { canPost: boolean };
+}
+
+/** US-009: the active space's books — record a movement, see the accounts, see what moved. */
+export default async function LedgerPage() {
+  const session = await getCurrentSession();
+  if (!session?.activeSpaceId) redirect('/entrar');
+  const spaceId = session.activeSpaceId;
+  const locale = await getLocale();
+  const m = MESSAGES[locale];
+  const t = m.ledger;
+
+  const [detail, accountsRes, entriesRes] = await Promise.all([
+    apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`),
+    apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
+    apiGet<{ entries: LedgerEntry[] }>(`/v1/spaces/${spaceId}/entries?limit=20`),
+  ]);
+  if (!detail.ok || !accountsRes.ok) redirect('/inicio');
+  const { space, permissions } = detail.data;
+  const accounts = accountsRes.data.accounts;
+  const entries = entriesRes.ok ? entriesRes.data.entries : [];
+  const byId = new Map(accounts.map((a) => [a.id, a]));
+  const nameOf = (id: string) => {
+    const a = byId.get(id);
+    return a ? accountName(a, m.accountNames) : '—';
+  };
+  const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
+  const spaceName = space.kind === 'personal' ? m.spaceKinds.personal : (space.name ?? '');
+  // "Today" in the space's own time zone, not the server's.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
+  const dateFmt = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { dateStyle: 'medium', timeZone: 'UTC' });
+
+  return (
+    <div className="dash">
+      <div className="page-head">
+        <Link href="/inicio" className="back-link">
+          {t.back}
+        </Link>
+        <h1>{format(t.title, { space: spaceName })}</h1>
+      </div>
+
+      <div className="dash-grid">
+        <div className="stack-lg">
+          <section className="card wide-card" aria-labelledby="entries-title">
+            <h2 id="entries-title">{t.entriesTitle}</h2>
+            {entries.length === 0 ? (
+              <p className="hint-text">{t.entriesEmpty}</p>
+            ) : (
+              <ul className="entries">
+                {entries.map((entry) => {
+                  const mv = describeMovement(entry);
+                  return (
+                    <li key={entry.id}>
+                      <span className="entry-main">
+                        <span className="person-name">{entry.description}</span>
+                        <span className="hint-text">
+                          {dateFmt.format(new Date(`${entry.date}T00:00:00Z`))} ·{' '}
+                          {mv
+                            ? format(t.fromTo, { from: nameOf(mv.fromId), to: nameOf(mv.toId) })
+                            : format(t.lines, { count: String(entry.lines.length) })}
+                        </span>
+                      </span>
+                      <span className="num entry-amount">{money(entryTotalMinor(entry))}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="card wide-card" aria-labelledby="accounts-title">
+            <h2 id="accounts-title">{t.accountsTitle}</h2>
+            {TYPE_ORDER.map((type) => {
+              const list = accounts.filter((a) => a.type === type && !a.isGroup && !a.archived);
+              if (list.length === 0) return null;
+              return (
+                <div key={type} className="account-group">
+                  <h3>{t.types[type]}</h3>
+                  <ul className="accounts">
+                    {list.map((a) => (
+                      <li key={a.id}>
+                        <span>{accountName(a, m.accountNames)}</span>
+                        <span className={`num ${a.balanceMinor.startsWith('-') ? 'negative' : ''}`}>
+                          {money(a.balanceMinor)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </section>
+        </div>
+
+        {permissions.canPost ? (
+          <MovementForm
+            spaceId={space.id}
+            currency={space.functionalCurrency}
+            accounts={accounts}
+            today={today}
+            locale={locale}
+            m={t}
+            names={m.accountNames}
+          />
+        ) : (
+          <div className="notice notice-info">{t.readOnly}</div>
+        )}
+      </div>
+    </div>
+  );
+}

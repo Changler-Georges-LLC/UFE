@@ -34,13 +34,14 @@ export class SpacesController {
   async get(
     @CurrentSession() auth: ActiveSession,
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
-  ): Promise<{ space: SpaceView; permissions: { canInvite: boolean; assignableRoles: Role[] } }> {
+  ): Promise<{ space: SpaceView; permissions: { canInvite: boolean; canPost: boolean; assignableRoles: Role[] } }> {
     const space = await this.spaces.requireMembership(auth.user.id, id);
     // The client draws its controls from this; the API still enforces every action itself.
     return {
       space,
       permissions: {
         canInvite: can(space.role, 'space.invite') && space.kind !== 'personal',
+        canPost: can(space.role, 'ledger.post'),
         assignableRoles: invitableRoles(space.role, space.kind),
       },
     };

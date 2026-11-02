@@ -4,15 +4,30 @@ import type { Role, SpaceKind } from '../db/schema';
  * FR-008: the role matrix, in one place. Every check in the product asks this module; a second
  * permission mechanism anywhere else is a defect (E01 build note).
  */
-export const ACTIONS = ['space.read', 'space.members.read', 'space.invite', 'space.members.remove'] as const;
+export const ACTIONS = [
+  'space.read',
+  'space.members.read',
+  'space.invite',
+  'space.members.remove',
+  'ledger.read',
+  'ledger.post',
+] as const;
 export type Action = (typeof ACTIONS)[number];
 
 const MATRIX: Record<Role, readonly Action[]> = {
-  owner: ['space.read', 'space.members.read', 'space.invite', 'space.members.remove'],
-  administrator: ['space.read', 'space.members.read', 'space.invite', 'space.members.remove'],
-  contributor: ['space.read'],
-  viewer: ['space.read'],
-  professional: ['space.read'],
+  owner: ['space.read', 'space.members.read', 'space.invite', 'space.members.remove', 'ledger.read', 'ledger.post'],
+  administrator: [
+    'space.read',
+    'space.members.read',
+    'space.invite',
+    'space.members.remove',
+    'ledger.read',
+    'ledger.post',
+  ],
+  contributor: ['space.read', 'ledger.read', 'ledger.post'],
+  viewer: ['space.read', 'ledger.read'],
+  // FR-307: a professional reviews and prepares, but never posts.
+  professional: ['space.read', 'ledger.read'],
   // Support reads only what a user consents to share for a case; that path does not exist yet.
   support: [],
 };

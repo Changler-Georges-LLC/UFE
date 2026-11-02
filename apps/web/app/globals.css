@@ -717,3 +717,61 @@ h2 {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* ---------- Ledger ---------- */
+
+.input-row select {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  padding: 12px 14px;
+  min-height: 46px;
+}
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+.entries,
+.accounts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.entries li,
+.accounts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #eef0ea;
+}
+.entries li:last-child,
+.accounts li:last-child {
+  border-bottom: 0;
+}
+.entry-main {
+  display: grid;
+  min-width: 0;
+}
+.entry-amount {
+  font-weight: 700;
+  flex: none;
+}
+.account-group h3 {
+  margin: 12px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.accounts .negative {
+  color: var(--orange-ink);
+}
