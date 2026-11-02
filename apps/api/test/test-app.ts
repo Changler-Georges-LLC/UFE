@@ -1,16 +1,16 @@
 import 'reflect-metadata';
+import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { Test } from '@nestjs/testing';
 import { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { EmailJob } from '@ufe/shared';
 import { drizzle } from 'drizzle-orm/pglite';
-import { migrate } from 'drizzle-orm/pglite/migrator';
+import { inject } from 'vitest';
 import { AppModule } from '../src/app.module';
 import { configureApp, fastifyAdapter } from '../src/app';
 import { Clock } from '../src/common/clock';
 import { ENV, Env, loadEnv } from '../src/config/env';
 import { Database, DB } from '../src/db/database';
-import { MIGRATIONS_FOLDER } from '../src/db/migrate';
 import * as schema from '../src/db/schema';
 import { MailQueue } from '../src/mail/mail-queue';
 
@@ -51,12 +51,16 @@ export interface TestApp {
   close(): Promise<void>;
 }
 
-/** The real application over an in-process Postgres with the real migrations applied. */
+let migratedDataDir: Blob | undefined;
+
+/**
+ * The real application over its own in-process Postgres with the real migrations applied.
+ * Each call loads a fresh copy of the database migrated once in global-setup.ts, so tests never share rows.
+ */
 export async function createTestApp(): Promise<TestApp> {
-  const pg = new PGlite();
-  const pgDb = drizzle(pg, { schema });
-  await migrate(pgDb, { migrationsFolder: MIGRATIONS_FOLDER });
-  const db = pgDb as unknown as Database;
+  migratedDataDir ??= new Blob([readFileSync(inject('migratedDataDir'))]);
+  const pg = await PGlite.create({ loadDataDir: migratedDataDir });
+  const db = drizzle(pg, { schema }) as unknown as Database;
 
   const clock = new FakeClock();
   const mail = new FakeMailQueue();
