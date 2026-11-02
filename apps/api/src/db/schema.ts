@@ -1,5 +1,18 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  AnyPgColumn,
+  bigint,
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -216,7 +229,118 @@ export const authAttempts = pgTable(
   ],
 );
 
+export const ACCOUNT_TYPES = ['asset', 'liability', 'equity', 'income', 'expense'] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+
+/**
+ * FR-021: each space has its own hierarchical chart of accounts, seeded from a template for its kind.
+ * A template account carries its `template_key` and no name, so the interface names it in the
+ * reader's language; a user-made or renamed account carries a name. Group accounts only organise.
+ */
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    parentId: uuid('parent_id').references((): AnyPgColumn => accounts.id),
+    code: text('code').notNull(),
+    type: text('type').$type<AccountType>().notNull(),
+    templateKey: text('template_key'),
+    name: text('name'),
+    isGroup: boolean('is_group').notNull().default(false),
+    currency: text('currency').notNull(),
+    /** FR-022: an account with entries is archived, never deleted. */
+    archivedAt: timestamptz('archived_at'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('accounts_space_code_key').on(t.spaceId, t.code),
+    index('accounts_space_idx').on(t.spaceId),
+    check('accounts_type_known', sql`${t.type} in ('asset', 'liability', 'equity', 'income', 'expense')`),
+    check('accounts_named', sql`${t.name} is not null or ${t.templateKey} is not null`),
+    check('accounts_currency_iso', sql`${t.currency} ~ '^[A-Z]{3}$'`),
+  ],
+);
+
+export const ENTRY_SOURCES = [
+  'manual',
+  'import',
+  'provider',
+  'recurring',
+  'close',
+  'payroll',
+  'correction',
+  'system',
+] as const;
+export type EntrySource = (typeof ENTRY_SOURCES)[number];
+
+/**
+ * FR-013: the journal entry is the only write path for money (rule 1). It is immutable once
+ * written (INV-02) and must balance (INV-01); both are enforced by triggers in migration 0005.
+ */
+export const journalEntries = pgTable(
+  'journal_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    entryDate: date('entry_date', { mode: 'string' }).notNull(),
+    description: text('description').notNull(),
+    /** The space's functional currency; every line amount is in it. */
+    currency: text('currency').notNull(),
+    source: text('source').$type<EntrySource>().notNull(),
+    /** INV-05: unique per space, so a replayed request creates nothing. */
+    idempotencyKey: text('idempotency_key').notNull(),
+    /** A hash of the request body, to tell an honest replay from a reused key. */
+    requestHash: text('request_hash').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    reversesEntryId: uuid('reverses_entry_id').references((): AnyPgColumn => journalEntries.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('journal_entries_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('journal_entries_space_date_idx').on(t.spaceId, t.entryDate),
+    check(
+      'journal_entries_source_known',
+      sql`${t.source} in ('manual', 'import', 'provider', 'recurring', 'close', 'payroll', 'correction', 'system')`,
+    ),
+    check('journal_entries_currency_iso', sql`${t.currency} ~ '^[A-Z]{3}$'`),
+    check('journal_entries_description_present', sql`length(btrim(${t.description})) > 0`),
+  ],
+);
+
+/** FR-014: two or more lines per entry. INV-13: integer minor units, never floating point. */
+export const journalLines = pgTable(
+  'journal_lines',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    lineNo: integer('line_no').notNull(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    direction: text('direction').$type<'debit' | 'credit'>().notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  },
+  (t) => [
+    uniqueIndex('journal_lines_entry_line_key').on(t.entryId, t.lineNo),
+    index('journal_lines_account_idx').on(t.accountId),
+    check('journal_lines_direction_known', sql`${t.direction} in ('debit', 'credit')`),
+    check('journal_lines_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
+export type Account = typeof accounts.$inferSelect;
+export type JournalEntry = typeof journalEntries.$inferSelect;
+export type JournalLine = typeof journalLines.$inferSelect;
 export type EmailVerificationToken = typeof emailVerificationTokens.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;

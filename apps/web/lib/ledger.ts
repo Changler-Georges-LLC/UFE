@@ -1,0 +1,60 @@
+import type { Messages } from './i18n';
+
+export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
+
+export interface LedgerAccount {
+  id: string;
+  parentId: string | null;
+  code: string;
+  type: AccountType;
+  templateKey: string | null;
+  name: string | null;
+  isGroup: boolean;
+  archived: boolean;
+  balanceMinor: string;
+}
+
+export interface LedgerEntry {
+  id: string;
+  date: string;
+  description: string;
+  currency: string;
+  lines: { lineNo: number; accountId: string; direction: 'debit' | 'credit'; amountMinor: string }[];
+}
+
+export const TYPE_ORDER: AccountType[] = ['asset', 'liability', 'equity', 'income', 'expense'];
+
+/** A template account is named in the reader's language; a renamed one keeps its own name. */
+export function accountName(account: Pick<LedgerAccount, 'name' | 'templateKey' | 'code'>, names: Messages['accountNames']): string {
+  if (account.name) return account.name;
+  const key = account.templateKey as keyof Messages['accountNames'] | null;
+  return (key && names[key]) || account.code;
+}
+
+/**
+ * US-009: "money leaves A and goes to B" is the whole of double entry for a person who does not
+ * keep books. It lands as a debit on B and a credit on A, for the same amount.
+ */
+export function movementLines(fromId: string, toId: string, amountMinor: string) {
+  return [
+    { accountId: toId, direction: 'debit' as const, amountMinor },
+    { accountId: fromId, direction: 'credit' as const, amountMinor },
+  ];
+}
+
+/** How a two-line entry reads back: where it left and where it arrived. */
+export function describeMovement(entry: LedgerEntry): { fromId: string; toId: string; amountMinor: string } | null {
+  if (entry.lines.length !== 2) return null;
+  const debit = entry.lines.find((l) => l.direction === 'debit');
+  const credit = entry.lines.find((l) => l.direction === 'credit');
+  if (!debit || !credit) return null;
+  return { fromId: credit.accountId, toId: debit.accountId, amountMinor: debit.amountMinor };
+}
+
+/** The sum of one side of an entry: what moved, whatever the number of lines. */
+export function entryTotalMinor(entry: LedgerEntry): string {
+  return entry.lines
+    .filter((l) => l.direction === 'debit')
+    .reduce((sum, l) => sum + BigInt(l.amountMinor), 0n)
+    .toString();
+}

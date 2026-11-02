@@ -1,0 +1,77 @@
+import type { AccountType, SpaceKind } from '../db/schema';
+
+/**
+ * FR-021: the chart of accounts each new space starts with. Names live in the web app's text files
+ * under `accounts.<key>`, so the same chart reads in Spanish, English or French. Groups organise and
+ * never receive postings. Keys are stable forever: they are how a template account is recognised.
+ */
+export interface TemplateAccount {
+  key: string;
+  code: string;
+  type: AccountType;
+  group?: true;
+  parent?: string;
+}
+
+const groups = (types: AccountType[]): TemplateAccount[] =>
+  types.map((type, i) => ({ key: `group_${type}`, code: String(i + 1), type, group: true }));
+
+const ALL_GROUPS = groups(['asset', 'liability', 'equity', 'income', 'expense']);
+
+const personal: TemplateAccount[] = [
+  ...ALL_GROUPS,
+  { key: 'cash', code: '1100', type: 'asset', parent: 'group_asset' },
+  { key: 'bank', code: '1200', type: 'asset', parent: 'group_asset' },
+  { key: 'savings', code: '1300', type: 'asset', parent: 'group_asset' },
+  { key: 'credit_card', code: '2100', type: 'liability', parent: 'group_liability' },
+  { key: 'loans', code: '2200', type: 'liability', parent: 'group_liability' },
+  { key: 'opening_balance', code: '3100', type: 'equity', parent: 'group_equity' },
+  { key: 'salary', code: '4100', type: 'income', parent: 'group_income' },
+  { key: 'other_income', code: '4900', type: 'income', parent: 'group_income' },
+  { key: 'food', code: '5100', type: 'expense', parent: 'group_expense' },
+  { key: 'housing', code: '5200', type: 'expense', parent: 'group_expense' },
+  { key: 'utilities', code: '5300', type: 'expense', parent: 'group_expense' },
+  { key: 'transport', code: '5400', type: 'expense', parent: 'group_expense' },
+  { key: 'health', code: '5500', type: 'expense', parent: 'group_expense' },
+  { key: 'education', code: '5600', type: 'expense', parent: 'group_expense' },
+  { key: 'family_support', code: '5700', type: 'expense', parent: 'group_expense' },
+  { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
+];
+
+const household: TemplateAccount[] = [
+  ...ALL_GROUPS,
+  { key: 'cash', code: '1100', type: 'asset', parent: 'group_asset' },
+  { key: 'household_bank', code: '1200', type: 'asset', parent: 'group_asset' },
+  { key: 'member_receivables', code: '1300', type: 'asset', parent: 'group_asset' },
+  { key: 'member_payables', code: '2100', type: 'liability', parent: 'group_liability' },
+  { key: 'opening_balance', code: '3100', type: 'equity', parent: 'group_equity' },
+  { key: 'other_income', code: '4900', type: 'income', parent: 'group_income' },
+  { key: 'food', code: '5100', type: 'expense', parent: 'group_expense' },
+  { key: 'housing', code: '5200', type: 'expense', parent: 'group_expense' },
+  { key: 'utilities', code: '5300', type: 'expense', parent: 'group_expense' },
+  { key: 'education', code: '5600', type: 'expense', parent: 'group_expense' },
+  { key: 'health', code: '5500', type: 'expense', parent: 'group_expense' },
+  { key: 'dependents', code: '5800', type: 'expense', parent: 'group_expense' },
+  { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
+];
+
+const business: TemplateAccount[] = [
+  ...ALL_GROUPS,
+  { key: 'cash_register', code: '1100', type: 'asset', parent: 'group_asset' },
+  { key: 'bank', code: '1200', type: 'asset', parent: 'group_asset' },
+  { key: 'receivables', code: '1300', type: 'asset', parent: 'group_asset' },
+  { key: 'inventory', code: '1400', type: 'asset', parent: 'group_asset' },
+  { key: 'payables', code: '2100', type: 'liability', parent: 'group_liability' },
+  { key: 'loans', code: '2200', type: 'liability', parent: 'group_liability' },
+  { key: 'owner_capital', code: '3100', type: 'equity', parent: 'group_equity' },
+  { key: 'owner_drawings', code: '3200', type: 'equity', parent: 'group_equity' },
+  { key: 'sales', code: '4100', type: 'income', parent: 'group_income' },
+  { key: 'cost_of_sales', code: '5100', type: 'expense', parent: 'group_expense' },
+  { key: 'rent', code: '5200', type: 'expense', parent: 'group_expense' },
+  { key: 'utilities', code: '5300', type: 'expense', parent: 'group_expense' },
+  { key: 'wages', code: '5400', type: 'expense', parent: 'group_expense' },
+  { key: 'bank_fees', code: '5500', type: 'expense', parent: 'group_expense' },
+  { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
+];
+
+export const CHART_TEMPLATES: Record<SpaceKind, readonly TemplateAccount[]> = { personal, household, business };

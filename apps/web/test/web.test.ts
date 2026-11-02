@@ -6,6 +6,8 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
+import { formatMinor, parseAmountToMinor } from '@/lib/money';
+import { accountName, describeMovement, entryTotalMinor, movementLines } from '@/lib/ledger';
 
 function keys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];
@@ -167,5 +169,68 @@ describe('where to go after signing in', () => {
     ['javascript:alert(1)', '/inicio'],
   ])('%j -> %s', (value, expected) => {
     expect(safeNext(value)).toBe(expected);
+  });
+});
+
+describe('money (INV-13: no floating point)', () => {
+  it.each([
+    ['1250', 'es', '125000'],
+    ['1,250.50', 'es', '125050'],
+    ['RD$ 1,250.5', 'es', '125050'],
+    ['0.01', 'en', '1'],
+    ['.75', 'es', '75'],
+    ['1 250,50', 'fr', '125050'],
+    ['1.250,50', 'fr', '125050'],
+    ['90071992547409.93', 'es', '9007199254740993'],
+  ] as const)('%j in %s -> %s', (input, locale, minor) => {
+    expect(parseAmountToMinor(input, locale)).toBe(minor);
+  });
+
+  it.each([
+    ['', 'es'],
+    ['0', 'es'],
+    ['-5', 'es'],
+    ['1.234', 'es'],
+    ['12.5.0', 'es'],
+    ['abc', 'es'],
+    ['1e3', 'es'],
+    ['99999999999999999', 'es'],
+  ] as const)('refuses %j in %s', (input, locale) => {
+    expect(parseAmountToMinor(input, locale)).toBeNull();
+  });
+
+  // Intl separates the currency with a no-break space; compare with plain spaces.
+  const fmt = (minor: string) => formatMinor(minor, 'DOP', 'en').replace(/\u00a0/g, ' ');
+
+  it('formats minor units without losing a cent', () => {
+    expect(fmt('125050')).toBe('DOP 1,250.50');
+    expect(fmt('-125050')).toBe('-DOP 1,250.50');
+    expect(fmt('5')).toBe('DOP 0.05');
+    expect(fmt('9007199254740993')).toBe('DOP 90,071,992,547,409.93');
+  });
+
+  it('round-trips what a person types', () => {
+    expect(parseAmountToMinor(fmt('125050').replace('DOP', ''), 'en')).toBe('125050');
+  });
+});
+
+describe('a movement as double entry', () => {
+  it('lands as a debit where it arrives and a credit where it left', () => {
+    expect(movementLines('cash', 'food', '125050')).toEqual([
+      { accountId: 'food', direction: 'debit', amountMinor: '125050' },
+      { accountId: 'cash', direction: 'credit', amountMinor: '125050' },
+    ]);
+  });
+
+  it('reads a two-line entry back as from → to, and totals any entry', () => {
+    const entry = { id: 'e', date: '2026-11-14', description: 'x', currency: 'DOP', lines: movementLines('cash', 'food', '500').map((l, i) => ({ ...l, lineNo: i + 1 })) };
+    expect(describeMovement(entry)).toEqual({ fromId: 'cash', toId: 'food', amountMinor: '500' });
+    expect(entryTotalMinor(entry)).toBe('500');
+  });
+
+  it('names template accounts in the reader’s language and keeps custom names', () => {
+    expect(accountName({ name: null, templateKey: 'food', code: '5100' }, MESSAGES.es.accountNames)).toBe('Comida');
+    expect(accountName({ name: null, templateKey: 'food', code: '5100' }, MESSAGES.fr.accountNames)).toBe('Alimentation');
+    expect(accountName({ name: 'Colmado de Juan', templateKey: 'food', code: '5100' }, MESSAGES.es.accountNames)).toBe('Colmado de Juan');
   });
 });

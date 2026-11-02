@@ -3,6 +3,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { Action, can } from '../authz/permissions';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
+import { seedChart } from '../ledger/chart';
 import { Membership, memberships, Role, Space, SpaceKind, spaces } from '../db/schema';
 
 type Executor = Pick<Database, 'insert' | 'select'>;
@@ -39,6 +40,7 @@ export class SpacesService {
       .returning();
     if (!space) throw new Error('personal space was not created');
     await db.insert(memberships).values({ spaceId: space.id, userId, role: 'owner', createdAt: now });
+    await seedChart(db, space, now);
     return space;
   }
 
@@ -61,6 +63,7 @@ export class SpacesService {
         .insert(memberships)
         .values({ spaceId: space.id, userId, role: 'owner', createdAt: now })
         .returning();
+      await seedChart(tx, space, now);
       return toView(space, membership!);
     });
   }
