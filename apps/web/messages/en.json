@@ -364,6 +364,31 @@
         "lines": "Each line needs an account and an amount above zero."
       },
       "amountPlaceholder": "0.00"
+    },
+    "reversal": {
+      "button": "Reverse",
+      "title": "Reverse \"{description}\"",
+      "lead": "Nothing is deleted: an opposite entry is recorded that brings it to zero, and both stay visible.",
+      "reason": "Reason",
+      "note": "Note (optional)",
+      "confirm": "Yes, reverse",
+      "cancel": "Cancel",
+      "working": "Reversing…",
+      "reasons": {
+        "duplicate": "I recorded it twice",
+        "wrong_amount": "The amount is wrong",
+        "wrong_account": "The account is wrong",
+        "wrong_date": "The date is wrong",
+        "not_mine": "It is not mine",
+        "other": "Another reason"
+      },
+      "reversedTag": "Reversed",
+      "reversalTag": "Reversal",
+      "reasonShown": "Reason: {reason}",
+      "errors": {
+        "already": "This movement was already reversed.",
+        "generic": "We could not reverse it. Try again."
+      }
     }
   }
 }

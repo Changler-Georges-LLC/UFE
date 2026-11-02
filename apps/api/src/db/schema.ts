@@ -276,6 +276,10 @@ export const ENTRY_SOURCES = [
 ] as const;
 export type EntrySource = (typeof ENTRY_SOURCES)[number];
 
+/** FR-017: why an entry was reversed. Required on every reversal, never on anything else. */
+export const REVERSAL_REASONS = ['duplicate', 'wrong_amount', 'wrong_account', 'wrong_date', 'not_mine', 'other'] as const;
+export type ReversalReason = (typeof REVERSAL_REASONS)[number];
+
 /**
  * FR-013: the journal entry is the only write path for money (rule 1). It is immutable once
  * written (INV-02) and must balance (INV-01); both are enforced by triggers in migration 0005.
@@ -300,10 +304,23 @@ export const journalEntries = pgTable(
       .notNull()
       .references(() => users.id),
     reversesEntryId: uuid('reverses_entry_id').references((): AnyPgColumn => journalEntries.id),
+    reversalReason: text('reversal_reason').$type<ReversalReason>(),
+    reversalNote: text('reversal_note'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('journal_entries_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    // An entry is reversed at most once; its correction is then visible, never doubled.
+    uniqueIndex('journal_entries_one_reversal').on(t.reversesEntryId).where(sql`${t.reversesEntryId} is not null`),
+    check(
+      'journal_entries_reversal_has_reason',
+      sql`(${t.reversesEntryId} is null) = (${t.reversalReason} is null)`,
+    ),
+    check(
+      'journal_entries_reversal_reason_known',
+      sql`${t.reversalReason} is null or ${t.reversalReason} in ('duplicate', 'wrong_amount', 'wrong_account', 'wrong_date', 'not_mine', 'other')`,
+    ),
+    check('journal_entries_note_only_on_reversal', sql`${t.reversalNote} is null or ${t.reversesEntryId} is not null`),
     index('journal_entries_space_date_idx').on(t.spaceId, t.entryDate),
     check(
       'journal_entries_source_known',

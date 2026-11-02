@@ -2,9 +2,11 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { DetailedEntryForm } from '@/components/DetailedEntryForm';
 import { MovementForm } from '@/components/MovementForm';
+import { ReverseEntry } from '@/components/ReverseEntry';
 import { format, MESSAGES } from '@/lib/i18n';
 import {
   accountName,
+  canBeReversed,
   describeMovement,
   entryTotalMinor,
   type LedgerAccount,
@@ -73,18 +75,28 @@ export default async function LedgerPage({
               <ul className="entries">
                 {entries.map((entry) => {
                   const mv = describeMovement(entry);
+                  const r = t.reversal;
                   return (
-                    <li key={entry.id}>
+                    <li key={entry.id} className={`entry-row ${entry.reversedByEntryId ? 'is-reversed' : ''}`}>
                       <span className="entry-main">
-                        <span className="person-name">{entry.description}</span>
+                        <span className="person-name">
+                          {entry.description}
+                          {entry.reversesEntryId && <span className="tag tag-orange">{r.reversalTag}</span>}
+                          {entry.reversedByEntryId && <span className="tag">{r.reversedTag}</span>}
+                        </span>
                         <span className="hint-text">
                           {dateFmt.format(new Date(`${entry.date}T00:00:00Z`))} ·{' '}
                           {mv
                             ? format(t.fromTo, { from: nameOf(mv.fromId), to: nameOf(mv.toId) })
                             : format(t.lines, { count: String(entry.lines.length) })}
+                          {entry.reversalReason &&
+                            ` · ${format(r.reasonShown, { reason: r.reasons[entry.reversalReason] })}${entry.reversalNote ? ` — ${entry.reversalNote}` : ''}`}
                         </span>
                       </span>
                       <span className="num entry-amount">{money(entryTotalMinor(entry))}</span>
+                      {permissions.canPost && canBeReversed(entry) && (
+                        <ReverseEntry spaceId={space.id} entryId={entry.id} description={entry.description} m={r} />
+                      )}
                     </li>
                   );
                 })}

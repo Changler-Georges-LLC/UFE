@@ -865,3 +865,23 @@ h2 {
   background: var(--orange-soft);
   color: var(--orange-ink);
 }
+
+.entry-row {
+  flex-wrap: wrap;
+}
+.entry-row .entry-main {
+  flex: 1 1 200px;
+}
+.entry-row.is-reversed .entry-main .person-name,
+.entry-row.is-reversed .entry-amount {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.entry-row.is-reversed .tag {
+  text-decoration: none;
+}
+.tag-orange {
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+}

@@ -364,6 +364,31 @@
         "lines": "Cada línea necesita una cuenta y un monto mayor que cero."
       },
       "amountPlaceholder": "0.00"
+    },
+    "reversal": {
+      "button": "Reversar",
+      "title": "Reversar «{description}»",
+      "lead": "No se borra nada: se registra un asiento inverso que lo deja en cero, y los dos quedan a la vista.",
+      "reason": "Motivo",
+      "note": "Nota (opcional)",
+      "confirm": "Sí, reversar",
+      "cancel": "Cancelar",
+      "working": "Reversando…",
+      "reasons": {
+        "duplicate": "Lo registré dos veces",
+        "wrong_amount": "El monto está mal",
+        "wrong_account": "La cuenta está mal",
+        "wrong_date": "La fecha está mal",
+        "not_mine": "No es mío",
+        "other": "Otro motivo"
+      },
+      "reversedTag": "Reversado",
+      "reversalTag": "Reverso",
+      "reasonShown": "Motivo: {reason}",
+      "errors": {
+        "already": "Este movimiento ya fue reversado.",
+        "generic": "No pudimos reversarlo. Inténtalo de nuevo."
+      }
     }
   }
 }
