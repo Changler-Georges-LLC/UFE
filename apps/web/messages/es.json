@@ -339,6 +339,31 @@
       "description": "Escribe una descripción corta.",
       "date": "Elige una fecha válida.",
       "generic": "No pudimos registrar el movimiento. Inténtalo de nuevo."
+    },
+    "modeMovement": "Movimiento simple",
+    "modeDetailed": "Asiento detallado",
+    "detailed": {
+      "title": "Asiento detallado",
+      "lead": "Para movimientos con varias partes, como una compra dividida entre comida y limpieza. En cada línea, «Entra» es un débito y «Sale» es un crédito: lo que entra tiene que ser igual a lo que sale.",
+      "account": "Cuenta",
+      "side": "Lado",
+      "debit": "Entra",
+      "credit": "Sale",
+      "amount": "Monto",
+      "addLine": "Agregar línea",
+      "removeLine": "Quitar línea {n}",
+      "line": "Línea {n}",
+      "debits": "Entra",
+      "credits": "Sale",
+      "difference": "Diferencia",
+      "balanced": "Cuadra: lo que entra es igual a lo que sale.",
+      "unbalanced": "No cuadra: hay una diferencia de {amount}. Ajusta los montos antes de registrar.",
+      "empty": "Escribe los montos de cada línea.",
+      "errors": {
+        "unbalanced": "No se registró nada: el asiento no cuadra. Entra {debits} y sale {credits}.",
+        "lines": "Cada línea necesita una cuenta y un monto mayor que cero."
+      },
+      "amountPlaceholder": "0.00"
     }
   }
 }

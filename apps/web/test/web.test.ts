@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
-import { accountName, describeMovement, entryTotalMinor, movementLines } from '@/lib/ledger';
+import { accountName, checkBalance, describeMovement, entryTotalMinor, movementLines } from '@/lib/ledger';
 
 function keys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];
@@ -232,5 +232,34 @@ describe('a movement as double entry', () => {
     expect(accountName({ name: null, templateKey: 'food', code: '5100' }, MESSAGES.es.accountNames)).toBe('Comida');
     expect(accountName({ name: null, templateKey: 'food', code: '5100' }, MESSAGES.fr.accountNames)).toBe('Alimentation');
     expect(accountName({ name: 'Colmado de Juan', templateKey: 'food', code: '5100' }, MESSAGES.es.accountNames)).toBe('Colmado de Juan');
+  });
+});
+
+describe('US-010 live balance check', () => {
+  const line = (direction: 'debit' | 'credit', amountMinor: string | null) => ({ accountId: 'a', direction, amountMinor });
+
+  it('balances when what comes in equals what goes out', () => {
+    expect(checkBalance([line('debit', '324000'), line('debit', '162000'), line('credit', '486000')])).toEqual({
+      debitsMinor: '486000',
+      creditsMinor: '486000',
+      differenceMinor: '0',
+      balanced: true,
+    });
+  });
+
+  it('reports the difference, either way', () => {
+    expect(checkBalance([line('debit', '125000'), line('credit', '120000')]).differenceMinor).toBe('5000');
+    expect(checkBalance([line('debit', '1'), line('credit', '2')])).toMatchObject({ differenceMinor: '-1', balanced: false });
+  });
+
+  it('an empty entry is not balanced, and unfinished amounts count as nothing', () => {
+    expect(checkBalance([line('debit', null), line('credit', null)]).balanced).toBe(false);
+    expect(checkBalance([line('debit', '100'), line('credit', null)])).toMatchObject({ differenceMinor: '100', balanced: false });
+  });
+
+  it('stays exact past a JavaScript number', () => {
+    const big = '9007199254740993';
+    expect(checkBalance([line('debit', big), line('credit', big)]).balanced).toBe(true);
+    expect(checkBalance([line('debit', big), line('credit', '9007199254740992')]).differenceMinor).toBe('1');
   });
 });

@@ -339,6 +339,31 @@
       "description": "Écrivez une courte description.",
       "date": "Choisissez une date valide.",
       "generic": "Nous n'avons pas pu enregistrer le mouvement. Réessayez."
+    },
+    "modeMovement": "Mouvement simple",
+    "modeDetailed": "Écriture détaillée",
+    "detailed": {
+      "title": "Écriture détaillée",
+      "lead": "Pour les mouvements en plusieurs parties, comme un achat partagé entre alimentation et ménage. Sur chaque ligne, « Entrée » est un débit et « Sortie » un crédit : ce qui entre doit être égal à ce qui sort.",
+      "account": "Compte",
+      "side": "Sens",
+      "debit": "Entrée",
+      "credit": "Sortie",
+      "amount": "Montant",
+      "addLine": "Ajouter une ligne",
+      "removeLine": "Retirer la ligne {n}",
+      "line": "Ligne {n}",
+      "debits": "Entrées",
+      "credits": "Sorties",
+      "difference": "Écart",
+      "balanced": "Équilibrée : ce qui entre est égal à ce qui sort.",
+      "unbalanced": "Déséquilibrée : l'écart est de {amount}. Ajustez les montants avant d'enregistrer.",
+      "empty": "Saisissez le montant de chaque ligne.",
+      "errors": {
+        "unbalanced": "Rien n'a été enregistré : l'écriture n'est pas équilibrée. Entrées {debits}, sorties {credits}.",
+        "lines": "Chaque ligne a besoin d’un compte et d’un montant supérieur à zéro."
+      },
+      "amountPlaceholder": "0,00"
     }
   }
 }

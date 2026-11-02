@@ -339,6 +339,31 @@
       "description": "Write a short description.",
       "date": "Choose a valid date.",
       "generic": "We could not record the movement. Try again."
+    },
+    "modeMovement": "Simple movement",
+    "modeDetailed": "Detailed entry",
+    "detailed": {
+      "title": "Detailed entry",
+      "lead": "For movements with several parts, like a purchase split between food and cleaning. On each line, \"In\" is a debit and \"Out\" is a credit: what comes in has to equal what goes out.",
+      "account": "Account",
+      "side": "Side",
+      "debit": "In",
+      "credit": "Out",
+      "amount": "Amount",
+      "addLine": "Add line",
+      "removeLine": "Remove line {n}",
+      "line": "Line {n}",
+      "debits": "In",
+      "credits": "Out",
+      "difference": "Difference",
+      "balanced": "Balanced: what comes in equals what goes out.",
+      "unbalanced": "Not balanced: it is off by {amount}. Adjust the amounts before recording.",
+      "empty": "Enter the amount for each line.",
+      "errors": {
+        "unbalanced": "Nothing was recorded: the entry does not balance. In {debits}, out {credits}.",
+        "lines": "Each line needs an account and an amount above zero."
+      },
+      "amountPlaceholder": "0.00"
     }
   }
 }
