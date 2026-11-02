@@ -58,3 +58,35 @@ export function entryTotalMinor(entry: LedgerEntry): string {
     .reduce((sum, l) => sum + BigInt(l.amountMinor), 0n)
     .toString();
 }
+
+export interface DraftLine {
+  accountId: string;
+  direction: 'debit' | 'credit';
+  /** Integer minor units as text, or null while what was typed is not yet an amount. */
+  amountMinor: string | null;
+}
+
+export interface BalanceCheck {
+  debitsMinor: string;
+  creditsMinor: string;
+  /** Debits minus credits; zero when the entry balances. */
+  differenceMinor: string;
+  balanced: boolean;
+}
+
+/** US-010: the same rule the database enforces, computed as the person types. */
+export function checkBalance(lines: DraftLine[]): BalanceCheck {
+  let debits = 0n;
+  let credits = 0n;
+  for (const l of lines) {
+    if (!l.amountMinor) continue;
+    if (l.direction === 'debit') debits += BigInt(l.amountMinor);
+    else credits += BigInt(l.amountMinor);
+  }
+  return {
+    debitsMinor: debits.toString(),
+    creditsMinor: credits.toString(),
+    differenceMinor: (debits - credits).toString(),
+    balanced: debits === credits && debits > 0n,
+  };
+}

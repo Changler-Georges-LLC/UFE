@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { DetailedEntryForm } from '@/components/DetailedEntryForm';
 import { MovementForm } from '@/components/MovementForm';
 import { format, MESSAGES } from '@/lib/i18n';
 import {
@@ -20,7 +21,12 @@ interface SpaceDetail {
 }
 
 /** US-009: the active space's books — record a movement, see the accounts, see what moved. */
-export default async function LedgerPage() {
+export default async function LedgerPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const detailed = (await searchParams).modo === 'detallado';
   const session = await getCurrentSession();
   if (!session?.activeSpaceId) redirect('/entrar');
   const spaceId = session.activeSpaceId;
@@ -111,15 +117,37 @@ export default async function LedgerPage() {
         </div>
 
         {permissions.canPost ? (
-          <MovementForm
-            spaceId={space.id}
-            currency={space.functionalCurrency}
-            accounts={accounts}
-            today={today}
-            locale={locale}
-            m={t}
-            names={m.accountNames}
-          />
+          <div className="form-column">
+            <nav className="mode-tabs" aria-label={t.formTitle}>
+              <Link href="/libro" aria-current={detailed ? undefined : 'page'}>
+                {t.modeMovement}
+              </Link>
+              <Link href="/libro?modo=detallado" aria-current={detailed ? 'page' : undefined}>
+                {t.modeDetailed}
+              </Link>
+            </nav>
+            {detailed ? (
+              <DetailedEntryForm
+                spaceId={space.id}
+                currency={space.functionalCurrency}
+                accounts={accounts}
+                today={today}
+                locale={locale}
+                m={t}
+                names={m.accountNames}
+              />
+            ) : (
+              <MovementForm
+                spaceId={space.id}
+                currency={space.functionalCurrency}
+                accounts={accounts}
+                today={today}
+                locale={locale}
+                m={t}
+                names={m.accountNames}
+              />
+            )}
+          </div>
         ) : (
           <div className="notice notice-info">{t.readOnly}</div>
         )}
