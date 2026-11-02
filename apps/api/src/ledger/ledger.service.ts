@@ -47,6 +47,14 @@ export interface EntryInput {
   lines: LineInput[];
 }
 
+export interface TransferInput {
+  fromAccountId: string;
+  toAccountId: string;
+  amountMinor: string;
+  date: string;
+  description?: string;
+}
+
 export interface ReversalInput {
   reason: ReversalReason;
   note?: string;
@@ -68,6 +76,8 @@ export interface EntryView {
   reversalNote: string | null;
   /** Set on an entry that has been reversed: the entry that cancels it (FR-017). */
   reversedByEntryId: string | null;
+  /** FR-027: a move between the space's own money accounts. */
+  isTransfer: boolean;
   lines: { lineNo: number; accountId: string; direction: 'debit' | 'credit'; amountMinor: string }[];
 }
 
@@ -82,6 +92,11 @@ const DB_REFUSALS: Record<string, { status: HttpStatus; code: string; message: s
   UF004: { status: HttpStatus.BAD_REQUEST, code: 'account_not_postable', message: 'This account cannot receive entries.' },
   UF005: { status: HttpStatus.BAD_REQUEST, code: 'currency_mismatch', message: 'Entry currency differs from the space.' },
   UF006: { status: HttpStatus.BAD_REQUEST, code: 'reversal_invalid', message: 'A reversal must mirror its entry exactly.' },
+  UF007: {
+    status: HttpStatus.BAD_REQUEST,
+    code: 'transfer_invalid',
+    message: 'A transfer moves money between two different money accounts.',
+  },
 };
 
 const isOneReversalViolation = (err: unknown): boolean => {
@@ -93,6 +108,14 @@ function dbRefusal(err: unknown): AppError | null {
   const code = (err as { code?: string; cause?: { code?: string } })?.code ?? (err as { cause?: { code?: string } })?.cause?.code;
   const refusal = code ? DB_REFUSALS[code] : undefined;
   return refusal ? new AppError(refusal.status, refusal.code, refusal.message) : null;
+}
+
+function transferHash(input: TransferInput): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify(['transfer', input.fromAccountId, input.toAccountId, input.amountMinor, input.date, input.description ?? null]),
+    )
+    .digest('hex');
 }
 
 /** Fingerprints what the client sent, so retrying tomorrow with the same body still replays. */
@@ -280,6 +303,8 @@ export class LedgerService {
             requestHash: hash,
             actorUserId: actor.id,
             reversesEntryId: entryId,
+            // Undoing a transfer is itself a transfer: it moves the money back.
+            isTransfer: original.isTransfer,
             reversalReason: input.reason,
             reversalNote: input.note ?? null,
             createdAt: this.clock.now(),
@@ -301,6 +326,75 @@ export class LedgerService {
       if (isOneReversalViolation(err)) {
         throw new AppError(HttpStatus.CONFLICT, 'entry_already_reversed', 'This entry has already been reversed.');
       }
+      if (isUniqueViolation(err)) {
+        const winner = await this.findByKey(spaceId, idempotencyKey);
+        if (winner) return this.replayOrConflict(winner, hash);
+      }
+      throw dbRefusal(err) ?? err;
+    }
+  }
+
+  /**
+   * US-014 / FR-027, FR-028. Moves money between two of the space's own money accounts as one
+   * action. It is stored as two lines and never counts as income or spending (INV-06); the database
+   * refuses a transfer touching anything but money accounts.
+   */
+  async transfer(actor: User, spaceId: string, idempotencyKey: string, input: TransferInput): Promise<EntryView> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const hash = transferHash(input);
+    const replay = await this.findByKey(spaceId, idempotencyKey);
+    if (replay) return this.replayOrConflict(replay, hash);
+
+    if (input.fromAccountId === input.toAccountId) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'transfer_same_account', 'Money has to move between two different accounts.');
+    }
+    const lines: LineInput[] = [
+      { accountId: input.toAccountId, direction: 'debit', amountMinor: input.amountMinor },
+      { accountId: input.fromAccountId, direction: 'credit', amountMinor: input.amountMinor },
+    ];
+    await this.assertPostable(spaceId, lines);
+    const found = await this.db
+      .select({ id: accounts.id, moneyKind: accounts.moneyKind })
+      .from(accounts)
+      .where(inArray(accounts.id, [input.fromAccountId, input.toAccountId]));
+    for (const a of found) {
+      if (!a.moneyKind) {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_money', 'A transfer only moves between money accounts.', {
+          accountId: a.id,
+        });
+      }
+    }
+
+    try {
+      const entryId = await this.db.transaction(async (tx) => {
+        const [entry] = await tx
+          .insert(journalEntries)
+          .values({
+            spaceId,
+            entryDate: input.date,
+            description: input.description ?? 'Transferencia',
+            currency: space.functionalCurrency,
+            source: 'manual',
+            idempotencyKey,
+            requestHash: hash,
+            actorUserId: actor.id,
+            isTransfer: true,
+            createdAt: this.clock.now(),
+          })
+          .returning({ id: journalEntries.id });
+        await tx.insert(journalLines).values(
+          lines.map((l, i) => ({
+            entryId: entry!.id,
+            lineNo: i + 1,
+            accountId: l.accountId,
+            direction: l.direction,
+            amountMinor: BigInt(l.amountMinor),
+          })),
+        );
+        return entry!.id;
+      });
+      return (await this.entriesByIds([entryId]))[0]!;
+    } catch (err) {
       if (isUniqueViolation(err)) {
         const winner = await this.findByKey(spaceId, idempotencyKey);
         if (winner) return this.replayOrConflict(winner, hash);
@@ -424,6 +518,7 @@ export class LedgerService {
           reversalReason: e.reversalReason,
           reversalNote: e.reversalNote,
           reversedByEntryId: reversedBy.get(e.id) ?? null,
+          isTransfer: e.isTransfer,
           lines: lines
             .filter((l) => l.entryId === id)
             .map((l) => ({

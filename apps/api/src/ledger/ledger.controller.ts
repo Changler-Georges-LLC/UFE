@@ -43,6 +43,16 @@ export const PostEntrySchema = z.object({
 });
 export class PostEntryDto extends createZodDto(PostEntrySchema) {}
 
+export const TransferSchema = z
+  .object({
+    fromAccountId: z.uuid(),
+    toAccountId: z.uuid(),
+    amountMinor: AmountMinor,
+    date: z.iso.date(),
+    description: z.string().trim().min(1).max(200).optional(),
+  });
+export class TransferDto extends createZodDto(TransferSchema) {}
+
 export const ReverseEntrySchema = z.object({
   reason: z.enum(REVERSAL_REASONS),
   note: z.string().trim().min(1).max(300).optional(),
@@ -183,6 +193,18 @@ export class LedgerController {
     @Body() body: PostEntryDto,
   ): Promise<{ entry: EntryView }> {
     return { entry: await this.ledger.post(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  /** POST /v1/spaces/:id/transfers — one action, two legs, no income, no expense (FR-027, FR-028). */
+  @Post('transfers')
+  @HttpCode(HttpStatus.CREATED)
+  async transfer(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: TransferDto,
+  ): Promise<{ entry: EntryView }> {
+    return { entry: await this.ledger.transfer(auth.user, spaceId, requireIdempotencyKey(key), body) };
   }
 
   /** POST /v1/spaces/:id/entries/:entryId/reversal — reverse with a reason code; links to the original. */

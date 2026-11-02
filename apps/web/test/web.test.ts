@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
-import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, MONEY_KINDS, movementLines } from '@/lib/ledger';
+import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, MONEY_KINDS, movementLines, transferAccounts } from '@/lib/ledger';
 
 function keys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];
@@ -289,5 +289,32 @@ describe('US-013 account kinds', () => {
         expect(m.kindHelp[kind].length, `${locale}.${kind}`).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe('US-014 which accounts can take part in a transfer', () => {
+  const acc = (id: string, extra: Record<string, unknown>) => ({
+    id,
+    parentId: null,
+    code: '1',
+    type: 'asset' as const,
+    templateKey: null,
+    name: id,
+    isGroup: false,
+    archived: false,
+    balanceMinor: '0',
+    moneyKind: null,
+    ...extra,
+  });
+
+  it('only live money accounts: no categories, groups or archived accounts', () => {
+    const list = [
+      acc('bank', { moneyKind: 'bank' }),
+      acc('card', { moneyKind: 'credit_card', type: 'liability' }),
+      acc('food', { type: 'expense' }),
+      acc('group', { isGroup: true }),
+      acc('old', { moneyKind: 'cash', archived: true }),
+    ];
+    expect(transferAccounts(list).map((a) => a.id)).toEqual(['bank', 'card']);
   });
 });

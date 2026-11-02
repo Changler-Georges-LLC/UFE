@@ -404,6 +404,28 @@
       "newest": "Revenir aux plus récents",
       "group": "La somme de tous les comptes de ce groupe.",
       "proofOne": "Ce solde est exactement la ligne ci-dessous. Aucun chiffre n'est stocké à part : il est toujours calculé à partir des écritures."
+    },
+    "modeTransfer": "Virement",
+    "transfer": {
+      "title": "Déplacer de l'argent entre vos comptes",
+      "lead": "Un virement n'est ni un revenu ni une dépense : l'argent reste à vous, il change seulement de place. Rembourser votre carte est aussi un virement.",
+      "from": "Depuis",
+      "to": "Vers",
+      "description": "Description (facultative)",
+      "descriptionHint": "Par exemple : Épargne de novembre",
+      "submit": "Virer",
+      "submitting": "Virement…",
+      "saved": "C'est fait : vous avez viré {amount}.",
+      "tag": "Virement",
+      "balance": "solde {amount}",
+      "noAccounts": "Il faut au moins deux comptes d'argent pour faire un virement.",
+      "errors": {
+        "from": "Choisissez le compte d'où part l'argent.",
+        "to": "Choisissez le compte où il va.",
+        "same": "Choisissez deux comptes différents.",
+        "amount": "Saisissez un montant supérieur à zéro, avec au plus deux décimales.",
+        "generic": "Nous n'avons pas pu faire le virement. Réessayez."
+      }
     }
   },
   "moneyAccounts": {

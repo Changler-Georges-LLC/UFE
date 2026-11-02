@@ -31,6 +31,7 @@ export interface LedgerEntry {
   reversedByEntryId?: string | null;
   reversalReason?: ReversalReason | null;
   reversalNote?: string | null;
+  isTransfer?: boolean;
   lines: { lineNo: number; accountId: string; direction: 'debit' | 'credit'; amountMinor: string }[];
 }
 
@@ -106,4 +107,9 @@ export function checkBalance(lines: DraftLine[]): BalanceCheck {
     differenceMinor: (debits - credits).toString(),
     balanced: debits === credits && debits > 0n,
   };
+}
+
+/** FR-027: only money accounts (cash, banks, cards, wallets) take part in a transfer. */
+export function transferAccounts(accounts: LedgerAccount[]): LedgerAccount[] {
+  return accounts.filter((a) => a.moneyKind && !a.isGroup && !a.archived);
 }
