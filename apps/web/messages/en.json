@@ -299,7 +299,8 @@
     "cost_of_sales": "Cost of sales",
     "rent": "Rent",
     "wages": "Wages",
-    "bank_fees": "Bank fees"
+    "bank_fees": "Bank fees",
+    "cash_over_short": "Cash over and short"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -473,6 +474,37 @@
       "opening": "Enter a valid amount with up to two decimals, or leave it blank.",
       "currency": "For now, accounts use the space currency. Dollar accounts are coming soon.",
       "generic": "We could not save the account. Try again."
+    }
+  },
+  "cashCount": {
+    "title": "Count cash",
+    "lead": "Count what you have in hand. If it does not match, we record the difference separately, with its reason, and the balance then equals what you counted.",
+    "expected": "According to the ledger",
+    "counted": "You counted",
+    "difference": "Difference",
+    "match": "It matches: nothing needs to be recorded.",
+    "short": "{amount} short.",
+    "over": "{amount} over.",
+    "reason": "Reason for the difference",
+    "note": "Note (optional)",
+    "submit": "Save count",
+    "submitting": "Saving…",
+    "saved": "Done: we saved the count.",
+    "reasons": {
+      "earlier_miscount": "I miscounted last time",
+      "unrecorded_spending": "I spent and did not record it",
+      "unrecorded_income": "I received money and did not record it",
+      "change_error": "A mistake with change",
+      "loss_or_theft": "Loss or theft",
+      "other": "Another reason"
+    },
+    "historyTitle": "Earlier counts",
+    "historyEmpty": "You have not counted this account yet.",
+    "historyRow": "Expected {expected} · counted {counted}",
+    "errors": {
+      "counted": "Enter how much you counted, with up to two decimals.",
+      "reason": "Choose a reason for the difference.",
+      "generic": "We could not save the count. Try again."
     }
   }
 }

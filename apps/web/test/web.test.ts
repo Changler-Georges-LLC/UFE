@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
-import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, MONEY_KINDS, movementLines, transferAccounts } from '@/lib/ledger';
+import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, CASH_COUNT_REASONS, cashVariance, MONEY_KINDS, movementLines, transferAccounts } from '@/lib/ledger';
 
 function keys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];
@@ -316,5 +316,22 @@ describe('US-014 which accounts can take part in a transfer', () => {
       acc('old', { moneyKind: 'cash', archived: true }),
     ];
     expect(transferAccounts(list).map((a) => a.id)).toEqual(['bank', 'card']);
+  });
+});
+
+describe('US-015 cash count', () => {
+  it('the difference is counted minus expected, exactly', () => {
+    expect(cashVariance('670000', '645000')).toBe('-25000');
+    expect(cashVariance('100000', '102000')).toBe('2000');
+    expect(cashVariance('5000', '5000')).toBe('0');
+    expect(cashVariance('5000', null)).toBeNull();
+    expect(cashVariance('9007199254740993', '9007199254740992')).toBe('-1');
+  });
+
+  it('every reason, and the over/short account, has words in every language', () => {
+    for (const locale of ['es', 'en', 'fr'] as const) {
+      for (const r of CASH_COUNT_REASONS) expect(MESSAGES[locale].cashCount.reasons[r].length).toBeGreaterThan(0);
+      expect(MESSAGES[locale].accountNames.cash_over_short.length).toBeGreaterThan(0);
+    }
   });
 });

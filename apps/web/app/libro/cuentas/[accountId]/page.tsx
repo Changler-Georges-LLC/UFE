@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { ArchiveAccountButton } from '@/components/ArchiveAccountButton';
+import { CashCountForm } from '@/components/CashCountForm';
 import { notFound, redirect } from 'next/navigation';
 import { format, MESSAGES } from '@/lib/i18n';
-import { accountName, type AccountType, type ReversalReason } from '@/lib/ledger';
+import { accountName, type AccountType, type CashCountReason, type ReversalReason } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
@@ -28,6 +29,7 @@ interface DrillDown {
     name: string | null;
     isGroup: boolean;
     institution: string | null;
+    moneyKind: string | null;
     archived: boolean;
   };
   currency: string;
@@ -35,6 +37,16 @@ interface DrillDown {
   totalLines: number;
   lines: DrillLine[];
   nextCursor: string | null;
+}
+
+interface CashCount {
+  id: string;
+  date: string;
+  expectedMinor: string;
+  countedMinor: string;
+  varianceMinor: string;
+  reason: CashCountReason | null;
+  note: string | null;
 }
 
 /** US-012 / FR-023: any balance opens to the exact lines that produced it. */
@@ -57,12 +69,15 @@ export default async function AccountPage({
 
   const spaceId = session.activeSpaceId;
   const base = `/v1/spaces/${spaceId}/accounts/${encodeURIComponent(accountId)}/lines`;
-  const [res, detail] = await Promise.all([
+  const [res, detail, countsRes] = await Promise.all([
     apiGet<DrillDown>(`${base}?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
-    apiGet<{ space: SpaceSummary; permissions: { canManageAccounts: boolean } }>(`/v1/spaces/${spaceId}`),
+    apiGet<{ space: SpaceSummary; permissions: { canManageAccounts: boolean; canPost: boolean } }>(`/v1/spaces/${spaceId}`),
+    apiGet<{ counts: CashCount[] }>(`/v1/spaces/${spaceId}/accounts/${encodeURIComponent(accountId)}/cash-counts`),
   ]);
   if (!res.ok) notFound();
   const canManage = detail.ok && detail.data.permissions.canManageAccounts;
+  const canPost = detail.ok && detail.data.permissions.canPost;
+  const counts = countsRes.ok ? countsRes.data.counts : [];
   const d = res.data;
   const money = (minor: string) => formatMinor(minor, d.currency, locale);
   const dateFmt = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -104,6 +119,45 @@ export default async function AccountPage({
           )}
         </div>
       </section>
+
+      {d.account.moneyKind === 'cash' && !d.account.archived && (
+        <div className="dash-grid">
+          {canPost && (
+            <CashCountForm
+              spaceId={spaceId}
+              accountId={d.account.id}
+              currency={d.currency}
+              expectedMinor={d.balanceMinor}
+              locale={locale}
+              m={m.cashCount}
+            />
+          )}
+          <section className="card wide-card" aria-labelledby="counts-title">
+            <h2 id="counts-title">{m.cashCount.historyTitle}</h2>
+            {counts.length === 0 ? (
+              <p className="hint-text">{m.cashCount.historyEmpty}</p>
+            ) : (
+              <ul className="entries">
+                {counts.map((c) => (
+                  <li key={c.id}>
+                    <span className="entry-main">
+                      <span className="person-name">{dateFmt.format(new Date(`${c.date}T00:00:00Z`))}</span>
+                      <span className="hint-text">
+                        {format(m.cashCount.historyRow, { expected: money(c.expectedMinor), counted: money(c.countedMinor) })}
+                        {c.reason && ` · ${m.cashCount.reasons[c.reason]}`}
+                        {c.note && ` — ${c.note}`}
+                      </span>
+                    </span>
+                    <span className={`num entry-amount ${c.varianceMinor.startsWith('-') ? 'negative' : ''}`}>
+                      {c.varianceMinor === '0' ? '✓' : money(c.varianceMinor)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
 
       <section className="card wide-card" aria-labelledby="lines-title">
         <h2 id="lines-title">{t.entriesTitle}</h2>
