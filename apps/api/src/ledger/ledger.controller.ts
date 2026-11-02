@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AppError } from '../common/errors';
+import { REVERSAL_REASONS } from '../db/schema';
 import { AccountView, EntryView, LedgerService } from './ledger.service';
 
 /** INV-13: amounts are integer minor units sent as strings, so no client ever rounds a float. */
@@ -35,6 +36,24 @@ export const PostEntrySchema = z.object({
     .max(50),
 });
 export class PostEntryDto extends createZodDto(PostEntrySchema) {}
+
+export const ReverseEntrySchema = z.object({
+  reason: z.enum(REVERSAL_REASONS),
+  note: z.string().trim().min(1).max(300).optional(),
+  date: z.iso.date().optional(),
+});
+export class ReverseEntryDto extends createZodDto(ReverseEntrySchema) {}
+
+function requireIdempotencyKey(key: string | undefined): string {
+  if (!key || key.length < 8 || key.length > 100 || !/^[\w.:-]+$/.test(key)) {
+    throw new AppError(
+      HttpStatus.BAD_REQUEST,
+      'idempotency_key_required',
+      'Send an Idempotency-Key header of 8 to 100 letters, digits, ".", ":", "_" or "-".',
+    );
+  }
+  return key;
+}
 
 const ListQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50) });
 const SpaceId = new ParseUUIDPipe({ version: '4' });
@@ -61,14 +80,29 @@ export class LedgerController {
     @Headers('idempotency-key') key: string | undefined,
     @Body() body: PostEntryDto,
   ): Promise<{ entry: EntryView }> {
-    if (!key || key.length < 8 || key.length > 100 || !/^[\w.:-]+$/.test(key)) {
-      throw new AppError(
-        HttpStatus.BAD_REQUEST,
-        'idempotency_key_required',
-        'Send an Idempotency-Key header of 8 to 100 letters, digits, ".", ":", "_" or "-".',
-      );
-    }
-    return { entry: await this.ledger.post(auth.user, spaceId, key, body) };
+    return { entry: await this.ledger.post(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  /** POST /v1/spaces/:id/entries/:entryId/reversal — reverse with a reason code; links to the original. */
+  @Post('entries/:entryId/reversal')
+  @HttpCode(HttpStatus.CREATED)
+  async reverse(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('entryId', new ParseUUIDPipe({ version: '4' })) entryId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: ReverseEntryDto,
+  ): Promise<{ entry: EntryView }> {
+    return { entry: await this.ledger.reverse(auth.user, spaceId, entryId, requireIdempotencyKey(key), body) };
+  }
+
+  @Get('entries/:entryId')
+  async entry(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('entryId', new ParseUUIDPipe({ version: '4' })) entryId: string,
+  ): Promise<{ entry: EntryView }> {
+    return { entry: await this.ledger.getEntry(auth.user.id, spaceId, entryId) };
   }
 
   @Get('entries')

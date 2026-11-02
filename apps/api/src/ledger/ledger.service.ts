@@ -4,7 +4,17 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { Account, AccountType, accounts, JournalEntry, journalEntries, journalLines, User } from '../db/schema';
+import {
+  Account,
+  AccountType,
+  accounts,
+  JournalEntry,
+  journalEntries,
+  journalLines,
+  ReversalReason,
+  spaces,
+  User,
+} from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 
 export interface AccountView {
@@ -32,6 +42,13 @@ export interface EntryInput {
   lines: LineInput[];
 }
 
+export interface ReversalInput {
+  reason: ReversalReason;
+  note?: string;
+  /** Defaults to today in the space's time zone; never before the original's date. */
+  date?: string;
+}
+
 export interface EntryView {
   id: string;
   date: string;
@@ -40,6 +57,12 @@ export interface EntryView {
   source: JournalEntry['source'];
   actorUserId: string;
   createdAt: string;
+  /** Set on a reversal: the entry it cancels, and why. */
+  reversesEntryId: string | null;
+  reversalReason: ReversalReason | null;
+  reversalNote: string | null;
+  /** Set on an entry that has been reversed: the entry that cancels it (FR-017). */
+  reversedByEntryId: string | null;
   lines: { lineNo: number; accountId: string; direction: 'debit' | 'credit'; amountMinor: string }[];
 }
 
@@ -53,12 +76,25 @@ const DB_REFUSALS: Record<string, { status: HttpStatus; code: string; message: s
   UF003: { status: HttpStatus.BAD_REQUEST, code: 'account_not_in_space', message: 'Account belongs to another space.' },
   UF004: { status: HttpStatus.BAD_REQUEST, code: 'account_not_postable', message: 'This account cannot receive entries.' },
   UF005: { status: HttpStatus.BAD_REQUEST, code: 'currency_mismatch', message: 'Entry currency differs from the space.' },
+  UF006: { status: HttpStatus.BAD_REQUEST, code: 'reversal_invalid', message: 'A reversal must mirror its entry exactly.' },
+};
+
+const isOneReversalViolation = (err: unknown): boolean => {
+  const e = err as { constraint?: string; cause?: { constraint?: string } };
+  return (e?.constraint ?? e?.cause?.constraint) === 'journal_entries_one_reversal';
 };
 
 function dbRefusal(err: unknown): AppError | null {
   const code = (err as { code?: string; cause?: { code?: string } })?.code ?? (err as { cause?: { code?: string } })?.cause?.code;
   const refusal = code ? DB_REFUSALS[code] : undefined;
   return refusal ? new AppError(refusal.status, refusal.code, refusal.message) : null;
+}
+
+/** Fingerprints what the client sent, so retrying tomorrow with the same body still replays. */
+function reversalHash(entryId: string, input: ReversalInput): string {
+  return createHash('sha256')
+    .update(JSON.stringify(['reversal', entryId, input.reason, input.note ?? null, input.date ?? null]))
+    .digest('hex');
 }
 
 function isUniqueViolation(err: unknown): boolean {
@@ -165,6 +201,104 @@ export class LedgerService {
     }
   }
 
+  /**
+   * US-011 / FR-017. Corrects a posted entry by posting its mirror image with a reason. The
+   * original is never touched; together the two net to zero, and both stay in the record.
+   */
+  async reverse(
+    actor: User,
+    spaceId: string,
+    entryId: string,
+    idempotencyKey: string,
+    input: ReversalInput,
+  ): Promise<EntryView> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const [original] = await this.db
+      .select()
+      .from(journalEntries)
+      .where(and(eq(journalEntries.id, entryId), eq(journalEntries.spaceId, spaceId)));
+    if (!original) throw new AppError(HttpStatus.NOT_FOUND, 'entry_not_found', 'No entry with this id in the space.');
+
+    const hash = reversalHash(entryId, input);
+    const replay = await this.findByKey(spaceId, idempotencyKey);
+    if (replay) return this.replayOrConflict(replay, hash);
+    const date = input.date ?? (await this.todayIn(spaceId));
+
+    if (original.reversesEntryId) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'cannot_reverse_reversal', 'A reversal cannot itself be reversed.');
+    }
+    const [existing] = await this.db
+      .select({ id: journalEntries.id })
+      .from(journalEntries)
+      .where(eq(journalEntries.reversesEntryId, entryId));
+    if (existing) {
+      throw new AppError(HttpStatus.CONFLICT, 'entry_already_reversed', 'This entry has already been reversed.', {
+        reversalEntryId: existing.id,
+      });
+    }
+    if (date < original.entryDate) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'reversal_before_original', 'A reversal cannot be dated before its entry.');
+    }
+
+    const originalLines = await this.db
+      .select()
+      .from(journalLines)
+      .where(eq(journalLines.entryId, entryId))
+      .orderBy(asc(journalLines.lineNo));
+
+    try {
+      const reversalId = await this.db.transaction(async (tx) => {
+        const [entry] = await tx
+          .insert(journalEntries)
+          .values({
+            spaceId,
+            entryDate: date,
+            description: original.description,
+            currency: space.functionalCurrency,
+            source: 'correction',
+            idempotencyKey,
+            requestHash: hash,
+            actorUserId: actor.id,
+            reversesEntryId: entryId,
+            reversalReason: input.reason,
+            reversalNote: input.note ?? null,
+            createdAt: this.clock.now(),
+          })
+          .returning({ id: journalEntries.id });
+        await tx.insert(journalLines).values(
+          originalLines.map((l) => ({
+            entryId: entry!.id,
+            lineNo: l.lineNo,
+            accountId: l.accountId,
+            direction: l.direction === 'debit' ? ('credit' as const) : ('debit' as const),
+            amountMinor: l.amountMinor,
+          })),
+        );
+        return entry!.id;
+      });
+      return (await this.entriesByIds([reversalId]))[0]!;
+    } catch (err) {
+      if (isOneReversalViolation(err)) {
+        throw new AppError(HttpStatus.CONFLICT, 'entry_already_reversed', 'This entry has already been reversed.');
+      }
+      if (isUniqueViolation(err)) {
+        const winner = await this.findByKey(spaceId, idempotencyKey);
+        if (winner) return this.replayOrConflict(winner, hash);
+      }
+      throw dbRefusal(err) ?? err;
+    }
+  }
+
+  async getEntry(userId: string, spaceId: string, entryId: string): Promise<EntryView> {
+    await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const [row] = await this.db
+      .select({ id: journalEntries.id })
+      .from(journalEntries)
+      .where(and(eq(journalEntries.id, entryId), eq(journalEntries.spaceId, spaceId)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'entry_not_found', 'No entry with this id in the space.');
+    return (await this.entriesByIds([row.id]))[0]!;
+  }
+
   async listEntries(userId: string, spaceId: string, limit: number): Promise<EntryView[]> {
     await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
     const recent = await this.db
@@ -174,6 +308,14 @@ export class LedgerService {
       .orderBy(desc(journalEntries.entryDate), desc(journalEntries.createdAt))
       .limit(limit);
     return this.entriesByIds(recent.map((r) => r.id));
+  }
+
+  /** Today's date in the space's own time zone, as YYYY-MM-DD. */
+  private async todayIn(spaceId: string): Promise<string> {
+    const [space] = await this.db.select({ timezone: spaces.timezone }).from(spaces).where(eq(spaces.id, spaceId));
+    return new Intl.DateTimeFormat('en-CA', { timeZone: space?.timezone ?? 'America/Santo_Domingo' }).format(
+      this.clock.now(),
+    );
   }
 
   private assertBalanced(lines: LineInput[]): void {
@@ -236,11 +378,16 @@ export class LedgerService {
 
   private async entriesByIds(ids: string[]): Promise<EntryView[]> {
     if (ids.length === 0) return [];
-    const [entries, lines] = await Promise.all([
+    const [entries, lines, reversals] = await Promise.all([
       this.db.select().from(journalEntries).where(inArray(journalEntries.id, ids)),
       this.db.select().from(journalLines).where(inArray(journalLines.entryId, ids)).orderBy(asc(journalLines.lineNo)),
+      this.db
+        .select({ id: journalEntries.id, reverses: journalEntries.reversesEntryId })
+        .from(journalEntries)
+        .where(inArray(journalEntries.reversesEntryId, ids)),
     ]);
     const byId = new Map(entries.map((e) => [e.id, e]));
+    const reversedBy = new Map(reversals.map((r) => [r.reverses!, r.id]));
     return ids.flatMap((id) => {
       const e = byId.get(id);
       if (!e) return [];
@@ -253,6 +400,10 @@ export class LedgerService {
           source: e.source,
           actorUserId: e.actorUserId,
           createdAt: e.createdAt.toISOString(),
+          reversesEntryId: e.reversesEntryId,
+          reversalReason: e.reversalReason,
+          reversalNote: e.reversalNote,
+          reversedByEntryId: reversedBy.get(e.id) ?? null,
           lines: lines
             .filter((l) => l.entryId === id)
             .map((l) => ({

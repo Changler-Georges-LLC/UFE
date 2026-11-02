@@ -364,6 +364,31 @@
         "lines": "Chaque ligne a besoin d’un compte et d’un montant supérieur à zéro."
       },
       "amountPlaceholder": "0,00"
+    },
+    "reversal": {
+      "button": "Contrepasser",
+      "title": "Contrepasser « {description} »",
+      "lead": "Rien n'est effacé : une écriture inverse est enregistrée pour le ramener à zéro, et les deux restent visibles.",
+      "reason": "Motif",
+      "note": "Note (facultative)",
+      "confirm": "Oui, contrepasser",
+      "cancel": "Annuler",
+      "working": "Contrepassation…",
+      "reasons": {
+        "duplicate": "Je l'ai saisi deux fois",
+        "wrong_amount": "Le montant est faux",
+        "wrong_account": "Le compte est faux",
+        "wrong_date": "La date est fausse",
+        "not_mine": "Ce n'est pas le mien",
+        "other": "Autre motif"
+      },
+      "reversedTag": "Contrepassé",
+      "reversalTag": "Contrepassation",
+      "reasonShown": "Motif : {reason}",
+      "errors": {
+        "already": "Ce mouvement a déjà été contrepassé.",
+        "generic": "Nous n'avons pas pu le contrepasser. Réessayez."
+      }
     }
   }
 }

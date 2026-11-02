@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
-import { accountName, checkBalance, describeMovement, entryTotalMinor, movementLines } from '@/lib/ledger';
+import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, movementLines } from '@/lib/ledger';
 
 function keys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];
@@ -261,5 +261,21 @@ describe('US-010 live balance check', () => {
     const big = '9007199254740993';
     expect(checkBalance([line('debit', big), line('credit', big)]).balanced).toBe(true);
     expect(checkBalance([line('debit', big), line('credit', '9007199254740992')]).differenceMinor).toBe('1');
+  });
+});
+
+describe('US-011 which entries can be reversed', () => {
+  it('an ordinary entry can; a reversal or an already-reversed entry cannot', () => {
+    expect(canBeReversed({ reversesEntryId: null, reversedByEntryId: null })).toBe(true);
+    expect(canBeReversed({ reversesEntryId: 'x', reversedByEntryId: null })).toBe(false);
+    expect(canBeReversed({ reversesEntryId: null, reversedByEntryId: 'y' })).toBe(false);
+  });
+
+  it('every reason has words in every language', () => {
+    for (const locale of ['es', 'en', 'fr'] as const) {
+      expect(Object.keys(MESSAGES[locale].ledger.reversal.reasons).sort()).toEqual(
+        ['duplicate', 'not_mine', 'other', 'wrong_account', 'wrong_amount', 'wrong_date'],
+      );
+    }
   });
 });

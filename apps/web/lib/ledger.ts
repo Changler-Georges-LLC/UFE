@@ -14,12 +14,24 @@ export interface LedgerAccount {
   balanceMinor: string;
 }
 
+export type ReversalReason = 'duplicate' | 'wrong_amount' | 'wrong_account' | 'wrong_date' | 'not_mine' | 'other';
+export const REVERSAL_REASONS: ReversalReason[] = ['duplicate', 'wrong_amount', 'wrong_account', 'wrong_date', 'not_mine', 'other'];
+
 export interface LedgerEntry {
   id: string;
   date: string;
   description: string;
   currency: string;
+  reversesEntryId?: string | null;
+  reversedByEntryId?: string | null;
+  reversalReason?: ReversalReason | null;
+  reversalNote?: string | null;
   lines: { lineNo: number; accountId: string; direction: 'debit' | 'credit'; amountMinor: string }[];
+}
+
+/** Only an entry that is neither a reversal nor already reversed can be reversed (FR-017). */
+export function canBeReversed(entry: Pick<LedgerEntry, 'reversesEntryId' | 'reversedByEntryId'>): boolean {
+  return !entry.reversesEntryId && !entry.reversedByEntryId;
 }
 
 export const TYPE_ORDER: AccountType[] = ['asset', 'liability', 'equity', 'income', 'expense'];

@@ -26,7 +26,8 @@ class DatabaseShutdown implements OnApplicationShutdown {
       provide: DB,
       inject: [ENV],
       useFactory: (env: Env): Database =>
-        drizzle(new Pool({ connectionString: env.DATABASE_URL }), { schema }),
+        // The application name shows in Postgres logs, so a refused ledger change says who tried.
+        drizzle(new Pool({ connectionString: env.DATABASE_URL, application_name: 'ufe-api' }), { schema }),
     },
     DatabaseShutdown,
   ],
