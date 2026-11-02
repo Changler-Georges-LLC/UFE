@@ -64,6 +64,13 @@
       "when": 1793591889616,
       "tag": "0008_transfers",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793596431957,
+      "tag": "0009_cash_counts",
+      "breakpoints": true
     }
   ]
 }

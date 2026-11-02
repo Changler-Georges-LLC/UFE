@@ -113,3 +113,18 @@ export function checkBalance(lines: DraftLine[]): BalanceCheck {
 export function transferAccounts(accounts: LedgerAccount[]): LedgerAccount[] {
   return accounts.filter((a) => a.moneyKind && !a.isGroup && !a.archived);
 }
+
+export type CashCountReason = 'earlier_miscount' | 'unrecorded_spending' | 'unrecorded_income' | 'change_error' | 'loss_or_theft' | 'other';
+export const CASH_COUNT_REASONS: CashCountReason[] = [
+  'earlier_miscount',
+  'unrecorded_spending',
+  'unrecorded_income',
+  'change_error',
+  'loss_or_theft',
+  'other',
+];
+
+/** US-015: counted minus expected, exactly; negative is short, positive is over. */
+export function cashVariance(expectedMinor: string, countedMinor: string | null): string | null {
+  return countedMinor === null ? null : (BigInt(countedMinor) - BigInt(expectedMinor)).toString();
+}

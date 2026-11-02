@@ -299,7 +299,8 @@
     "cost_of_sales": "Coût des ventes",
     "rent": "Loyer",
     "wages": "Salaires versés",
-    "bank_fees": "Frais bancaires"
+    "bank_fees": "Frais bancaires",
+    "cash_over_short": "Écarts de caisse"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -473,6 +474,37 @@
       "opening": "Saisissez un montant valide avec au plus deux décimales, ou laissez vide.",
       "currency": "Pour l'instant, les comptes utilisent la devise de l'espace. Les comptes en dollars arrivent bientôt.",
       "generic": "Nous n'avons pas pu enregistrer le compte. Réessayez."
+    }
+  },
+  "cashCount": {
+    "title": "Compter les espèces",
+    "lead": "Comptez ce que vous avez en main. Si ça ne correspond pas, nous enregistrons l'écart à part, avec son motif, et le solde devient égal à ce que vous avez compté.",
+    "expected": "Selon le registre",
+    "counted": "Vous avez compté",
+    "difference": "Écart",
+    "match": "Ça correspond : rien à enregistrer.",
+    "short": "Il manque {amount}.",
+    "over": "Il y a {amount} de plus.",
+    "reason": "Motif de l'écart",
+    "note": "Note (facultative)",
+    "submit": "Enregistrer le comptage",
+    "submitting": "Enregistrement…",
+    "saved": "C'est fait : le comptage est enregistré.",
+    "reasons": {
+      "earlier_miscount": "J'ai mal compté la dernière fois",
+      "unrecorded_spending": "J'ai dépensé sans l'enregistrer",
+      "unrecorded_income": "J'ai reçu de l'argent sans l'enregistrer",
+      "change_error": "Erreur de monnaie rendue",
+      "loss_or_theft": "Perte ou vol",
+      "other": "Autre motif"
+    },
+    "historyTitle": "Comptages précédents",
+    "historyEmpty": "Vous n'avez pas encore compté ce compte.",
+    "historyRow": "Attendu {expected} · compté {counted}",
+    "errors": {
+      "counted": "Saisissez le montant compté, avec au plus deux décimales.",
+      "reason": "Choisissez un motif pour l'écart.",
+      "generic": "Nous n'avons pas pu enregistrer le comptage. Réessayez."
     }
   }
 }

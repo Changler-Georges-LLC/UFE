@@ -299,7 +299,8 @@
     "cost_of_sales": "Costo de ventas",
     "rent": "Alquiler",
     "wages": "Sueldos",
-    "bank_fees": "Cargos bancarios"
+    "bank_fees": "Cargos bancarios",
+    "cash_over_short": "Faltantes y sobrantes de efectivo"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -473,6 +474,37 @@
       "opening": "Escribe un monto válido, con hasta dos decimales, o déjalo en blanco.",
       "currency": "Por ahora, las cuentas usan la moneda del espacio. Las cuentas en dólares llegan pronto.",
       "generic": "No pudimos guardar la cuenta. Inténtalo de nuevo."
+    }
+  },
+  "cashCount": {
+    "title": "Contar efectivo",
+    "lead": "Cuenta lo que tienes en la mano. Si no coincide, registramos la diferencia aparte, con su motivo, y el saldo queda igual a lo que contaste.",
+    "expected": "Según el libro",
+    "counted": "Contaste",
+    "difference": "Diferencia",
+    "match": "Coincide: no hace falta registrar nada.",
+    "short": "Falta {amount}.",
+    "over": "Sobra {amount}.",
+    "reason": "Motivo de la diferencia",
+    "note": "Nota (opcional)",
+    "submit": "Guardar conteo",
+    "submitting": "Guardando…",
+    "saved": "Listo: guardamos el conteo.",
+    "reasons": {
+      "earlier_miscount": "Conté mal la vez anterior",
+      "unrecorded_spending": "Gasté y no lo registré",
+      "unrecorded_income": "Recibí dinero y no lo registré",
+      "change_error": "Error con el vuelto",
+      "loss_or_theft": "Pérdida o robo",
+      "other": "Otro motivo"
+    },
+    "historyTitle": "Conteos anteriores",
+    "historyEmpty": "Todavía no has contado esta cuenta.",
+    "historyRow": "Esperado {expected} · contado {counted}",
+    "errors": {
+      "counted": "Escribe cuánto contaste, con hasta dos decimales.",
+      "reason": "Elige un motivo para la diferencia.",
+      "generic": "No pudimos guardar el conteo. Inténtalo de nuevo."
     }
   }
 }

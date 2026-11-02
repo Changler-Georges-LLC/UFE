@@ -37,6 +37,7 @@ const personal: TemplateAccount[] = [
   { key: 'education', code: '5600', type: 'expense', parent: 'group_expense' },
   { key: 'family_support', code: '5700', type: 'expense', parent: 'group_expense' },
   { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
+  { key: 'cash_over_short', code: '5950', type: 'expense', parent: 'group_expense' },
 ];
 
 const household: TemplateAccount[] = [
@@ -54,6 +55,7 @@ const household: TemplateAccount[] = [
   { key: 'health', code: '5500', type: 'expense', parent: 'group_expense' },
   { key: 'dependents', code: '5800', type: 'expense', parent: 'group_expense' },
   { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
+  { key: 'cash_over_short', code: '5950', type: 'expense', parent: 'group_expense' },
 ];
 
 const business: TemplateAccount[] = [
@@ -73,6 +75,7 @@ const business: TemplateAccount[] = [
   { key: 'wages', code: '5400', type: 'expense', parent: 'group_expense' },
   { key: 'bank_fees', code: '5500', type: 'expense', parent: 'group_expense' },
   { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
+  { key: 'cash_over_short', code: '5950', type: 'expense', parent: 'group_expense' },
 ];
 
 export const CHART_TEMPLATES: Record<SpaceKind, readonly TemplateAccount[]> = { personal, household, business };

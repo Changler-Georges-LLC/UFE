@@ -18,8 +18,9 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AppError } from '../common/errors';
 import { REVERSAL_REASONS } from '../db/schema';
-import { MONEY_KINDS } from '../db/schema';
+import { CASH_COUNT_REASONS, MONEY_KINDS } from '../db/schema';
 import { AccountsService } from './accounts.service';
+import { CashCountService, CashCountView } from './cash-count.service';
 import { CsvLocale, drillDownCsv } from './csv';
 import { DrillDown, DrillDownService } from './drilldown.service';
 import { AccountView, EntryView, LedgerService } from './ledger.service';
@@ -81,6 +82,15 @@ export const CreateAccountSchema = z.object({
 });
 export class CreateAccountDto extends createZodDto(CreateAccountSchema) {}
 
+export const CashCountSchema = z.object({
+  accountId: z.uuid(),
+  countedMinor: z.string().regex(/^(0|[1-9][0-9]{0,15})$/),
+  reason: z.enum(CASH_COUNT_REASONS).optional(),
+  note: z.string().trim().min(1).max(300).optional(),
+  date: z.iso.date().optional(),
+});
+export class CashCountDto extends createZodDto(CashCountSchema) {}
+
 const DrillQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(100),
   cursor: z.string().max(500).optional(),
@@ -98,7 +108,29 @@ export class LedgerController {
     private readonly ledger: LedgerService,
     private readonly drill: DrillDownService,
     private readonly accountsService: AccountsService,
+    private readonly cashCounts: CashCountService,
   ) {}
+
+  /** POST /v1/spaces/:id/cash-counts — US-015: count the cash; a difference posts with its reason. */
+  @Post('cash-counts')
+  @HttpCode(HttpStatus.CREATED)
+  async countCash(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: CashCountDto,
+  ): Promise<{ count: CashCountView }> {
+    return { count: await this.cashCounts.record(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  @Get('accounts/:accountId/cash-counts')
+  async cashCountHistory(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('accountId', AccountId) accountId: string,
+  ): Promise<{ counts: CashCountView[] }> {
+    return { counts: await this.cashCounts.list(auth.user.id, spaceId, accountId) };
+  }
 
   /** POST /v1/spaces/:id/accounts — US-013: a money account with its opening balance entry. */
   @Post('accounts')

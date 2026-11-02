@@ -391,7 +391,63 @@ export const journalLines = pgTable(
   ],
 );
 
+export const CASH_COUNT_REASONS = [
+  'earlier_miscount',
+  'unrecorded_spending',
+  'unrecorded_income',
+  'change_error',
+  'loss_or_theft',
+  'other',
+] as const;
+export type CashCountReason = (typeof CASH_COUNT_REASONS)[number];
+
+/**
+ * FR-030 / US-015: counting the cash. A count records what was expected, what was counted and the
+ * difference; any difference is posted as its own entry with a reason (RCP-18 / RCP-19), so the
+ * account then equals what was counted. Counts are history: append-only (migration 0009).
+ */
+export const cashCounts = pgTable(
+  'cash_counts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    countDate: date('count_date', { mode: 'string' }).notNull(),
+    expectedMinor: bigint('expected_minor', { mode: 'bigint' }).notNull(),
+    countedMinor: bigint('counted_minor', { mode: 'bigint' }).notNull(),
+    varianceMinor: bigint('variance_minor', { mode: 'bigint' }).notNull(),
+    reason: text('reason').$type<CashCountReason>(),
+    note: text('note'),
+    /** The variance entry; null exactly when the count matched. */
+    entryId: uuid('entry_id').references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('cash_counts_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('cash_counts_account_idx').on(t.accountId, t.createdAt),
+    check('cash_counts_counted_not_negative', sql`${t.countedMinor} >= 0`),
+    check('cash_counts_variance_is_difference', sql`${t.varianceMinor} = ${t.countedMinor} - ${t.expectedMinor}`),
+    // A difference always has its entry and its reason; a match has neither.
+    check('cash_counts_entry_iff_variance', sql`(${t.varianceMinor} = 0) = (${t.entryId} is null)`),
+    check('cash_counts_reason_iff_variance', sql`(${t.varianceMinor} = 0) = (${t.reason} is null)`),
+    check(
+      'cash_counts_reason_known',
+      sql`${t.reason} is null or ${t.reason} in ('earlier_miscount', 'unrecorded_spending', 'unrecorded_income', 'change_error', 'loss_or_theft', 'other')`,
+    ),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
+export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;
 export type JournalLine = typeof journalLines.$inferSelect;
