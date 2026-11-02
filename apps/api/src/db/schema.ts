@@ -233,6 +233,20 @@ export const ACCOUNT_TYPES = ['asset', 'liability', 'equity', 'income', 'expense
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 /**
+ * FR-025: the containers money actually sits in. Each kind decides how the account posts: a credit
+ * card is something you owe (a liability); every other kind is something you have (an asset).
+ */
+export const MONEY_KINDS = ['cash', 'bank', 'debit_card', 'credit_card', 'savings', 'prepaid', 'payment'] as const;
+export type MoneyKind = (typeof MONEY_KINDS)[number];
+
+/**
+ * FR-026 / FR-070: who in the space can see an account. Choosing and enforcing these arrives with
+ * household privacy (E07); until then every account takes its space's default.
+ */
+export const ACCOUNT_VISIBILITIES = ['space', 'selected', 'private'] as const;
+export type AccountVisibility = (typeof ACCOUNT_VISIBILITIES)[number];
+
+/**
  * FR-021: each space has its own hierarchical chart of accounts, seeded from a template for its kind.
  * A template account carries its `template_key` and no name, so the interface names it in the
  * reader's language; a user-made or renamed account carries a name. Group accounts only organise.
@@ -250,6 +264,12 @@ export const accounts = pgTable(
     templateKey: text('template_key'),
     name: text('name'),
     isGroup: boolean('is_group').notNull().default(false),
+    /** Set on accounts where money sits (FR-025); null on categories such as food or salary. */
+    moneyKind: text('money_kind').$type<MoneyKind>(),
+    institution: text('institution'),
+    visibility: text('visibility').$type<AccountVisibility>().notNull().default('space'),
+    /** Idempotency key of the request that created a user account, so a retry creates nothing. */
+    creationKey: text('creation_key'),
     currency: text('currency').notNull(),
     /** FR-022: an account with entries is archived, never deleted. */
     archivedAt: timestamptz('archived_at'),
@@ -261,6 +281,18 @@ export const accounts = pgTable(
     check('accounts_type_known', sql`${t.type} in ('asset', 'liability', 'equity', 'income', 'expense')`),
     check('accounts_named', sql`${t.name} is not null or ${t.templateKey} is not null`),
     check('accounts_currency_iso', sql`${t.currency} ~ '^[A-Z]{3}$'`),
+    check(
+      'accounts_money_kind_known',
+      sql`${t.moneyKind} is null or ${t.moneyKind} in ('cash', 'bank', 'debit_card', 'credit_card', 'savings', 'prepaid', 'payment')`,
+    ),
+    // FR-025: the kind decides the posting behaviour, and the database holds the two together.
+    check(
+      'accounts_money_kind_type',
+      sql`${t.moneyKind} is null or (${t.moneyKind} = 'credit_card') = (${t.type} = 'liability')`,
+    ),
+    check('accounts_money_kind_type_assetlike', sql`${t.moneyKind} is null or ${t.type} in ('asset', 'liability')`),
+    check('accounts_visibility_known', sql`${t.visibility} in ('space', 'selected', 'private')`),
+    uniqueIndex('accounts_creation_key').on(t.spaceId, t.creationKey).where(sql`${t.creationKey} is not null`),
   ],
 );
 

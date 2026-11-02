@@ -1,10 +1,11 @@
 import Link from 'next/link';
+import { ArchiveAccountButton } from '@/components/ArchiveAccountButton';
 import { notFound, redirect } from 'next/navigation';
 import { format, MESSAGES } from '@/lib/i18n';
 import { accountName, type AccountType, type ReversalReason } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
-import { apiGet, getCurrentSession } from '@/lib/session.server';
+import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface DrillLine {
   lineId: string;
@@ -19,7 +20,16 @@ interface DrillLine {
 }
 
 interface DrillDown {
-  account: { id: string; code: string; type: AccountType; templateKey: string | null; name: string | null; isGroup: boolean };
+  account: {
+    id: string;
+    code: string;
+    type: AccountType;
+    templateKey: string | null;
+    name: string | null;
+    isGroup: boolean;
+    institution: string | null;
+    archived: boolean;
+  };
   currency: string;
   balanceMinor: string;
   totalLines: number;
@@ -47,8 +57,12 @@ export default async function AccountPage({
 
   const spaceId = session.activeSpaceId;
   const base = `/v1/spaces/${spaceId}/accounts/${encodeURIComponent(accountId)}/lines`;
-  const res = await apiGet<DrillDown>(`${base}?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+  const [res, detail] = await Promise.all([
+    apiGet<DrillDown>(`${base}?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
+    apiGet<{ space: SpaceSummary; permissions: { canManageAccounts: boolean } }>(`/v1/spaces/${spaceId}`),
+  ]);
   if (!res.ok) notFound();
+  const canManage = detail.ok && detail.data.permissions.canManageAccounts;
   const d = res.data;
   const money = (minor: string) => formatMinor(minor, d.currency, locale);
   const dateFmt = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -60,8 +74,14 @@ export default async function AccountPage({
         <Link href="/libro" className="back-link">
           {a.back}
         </Link>
-        <p className="eyebrow-dark">{t.types[d.account.type]}</p>
-        <h1>{name}</h1>
+        <p className="eyebrow-dark">
+          {t.types[d.account.type]}
+          {d.account.institution && ` · ${d.account.institution}`}
+        </p>
+        <h1>
+          {name}
+          {d.account.archived && <span className="tag">{m.moneyAccounts.archivedTag}</span>}
+        </h1>
       </div>
 
       <section className="card wide-card balance-card" aria-labelledby="balance-title">
@@ -71,13 +91,18 @@ export default async function AccountPage({
           </h2>
           <p className={`num big-figure ${d.balanceMinor.startsWith('-') ? 'negative' : ''}`}>{money(d.balanceMinor)}</p>
           <p className="hint-text">
-            {format(a.proof, { count: String(d.totalLines) })}
+            {d.totalLines === 1 ? a.proofOne : format(a.proof, { count: String(d.totalLines) })}
             {d.account.isGroup && ` ${a.group}`}
           </p>
         </div>
-        <a className="btn btn-ghost" href={`${base}.csv?lang=${locale}`} download>
-          {a.download}
-        </a>
+        <div className="stack">
+          <a className="btn btn-ghost" href={`${base}.csv?lang=${locale}`} download>
+            {a.download}
+          </a>
+          {canManage && !d.account.isGroup && (
+            <ArchiveAccountButton spaceId={spaceId} accountId={d.account.id} archived={d.account.archived} m={m.moneyAccounts} />
+          )}
+        </div>
       </section>
 
       <section className="card wide-card" aria-labelledby="lines-title">

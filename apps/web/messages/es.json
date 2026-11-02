@@ -402,7 +402,55 @@
       "empty": "Esta cuenta todavía no tiene movimientos.",
       "older": "Ver movimientos anteriores",
       "newest": "Volver a los más recientes",
-      "group": "Suma de todas las cuentas de este grupo."
+      "group": "Suma de todas las cuentas de este grupo.",
+      "proofOne": "Este saldo es exactamente la única línea de abajo. Ninguna cifra se guarda aparte: se calcula siempre desde los asientos."
+    }
+  },
+  "moneyAccounts": {
+    "add": "Agregar cuenta",
+    "title": "Agrega una cuenta",
+    "lead": "Registra dónde está tu dinero de verdad: efectivo, bancos, tarjetas y aplicaciones de pago.",
+    "kind": "Tipo de cuenta",
+    "name": "Nombre",
+    "nameHint": "Por ejemplo: Popular – Ahorros",
+    "institution": "Banco o empresa (opcional)",
+    "institutionHint": "Por ejemplo: Banco Popular",
+    "opening": "Saldo de hoy",
+    "openingCard": "Lo que debes hoy",
+    "openingHint": "Déjalo en blanco si empieza en cero.",
+    "openingDate": "Desde la fecha",
+    "submit": "Agregar cuenta",
+    "submitting": "Agregando…",
+    "cancel": "Cancelar",
+    "kinds": {
+      "cash": "Efectivo",
+      "bank": "Cuenta bancaria",
+      "debit_card": "Tarjeta de débito",
+      "credit_card": "Tarjeta de crédito",
+      "savings": "Ahorros",
+      "prepaid": "Prepagada",
+      "payment": "App de pago"
+    },
+    "kindHelp": {
+      "cash": "El dinero en tu cartera o en casa.",
+      "bank": "Cuenta corriente o de nómina.",
+      "debit_card": "Una tarjeta que gasta directo de tu cuenta.",
+      "credit_card": "Lo que gastas con ella es una deuda hasta que la pagas.",
+      "savings": "Dinero apartado que no es para gastar.",
+      "prepaid": "Tarjetas recargables o de regalo.",
+      "payment": "Billeteras y apps como tPago o PayPal."
+    },
+    "archive": "Archivar cuenta",
+    "archiveHint": "Deja de recibir movimientos. Su historia queda igual y sigue a la vista.",
+    "unarchive": "Reactivar cuenta",
+    "archivedTag": "Archivada",
+    "archivedTitle": "Cuentas archivadas ({count})",
+    "working": "Guardando…",
+    "errors": {
+      "name": "Escribe un nombre de hasta 80 caracteres.",
+      "opening": "Escribe un monto válido, con hasta dos decimales, o déjalo en blanco.",
+      "currency": "Por ahora, las cuentas usan la moneda del espacio. Las cuentas en dólares llegan pronto.",
+      "generic": "No pudimos guardar la cuenta. Inténtalo de nuevo."
     }
   }
 }

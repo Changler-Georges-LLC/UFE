@@ -402,7 +402,55 @@
       "empty": "Ce compte n'a encore aucun mouvement.",
       "older": "Voir les mouvements antérieurs",
       "newest": "Revenir aux plus récents",
-      "group": "La somme de tous les comptes de ce groupe."
+      "group": "La somme de tous les comptes de ce groupe.",
+      "proofOne": "Ce solde est exactement la ligne ci-dessous. Aucun chiffre n'est stocké à part : il est toujours calculé à partir des écritures."
+    }
+  },
+  "moneyAccounts": {
+    "add": "Ajouter un compte",
+    "title": "Ajoutez un compte",
+    "lead": "Enregistrez où se trouve vraiment votre argent : espèces, banques, cartes et applications de paiement.",
+    "kind": "Type de compte",
+    "name": "Nom",
+    "nameHint": "Par exemple : Popular – Épargne",
+    "institution": "Banque ou société (facultatif)",
+    "institutionHint": "Par exemple : Banco Popular",
+    "opening": "Solde d'aujourd'hui",
+    "openingCard": "Ce que vous devez aujourd'hui",
+    "openingHint": "Laissez vide s'il commence à zéro.",
+    "openingDate": "À la date du",
+    "submit": "Ajouter le compte",
+    "submitting": "Ajout…",
+    "cancel": "Annuler",
+    "kinds": {
+      "cash": "Espèces",
+      "bank": "Compte bancaire",
+      "debit_card": "Carte de débit",
+      "credit_card": "Carte de crédit",
+      "savings": "Épargne",
+      "prepaid": "Prépayée",
+      "payment": "App de paiement"
+    },
+    "kindHelp": {
+      "cash": "L’argent dans votre portefeuille ou chez vous.",
+      "bank": "Un compte courant ou de salaire.",
+      "debit_card": "Une carte qui dépense directement sur votre compte.",
+      "credit_card": "Ce que vous dépensez avec est une dette jusqu'à ce que vous la remboursiez.",
+      "savings": "De l'argent mis de côté, pas pour dépenser.",
+      "prepaid": "Cartes rechargeables ou cadeaux.",
+      "payment": "Portefeuilles et applications comme tPago ou PayPal."
+    },
+    "archive": "Archiver le compte",
+    "archiveHint": "Il ne reçoit plus de mouvements. Son historique reste le même et visible.",
+    "unarchive": "Réactiver le compte",
+    "archivedTag": "Archivé",
+    "archivedTitle": "Comptes archivés ({count})",
+    "working": "Enregistrement…",
+    "errors": {
+      "name": "Saisissez un nom d'au plus 80 caractères.",
+      "opening": "Saisissez un montant valide avec au plus deux décimales, ou laissez vide.",
+      "currency": "Pour l'instant, les comptes utilisent la devise de l'espace. Les comptes en dollars arrivent bientôt.",
+      "generic": "Nous n'avons pas pu enregistrer le compte. Réessayez."
     }
   }
 }

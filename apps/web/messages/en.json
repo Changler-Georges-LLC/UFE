@@ -402,7 +402,55 @@
       "empty": "This account has no movements yet.",
       "older": "See earlier movements",
       "newest": "Back to the most recent",
-      "group": "The sum of every account in this group."
+      "group": "The sum of every account in this group.",
+      "proofOne": "This balance is exactly the one line below. No figure is stored separately: it is always calculated from the entries."
+    }
+  },
+  "moneyAccounts": {
+    "add": "Add account",
+    "title": "Add an account",
+    "lead": "Record where your money really is: cash, banks, cards and payment apps.",
+    "kind": "Account type",
+    "name": "Name",
+    "nameHint": "For example: Popular – Savings",
+    "institution": "Bank or company (optional)",
+    "institutionHint": "For example: Banco Popular",
+    "opening": "Today's balance",
+    "openingCard": "What you owe today",
+    "openingHint": "Leave it blank if it starts at zero.",
+    "openingDate": "As of",
+    "submit": "Add account",
+    "submitting": "Adding…",
+    "cancel": "Cancel",
+    "kinds": {
+      "cash": "Cash",
+      "bank": "Bank account",
+      "debit_card": "Debit card",
+      "credit_card": "Credit card",
+      "savings": "Savings",
+      "prepaid": "Prepaid",
+      "payment": "Payment app"
+    },
+    "kindHelp": {
+      "cash": "Money in your wallet or at home.",
+      "bank": "A checking or payroll account.",
+      "debit_card": "A card that spends straight from your account.",
+      "credit_card": "What you spend with it is a debt until you pay it.",
+      "savings": "Money set aside, not for spending.",
+      "prepaid": "Reloadable or gift cards.",
+      "payment": "Wallets and apps such as tPago or PayPal."
+    },
+    "archive": "Archive account",
+    "archiveHint": "It stops receiving movements. Its history stays the same and remains visible.",
+    "unarchive": "Reactivate account",
+    "archivedTag": "Archived",
+    "archivedTitle": "Archived accounts ({count})",
+    "working": "Saving…",
+    "errors": {
+      "name": "Enter a name of up to 80 characters.",
+      "opening": "Enter a valid amount with up to two decimals, or leave it blank.",
+      "currency": "For now, accounts use the space currency. Dollar accounts are coming soon.",
+      "generic": "We could not save the account. Try again."
     }
   }
 }

@@ -24,6 +24,9 @@ export async function seedChart(
         type: t.type,
         templateKey: t.key,
         isGroup: t.group ?? false,
+        moneyKind: t.moneyKind ?? null,
+        // A personal space is private to its owner (EDS 1.4); shared spaces start space-wide.
+        visibility: space.kind === 'personal' ? 'private' : 'space',
         currency: space.functionalCurrency,
         createdAt: now,
       })

@@ -1,4 +1,4 @@
-import type { AccountType, SpaceKind } from '../db/schema';
+import type { AccountType, MoneyKind, SpaceKind } from '../db/schema';
 
 /**
  * FR-021: the chart of accounts each new space starts with. Names live in the web app's text files
@@ -11,6 +11,7 @@ export interface TemplateAccount {
   type: AccountType;
   group?: true;
   parent?: string;
+  moneyKind?: MoneyKind;
 }
 
 const groups = (types: AccountType[]): TemplateAccount[] =>
@@ -20,10 +21,10 @@ const ALL_GROUPS = groups(['asset', 'liability', 'equity', 'income', 'expense'])
 
 const personal: TemplateAccount[] = [
   ...ALL_GROUPS,
-  { key: 'cash', code: '1100', type: 'asset', parent: 'group_asset' },
-  { key: 'bank', code: '1200', type: 'asset', parent: 'group_asset' },
-  { key: 'savings', code: '1300', type: 'asset', parent: 'group_asset' },
-  { key: 'credit_card', code: '2100', type: 'liability', parent: 'group_liability' },
+  { key: 'cash', code: '1100', type: 'asset', parent: 'group_asset', moneyKind: 'cash' },
+  { key: 'bank', code: '1200', type: 'asset', parent: 'group_asset', moneyKind: 'bank' },
+  { key: 'savings', code: '1300', type: 'asset', parent: 'group_asset', moneyKind: 'savings' },
+  { key: 'credit_card', code: '2100', type: 'liability', parent: 'group_liability', moneyKind: 'credit_card' },
   { key: 'loans', code: '2200', type: 'liability', parent: 'group_liability' },
   { key: 'opening_balance', code: '3100', type: 'equity', parent: 'group_equity' },
   { key: 'salary', code: '4100', type: 'income', parent: 'group_income' },
@@ -40,8 +41,8 @@ const personal: TemplateAccount[] = [
 
 const household: TemplateAccount[] = [
   ...ALL_GROUPS,
-  { key: 'cash', code: '1100', type: 'asset', parent: 'group_asset' },
-  { key: 'household_bank', code: '1200', type: 'asset', parent: 'group_asset' },
+  { key: 'cash', code: '1100', type: 'asset', parent: 'group_asset', moneyKind: 'cash' },
+  { key: 'household_bank', code: '1200', type: 'asset', parent: 'group_asset', moneyKind: 'bank' },
   { key: 'member_receivables', code: '1300', type: 'asset', parent: 'group_asset' },
   { key: 'member_payables', code: '2100', type: 'liability', parent: 'group_liability' },
   { key: 'opening_balance', code: '3100', type: 'equity', parent: 'group_equity' },
@@ -57,8 +58,8 @@ const household: TemplateAccount[] = [
 
 const business: TemplateAccount[] = [
   ...ALL_GROUPS,
-  { key: 'cash_register', code: '1100', type: 'asset', parent: 'group_asset' },
-  { key: 'bank', code: '1200', type: 'asset', parent: 'group_asset' },
+  { key: 'cash_register', code: '1100', type: 'asset', parent: 'group_asset', moneyKind: 'cash' },
+  { key: 'bank', code: '1200', type: 'asset', parent: 'group_asset', moneyKind: 'bank' },
   { key: 'receivables', code: '1300', type: 'asset', parent: 'group_asset' },
   { key: 'inventory', code: '1400', type: 'asset', parent: 'group_asset' },
   { key: 'payables', code: '2100', type: 'liability', parent: 'group_liability' },

@@ -18,6 +18,8 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AppError } from '../common/errors';
 import { REVERSAL_REASONS } from '../db/schema';
+import { MONEY_KINDS } from '../db/schema';
+import { AccountsService } from './accounts.service';
 import { CsvLocale, drillDownCsv } from './csv';
 import { DrillDown, DrillDownService } from './drilldown.service';
 import { AccountView, EntryView, LedgerService } from './ledger.service';
@@ -59,6 +61,16 @@ function requireIdempotencyKey(key: string | undefined): string {
   return key;
 }
 
+export const CreateAccountSchema = z.object({
+  kind: z.enum(MONEY_KINDS),
+  name: z.string().trim().min(1).max(80),
+  institution: z.string().trim().min(1).max(80).optional(),
+  currency: z.string().regex(/^[A-Z]{3}$/).optional(),
+  openingBalanceMinor: z.string().regex(/^(0|[1-9][0-9]{0,15})$/).optional(),
+  openingDate: z.iso.date().optional(),
+});
+export class CreateAccountDto extends createZodDto(CreateAccountSchema) {}
+
 const DrillQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(100),
   cursor: z.string().max(500).optional(),
@@ -75,7 +87,49 @@ export class LedgerController {
   constructor(
     private readonly ledger: LedgerService,
     private readonly drill: DrillDownService,
+    private readonly accountsService: AccountsService,
   ) {}
+
+  /** POST /v1/spaces/:id/accounts — US-013: a money account with its opening balance entry. */
+  @Post('accounts')
+  @HttpCode(HttpStatus.CREATED)
+  async createAccount(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: CreateAccountDto,
+  ): Promise<{ account: AccountView }> {
+    const created = await this.accountsService.create(auth.user, spaceId, requireIdempotencyKey(key), body);
+    return { account: await this.accountView(auth.user.id, spaceId, created.id) };
+  }
+
+  /** FR-022: archive instead of delete; the history stays as it was. */
+  @Post('accounts/:accountId/archive')
+  @HttpCode(HttpStatus.OK)
+  async archive(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('accountId', AccountId) accountId: string,
+  ): Promise<{ account: AccountView }> {
+    await this.accountsService.setArchived(auth.user, spaceId, accountId, true);
+    return { account: await this.accountView(auth.user.id, spaceId, accountId) };
+  }
+
+  @Post('accounts/:accountId/unarchive')
+  @HttpCode(HttpStatus.OK)
+  async unarchive(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('accountId', AccountId) accountId: string,
+  ): Promise<{ account: AccountView }> {
+    await this.accountsService.setArchived(auth.user, spaceId, accountId, false);
+    return { account: await this.accountView(auth.user.id, spaceId, accountId) };
+  }
+
+  private async accountView(userId: string, spaceId: string, accountId: string): Promise<AccountView> {
+    const all = await this.ledger.listAccounts(userId, spaceId);
+    return all.find((a) => a.id === accountId)!;
+  }
 
   /** GET /v1/spaces/:id/accounts — accounts with balances derived from lines (FR-019). */
   @Get('accounts')

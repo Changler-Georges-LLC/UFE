@@ -7,6 +7,8 @@ import { Database, DB } from '../db/database';
 import {
   Account,
   AccountType,
+  AccountVisibility,
+  MoneyKind,
   accounts,
   JournalEntry,
   journalEntries,
@@ -25,6 +27,9 @@ export interface AccountView {
   templateKey: string | null;
   name: string | null;
   isGroup: boolean;
+  moneyKind: MoneyKind | null;
+  institution: string | null;
+  visibility: AccountVisibility;
   archived: boolean;
   /** FR-019: the sum of the account's lines, on its normal side, in minor units. Never stored. */
   balanceMinor: string;
@@ -155,6 +160,9 @@ export class LedgerService {
         templateKey: account.templateKey,
         name: account.name,
         isGroup: account.isGroup,
+        moneyKind: account.moneyKind,
+        institution: account.institution,
+        visibility: account.visibility,
         archived: account.archivedAt !== null,
         balanceMinor: (DEBIT_NORMAL.has(account.type) ? net : -net).toString(),
       };

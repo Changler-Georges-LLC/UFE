@@ -11,11 +11,20 @@ export const ACTIONS = [
   'space.members.remove',
   'ledger.read',
   'ledger.post',
+  'ledger.accounts',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
 const MATRIX: Record<Role, readonly Action[]> = {
-  owner: ['space.read', 'space.members.read', 'space.invite', 'space.members.remove', 'ledger.read', 'ledger.post'],
+  owner: [
+    'space.read',
+    'space.members.read',
+    'space.invite',
+    'space.members.remove',
+    'ledger.read',
+    'ledger.post',
+    'ledger.accounts',
+  ],
   administrator: [
     'space.read',
     'space.members.read',
@@ -23,6 +32,7 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'space.members.remove',
     'ledger.read',
     'ledger.post',
+    'ledger.accounts',
   ],
   contributor: ['space.read', 'ledger.read', 'ledger.post'],
   viewer: ['space.read', 'ledger.read'],

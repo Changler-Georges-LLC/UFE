@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
-import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, movementLines } from '@/lib/ledger';
+import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, MONEY_KINDS, movementLines } from '@/lib/ledger';
 
 function keys(value: unknown, prefix = ''): string[] {
   if (typeof value !== 'object' || value === null) return [prefix];
@@ -276,6 +276,18 @@ describe('US-011 which entries can be reversed', () => {
       expect(Object.keys(MESSAGES[locale].ledger.reversal.reasons).sort()).toEqual(
         ['duplicate', 'not_mine', 'other', 'wrong_account', 'wrong_amount', 'wrong_date'],
       );
+    }
+  });
+});
+
+describe('US-013 account kinds', () => {
+  it('every kind has a name and a plain explanation in every language', () => {
+    for (const locale of ['es', 'en', 'fr'] as const) {
+      const m = MESSAGES[locale].moneyAccounts;
+      for (const kind of MONEY_KINDS) {
+        expect(m.kinds[kind].length, `${locale}.${kind}`).toBeGreaterThan(0);
+        expect(m.kindHelp[kind].length, `${locale}.${kind}`).toBeGreaterThan(0);
+      }
     }
   });
 });

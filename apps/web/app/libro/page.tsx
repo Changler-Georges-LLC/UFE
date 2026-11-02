@@ -19,7 +19,7 @@ import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.serv
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
-  permissions: { canPost: boolean };
+  permissions: { canPost: boolean; canManageAccounts: boolean };
 }
 
 /** US-009: the active space's books — record a movement, see the accounts, see what moved. */
@@ -105,7 +105,14 @@ export default async function LedgerPage({
           </section>
 
           <section className="card wide-card" aria-labelledby="accounts-title">
-            <h2 id="accounts-title">{t.accountsTitle}</h2>
+            <div className="card-head">
+              <h2 id="accounts-title">{t.accountsTitle}</h2>
+              {permissions.canManageAccounts && (
+                <Link href="/libro/cuentas/nueva" className="btn btn-ghost btn-small">
+                  + {m.moneyAccounts.add}
+                </Link>
+              )}
+            </div>
             {TYPE_ORDER.map((type) => {
               const list = accounts.filter((a) => a.type === type && !a.isGroup && !a.archived);
               const group = accounts.find((a) => a.type === type && a.isGroup && !a.parentId);
@@ -127,7 +134,10 @@ export default async function LedgerPage({
                       <li key={a.id}>
                         {/* US-012: every figure opens to the entries behind it. */}
                         <Link href={`/libro/cuentas/${a.id}`} className="account-link">
-                          <span>{accountName(a, m.accountNames)}</span>
+                          <span>
+                            {accountName(a, m.accountNames)}
+                            {a.institution && <span className="hint-text block">{a.institution}</span>}
+                          </span>
                           <span className={`num ${a.balanceMinor.startsWith('-') ? 'negative' : ''}`}>
                             {money(a.balanceMinor)}
                           </span>
@@ -138,6 +148,25 @@ export default async function LedgerPage({
                 </div>
               );
             })}
+            {(() => {
+              const archived = accounts.filter((a) => a.archived && !a.isGroup);
+              if (archived.length === 0) return null;
+              return (
+                <details className="archived-accounts">
+                  <summary>{format(m.moneyAccounts.archivedTitle, { count: String(archived.length) })}</summary>
+                  <ul className="accounts">
+                    {archived.map((a) => (
+                      <li key={a.id}>
+                        <Link href={`/libro/cuentas/${a.id}`} className="account-link">
+                          <span>{accountName(a, m.accountNames)}</span>
+                          <span className="num">{money(a.balanceMinor)}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              );
+            })()}
           </section>
         </div>
 
