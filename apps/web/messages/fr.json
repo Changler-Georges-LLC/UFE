@@ -389,6 +389,20 @@
         "already": "Ce mouvement a déjà été contrepassé.",
         "generic": "Nous n'avons pas pu le contrepasser. Réessayez."
       }
+    },
+    "account": {
+      "back": "Retour au registre",
+      "balance": "Solde",
+      "proof": "Ce solde est la somme exacte de {count} lignes. Aucun chiffre n'est stocké à part : il est toujours calculé à partir des écritures.",
+      "download": "Télécharger le CSV",
+      "date": "Date",
+      "description": "Libellé",
+      "effect": "Mouvement",
+      "running": "Solde",
+      "empty": "Ce compte n'a encore aucun mouvement.",
+      "older": "Voir les mouvements antérieurs",
+      "newest": "Revenir aux plus récents",
+      "group": "La somme de tous les comptes de ce groupe."
     }
   }
 }

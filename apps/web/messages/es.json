@@ -389,6 +389,20 @@
         "already": "Este movimiento ya fue reversado.",
         "generic": "No pudimos reversarlo. Inténtalo de nuevo."
       }
+    },
+    "account": {
+      "back": "Volver al libro",
+      "balance": "Saldo",
+      "proof": "Este saldo es la suma exacta de {count} líneas. Ninguna cifra se guarda aparte: se calcula siempre desde los asientos.",
+      "download": "Descargar CSV",
+      "date": "Fecha",
+      "description": "Descripción",
+      "effect": "Movimiento",
+      "running": "Saldo",
+      "empty": "Esta cuenta todavía no tiene movimientos.",
+      "older": "Ver movimientos anteriores",
+      "newest": "Volver a los más recientes",
+      "group": "Suma de todas las cuentas de este grupo."
     }
   }
 }
