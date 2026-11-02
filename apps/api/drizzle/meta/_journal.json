@@ -71,6 +71,13 @@
       "when": 1793596431957,
       "tag": "0009_cash_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793597639406,
+      "tag": "0010_holds",
+      "breakpoints": true
     }
   ]
 }

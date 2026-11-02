@@ -1071,3 +1071,136 @@ h2 {
 .mode-tabs a {
   font-size: 14px;
 }
+
+/* ---------- Available money (US-016) ---------- */
+
+.available-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.space-hero .available-label {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--blue-on-dark);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 2px 0 0;
+}
+.horizon-tabs {
+  display: flex;
+  gap: 4px;
+  background: rgb(255 255 255 / 0.08);
+  padding: 4px;
+  border-radius: 14px;
+}
+.horizon-tabs a {
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: #c9d1de;
+  text-decoration: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .horizon-tabs {
+    width: 100%;
+  }
+  .horizon-tabs a {
+    flex: 1;
+    padding: 10px 6px;
+    font-size: 14px;
+  }
+}
+.horizon-tabs a[aria-current='page'] {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+}
+.available-figure {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(44px, 8vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.available-figure.is-negative {
+  color: var(--mango);
+}
+.equation {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 18px;
+}
+.equation li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.equation .op {
+  width: 20px;
+  text-align: center;
+  font-size: 20px;
+  color: var(--mango);
+  font-weight: 600;
+}
+.equation .term {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  min-width: 120px;
+}
+.equation .term-label {
+  font-size: 12px;
+  color: #aeb8c8;
+}
+.equation .term-value {
+  font-size: 18px;
+  font-weight: 600;
+}
+.equation .term-note {
+  font-size: 11px;
+  color: var(--blue-on-dark);
+}
+.equation .is-pending .term-value {
+  color: #8a96a8;
+}
+.equation .equals {
+  margin-left: auto;
+}
+.equation .equals .term {
+  background: var(--blue);
+}
+.equation .equals .term-label {
+  color: #dce3ff;
+}
+.available-meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: #aeb8c8;
+}
+.quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.muted {
+  color: var(--muted);
+}

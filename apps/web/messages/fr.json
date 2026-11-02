@@ -506,5 +506,69 @@
       "reason": "Choisissez un motif pour l'écart.",
       "generic": "Nous n'avons pas pu enregistrer le comptage. Réessayez."
     }
+  },
+  "available": {
+    "label": "Disponible réel",
+    "horizons": {
+      "now": "Maintenant",
+      "month": "Ce mois-ci",
+      "all": "Après tout"
+    },
+    "captions": {
+      "now": "Ce que vous pouvez utiliser aujourd'hui.",
+      "month": "Ce qu'il vous reste vraiment jusqu'au {date}.",
+      "all": "Votre position après tous vos engagements."
+    },
+    "components": {
+      "cash": "Espèces",
+      "banks": "Banques et portefeuilles",
+      "receivables": "Créances confirmées",
+      "commitments": "Engagements",
+      "holds": "Blocages"
+    },
+    "notConnected": "Pas encore enregistré",
+    "period": "Période : {from} – {to}",
+    "periodOpen": "À partir d'aujourd'hui, sans date de fin",
+    "coverage": "{count} comptes inclus",
+    "partial": "Confiance partielle : vous n'enregistrez pas encore vos engagements ni vos créances.",
+    "excludedNote": "Non compté ici : {list}.",
+    "excluded": {
+      "savings": "votre épargne",
+      "credit_cards": "vos cartes de crédit",
+      "archived": "les comptes archivés",
+      "expected_income": "les revenus attendus"
+    },
+    "detail": "Voir d'où il vient",
+    "detailTitle": "D'où vient votre disponible réel",
+    "back": "Retour à l'accueil",
+    "excludedTitle": "Ce qui ne compte pas",
+    "excludedHelp": {
+      "savings": "De l'argent mis de côté : pas pour dépenser.",
+      "credit_cards": "C'est de l'argent emprunté, pas le vôtre.",
+      "archived": "Des comptes que vous n'utilisez plus.",
+      "expected_income": "L'argent attendu ne se dépense pas avant d'arriver."
+    },
+    "empty": "Rien ici.",
+    "holds": {
+      "title": "Blocages",
+      "lead": "De l'argent que vous avez mais ne pouvez pas utiliser pendant un temps, comme une caution d'hôtel. Il ne change aucun solde et cesse de compter à son échéance.",
+      "name": "Ce que c'est",
+      "nameHint": "Par exemple : Caution d'hôtel",
+      "amount": "Montant",
+      "expiresOn": "Compte jusqu'au",
+      "add": "Ajouter un blocage",
+      "adding": "Ajout…",
+      "release": "Libérer",
+      "releasing": "Libération…",
+      "until": "jusqu'au {date}",
+      "released": "libéré",
+      "expired": "expiré",
+      "errors": {
+        "name": "Dites ce que c'est.",
+        "amount": "Saisissez un montant supérieur à zéro.",
+        "date": "La date doit être aujourd'hui ou plus tard.",
+        "generic": "Nous n'avons pas pu enregistrer le blocage."
+      }
+    }
   }
 }

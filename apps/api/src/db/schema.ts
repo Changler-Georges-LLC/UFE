@@ -446,7 +446,40 @@ export const cashCounts = pgTable(
   ],
 );
 
+/**
+ * FR-034: a hold is a named, dated reduction of available money with an expiry, such as a hotel
+ * deposit or a card pre-authorisation. It is never a ledger entry and moves no balance.
+ */
+export const holds = pgTable(
+  'holds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** The account the money is held in, when known. */
+    accountId: uuid('account_id').references(() => accounts.id),
+    name: text('name').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    /** Last day the hold counts, in the space's time zone; from the next day it no longer reduces anything. */
+    expiresOn: date('expires_on', { mode: 'string' }).notNull(),
+    releasedAt: timestamptz('released_at'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('holds_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('holds_space_idx').on(t.spaceId, t.expiresOn),
+    check('holds_amount_positive', sql`${t.amountMinor} > 0`),
+    check('holds_name_present', sql`length(btrim(${t.name})) > 0`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
+export type Hold = typeof holds.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

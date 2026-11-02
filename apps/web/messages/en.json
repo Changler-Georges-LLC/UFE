@@ -506,5 +506,69 @@
       "reason": "Choose a reason for the difference.",
       "generic": "We could not save the count. Try again."
     }
+  },
+  "available": {
+    "label": "Available money",
+    "horizons": {
+      "now": "Now",
+      "month": "This month",
+      "all": "After everything"
+    },
+    "captions": {
+      "now": "What you can use today.",
+      "month": "What you really have left until {date}.",
+      "all": "Your position after everything you have committed."
+    },
+    "components": {
+      "cash": "Cash",
+      "banks": "Banks and wallets",
+      "receivables": "Confirmed receivables",
+      "commitments": "Commitments",
+      "holds": "Holds"
+    },
+    "notConnected": "Not recorded yet",
+    "period": "Period: {from} – {to}",
+    "periodOpen": "From today, no end date",
+    "coverage": "{count} accounts included",
+    "partial": "Partial confidence: you are not recording commitments or pending receivables yet.",
+    "excludedNote": "Not counted here: {list}.",
+    "excluded": {
+      "savings": "your savings",
+      "credit_cards": "your credit cards",
+      "archived": "archived accounts",
+      "expected_income": "expected income"
+    },
+    "detail": "See where it comes from",
+    "detailTitle": "Where your available money comes from",
+    "back": "Back to home",
+    "excludedTitle": "What does not count",
+    "excludedHelp": {
+      "savings": "Money set aside: not for spending.",
+      "credit_cards": "It is borrowed money, not yours.",
+      "archived": "Accounts you no longer use.",
+      "expected_income": "Expected money is not spent until it arrives."
+    },
+    "empty": "Nothing here.",
+    "holds": {
+      "title": "Holds",
+      "lead": "Money you have but cannot use for a while, like a hotel deposit. It moves no balance and stops counting when it expires.",
+      "name": "What it is",
+      "nameHint": "For example: Hotel deposit",
+      "amount": "Amount",
+      "expiresOn": "Counts until",
+      "add": "Add hold",
+      "adding": "Adding…",
+      "release": "Release",
+      "releasing": "Releasing…",
+      "until": "until {date}",
+      "released": "released",
+      "expired": "expired",
+      "errors": {
+        "name": "Say what it is.",
+        "amount": "Enter an amount above zero.",
+        "date": "The date has to be today or later.",
+        "generic": "We could not save the hold."
+      }
+    }
   }
 }
