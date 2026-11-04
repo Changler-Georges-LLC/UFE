@@ -276,6 +276,7 @@
     "loans": "Loans",
     "opening_balance": "Opening balance",
     "salary": "Salary",
+    "freelance_income": "Freelance work",
     "other_income": "Other income",
     "food": "Food",
     "housing": "Housing",
@@ -636,6 +637,67 @@
       "byType": "What was deducted, by type",
       "reversed": "Cancelled: no longer counts",
       "previous": "See {year}"
+    },
+    "tabs": {
+      "payslip": "A salary",
+      "other": "Other income"
+    },
+    "months": {
+      "title": "Your months",
+      "thisMonth": "This month, so far",
+      "typical": "A typical month",
+      "above": "{amount} more than a typical month",
+      "below": "{amount} less than a typical month",
+      "same": "The same as a typical month",
+      "notEnough": "Saying what a typical month is takes 3 finished months with income. You have {count}.",
+      "basis": "Typical month: the median of your last {count} finished months. One very good month cannot raise it alone.",
+      "withoutOneOff": "Not counting one-off income",
+      "withOneOff": "Counting one-off income",
+      "include": "Count one-offs",
+      "exclude": "Leave one-offs out",
+      "legendRegular": "Regular",
+      "legendOneOff": "One-off",
+      "legendTypical": "Typical month",
+      "inProgress": "in progress",
+      "oneOffThisMonth": "This month {amount} of one-off income also arrived; it is left out of the comparison.",
+      "barLabel": "{month}: {regular} regular, {oneOff} one-off"
+    },
+    "sources": {
+      "title": "Where it comes from",
+      "empty": "No income in these months yet.",
+      "payments": "{count} payments",
+      "paymentsOne": "1 payment",
+      "oneOff": "{amount} one-off",
+      "window": "Last {count} months"
+    },
+    "other": {
+      "title": "Record other income",
+      "lead": "A client who paid you, a sale, a one-time job. Tell us who it came from and whether it will not happen again.",
+      "source": "Who it came from",
+      "sourceHint": "For example: Agencia Caribe",
+      "receivedOn": "Date",
+      "amount": "Amount",
+      "deposit": "Arrived in",
+      "choose": "Choose an account",
+      "category": "Kind of income",
+      "oneOff": "This was a one-off",
+      "oneOffHelp": "A bonus, selling something you owned, a gift. It is saved as money received, but it does not count when comparing your months.",
+      "note": "Note (optional)",
+      "noteHint": "For example: invoice 0042",
+      "submit": "Save income",
+      "submitting": "Saving…",
+      "saved": "Income saved: {amount} from {source}.",
+      "errors": {
+        "source": "Say who it came from.",
+        "amount": "Enter the amount.",
+        "deposit": "Choose the account it arrived in.",
+        "generic": "We couldn’t save the income. Please try again."
+      }
+    },
+    "recent": {
+      "title": "Recent other income",
+      "oneOff": "One-off",
+      "reversed": "Cancelled: no longer counts"
     }
   }
 }

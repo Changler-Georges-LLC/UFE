@@ -736,6 +736,16 @@ h2 {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
 }
+/* Date and select boxes have a built-in minimum width; without this they overflow a narrow row. */
+.field-row > .field {
+  min-width: 0;
+}
+.field-row .input-row,
+.field-row input,
+.field-row select {
+  min-width: 0;
+  max-width: 100%;
+}
 .entries,
 .accounts {
   list-style: none;
@@ -1324,5 +1334,164 @@ h2 {
     clip: auto;
     overflow: visible;
     white-space: normal;
+  }
+}
+
+/* ---------- Income months (US-018) ---------- */
+
+.income-compare {
+  margin: 4px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.income-compare > div {
+  background: var(--ground);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+.income-compare dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.income-compare dd {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(18px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+.income-vs {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+.income-vs.is-above {
+  color: var(--green-ink);
+}
+.income-vs.is-below {
+  color: var(--orange-ink);
+}
+.income-chart {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  height: 180px;
+  margin-top: 18px;
+  padding-bottom: 22px;
+}
+.income-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+}
+.income-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+}
+.income-stack span {
+  display: block;
+  width: 100%;
+}
+.bar-regular {
+  background: var(--blue);
+  border-radius: 0 0 4px 4px;
+}
+.bar-oneoff {
+  background: repeating-linear-gradient(135deg, var(--mango) 0 4px, var(--orange-soft) 4px 8px);
+  border-radius: 4px 4px 0 0;
+}
+.income-bar.is-current .bar-regular {
+  background: var(--blue-on-dark);
+}
+.income-month {
+  position: absolute;
+  bottom: -22px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: capitalize;
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* The plot area matches the bars' height exactly (the chart minus its label strip). */
+.income-plot {
+  position: absolute;
+  inset: 0 0 22px 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.income-typical {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--ink);
+}
+.income-legend {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.income-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+}
+.swatch-regular {
+  background: var(--blue);
+}
+.swatch-oneoff {
+  background: repeating-linear-gradient(135deg, var(--mango) 0 3px, var(--orange-soft) 3px 6px);
+}
+.swatch-typical {
+  height: 0;
+  border-top: 2px dashed var(--ink);
+  border-radius: 0;
+}
+.income-sources .account-link > span:first-child {
+  min-width: 0;
+}
+.check-field {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  align-items: center;
+}
+.check-field input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--blue);
+}
+.check-field label {
+  font-weight: 600;
+}
+.check-field .hint-text {
+  grid-column: 2;
+  margin: 0;
+}
+@media (max-width: 560px) {
+  .income-chart {
+    gap: 3px;
+  }
+  .income-month {
+    font-size: 9px;
   }
 }
