@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   AnyPgColumn,
+  customType,
   bigint,
   boolean,
   check,
@@ -697,6 +698,120 @@ export const expectedIncome = pgTable(
   ],
 );
 
+/** Raw bytes, stored in the row: documents are small (receipts) and stay with the data they prove. */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
+
+/**
+ * FR-124 / INV-15: a document is content-addressed and immutable once uploaded. The same bytes in the
+ * same space are one document, however many times they are attached; a replacement is a new document.
+ */
+export const documents = pgTable(
+  'documents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    sha256: text('sha256').notNull(),
+    contentType: text('content_type').notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    /** The name it had on the device it came from; shown, never trusted. */
+    filename: text('filename').notNull(),
+    content: bytea('content').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('documents_content_address').on(t.spaceId, t.sha256),
+    check('documents_sha256_hex', sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
+    check('documents_size_matches', sql`${t.sizeBytes} = octet_length(${t.content}) and ${t.sizeBytes} > 0`),
+    check(
+      'documents_type_allowed',
+      sql`${t.contentType} in ('image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf')`,
+    ),
+  ],
+);
+
+/**
+ * US-020 / FR-042: one purchase — who was paid, when, from which account, and what it was for. One
+ * entry posts it: each category line is a debit, the account it was paid from is credited the total.
+ */
+export const spends = pgTable(
+  'spends',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    payee: text('payee'),
+    spentOn: date('spent_on', { mode: 'string' }).notNull(),
+    /** Cash, a bank, a card — what the money left. A credit card makes it money owed. */
+    paymentAccountId: uuid('payment_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('spends_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('spends_entry').on(t.entryId),
+    index('spends_space_date_idx').on(t.spaceId, t.spentOn),
+    check('spends_total_positive', sql`${t.totalMinor} > 0`),
+    check('spends_payee_present', sql`${t.payee} is null or length(btrim(${t.payee})) > 0`),
+  ],
+);
+
+/** FR-043: what a purchase was for, one line per category. The lines sum exactly to the total (INV-14). */
+export const spendLines = pgTable(
+  'spend_lines',
+  {
+    spendId: uuid('spend_id')
+      .notNull()
+      .references(() => spends.id),
+    lineNo: integer('line_no').notNull(),
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.spendId, t.lineNo] }),
+    uniqueIndex('spend_lines_one_per_category').on(t.spendId, t.categoryAccountId),
+    check('spend_lines_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/** A receipt or other evidence attached to a purchase. Attaching is history: it is never undone silently. */
+export const spendAttachments = pgTable(
+  'spend_attachments',
+  {
+    spendId: uuid('spend_id')
+      .notNull()
+      .references(() => spends.id),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => documents.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    attachedAt: timestamptz('attached_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.spendId, t.documentId] })],
+);
+
 export type User = typeof users.$inferSelect;
 export type Hold = typeof holds.$inferSelect;
 export type Payslip = typeof payslips.$inferSelect;
@@ -704,6 +819,9 @@ export type PayslipDeduction = typeof payslipDeductions.$inferSelect;
 export type IncomeRecord = typeof incomeRecords.$inferSelect;
 export type IncomeRule = typeof incomeRules.$inferSelect;
 export type ExpectedIncome = typeof expectedIncome.$inferSelect;
+export type DocumentRow = typeof documents.$inferSelect;
+export type Spend = typeof spends.$inferSelect;
+export type SpendLine = typeof spendLines.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

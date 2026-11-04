@@ -771,5 +771,75 @@
       "receivedOn": "Date d’arrivée",
       "deposit": "Arrivé sur"
     }
+  },
+  "spending": {
+    "link": "Dépenses",
+    "title": "Vos dépenses",
+    "back": "Retour à l’accueil",
+    "lead": "Chaque achat avec ce à quoi il a servi : une catégorie, ou réparti entre plusieurs. Avec le reçu, si vous l’avez.",
+    "form": {
+      "title": "Enregistrer une dépense",
+      "payee": "Qui vous avez payé",
+      "payeeHint": "Par exemple : Supermercado Nacional",
+      "spentOn": "Date",
+      "total": "Total payé",
+      "paidFrom": "Payé avec",
+      "choose": "Choisissez un compte",
+      "chooseCategory": "Choisissez une catégorie",
+      "one": "Une catégorie",
+      "split": "Répartir",
+      "category": "Catégorie",
+      "splitHow": "Comment répartir",
+      "equal": "À parts égales",
+      "byAmount": "Par montant",
+      "addLine": "Ajouter une catégorie",
+      "remove": "Retirer",
+      "partsPreview": "Cela donne : {parts}",
+      "assigned": "Attribué {assigned} sur {total}",
+      "left": "Reste à attribuer {amount}",
+      "over": "Dépassement de {amount}",
+      "receipt": "Reçu (facultatif)",
+      "receiptHelp": "Une photo ou un PDF, jusqu’à 5 Mo.",
+      "note": "Note (facultatif)",
+      "noteHint": "Par exemple : courses de la semaine",
+      "submit": "Enregistrer la dépense",
+      "submitting": "Enregistrement…",
+      "saved": "Dépense enregistrée : {amount}.",
+      "savedNoReceipt": "La dépense est enregistrée, mais le reçu n’a pas pu être envoyé. Vous pouvez le joindre depuis la liste.",
+      "errors": {
+        "total": "Saisissez le total payé.",
+        "paidFrom": "Choisissez avec quoi vous avez payé.",
+        "category": "Choisissez une catégorie.",
+        "lineAmount": "Saisissez le montant de chaque catégorie.",
+        "mismatch": "Les parts doivent faire exactement le total.",
+        "duplicate": "Chaque catégorie ne peut apparaître qu’une fois.",
+        "generic": "Nous n’avons pas pu enregistrer la dépense. Réessayez.",
+        "receiptType": "Le reçu doit être une photo (JPG, PNG, WebP, HEIC) ou un PDF.",
+        "receiptSize": "Le reçu dépasse 5 Mo."
+      }
+    },
+    "recent": {
+      "title": "Dépenses récentes",
+      "empty": "Aucune dépense enregistrée pour l’instant.",
+      "receipt": "Voir le reçu",
+      "receipts": "{count} reçus",
+      "attach": "Joindre un reçu",
+      "attaching": "Envoi…",
+      "reversed": "Annulée : ne compte plus",
+      "split": "Répartie",
+      "paidWith": "avec {account}",
+      "errors": {
+        "type": "Seulement des photos (JPG, PNG, WebP, HEIC) ou des PDF.",
+        "size": "Le fichier dépasse 5 Mo.",
+        "generic": "Nous n’avons pas pu envoyer le reçu."
+      }
+    },
+    "month": {
+      "title": "Où est passé {month}",
+      "empty": "Aucune dépense ce mois-ci pour l’instant.",
+      "total": "Total du mois",
+      "count": "{count} achats",
+      "countOne": "1 achat"
+    }
   }
 }

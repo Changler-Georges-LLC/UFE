@@ -771,5 +771,75 @@
       "receivedOn": "Fecha en que llegó",
       "deposit": "Llegó a"
     }
+  },
+  "spending": {
+    "link": "Gastos",
+    "title": "Tus gastos",
+    "back": "Volver al inicio",
+    "lead": "Cada compra con lo que fue: una categoría, o dividida entre varias. Con el recibo, si lo tienes.",
+    "form": {
+      "title": "Registrar un gasto",
+      "payee": "A quién le pagaste",
+      "payeeHint": "Por ejemplo: Supermercado Nacional",
+      "spentOn": "Fecha",
+      "total": "Total pagado",
+      "paidFrom": "Pagado con",
+      "choose": "Elige una cuenta",
+      "chooseCategory": "Elige una categoría",
+      "one": "Una categoría",
+      "split": "Dividir",
+      "category": "Categoría",
+      "splitHow": "Cómo dividir",
+      "equal": "En partes iguales",
+      "byAmount": "Por monto",
+      "addLine": "Agregar categoría",
+      "remove": "Quitar",
+      "partsPreview": "Así queda: {parts}",
+      "assigned": "Asignado {assigned} de {total}",
+      "left": "Falta asignar {amount}",
+      "over": "Te pasaste por {amount}",
+      "receipt": "Recibo (opcional)",
+      "receiptHelp": "Una foto o un PDF, hasta 5 MB.",
+      "note": "Nota (opcional)",
+      "noteHint": "Por ejemplo: compra de la semana",
+      "submit": "Guardar gasto",
+      "submitting": "Guardando…",
+      "saved": "Gasto guardado: {amount}.",
+      "savedNoReceipt": "El gasto se guardó, pero el recibo no se pudo subir. Puedes adjuntarlo desde la lista.",
+      "errors": {
+        "total": "Escribe el total pagado.",
+        "paidFrom": "Elige con qué pagaste.",
+        "category": "Elige una categoría.",
+        "lineAmount": "Escribe el monto de cada categoría.",
+        "mismatch": "Las partes tienen que sumar exactamente el total.",
+        "duplicate": "Cada categoría puede aparecer una sola vez.",
+        "generic": "No pudimos guardar el gasto. Inténtalo de nuevo.",
+        "receiptType": "El recibo tiene que ser una foto (JPG, PNG, WebP, HEIC) o un PDF.",
+        "receiptSize": "El recibo pasa de 5 MB."
+      }
+    },
+    "recent": {
+      "title": "Gastos recientes",
+      "empty": "Todavía no has registrado gastos.",
+      "receipt": "Ver recibo",
+      "receipts": "{count} recibos",
+      "attach": "Adjuntar recibo",
+      "attaching": "Subiendo…",
+      "reversed": "Anulado: ya no cuenta",
+      "split": "Dividido",
+      "paidWith": "con {account}",
+      "errors": {
+        "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
+        "size": "El archivo pasa de 5 MB.",
+        "generic": "No pudimos subir el recibo."
+      }
+    },
+    "month": {
+      "title": "En qué se fue {month}",
+      "empty": "Todavía no hay gastos este mes.",
+      "total": "Total del mes",
+      "count": "{count} compras",
+      "countOne": "1 compra"
+    }
   }
 }

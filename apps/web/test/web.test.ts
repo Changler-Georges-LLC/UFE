@@ -6,6 +6,7 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
+import { allocate, payFromAccounts, receiptProblem, spendCategories } from '@/lib/spending';
 import { horizonFromParam, statedExclusions } from '@/lib/available';
 import {
   barScale,
@@ -448,5 +449,36 @@ describe('US-019 expected income on the page', () => {
     expect(settlePath('s1', { expectedId: null, ruleId: 'r1', dueOn: '2026-11-10' }, 'skip')).toBe(
       '/v1/spaces/s1/income-rules/r1/instances/2026-11-10/skip',
     );
+  });
+});
+
+describe('US-020 spending on the page', () => {
+  it('previews a split exactly as the API will save it (AC-04.3)', () => {
+    expect(allocate(100000n, [1n, 1n, 1n])).toEqual([33334n, 33333n, 33333n]);
+    expect(allocate(250000n, [70n, 30n])).toEqual([175000n, 75000n]);
+    expect(allocate(100n, [1n, 0n])).toEqual([0n, 0n]);
+  });
+
+  it('checks a receipt before sending it', () => {
+    expect(receiptProblem({ type: 'image/jpeg', size: 1000 })).toBeNull();
+    expect(receiptProblem({ type: 'application/pdf', size: 5 * 1024 * 1024 })).toBeNull();
+    expect(receiptProblem({ type: 'image/gif', size: 10 })).toBe('type');
+    expect(receiptProblem({ type: 'image/png', size: 5 * 1024 * 1024 + 1 })).toBe('size');
+  });
+
+  it('pays with any money account, a card included; categorises with expense accounts you buy things in', () => {
+    const base = { parentId: null, code: '', templateKey: null, name: 'x', isGroup: false, archived: false, balanceMinor: '0' };
+    const list = [
+      { ...base, id: 'bank', type: 'asset' as const, moneyKind: 'bank' as const },
+      { ...base, id: 'card', type: 'liability' as const, moneyKind: 'credit_card' as const },
+      { ...base, id: 'old', type: 'asset' as const, moneyKind: 'cash' as const, archived: true },
+      { ...base, id: 'food', type: 'expense' as const, moneyKind: null },
+      { ...base, id: 'group', type: 'expense' as const, moneyKind: null, isGroup: true },
+      { ...base, id: 'salary', type: 'income' as const, moneyKind: null },
+      { ...base, id: 'isr', type: 'expense' as const, moneyKind: null, templateKey: 'income_tax' },
+      { ...base, id: 'overshort', type: 'expense' as const, moneyKind: null, templateKey: 'cash_over_short' },
+    ];
+    expect(payFromAccounts(list).map((a) => a.id)).toEqual(['bank', 'card']);
+    expect(spendCategories(list).map((a) => a.id)).toEqual(['food']);
   });
 });
