@@ -98,6 +98,7 @@ const DB_REFUSALS: Record<string, { status: HttpStatus; code: string; message: s
     message: 'A transfer moves money between two different money accounts.',
   },
   UF008: { status: HttpStatus.BAD_REQUEST, code: 'payslip_mismatch', message: 'The deductions do not add up to the payslip.' },
+  UF009: { status: HttpStatus.BAD_REQUEST, code: 'split_mismatch', message: 'The parts do not sum to the total.' },
 };
 
 const isOneReversalViolation = (err: unknown): boolean => {

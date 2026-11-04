@@ -771,5 +771,75 @@
       "receivedOn": "Date it arrived",
       "deposit": "Arrived in"
     }
+  },
+  "spending": {
+    "link": "Spending",
+    "title": "Your spending",
+    "back": "Back to home",
+    "lead": "Every purchase with what it was for: one category, or split across several. With the receipt, if you have it.",
+    "form": {
+      "title": "Record a purchase",
+      "payee": "Who you paid",
+      "payeeHint": "For example: Supermercado Nacional",
+      "spentOn": "Date",
+      "total": "Total paid",
+      "paidFrom": "Paid with",
+      "choose": "Choose an account",
+      "chooseCategory": "Choose a category",
+      "one": "One category",
+      "split": "Split",
+      "category": "Category",
+      "splitHow": "How to split",
+      "equal": "Equally",
+      "byAmount": "By amount",
+      "addLine": "Add category",
+      "remove": "Remove",
+      "partsPreview": "It comes to: {parts}",
+      "assigned": "Assigned {assigned} of {total}",
+      "left": "{amount} still to assign",
+      "over": "Over by {amount}",
+      "receipt": "Receipt (optional)",
+      "receiptHelp": "A photo or a PDF, up to 5 MB.",
+      "note": "Note (optional)",
+      "noteHint": "For example: weekly shop",
+      "submit": "Save purchase",
+      "submitting": "Saving…",
+      "saved": "Purchase saved: {amount}.",
+      "savedNoReceipt": "The purchase was saved, but the receipt could not be uploaded. You can attach it from the list.",
+      "errors": {
+        "total": "Enter the total paid.",
+        "paidFrom": "Choose what you paid with.",
+        "category": "Choose a category.",
+        "lineAmount": "Enter the amount for each category.",
+        "mismatch": "The parts have to add up to exactly the total.",
+        "duplicate": "Each category can appear only once.",
+        "generic": "We couldn’t save the purchase. Please try again.",
+        "receiptType": "The receipt has to be a photo (JPG, PNG, WebP, HEIC) or a PDF.",
+        "receiptSize": "The receipt is over 5 MB."
+      }
+    },
+    "recent": {
+      "title": "Recent purchases",
+      "empty": "No purchases recorded yet.",
+      "receipt": "See receipt",
+      "receipts": "{count} receipts",
+      "attach": "Attach receipt",
+      "attaching": "Uploading…",
+      "reversed": "Cancelled: no longer counts",
+      "split": "Split",
+      "paidWith": "with {account}",
+      "errors": {
+        "type": "Only photos (JPG, PNG, WebP, HEIC) or PDF.",
+        "size": "The file is over 5 MB.",
+        "generic": "We couldn’t upload the receipt."
+      }
+    },
+    "month": {
+      "title": "Where {month} went",
+      "empty": "No purchases this month yet.",
+      "total": "Month total",
+      "count": "{count} purchases",
+      "countOne": "1 purchase"
+    }
   }
 }

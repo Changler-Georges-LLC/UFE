@@ -1584,3 +1584,113 @@ h2 {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+
+/* ---------- Spending (US-020) ---------- */
+
+.split-lines .segmented {
+  margin-bottom: 4px;
+}
+.split-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.split-row .field {
+  margin: 0;
+  min-width: 0;
+}
+.split-row select,
+.split-row input {
+  min-width: 0;
+  width: 100%;
+}
+.split-part {
+  font-weight: 600;
+  text-align: right;
+  padding-right: 4px;
+}
+.split-status {
+  margin: 0;
+  font-size: 14px;
+  color: var(--green-ink);
+}
+.split-status.is-off {
+  color: var(--orange-ink);
+}
+.spend-lines,
+.spend-receipts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ground);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.receipt-link {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--blue-ink);
+}
+.attach-receipt {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.attach-receipt label {
+  cursor: pointer;
+}
+.attach-receipt input:focus-visible + label {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.category-bars {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.category-bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.category-bar {
+  display: block;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--ground);
+  overflow: hidden;
+}
+.category-bar span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: 999px;
+}
+@media (max-width: 560px) {
+  .split-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .split-row > .field:first-child {
+    grid-column: 1 / -1;
+  }
+  .split-row + .split-row {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+}
