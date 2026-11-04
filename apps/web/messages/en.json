@@ -863,5 +863,53 @@
         "generic": "We couldn’t record the refund."
       }
     }
+  },
+  "budget": {
+    "link": "Budget",
+    "title": "{month} budget",
+    "back": "Back to home",
+    "prev": "Previous month",
+    "next": "Next month",
+    "lead": "How much you want to spend in each category, against what you actually spent.",
+    "figures": {
+      "budget": "Budget",
+      "committed": "Committed",
+      "discretionary": "Discretionary",
+      "actual": "Spent",
+      "remaining": "Left",
+      "overspent": "Over"
+    },
+    "committedPending": "Not tracked yet: your commitments arrive with obligations.",
+    "carried": "Includes {amount} carried from last month.",
+    "empty": "No budget for this month.",
+    "copy": "Copy last month’s",
+    "copying": "Copying…",
+    "copied": "{count} categories copied.",
+    "nothingToCopy": "Last month had no budget.",
+    "line": {
+      "of": "{actual} of {available}",
+      "left": "{amount} left",
+      "over": "Over by {amount}",
+      "carriedIn": "+{amount} from last month",
+      "edit": "Change",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "amount": "Budget for the month",
+      "rollover": "Carry what is left into next month",
+      "rolloverOn": "What is left carries into next month",
+      "errors": {
+        "amount": "Enter an amount (it can be 0).",
+        "generic": "We couldn’t save it."
+      }
+    },
+    "unbudgetedTitle": "Spending without a budget",
+    "unbudgetedLead": "What you spent in categories with no budget this month.",
+    "setOne": "Give it a budget",
+    "addTitle": "Add a category",
+    "category": "Category",
+    "choose": "Choose a category",
+    "add": "Add"
   }
 }

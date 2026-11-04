@@ -863,5 +863,53 @@
         "generic": "No pudimos registrar la devolución."
       }
     }
+  },
+  "budget": {
+    "link": "Presupuesto",
+    "title": "Presupuesto de {month}",
+    "back": "Volver al inicio",
+    "prev": "Mes anterior",
+    "next": "Mes siguiente",
+    "lead": "Cuánto quieres gastar en cada categoría, frente a lo que de verdad gastaste.",
+    "figures": {
+      "budget": "Presupuesto",
+      "committed": "Comprometido",
+      "discretionary": "Discrecional",
+      "actual": "Gastado",
+      "remaining": "Te queda",
+      "overspent": "Te pasaste"
+    },
+    "committedPending": "Aún no se registra: tus compromisos llegan con las obligaciones.",
+    "carried": "Incluye {amount} que pasaron del mes anterior.",
+    "empty": "No hay presupuesto para este mes.",
+    "copy": "Copiar el del mes anterior",
+    "copying": "Copiando…",
+    "copied": "Se copiaron {count} categorías.",
+    "nothingToCopy": "El mes anterior no tenía presupuesto.",
+    "line": {
+      "of": "{actual} de {available}",
+      "left": "Quedan {amount}",
+      "over": "Te pasaste por {amount}",
+      "carriedIn": "+{amount} del mes anterior",
+      "edit": "Cambiar",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "remove": "Quitar",
+      "amount": "Presupuesto del mes",
+      "rollover": "Lo que sobre pasa al mes siguiente",
+      "rolloverOn": "Lo que sobre pasa al mes siguiente",
+      "errors": {
+        "amount": "Escribe un monto (puede ser 0).",
+        "generic": "No pudimos guardarlo."
+      }
+    },
+    "unbudgetedTitle": "Gastos sin presupuesto",
+    "unbudgetedLead": "Lo que gastaste en categorías sin presupuesto este mes.",
+    "setOne": "Ponerle presupuesto",
+    "addTitle": "Agregar una categoría",
+    "category": "Categoría",
+    "choose": "Elige una categoría",
+    "add": "Agregar"
   }
 }

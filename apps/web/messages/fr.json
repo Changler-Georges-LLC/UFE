@@ -863,5 +863,53 @@
         "generic": "Nous n’avons pas pu enregistrer le remboursement."
       }
     }
+  },
+  "budget": {
+    "link": "Budget",
+    "title": "Budget de {month}",
+    "back": "Retour à l’accueil",
+    "prev": "Mois précédent",
+    "next": "Mois suivant",
+    "lead": "Combien vous voulez dépenser par catégorie, face à ce que vous avez vraiment dépensé.",
+    "figures": {
+      "budget": "Budget",
+      "committed": "Engagé",
+      "discretionary": "Discrétionnaire",
+      "actual": "Dépensé",
+      "remaining": "Reste",
+      "overspent": "Dépassé"
+    },
+    "committedPending": "Pas encore suivi : vos engagements arrivent avec les obligations.",
+    "carried": "Comprend {amount} reportés du mois précédent.",
+    "empty": "Pas de budget pour ce mois.",
+    "copy": "Copier celui du mois précédent",
+    "copying": "Copie…",
+    "copied": "{count} catégories copiées.",
+    "nothingToCopy": "Le mois précédent n’avait pas de budget.",
+    "line": {
+      "of": "{actual} sur {available}",
+      "left": "Reste {amount}",
+      "over": "Dépassé de {amount}",
+      "carriedIn": "+{amount} du mois précédent",
+      "edit": "Modifier",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "remove": "Retirer",
+      "amount": "Budget du mois",
+      "rollover": "Reporter le reste au mois suivant",
+      "rolloverOn": "Le reste est reporté au mois suivant",
+      "errors": {
+        "amount": "Saisissez un montant (il peut être 0).",
+        "generic": "Nous n’avons pas pu l’enregistrer."
+      }
+    },
+    "unbudgetedTitle": "Dépenses sans budget",
+    "unbudgetedLead": "Ce que vous avez dépensé ce mois-ci dans des catégories sans budget.",
+    "setOne": "Lui donner un budget",
+    "addTitle": "Ajouter une catégorie",
+    "category": "Catégorie",
+    "choose": "Choisissez une catégorie",
+    "add": "Ajouter"
   }
 }
