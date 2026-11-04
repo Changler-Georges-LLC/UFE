@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { horizonFromParam, statedExclusions } from '@/lib/available';
-import { depositAccounts, payslipNet, yearFromParam } from '@/lib/income';
+import { barScale, depositAccounts, includeOneOffFromParam, incomeCategories, payslipNet, tabFromParam, yearFromParam } from '@/lib/income';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
 import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, CASH_COUNT_REASONS, cashVariance, MONEY_KINDS, movementLines, transferAccounts } from '@/lib/ledger';
 
@@ -388,5 +388,39 @@ describe('US-017 the payslip on the page', () => {
     expect(yearFromParam('2031', 2026)).toBe(2026);
     expect(yearFromParam('dos mil', 2026)).toBe(2026);
     expect(yearFromParam(undefined, 2026)).toBe(2026);
+  });
+});
+
+describe('US-018 income months on the page', () => {
+  const month = (m: string, regular: string, oneOff = '0') => ({ month: m, recurringMinor: regular, nonRecurringMinor: oneOff, inProgress: false });
+
+  it('scales bars to the tallest month or the typical line, whichever is higher', () => {
+    const { bars, typical } = barScale([month('2026-09', '4000000'), month('2026-10', '4500000', '20000000'), month('2026-11', '0')], '4500000');
+    expect(bars[1]).toEqual({ regular: 18.36, oneOff: 81.63 });
+    expect(bars[2]).toEqual({ regular: 0, oneOff: 0 });
+    expect(typical).toBe(18.36);
+    expect(barScale([month('2026-11', '1000')], '4000').typical).toBe(100);
+  });
+
+  it('draws nothing tall when there is no income at all', () => {
+    expect(barScale([month('2026-11', '0')], null)).toEqual({ bars: [{ regular: 0, oneOff: 0 }], typical: null });
+  });
+
+  it('reads the tab and the one-off switch from the URL', () => {
+    expect(tabFromParam('otro')).toBe('other');
+    expect(tabFromParam(undefined)).toBe('payslip');
+    expect(includeOneOffFromParam('1')).toBe(true);
+    expect(includeOneOffFromParam('true')).toBe(false);
+  });
+
+  it('offers only postable income accounts as the kind of income', () => {
+    const base = { parentId: null, code: '', templateKey: null, name: 'x', isGroup: false, archived: false, balanceMinor: '0', moneyKind: null };
+    const list = [
+      { ...base, id: 'freelance', type: 'income' as const },
+      { ...base, id: 'group', type: 'income' as const, isGroup: true },
+      { ...base, id: 'old', type: 'income' as const, archived: true },
+      { ...base, id: 'food', type: 'expense' as const },
+    ];
+    expect(incomeCategories(list).map((a) => a.id)).toEqual(['freelance']);
   });
 });

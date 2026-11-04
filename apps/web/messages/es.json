@@ -276,6 +276,7 @@
     "loans": "Préstamos",
     "opening_balance": "Saldo inicial",
     "salary": "Salario",
+    "freelance_income": "Trabajo independiente",
     "other_income": "Otros ingresos",
     "food": "Comida",
     "housing": "Vivienda",
@@ -636,6 +637,67 @@
       "byType": "Lo que se descontó, por tipo",
       "reversed": "Anulado: ya no cuenta",
       "previous": "Ver {year}"
+    },
+    "tabs": {
+      "payslip": "Un sueldo",
+      "other": "Otro ingreso"
+    },
+    "months": {
+      "title": "Tus meses",
+      "thisMonth": "Este mes, hasta hoy",
+      "typical": "Un mes típico",
+      "above": "{amount} más que un mes típico",
+      "below": "{amount} menos que un mes típico",
+      "same": "Igual que un mes típico",
+      "notEnough": "Para decir qué es un mes típico hacen falta 3 meses completos con ingresos. Llevas {count}.",
+      "basis": "Mes típico: la mediana de tus últimos {count} meses completos. Un mes muy bueno no la sube sola.",
+      "withoutOneOff": "Sin contar ingresos únicos",
+      "withOneOff": "Contando ingresos únicos",
+      "include": "Contar los únicos",
+      "exclude": "No contar los únicos",
+      "legendRegular": "Habituales",
+      "legendOneOff": "Únicos",
+      "legendTypical": "Mes típico",
+      "inProgress": "en curso",
+      "oneOffThisMonth": "Este mes también llegaron {amount} únicos, que no cuentan en la comparación.",
+      "barLabel": "{month}: {regular} habituales, {oneOff} únicos"
+    },
+    "sources": {
+      "title": "De dónde viene",
+      "empty": "Todavía no hay ingresos en estos meses.",
+      "payments": "{count} pagos",
+      "paymentsOne": "1 pago",
+      "oneOff": "{amount} únicos",
+      "window": "Últimos {count} meses"
+    },
+    "other": {
+      "title": "Registrar otro ingreso",
+      "lead": "Un cliente que te pagó, una venta, un trabajo suelto. Dinos de quién vino y si fue algo que no se repite.",
+      "source": "De quién vino",
+      "sourceHint": "Por ejemplo: Agencia Caribe",
+      "receivedOn": "Fecha",
+      "amount": "Monto",
+      "deposit": "Llegó a",
+      "choose": "Elige una cuenta",
+      "category": "Tipo de ingreso",
+      "oneOff": "Fue algo único, no se repite",
+      "oneOffHelp": "Un bono, la venta de algo tuyo, un regalo. Se guarda como dinero recibido, pero no cuenta al comparar tus meses.",
+      "note": "Nota (opcional)",
+      "noteHint": "Por ejemplo: factura 0042",
+      "submit": "Guardar ingreso",
+      "submitting": "Guardando…",
+      "saved": "Ingreso guardado: {amount} de {source}.",
+      "errors": {
+        "source": "Escribe de quién vino.",
+        "amount": "Escribe el monto.",
+        "deposit": "Elige a qué cuenta llegó.",
+        "generic": "No pudimos guardar el ingreso. Inténtalo de nuevo."
+      }
+    },
+    "recent": {
+      "title": "Otros ingresos recientes",
+      "oneOff": "Único",
+      "reversed": "Anulado: ya no cuenta"
     }
   }
 }

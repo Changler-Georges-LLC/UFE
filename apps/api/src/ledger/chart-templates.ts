@@ -28,6 +28,7 @@ const personal: TemplateAccount[] = [
   { key: 'loans', code: '2200', type: 'liability', parent: 'group_liability' },
   { key: 'opening_balance', code: '3100', type: 'equity', parent: 'group_equity' },
   { key: 'salary', code: '4100', type: 'income', parent: 'group_income' },
+  { key: 'freelance_income', code: '4200', type: 'income', parent: 'group_income' },
   { key: 'other_income', code: '4900', type: 'income', parent: 'group_income' },
   { key: 'food', code: '5100', type: 'expense', parent: 'group_expense' },
   { key: 'housing', code: '5200', type: 'expense', parent: 'group_expense' },

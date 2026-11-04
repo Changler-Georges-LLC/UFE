@@ -556,10 +556,56 @@ export const payslipDeductions = pgTable(
   ],
 );
 
+/**
+ * US-018 / FR-037: income that is not a payslip — a client paying an invoice, a sale, a gift. It
+ * records its source and posts one entry (Dr money account, Cr income). A one-off inflow is marked
+ * `non_recurring` and is left out of trend comparisons by default (FR-048).
+ */
+export const incomeRecords = pgTable(
+  'income_records',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** Who paid: a client, a buyer, a person — as the person writes it. */
+    source: text('source').notNull(),
+    receivedOn: date('received_on', { mode: 'string' }).notNull(),
+    reliability: text('reliability').$type<IncomeReliability>().notNull(),
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    depositAccountId: uuid('deposit_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('income_records_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('income_records_entry').on(t.entryId),
+    index('income_records_space_date_idx').on(t.spaceId, t.receivedOn),
+    check('income_records_source_present', sql`length(btrim(${t.source})) > 0`),
+    // Expected income never posts (FR-040), so it is never an income record with an entry.
+    check('income_records_reliability_received', sql`${t.reliability} in ('received', 'non_recurring')`),
+    check('income_records_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Hold = typeof holds.$inferSelect;
 export type Payslip = typeof payslips.$inferSelect;
 export type PayslipDeduction = typeof payslipDeductions.$inferSelect;
+export type IncomeRecord = typeof incomeRecords.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

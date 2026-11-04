@@ -57,3 +57,67 @@ export function yearFromParam(value: unknown, thisYear: number): number {
   const n = typeof value === 'string' && /^\d{4}$/.test(value) ? Number(value) : NaN;
   return n >= 1900 && n <= thisYear ? n : thisYear;
 }
+
+export interface IncomeRecordView {
+  id: string;
+  source: string;
+  receivedOn: string;
+  reliability: 'received' | 'non_recurring';
+  categoryAccountId: string;
+  depositAccountId: string;
+  amountMinor: string;
+  note: string | null;
+  entryId: string;
+  reversalEntryId: string | null;
+  createdAt: string;
+}
+
+export interface IncomeMonth {
+  month: string;
+  recurringMinor: string;
+  nonRecurringMinor: string;
+  inProgress: boolean;
+}
+
+export interface IncomeMonths {
+  months: IncomeMonth[];
+  sources: { source: string; totalMinor: string; nonRecurringMinor: string; count: number; lastReceivedOn: string }[];
+  includesNonRecurring: boolean;
+  typical: {
+    medianMinor: string | null;
+    averageMinor: string | null;
+    monthsConsidered: number;
+    reason: 'not_enough_history' | null;
+  };
+  thisMonth: { minor: string; vsTypicalMinor: string | null };
+}
+
+/** `?tipo=otro` opens the other-income form; anything else is the payslip. */
+export type IncomeTab = 'payslip' | 'other';
+export function tabFromParam(value: unknown): IncomeTab {
+  return value === 'otro' ? 'other' : 'payslip';
+}
+
+/** FR-048: one-offs stay out of the comparison unless `?unicos=1`. */
+export function includeOneOffFromParam(value: unknown): boolean {
+  return value === '1';
+}
+
+/** The income accounts a record can be credited to. */
+export function incomeCategories(accounts: LedgerAccount[]): LedgerAccount[] {
+  return accounts.filter((a) => a.type === 'income' && !a.isGroup && !a.archived);
+}
+
+/**
+ * Bar heights as percentages of the tallest thing drawn — a month's full bar or the typical line —
+ * so the typical marker always fits. Bigint math, then one division per bar.
+ */
+export function barScale(months: IncomeMonth[], typicalMinor: string | null) {
+  const totals = months.map((m) => BigInt(m.recurringMinor) + BigInt(m.nonRecurringMinor));
+  const max = [...totals, typicalMinor ? BigInt(typicalMinor) : 0n].reduce((a, b) => (b > a ? b : a), 0n);
+  const pct = (v: bigint) => (max === 0n ? 0 : Number((v * 10000n) / max) / 100);
+  return {
+    bars: months.map((m) => ({ regular: pct(BigInt(m.recurringMinor)), oneOff: pct(BigInt(m.nonRecurringMinor)) })),
+    typical: typicalMinor ? pct(BigInt(typicalMinor)) : null,
+  };
+}

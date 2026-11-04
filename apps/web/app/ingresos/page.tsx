@@ -1,7 +1,17 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { IncomeForm } from '@/components/IncomeForm';
+import { IncomeMonthsPanel } from '@/components/IncomeMonthsPanel';
 import { PayslipForm } from '@/components/PayslipForm';
-import { DEDUCTION_TYPES, type PayslipYear, yearFromParam } from '@/lib/income';
+import {
+  DEDUCTION_TYPES,
+  type IncomeMonths,
+  type IncomeRecordView,
+  includeOneOffFromParam,
+  type PayslipYear,
+  tabFromParam,
+  yearFromParam,
+} from '@/lib/income';
 import { format, MESSAGES } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
@@ -13,7 +23,10 @@ interface SpaceDetail {
   permissions: { canPost: boolean };
 }
 
-/** US-017: record a salary from its payslip, and see the year's salaries with what was deducted. */
+/**
+ * US-017 / US-018: record a salary from its payslip or income from any other source, see this
+ * month against a typical one, where income comes from, and the year's salaries with what was deducted.
+ */
 export default async function IncomePage({
   searchParams,
 }: {
@@ -50,12 +63,31 @@ export default async function IncomePage({
   // "Today" and "this year" in the space's own time zone, not the server's.
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
   const thisYear = Number(today.slice(0, 4));
-  const year = yearFromParam((await searchParams).anio, thisYear);
-  const [yearRes, accountsRes] = await Promise.all([
+  const params = await searchParams;
+  const year = yearFromParam(params.anio, thisYear);
+  const tab = tabFromParam(params.tipo);
+  const includeOneOff = includeOneOffFromParam(params.unicos);
+  const [yearRes, accountsRes, monthsRes, recentRes] = await Promise.all([
     apiGet<PayslipYear>(`/v1/spaces/${spaceId}/payslips?year=${year}`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
+    apiGet<IncomeMonths>(`/v1/spaces/${spaceId}/income/months?months=12${includeOneOff ? '&include=non_recurring' : ''}`),
+    apiGet<{ income: IncomeRecordView[] }>(`/v1/spaces/${spaceId}/income?limit=10`),
   ]);
-  if (!yearRes.ok || !accountsRes.ok) redirect('/inicio');
+  if (!yearRes.ok || !accountsRes.ok || !monthsRes.ok) redirect('/inicio');
+  const recent = recentRes.ok ? recentRes.data.income : [];
+  // Links keep the other choices on the page as they are.
+  const href = (change: Record<string, string | null>) => {
+    const q = new URLSearchParams();
+    const state: Record<string, string | null> = {
+      tipo: tab === 'other' ? 'otro' : null,
+      unicos: includeOneOff ? '1' : null,
+      anio: year === thisYear ? null : String(year),
+      ...change,
+    };
+    for (const [k, v] of Object.entries(state)) if (v) q.set(k, v);
+    const qs = q.toString();
+    return qs ? `/ingresos?${qs}` : '/ingresos';
+  };
   const { payslips, totals } = yearRes.data;
   const accounts = accountsRes.data.accounts;
   const byId = new Map(accounts.map((a) => [a.id, a]));
@@ -68,16 +100,72 @@ export default async function IncomePage({
       {head}
       <div className="dash-grid">
         <div className="stack-lg">
+          <IncomeMonthsPanel
+            data={monthsRes.data}
+            currency={space.functionalCurrency}
+            locale={locale}
+            m={t.months}
+            toggleHref={href({ unicos: includeOneOff ? null : '1' })}
+          />
+
           {permissions.canPost && (
-            <PayslipForm
-              spaceId={spaceId}
-              currency={space.functionalCurrency}
-              accounts={accounts}
-              today={today}
-              locale={locale}
-              m={t.payslip}
-              names={m.accountNames}
-            />
+            <div className="form-column">
+              <nav className="mode-tabs" aria-label={t.title}>
+                <Link href={href({ tipo: null })} aria-current={tab === 'payslip' ? 'page' : undefined}>
+                  {t.tabs.payslip}
+                </Link>
+                <Link href={href({ tipo: 'otro' })} aria-current={tab === 'other' ? 'page' : undefined}>
+                  {t.tabs.other}
+                </Link>
+              </nav>
+              {tab === 'other' ? (
+                <IncomeForm
+                  spaceId={spaceId}
+                  currency={space.functionalCurrency}
+                  accounts={accounts}
+                  today={today}
+                  locale={locale}
+                  m={t.other}
+                  payslipM={t.payslip}
+                  names={m.accountNames}
+                />
+              ) : (
+                <PayslipForm
+                  spaceId={spaceId}
+                  currency={space.functionalCurrency}
+                  accounts={accounts}
+                  today={today}
+                  locale={locale}
+                  m={t.payslip}
+                  names={m.accountNames}
+                />
+              )}
+            </div>
+          )}
+
+          {recent.length > 0 && (
+            <section className="card wide-card" aria-labelledby="recent-title">
+              <h2 id="recent-title">{t.recent.title}</h2>
+              <ul className="entries">
+                {recent.map((r) => (
+                  <li key={r.id} className={`entry-row ${r.reversalEntryId ? 'is-reversed' : ''}`}>
+                    <span className="entry-main">
+                      <span className="person-name">
+                        {r.source}
+                        {r.reliability === 'non_recurring' && <span className="tag tag-orange">{t.recent.oneOff}</span>}
+                        {r.reversalEntryId && <span className="tag">{t.recent.reversed}</span>}
+                      </span>
+                      <span className="hint-text">
+                        {dateFmt.format(new Date(`${r.receivedOn}T00:00:00Z`))}
+                        {byId.get(r.categoryAccountId) && ` · ${accountName(byId.get(r.categoryAccountId)!, m.accountNames)}`}
+                        {r.note && ` · ${r.note}`}
+                      </span>
+                    </span>
+                    <span className="num entry-amount">{money(r.amountMinor)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {payslips.length > 0 && (
@@ -120,46 +208,74 @@ export default async function IncomePage({
           )}
         </div>
 
-        <section className="card" aria-labelledby="year-title">
-          <div className="card-head">
-            <h2 id="year-title">{format(y.title, { year: String(year) })}</h2>
-            <Link href={`/ingresos?anio=${year - 1}`} className="btn btn-ghost btn-small">
-              {format(y.previous, { year: String(year - 1) })}
-            </Link>
-          </div>
-          {payslips.length === 0 ? (
-            <p className="hint-text">{format(y.empty, { year: String(year) })}</p>
-          ) : (
-            <>
-              <p className="hint-text">{totals.count === 1 ? y.countOne : format(y.count, { count: String(totals.count) })}</p>
-              <dl className="payslip-sum payslip-totals">
-                <div>
-                  <dt>{y.gross}</dt>
-                  <dd className="num">{money(totals.grossMinor)}</dd>
-                </div>
-                <div>
-                  <dt>{y.deductions}</dt>
-                  <dd className="num">{money(totals.deductionsMinor)}</dd>
-                </div>
-                <div>
-                  <dt>{y.net}</dt>
-                  <dd className="num">{money(totals.netMinor)}</dd>
-                </div>
-              </dl>
-              <h3 className="subhead">{y.byType}</h3>
-              <ul className="accounts">
-                {DEDUCTION_TYPES.map((type) => (
-                  <li key={type}>
+        <div className="stack-lg">
+          <section className="card" aria-labelledby="sources-title">
+            <h2 id="sources-title">{t.sources.title}</h2>
+            <p className="hint-text">{format(t.sources.window, { count: '12' })}</p>
+            {monthsRes.data.sources.length === 0 ? (
+              <p className="hint-text">{t.sources.empty}</p>
+            ) : (
+              <ul className="accounts income-sources">
+                {monthsRes.data.sources.map((src) => (
+                  <li key={src.source}>
                     <span className="account-link">
-                      <span>{t.payslip.types[type]}</span>
-                      <span className="num">{money(totals.byType[type])}</span>
+                      <span>
+                        {src.source}
+                        <span className="hint-text">
+                          {' · '}
+                          {src.count === 1 ? t.sources.paymentsOne : format(t.sources.payments, { count: String(src.count) })}
+                          {src.nonRecurringMinor !== '0' && ` · ${format(t.sources.oneOff, { amount: money(src.nonRecurringMinor) })}`}
+                        </span>
+                      </span>
+                      <span className="num">{money(src.totalMinor)}</span>
                     </span>
                   </li>
                 ))}
               </ul>
-            </>
-          )}
-        </section>
+            )}
+          </section>
+
+          <section className="card" aria-labelledby="year-title">
+            <div className="card-head">
+              <h2 id="year-title">{format(y.title, { year: String(year) })}</h2>
+              <Link href={href({ anio: String(year - 1) })} className="btn btn-ghost btn-small">
+                {format(y.previous, { year: String(year - 1) })}
+              </Link>
+            </div>
+            {payslips.length === 0 ? (
+              <p className="hint-text">{format(y.empty, { year: String(year) })}</p>
+            ) : (
+              <>
+                <p className="hint-text">{totals.count === 1 ? y.countOne : format(y.count, { count: String(totals.count) })}</p>
+                <dl className="payslip-sum payslip-totals">
+                  <div>
+                    <dt>{y.gross}</dt>
+                    <dd className="num">{money(totals.grossMinor)}</dd>
+                  </div>
+                  <div>
+                    <dt>{y.deductions}</dt>
+                    <dd className="num">{money(totals.deductionsMinor)}</dd>
+                  </div>
+                  <div>
+                    <dt>{y.net}</dt>
+                    <dd className="num">{money(totals.netMinor)}</dd>
+                  </div>
+                </dl>
+                <h3 className="subhead">{y.byType}</h3>
+                <ul className="accounts">
+                  {DEDUCTION_TYPES.map((type) => (
+                    <li key={type}>
+                      <span className="account-link">
+                        <span>{t.payslip.types[type]}</span>
+                        <span className="num">{money(totals.byType[type])}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

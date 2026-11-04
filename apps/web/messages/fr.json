@@ -276,6 +276,7 @@
     "loans": "Prêts",
     "opening_balance": "Solde d'ouverture",
     "salary": "Salaire",
+    "freelance_income": "Travail indépendant",
     "other_income": "Autres revenus",
     "food": "Alimentation",
     "housing": "Logement",
@@ -636,6 +637,67 @@
       "byType": "Ce qui a été retenu, par type",
       "reversed": "Annulé : ne compte plus",
       "previous": "Voir {year}"
+    },
+    "tabs": {
+      "payslip": "Un salaire",
+      "other": "Autre revenu"
+    },
+    "months": {
+      "title": "Vos mois",
+      "thisMonth": "Ce mois-ci, jusqu’à aujourd’hui",
+      "typical": "Un mois typique",
+      "above": "{amount} de plus qu’un mois typique",
+      "below": "{amount} de moins qu’un mois typique",
+      "same": "Comme un mois typique",
+      "notEnough": "Pour dire ce qu’est un mois typique, il faut 3 mois complets avec des revenus. Vous en avez {count}.",
+      "basis": "Mois typique : la médiane de vos {count} derniers mois complets. Un très bon mois ne peut pas la faire monter à lui seul.",
+      "withoutOneOff": "Sans les revenus ponctuels",
+      "withOneOff": "Avec les revenus ponctuels",
+      "include": "Compter les ponctuels",
+      "exclude": "Ne pas compter les ponctuels",
+      "legendRegular": "Habituels",
+      "legendOneOff": "Ponctuels",
+      "legendTypical": "Mois typique",
+      "inProgress": "en cours",
+      "oneOffThisMonth": "Ce mois-ci, {amount} de revenus ponctuels sont aussi arrivés ; ils ne comptent pas dans la comparaison.",
+      "barLabel": "{month} : {regular} habituels, {oneOff} ponctuels"
+    },
+    "sources": {
+      "title": "D’où ils viennent",
+      "empty": "Aucun revenu sur ces mois pour l’instant.",
+      "payments": "{count} paiements",
+      "paymentsOne": "1 paiement",
+      "oneOff": "{amount} ponctuels",
+      "window": "{count} derniers mois"
+    },
+    "other": {
+      "title": "Enregistrer un autre revenu",
+      "lead": "Un client qui vous a payé, une vente, un travail ponctuel. Dites-nous d’où il vient et s’il ne se répétera pas.",
+      "source": "D’où il vient",
+      "sourceHint": "Par exemple : Agencia Caribe",
+      "receivedOn": "Date",
+      "amount": "Montant",
+      "deposit": "Arrivé sur",
+      "choose": "Choisissez un compte",
+      "category": "Type de revenu",
+      "oneOff": "C’était ponctuel, cela ne se répète pas",
+      "oneOffHelp": "Une prime, la vente d’un bien, un cadeau. C’est enregistré comme argent reçu, mais cela ne compte pas pour comparer vos mois.",
+      "note": "Note (facultatif)",
+      "noteHint": "Par exemple : facture 0042",
+      "submit": "Enregistrer le revenu",
+      "submitting": "Enregistrement…",
+      "saved": "Revenu enregistré : {amount} de {source}.",
+      "errors": {
+        "source": "Indiquez d’où il vient.",
+        "amount": "Saisissez le montant.",
+        "deposit": "Choisissez le compte où il est arrivé.",
+        "generic": "Nous n’avons pas pu enregistrer le revenu. Réessayez."
+      }
+    },
+    "recent": {
+      "title": "Autres revenus récents",
+      "oneOff": "Ponctuel",
+      "reversed": "Annulé : ne compte plus"
     }
   }
 }
