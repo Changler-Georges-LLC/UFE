@@ -6,7 +6,7 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
-import { allocate, payFromAccounts, receiptProblem, spendCategories } from '@/lib/spending';
+import { allocate, payFromAccounts, receiptProblem, refundable, spendCategories } from '@/lib/spending';
 import { horizonFromParam, statedExclusions } from '@/lib/available';
 import {
   barScale,
@@ -480,5 +480,13 @@ describe('US-020 spending on the page', () => {
     ];
     expect(payFromAccounts(list).map((a) => a.id)).toEqual(['bank', 'card']);
     expect(spendCategories(list).map((a) => a.id)).toEqual(['food']);
+  });
+});
+
+describe('US-021 refunds on the page', () => {
+  it('offers to refund what is left of a purchase, never more', () => {
+    expect(refundable({ totalMinor: '150000', refundedMinor: '0' })).toBe(150000n);
+    expect(refundable({ totalMinor: '150000', refundedMinor: '50000' })).toBe(100000n);
+    expect(refundable({ totalMinor: '150000', refundedMinor: '150000' })).toBe(0n);
   });
 });

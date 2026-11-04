@@ -832,14 +832,36 @@
         "type": "Only photos (JPG, PNG, WebP, HEIC) or PDF.",
         "size": "The file is over 5 MB.",
         "generic": "We couldn’t upload the receipt."
-      }
+      },
+      "refunded": "{amount} refunded",
+      "fullyRefunded": "Fully refunded"
     },
     "month": {
       "title": "Where {month} went",
       "empty": "No purchases this month yet.",
       "total": "Month total",
       "count": "{count} purchases",
-      "countOne": "1 purchase"
+      "countOne": "1 purchase",
+      "refunded": "{amount} refunded"
+    },
+    "refund": {
+      "open": "Refund",
+      "title": "How much came back?",
+      "lead": "A refund lowers the purchase’s category. It is not income.",
+      "amount": "Amount refunded",
+      "refundedOn": "Date",
+      "into": "Came back to",
+      "category": "Which category",
+      "proportional": "Spread like the purchase",
+      "submit": "Record refund",
+      "submitting": "Saving…",
+      "cancel": "Cancel",
+      "max": "Up to {amount}",
+      "errors": {
+        "amount": "Enter the amount refunded.",
+        "exceeds": "No more can come back than you paid: up to {amount}.",
+        "generic": "We couldn’t record the refund."
+      }
     }
   }
 }

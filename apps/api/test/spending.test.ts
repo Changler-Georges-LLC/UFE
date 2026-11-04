@@ -301,8 +301,8 @@ describe('what a month was for', () => {
       month: '2026-11',
       totalMinor: '400000',
       categories: [
-        { categoryAccountId: s.ids.food, amountMinor: '350000', count: 2 },
-        { categoryAccountId: s.ids.transport, amountMinor: '50000', count: 1 },
+        { categoryAccountId: s.ids.food, amountMinor: '350000', spentMinor: '350000', refundedMinor: '0', count: 2 },
+        { categoryAccountId: s.ids.transport, amountMinor: '50000', spentMinor: '50000', refundedMinor: '0', count: 1 },
       ],
     });
     // Without a month, it is the current one (the test clock reads November 2026).

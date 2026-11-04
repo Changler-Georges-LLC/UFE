@@ -812,6 +812,68 @@ export const spendAttachments = pgTable(
   (t) => [primaryKey({ columns: [t.spendId, t.documentId] })],
 );
 
+/**
+ * US-021 / FR-044: money back for a purchase. It posts as a contra to the categories it came from
+ * — Dr the account the money returned to, Cr the expense — never as income, and links to the
+ * purchase when it is known.
+ */
+export const refunds = pgTable(
+  'refunds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** The purchase it gives money back for; null when that purchase was never recorded. */
+    spendId: uuid('spend_id').references(() => spends.id),
+    payee: text('payee'),
+    refundedOn: date('refunded_on', { mode: 'string' }).notNull(),
+    /** Where the money came back: the bank, the cash, or the card it lowers the debt on. */
+    depositAccountId: uuid('deposit_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('refunds_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('refunds_entry').on(t.entryId),
+    index('refunds_spend_idx').on(t.spendId),
+    index('refunds_space_date_idx').on(t.spaceId, t.refundedOn),
+    check('refunds_total_positive', sql`${t.totalMinor} > 0`),
+    check('refunds_payee_present', sql`${t.payee} is null or length(btrim(${t.payee})) > 0`),
+  ],
+);
+
+/** Which categories a refund gives back to. The lines sum exactly to the refund (INV-14). */
+export const refundLines = pgTable(
+  'refund_lines',
+  {
+    refundId: uuid('refund_id')
+      .notNull()
+      .references(() => refunds.id),
+    lineNo: integer('line_no').notNull(),
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.refundId, t.lineNo] }),
+    uniqueIndex('refund_lines_one_per_category').on(t.refundId, t.categoryAccountId),
+    check('refund_lines_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Hold = typeof holds.$inferSelect;
 export type Payslip = typeof payslips.$inferSelect;
@@ -822,6 +884,7 @@ export type ExpectedIncome = typeof expectedIncome.$inferSelect;
 export type DocumentRow = typeof documents.$inferSelect;
 export type Spend = typeof spends.$inferSelect;
 export type SpendLine = typeof spendLines.$inferSelect;
+export type Refund = typeof refunds.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

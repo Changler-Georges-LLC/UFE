@@ -6,6 +6,7 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AppError } from '../common/errors';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
+import { RefundsService, RefundView } from './refunds.service';
 import { CategoryMonth, SpendingService, SpendView } from './spending.service';
 
 export const SpendSchema = z.object({
@@ -27,6 +28,21 @@ export const SpendSchema = z.object({
 });
 export class SpendDto extends createZodDto(SpendSchema) {}
 
+export const RefundSchema = z.object({
+  spendId: z.uuid().optional(),
+  refundedOn: z.iso.date(),
+  depositAccountId: z.uuid().optional(),
+  totalMinor: AmountMinor,
+  lines: z
+    .array(z.object({ categoryAccountId: z.uuid(), amountMinor: AmountMinor }))
+    .min(1)
+    .max(20)
+    .optional(),
+  payee: z.string().trim().min(1).max(120).optional(),
+  note: z.string().trim().min(1).max(200).optional(),
+});
+export class RefundDto extends createZodDto(RefundSchema) {}
+
 const ListQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).default(30) });
 const MonthQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional() });
 const SpaceId = new ParseUUIDPipe({ version: '4' });
@@ -34,7 +50,33 @@ const Uuid = new ParseUUIDPipe({ version: '4' });
 
 @Controller('spaces/:id')
 export class SpendingController {
-  constructor(private readonly spending: SpendingService) {}
+  constructor(
+    private readonly spending: SpendingService,
+    private readonly refunds: RefundsService,
+  ) {}
+
+  /** POST /v1/spaces/:id/refunds — US-021: money back, as a contra to the categories it was spent on. */
+  @Post('refunds')
+  @HttpCode(HttpStatus.CREATED)
+  async refund(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: RefundDto,
+  ): Promise<{ refund: RefundView }> {
+    return { refund: await this.refunds.record(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  @Get('refunds')
+  async listRefunds(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Query() query: Record<string, string>,
+  ): Promise<{ refunds: RefundView[] }> {
+    const parsed = ListQuery.safeParse(query);
+    if (!parsed.success) throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Bad limit.', parsed.error.issues);
+    return { refunds: await this.refunds.list(auth.user.id, spaceId, parsed.data.limit) };
+  }
 
   /** POST /v1/spaces/:id/spending — US-020: a purchase, with what it was for (one category or a split). */
   @Post('spending')

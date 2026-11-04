@@ -10,6 +10,8 @@ import {
   documents,
   journalEntries,
   journalLines,
+  refundLines,
+  refunds,
   Spend,
   spendAttachments,
   spendLines,
@@ -47,6 +49,9 @@ export interface SpendView {
   note: string | null;
   lines: { lineNo: number; categoryAccountId: string; amountMinor: string }[];
   receipts: DocumentView[];
+  /** US-021: what has come back for this purchase so far, reversed refunds left out. */
+  refundedMinor: string;
+  refunds: { id: string; refundedOn: string; totalMinor: string; reversalEntryId: string | null }[];
   entryId: string;
   reversalEntryId: string | null;
   createdAt: string;
@@ -54,8 +59,9 @@ export interface SpendView {
 
 export interface CategoryMonth {
   month: string;
+  /** Net of refunds: spent less what came back in the month (FR-044). */
   totalMinor: string;
-  categories: { categoryAccountId: string; amountMinor: string; count: number }[];
+  categories: { categoryAccountId: string; amountMinor: string; spentMinor: string; refundedMinor: string; count: number }[];
 }
 
 function spendHash(input: SpendInput): string {
@@ -219,29 +225,55 @@ export class SpendingService {
     return (await this.views([spendId]))[0]!;
   }
 
-  /** What a month's purchases were for, by category, largest first; reversed purchases left out. */
+  /**
+   * What a month's purchases were for, by category, largest first, net of the month's refunds —
+   * a refund lowers its category, it is never income (AC-04.4). Reversed records are left out.
+   */
   async month(userId: string, spaceId: string, month?: string): Promise<CategoryMonth> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
     const m = month ?? new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()).slice(0, 7);
     const [y, mo] = m.split('-').map(Number) as [number, number];
     const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-    const rows = await this.db
-      .select({ id: spends.id, entryId: spends.entryId })
-      .from(spends)
-      .where(and(eq(spends.spaceId, spaceId), gte(spends.spentOn, `${m}-01`), lte(spends.spentOn, `${m}-${last}`)));
-    const reversed = await this.reversedEntries(rows.map((r) => r.entryId));
+    const [rows, refundRows] = await Promise.all([
+      this.db
+        .select({ id: spends.id, entryId: spends.entryId })
+        .from(spends)
+        .where(and(eq(spends.spaceId, spaceId), gte(spends.spentOn, `${m}-01`), lte(spends.spentOn, `${m}-${last}`))),
+      this.db
+        .select({ id: refunds.id, entryId: refunds.entryId })
+        .from(refunds)
+        .where(and(eq(refunds.spaceId, spaceId), gte(refunds.refundedOn, `${m}-01`), lte(refunds.refundedOn, `${m}-${last}`))),
+    ]);
+    const reversed = await this.reversedEntries([...rows.map((r) => r.entryId), ...refundRows.map((r) => r.entryId)]);
     const live = rows.filter((r) => !reversed.has(r.entryId)).map((r) => r.id);
-    const lines = live.length ? await this.db.select().from(spendLines).where(inArray(spendLines.spendId, live)) : [];
-    const byCategory = new Map<string, { amount: bigint; count: number }>();
+    const liveRefunds = refundRows.filter((r) => !reversed.has(r.entryId)).map((r) => r.id);
+    const [lines, backLines] = await Promise.all([
+      live.length ? this.db.select().from(spendLines).where(inArray(spendLines.spendId, live)) : [],
+      liveRefunds.length ? this.db.select().from(refundLines).where(inArray(refundLines.refundId, liveRefunds)) : [],
+    ]);
+    const byCategory = new Map<string, { spent: bigint; back: bigint; count: number }>();
+    const slot = (id: string) => byCategory.get(id) ?? { spent: 0n, back: 0n, count: 0 };
     for (const l of lines) {
-      const c = byCategory.get(l.categoryAccountId) ?? { amount: 0n, count: 0 };
-      c.amount += l.amountMinor;
+      const c = slot(l.categoryAccountId);
+      c.spent += l.amountMinor;
       c.count++;
       byCategory.set(l.categoryAccountId, c);
     }
+    for (const l of backLines) {
+      const c = slot(l.categoryAccountId);
+      c.back += l.amountMinor;
+      byCategory.set(l.categoryAccountId, c);
+    }
+    const net = (c: { spent: bigint; back: bigint }) => c.spent - c.back;
     const categories = [...byCategory.entries()]
-      .sort((a, b) => (b[1].amount > a[1].amount ? 1 : b[1].amount < a[1].amount ? -1 : 0))
-      .map(([id, c]) => ({ categoryAccountId: id, amountMinor: c.amount.toString(), count: c.count }));
+      .sort((a, b) => (net(b[1]) > net(a[1]) ? 1 : net(b[1]) < net(a[1]) ? -1 : 0))
+      .map(([id, c]) => ({
+        categoryAccountId: id,
+        amountMinor: net(c).toString(),
+        spentMinor: c.spent.toString(),
+        refundedMinor: c.back.toString(),
+        count: c.count,
+      }));
     return {
       month: m,
       totalMinor: categories.reduce((s, c) => s + BigInt(c.amountMinor), 0n).toString(),
@@ -347,7 +379,7 @@ export class SpendingService {
   /** Keeps the order of `ids`. */
   private async views(ids: string[]): Promise<SpendView[]> {
     if (ids.length === 0) return [];
-    const [rows, lines, attached] = await Promise.all([
+    const [rows, lines, attached, refundRows] = await Promise.all([
       this.db.select().from(spends).where(inArray(spends.id, ids)),
       this.db.select().from(spendLines).where(inArray(spendLines.spendId, ids)).orderBy(asc(spendLines.lineNo)),
       this.db
@@ -363,8 +395,9 @@ export class SpendingService {
         .innerJoin(documents, eq(documents.id, spendAttachments.documentId))
         .where(inArray(spendAttachments.spendId, ids))
         .orderBy(asc(spendAttachments.attachedAt)),
+      this.db.select().from(refunds).where(inArray(refunds.spendId, ids)).orderBy(asc(refunds.refundedOn), asc(refunds.createdAt)),
     ]);
-    const reversed = await this.reversedEntries(rows.map((r) => r.entryId));
+    const reversed = await this.reversedEntries([...rows.map((r) => r.entryId), ...refundRows.map((r) => r.entryId)]);
     const byId = new Map(rows.map((r) => [r.id, r]));
     return ids.map((id) => {
       const s = byId.get(id)!;
@@ -381,6 +414,18 @@ export class SpendingService {
         receipts: attached
           .filter((a) => a.spendId === id)
           .map(({ id: docId, filename, contentType, sizeBytes, sha256 }) => ({ id: docId, filename, contentType, sizeBytes, sha256 })),
+        refundedMinor: refundRows
+          .filter((r) => r.spendId === id && !reversed.has(r.entryId))
+          .reduce((sum, r) => sum + r.totalMinor, 0n)
+          .toString(),
+        refunds: refundRows
+          .filter((r) => r.spendId === id)
+          .map((r) => ({
+            id: r.id,
+            refundedOn: r.refundedOn,
+            totalMinor: r.totalMinor.toString(),
+            reversalEntryId: reversed.get(r.entryId) ?? null,
+          })),
         entryId: s.entryId,
         reversalEntryId: reversed.get(s.entryId) ?? null,
         createdAt: s.createdAt.toISOString(),
