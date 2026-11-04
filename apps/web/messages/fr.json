@@ -300,7 +300,11 @@
     "rent": "Loyer",
     "wages": "Salaires versés",
     "bank_fees": "Frais bancaires",
-    "cash_over_short": "Écarts de caisse"
+    "cash_over_short": "Écarts de caisse",
+    "income_tax": "Impôt sur le revenu (ISR)",
+    "health_contribution": "Assurance santé (SFS)",
+    "pension_contribution": "Retraite (AFP)",
+    "other_deductions": "Autres retenues sur salaire"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -569,6 +573,69 @@
         "date": "La date doit être aujourd'hui ou plus tard.",
         "generic": "Nous n'avons pas pu enregistrer le blocage."
       }
+    }
+  },
+  "income": {
+    "link": "Revenus",
+    "title": "Vos revenus",
+    "back": "Retour à l’accueil",
+    "lead": "Votre salaire tel que le dit la fiche de paie : le brut, chaque retenue et ce qui vous arrive.",
+    "personalOnly": "Le salaire s’enregistre dans votre espace personnel. Passez-y pour le voir.",
+    "payslip": {
+      "title": "Enregistrer un salaire",
+      "lead": "Recopiez les montants de votre fiche de paie. UFE calcule le net et garde chaque retenue pour votre historique fiscal.",
+      "employer": "Qui vous a payé",
+      "employerHint": "Par exemple : Banco Popular",
+      "payDate": "Date de paie",
+      "gross": "Salaire brut",
+      "deposit": "Le net est arrivé sur",
+      "choose": "Choisissez un compte",
+      "deductions": "Retenues",
+      "deductionsLead": "Chaque retenue avec son nom, comme sur la fiche de paie.",
+      "type": "Type",
+      "name": "Nom",
+      "amount": "Montant",
+      "addDeduction": "Ajouter une retenue",
+      "remove": "Retirer",
+      "types": {
+        "income_tax": "Impôt sur le revenu",
+        "health": "Assurance santé",
+        "pension": "Retraite",
+        "other": "Autre"
+      },
+      "defaultNames": {
+        "income_tax": "ISR",
+        "health": "SFS",
+        "pension": "AFP"
+      },
+      "grossLabel": "Brut",
+      "deductionsLabel": "Retenues",
+      "netLabel": "Net que vous recevez",
+      "submit": "Enregistrer le salaire",
+      "submitting": "Enregistrement…",
+      "saved": "Salaire enregistré : {amount} vous sont arrivés.",
+      "noAccounts": "Ajoutez d’abord un compte bancaire ou de liquide pour recevoir le salaire.",
+      "errors": {
+        "employer": "Indiquez qui vous a payé.",
+        "gross": "Saisissez le salaire brut.",
+        "deposit": "Choisissez le compte où il est arrivé.",
+        "deductionName": "Donnez un nom à cette retenue.",
+        "deductionAmount": "Saisissez le montant de cette retenue.",
+        "exceed": "Les retenues doivent laisser quelque chose à recevoir.",
+        "generic": "Nous n’avons pas pu enregistrer le salaire. Réessayez."
+      }
+    },
+    "year": {
+      "title": "Votre {year}",
+      "empty": "Aucun salaire enregistré en {year} pour l’instant.",
+      "count": "{count} salaires",
+      "countOne": "1 salaire",
+      "gross": "Brut",
+      "deductions": "Retenues",
+      "net": "Net",
+      "byType": "Ce qui a été retenu, par type",
+      "reversed": "Annulé : ne compte plus",
+      "previous": "Voir {year}"
     }
   }
 }

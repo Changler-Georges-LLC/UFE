@@ -1,0 +1,323 @@
+import { createHash } from 'node:crypto';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { Clock } from '../common/clock';
+import { AppError } from '../common/errors';
+import { Database, DB } from '../db/database';
+import {
+  accounts,
+  DEDUCTION_TYPES,
+  DeductionType,
+  journalEntries,
+  journalLines,
+  Payslip,
+  PayslipDeduction,
+  payslipDeductions,
+  payslips,
+  User,
+} from '../db/schema';
+import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
+import { SpacesService } from '../spaces/spaces.service';
+
+export interface PayslipInput {
+  employer: string;
+  payDate: string;
+  grossMinor: string;
+  deductions: { type: DeductionType; name: string; amountMinor: string }[];
+  depositAccountId: string;
+  /** Defaults to the "Sueldo" account of the chart. */
+  categoryAccountId?: string;
+}
+
+export interface PayslipView {
+  id: string;
+  employer: string;
+  payDate: string;
+  reliability: Payslip['reliability'];
+  categoryAccountId: string;
+  depositAccountId: string;
+  grossMinor: string;
+  deductionsMinor: string;
+  netMinor: string;
+  deductions: { lineNo: number; type: DeductionType; name: string; amountMinor: string }[];
+  entryId: string;
+  /** Set once the payslip's entry has been reversed; a reversed payslip no longer counts. */
+  reversalEntryId: string | null;
+  createdAt: string;
+}
+
+export interface PayslipYear {
+  year: number;
+  payslips: PayslipView[];
+  /** What the year's payslips add up to, reversed ones left out: the start of a tax view. */
+  totals: {
+    count: number;
+    grossMinor: string;
+    deductionsMinor: string;
+    netMinor: string;
+    byType: Record<DeductionType, string>;
+  };
+}
+
+/** FR-039: each deduction type lands in its own expense account of the chart. */
+const DEDUCTION_ACCOUNT: Record<DeductionType, string> = {
+  income_tax: 'income_tax',
+  health: 'health_contribution',
+  pension: 'pension_contribution',
+  other: 'other_deductions',
+};
+
+function payslipHash(input: PayslipInput): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify([
+        'payslip',
+        input.employer,
+        input.payDate,
+        input.grossMinor,
+        input.deductions.map((d) => [d.type, d.name, d.amountMinor]),
+        input.depositAccountId,
+        input.categoryAccountId ?? null,
+      ]),
+    )
+    .digest('hex');
+}
+
+/**
+ * US-017 / FR-037–FR-039. A salary recorded as the payslip shows it: gross, each deduction as a
+ * named and typed line, and net worked out from them (AC-04.1). It posts one balanced entry —
+ * net into the money account, each deduction to its expense account, gross to the income account —
+ * so the tax and contributions that never reach the person's bank are still on the record.
+ */
+@Injectable()
+export class PayslipsService {
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly clock: Clock,
+    private readonly spaces: SpacesService,
+  ) {}
+
+  async record(actor: User, spaceId: string, idempotencyKey: string, input: PayslipInput): Promise<PayslipView> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const hash = payslipHash(input);
+
+    const [replay] = await this.db
+      .select()
+      .from(payslips)
+      .where(and(eq(payslips.spaceId, spaceId), eq(payslips.idempotencyKey, idempotencyKey)));
+    if (replay) return this.replayOrConflict(replay, hash);
+
+    if (space.kind !== 'personal') {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'payslip_personal_only', 'A salary is recorded in your personal space.');
+    }
+    const gross = BigInt(input.grossMinor);
+    const deducted = input.deductions.reduce((s, d) => s + BigInt(d.amountMinor), 0n);
+    const net = gross - deducted;
+    if (net <= 0n) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'deductions_exceed_gross', 'The deductions must leave something to receive.', {
+        grossMinor: gross.toString(),
+        deductionsMinor: deducted.toString(),
+      });
+    }
+
+    const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
+    const byKey = new Map(chart.filter((a) => a.templateKey).map((a) => [a.templateKey!, a]));
+    const byId = new Map(chart.map((a) => [a.id, a]));
+
+    const deposit = byId.get(input.depositAccountId);
+    if (!deposit) throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_found', 'Unknown account for this space.');
+    if (!deposit.moneyKind || deposit.moneyKind === 'credit_card') {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_money', 'Net pay arrives in one of your money accounts.');
+    }
+    const category = input.categoryAccountId ? byId.get(input.categoryAccountId) : byKey.get('salary');
+    if (!category) throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_found', 'Unknown account for this space.');
+    if (category.type !== 'income') {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_income', 'A salary is credited to an income account.');
+    }
+    for (const a of [deposit, category]) {
+      if (a.isGroup || a.archivedAt) {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_postable', 'This account cannot receive entries.', {
+          accountId: a.id,
+        });
+      }
+    }
+    const deductionAccount = (type: DeductionType) => {
+      const account = byKey.get(DEDUCTION_ACCOUNT[type]);
+      if (!account) throw new Error(`space ${spaceId} has no ${DEDUCTION_ACCOUNT[type]} account`);
+      return account.id;
+    };
+
+    try {
+      const id = await this.db.transaction(async (tx) => {
+        const [entry] = await tx
+          .insert(journalEntries)
+          .values({
+            spaceId,
+            entryDate: input.payDate,
+            description: `Nómina · ${input.employer}`,
+            currency: space.functionalCurrency,
+            source: 'manual',
+            idempotencyKey: `${idempotencyKey}:payslip`,
+            requestHash: hash,
+            actorUserId: actor.id,
+            createdAt: this.clock.now(),
+          })
+          .returning({ id: journalEntries.id });
+        // Dr money account (net) · Dr each deduction · Cr income (gross): debits equal credits by construction.
+        await tx.insert(journalLines).values([
+          { entryId: entry!.id, lineNo: 1, accountId: deposit.id, direction: 'debit' as const, amountMinor: net },
+          ...input.deductions.map((d, i) => ({
+            entryId: entry!.id,
+            lineNo: i + 2,
+            accountId: deductionAccount(d.type),
+            direction: 'debit' as const,
+            amountMinor: BigInt(d.amountMinor),
+          })),
+          {
+            entryId: entry!.id,
+            lineNo: input.deductions.length + 2,
+            accountId: category.id,
+            direction: 'credit' as const,
+            amountMinor: gross,
+          },
+        ]);
+        const [slip] = await tx
+          .insert(payslips)
+          .values({
+            spaceId,
+            employer: input.employer,
+            payDate: input.payDate,
+            reliability: 'received',
+            categoryAccountId: category.id,
+            depositAccountId: deposit.id,
+            grossMinor: gross,
+            deductionsMinor: deducted,
+            netMinor: net,
+            entryId: entry!.id,
+            actorUserId: actor.id,
+            idempotencyKey,
+            requestHash: hash,
+            createdAt: this.clock.now(),
+          })
+          .returning({ id: payslips.id });
+        if (input.deductions.length) {
+          await tx.insert(payslipDeductions).values(
+            input.deductions.map((d, i) => ({
+              payslipId: slip!.id,
+              lineNo: i + 1,
+              type: d.type,
+              name: d.name,
+              amountMinor: BigInt(d.amountMinor),
+            })),
+          );
+        }
+        return slip!.id;
+      });
+      return (await this.views([id]))[0]!;
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        const [winner] = await this.db
+          .select()
+          .from(payslips)
+          .where(and(eq(payslips.spaceId, spaceId), eq(payslips.idempotencyKey, idempotencyKey)));
+        if (winner) return this.replayOrConflict(winner, hash);
+      }
+      throw dbRefusal(err) ?? err;
+    }
+  }
+
+  async get(userId: string, spaceId: string, payslipId: string): Promise<PayslipView> {
+    await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const [row] = await this.db
+      .select({ id: payslips.id })
+      .from(payslips)
+      .where(and(eq(payslips.id, payslipId), eq(payslips.spaceId, spaceId)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'payslip_not_found', 'No payslip with this id in the space.');
+    return (await this.views([row.id]))[0]!;
+  }
+
+  async year(userId: string, spaceId: string, year?: number): Promise<PayslipYear> {
+    const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const y = year ?? Number(new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone, year: 'numeric' }).format(this.clock.now()));
+    const rows = await this.db
+      .select({ id: payslips.id })
+      .from(payslips)
+      .where(and(eq(payslips.spaceId, spaceId), gte(payslips.payDate, `${y}-01-01`), lte(payslips.payDate, `${y}-12-31`)))
+      .orderBy(desc(payslips.payDate), desc(payslips.createdAt));
+    const list = await this.views(rows.map((r) => r.id));
+
+    const byType = Object.fromEntries(DEDUCTION_TYPES.map((t) => [t, 0n])) as Record<DeductionType, bigint>;
+    let gross = 0n;
+    let deducted = 0n;
+    let net = 0n;
+    let count = 0;
+    for (const p of list) {
+      if (p.reversalEntryId) continue;
+      count++;
+      gross += BigInt(p.grossMinor);
+      deducted += BigInt(p.deductionsMinor);
+      net += BigInt(p.netMinor);
+      for (const d of p.deductions) byType[d.type] += BigInt(d.amountMinor);
+    }
+    return {
+      year: y,
+      payslips: list,
+      totals: {
+        count,
+        grossMinor: gross.toString(),
+        deductionsMinor: deducted.toString(),
+        netMinor: net.toString(),
+        byType: Object.fromEntries(DEDUCTION_TYPES.map((t) => [t, byType[t].toString()])) as Record<DeductionType, string>,
+      },
+    };
+  }
+
+  private async replayOrConflict(existing: Payslip, hash: string): Promise<PayslipView> {
+    if (existing.requestHash !== hash) {
+      throw new AppError(HttpStatus.CONFLICT, 'idempotency_key_reused', 'This idempotency key was already used for a different payslip.');
+    }
+    return (await this.views([existing.id]))[0]!;
+  }
+
+  /** Keeps the order of `ids`. */
+  private async views(ids: string[]): Promise<PayslipView[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.db.select().from(payslips).where(inArray(payslips.id, ids));
+    const lines = await this.db
+      .select()
+      .from(payslipDeductions)
+      .where(inArray(payslipDeductions.payslipId, ids))
+      .orderBy(asc(payslipDeductions.lineNo));
+    const reversals = await this.db
+      .select({ id: journalEntries.id, reverses: journalEntries.reversesEntryId })
+      .from(journalEntries)
+      .where(inArray(journalEntries.reversesEntryId, rows.map((r) => r.entryId)));
+    const reversedBy = new Map(reversals.map((r) => [r.reverses!, r.id]));
+    const linesBy = new Map<string, PayslipDeduction[]>();
+    for (const l of lines) linesBy.set(l.payslipId, [...(linesBy.get(l.payslipId) ?? []), l]);
+    const byId = new Map(rows.map((p) => [p.id, p]));
+    return ids.map((id) => {
+      const p = byId.get(id)!;
+      return {
+        id: p.id,
+        employer: p.employer,
+        payDate: p.payDate,
+        reliability: p.reliability,
+        categoryAccountId: p.categoryAccountId,
+        depositAccountId: p.depositAccountId,
+        grossMinor: p.grossMinor.toString(),
+        deductionsMinor: p.deductionsMinor.toString(),
+        netMinor: p.netMinor.toString(),
+        deductions: (linesBy.get(p.id) ?? []).map((l) => ({
+          lineNo: l.lineNo,
+          type: l.type,
+          name: l.name,
+          amountMinor: l.amountMinor.toString(),
+        })),
+        entryId: p.entryId,
+        reversalEntryId: reversedBy.get(p.entryId) ?? null,
+        createdAt: p.createdAt.toISOString(),
+      };
+    });
+  }
+}

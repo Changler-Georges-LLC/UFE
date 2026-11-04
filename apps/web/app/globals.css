@@ -1204,3 +1204,125 @@ h2 {
 .muted {
   color: var(--muted);
 }
+
+/* ---------- Payslips (US-017) ---------- */
+
+.subhead {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 18px 0 4px;
+}
+.deductions {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px 14px;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.deductions legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.deductions .hint-text {
+  margin: 0;
+}
+.deduction-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+.deduction-row .field {
+  margin: 0;
+  min-width: 0;
+}
+.deduction-row input,
+.deduction-row select {
+  min-width: 0;
+  width: 100%;
+}
+.deduction-remove {
+  min-height: 44px;
+}
+.deduction-error {
+  grid-column: 1 / -1;
+}
+.payslip-sum {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.payslip-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+.payslip-sum dt {
+  color: var(--muted);
+}
+.payslip-sum dd {
+  margin: 0;
+  font-weight: 600;
+}
+.payslip-sum .payslip-net {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 18px;
+}
+.payslip-sum .payslip-net dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+.payslip-sum .payslip-net.is-negative dd {
+  color: var(--orange-ink);
+}
+.payslip-deduction dt {
+  padding-left: 12px;
+}
+.payslips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.payslip-totals {
+  margin-top: 8px;
+}
+.payslip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+.payslip.is-reversed .payslip-sum {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+@media (max-width: 560px) {
+  .deduction-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .deduction-row .field:first-child {
+    grid-column: 1 / -1;
+  }
+  .deduction-remove {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+  .deduction-row + .deduction-row {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+  }
+  .deduction-row .visually-hidden {
+    position: static;
+    width: auto;
+    height: auto;
+    clip: auto;
+    overflow: visible;
+    white-space: normal;
+  }
+}

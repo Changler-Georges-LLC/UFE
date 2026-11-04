@@ -27,7 +27,7 @@ import { DrillDown, DrillDownService } from './drilldown.service';
 import { AccountView, EntryView, LedgerService } from './ledger.service';
 
 /** INV-13: amounts are integer minor units sent as strings, so no client ever rounds a float. */
-const AmountMinor = z.string().regex(/^[1-9][0-9]{0,15}$/, 'A positive whole number of minor units, as a string');
+export const AmountMinor = z.string().regex(/^[1-9][0-9]{0,15}$/, 'A positive whole number of minor units, as a string');
 
 export const PostEntrySchema = z.object({
   date: z.iso.date(),
@@ -62,7 +62,7 @@ export const ReverseEntrySchema = z.object({
 });
 export class ReverseEntryDto extends createZodDto(ReverseEntrySchema) {}
 
-function requireIdempotencyKey(key: string | undefined): string {
+export function requireIdempotencyKey(key: string | undefined): string {
   if (!key || key.length < 8 || key.length > 100 || !/^[\w.:-]+$/.test(key)) {
     throw new AppError(
       HttpStatus.BAD_REQUEST,

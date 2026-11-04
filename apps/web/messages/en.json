@@ -300,7 +300,11 @@
     "rent": "Rent",
     "wages": "Wages",
     "bank_fees": "Bank fees",
-    "cash_over_short": "Cash over and short"
+    "cash_over_short": "Cash over and short",
+    "income_tax": "Income tax (ISR)",
+    "health_contribution": "Health insurance (SFS)",
+    "pension_contribution": "Pension (AFP)",
+    "other_deductions": "Other payroll deductions"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -569,6 +573,69 @@
         "date": "The date has to be today or later.",
         "generic": "We could not save the hold."
       }
+    }
+  },
+  "income": {
+    "link": "Income",
+    "title": "Your income",
+    "back": "Back to home",
+    "lead": "Your salary as the payslip states it: gross, each deduction, and what reaches you.",
+    "personalOnly": "Salary is recorded in your personal space. Switch to it to see this.",
+    "payslip": {
+      "title": "Record a salary",
+      "lead": "Copy the amounts from your payslip. UFE works out the net and keeps every deduction for your tax history.",
+      "employer": "Who paid you",
+      "employerHint": "For example: Banco Popular",
+      "payDate": "Pay date",
+      "gross": "Gross salary",
+      "deposit": "Net pay arrived in",
+      "choose": "Choose an account",
+      "deductions": "Deductions",
+      "deductionsLead": "Each deduction with its name, as the payslip shows it.",
+      "type": "Type",
+      "name": "Name",
+      "amount": "Amount",
+      "addDeduction": "Add deduction",
+      "remove": "Remove",
+      "types": {
+        "income_tax": "Income tax",
+        "health": "Health insurance",
+        "pension": "Pension",
+        "other": "Other"
+      },
+      "defaultNames": {
+        "income_tax": "ISR",
+        "health": "SFS",
+        "pension": "AFP"
+      },
+      "grossLabel": "Gross",
+      "deductionsLabel": "Deductions",
+      "netLabel": "Net you receive",
+      "submit": "Save salary",
+      "submitting": "Saving…",
+      "saved": "Salary saved: {amount} reached you.",
+      "noAccounts": "First add a bank or cash account to receive the salary in.",
+      "errors": {
+        "employer": "Say who paid you.",
+        "gross": "Enter the gross salary.",
+        "deposit": "Choose the account it arrived in.",
+        "deductionName": "Give this deduction a name.",
+        "deductionAmount": "Enter this deduction’s amount.",
+        "exceed": "The deductions have to leave something to receive.",
+        "generic": "We couldn’t save the salary. Please try again."
+      }
+    },
+    "year": {
+      "title": "Your {year}",
+      "empty": "No salaries recorded in {year} yet.",
+      "count": "{count} salaries",
+      "countOne": "1 salary",
+      "gross": "Gross",
+      "deductions": "Deductions",
+      "net": "Net",
+      "byType": "What was deducted, by type",
+      "reversed": "Cancelled: no longer counts",
+      "previous": "See {year}"
     }
   }
 }

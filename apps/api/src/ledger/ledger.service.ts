@@ -97,6 +97,7 @@ const DB_REFUSALS: Record<string, { status: HttpStatus; code: string; message: s
     code: 'transfer_invalid',
     message: 'A transfer moves money between two different money accounts.',
   },
+  UF008: { status: HttpStatus.BAD_REQUEST, code: 'payslip_mismatch', message: 'The deductions do not add up to the payslip.' },
 };
 
 const isOneReversalViolation = (err: unknown): boolean => {
@@ -104,7 +105,7 @@ const isOneReversalViolation = (err: unknown): boolean => {
   return (e?.constraint ?? e?.cause?.constraint) === 'journal_entries_one_reversal';
 };
 
-function dbRefusal(err: unknown): AppError | null {
+export function dbRefusal(err: unknown): AppError | null {
   const code = (err as { code?: string; cause?: { code?: string } })?.code ?? (err as { cause?: { code?: string } })?.cause?.code;
   const refusal = code ? DB_REFUSALS[code] : undefined;
   return refusal ? new AppError(refusal.status, refusal.code, refusal.message) : null;
@@ -125,7 +126,7 @@ function reversalHash(entryId: string, input: ReversalInput): string {
     .digest('hex');
 }
 
-function isUniqueViolation(err: unknown): boolean {
+export function isUniqueViolation(err: unknown): boolean {
   const e = err as { code?: string; cause?: { code?: string } };
   return e?.code === '23505' || e?.cause?.code === '23505';
 }

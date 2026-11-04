@@ -8,6 +8,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -478,8 +479,87 @@ export const holds = pgTable(
   ],
 );
 
+/** FR-037: how sure a piece of income is. Only received income ever reaches the ledger (FR-040). */
+export const INCOME_RELIABILITY = ['received', 'expected', 'non_recurring'] as const;
+export type IncomeReliability = (typeof INCOME_RELIABILITY)[number];
+
+/** FR-039: each payslip deduction has a type, so the record can feed a tax view later. */
+export const DEDUCTION_TYPES = ['income_tax', 'health', 'pension', 'other'] as const;
+export type DeductionType = (typeof DEDUCTION_TYPES)[number];
+
+/**
+ * US-017 / FR-038: a salary as the payslip states it. Gross, the deductions and net are linked, not
+ * independent: net is gross minus the deductions (checked here), the deduction lines sum to
+ * `deductions_minor` (checked at commit), and the journal entry carries the same three figures.
+ */
+export const payslips = pgTable(
+  'payslips',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** Who paid: the employer as the person writes it. */
+    employer: text('employer').notNull(),
+    payDate: date('pay_date', { mode: 'string' }).notNull(),
+    reliability: text('reliability').$type<IncomeReliability>().notNull().default('received'),
+    /** The income account credited with gross; "Sueldo" unless the person picks another. */
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    /** The money account the net arrived in. */
+    depositAccountId: uuid('deposit_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    grossMinor: bigint('gross_minor', { mode: 'bigint' }).notNull(),
+    deductionsMinor: bigint('deductions_minor', { mode: 'bigint' }).notNull(),
+    netMinor: bigint('net_minor', { mode: 'bigint' }).notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('payslips_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('payslips_entry').on(t.entryId),
+    index('payslips_space_date_idx').on(t.spaceId, t.payDate),
+    check('payslips_employer_present', sql`length(btrim(${t.employer})) > 0`),
+    check('payslips_reliability_known', sql`${t.reliability} in ('received', 'expected', 'non_recurring')`),
+    check('payslips_gross_positive', sql`${t.grossMinor} > 0`),
+    check('payslips_deductions_not_negative', sql`${t.deductionsMinor} >= 0`),
+    check('payslips_net_positive', sql`${t.netMinor} > 0`),
+    check('payslips_net_is_gross_less_deductions', sql`${t.netMinor} = ${t.grossMinor} - ${t.deductionsMinor}`),
+  ],
+);
+
+export const payslipDeductions = pgTable(
+  'payslip_deductions',
+  {
+    payslipId: uuid('payslip_id')
+      .notNull()
+      .references(() => payslips.id),
+    lineNo: integer('line_no').notNull(),
+    type: text('type').$type<DeductionType>().notNull(),
+    name: text('name').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.payslipId, t.lineNo] }),
+    check('payslip_deductions_type_known', sql`${t.type} in ('income_tax', 'health', 'pension', 'other')`),
+    check('payslip_deductions_name_present', sql`length(btrim(${t.name})) > 0`),
+    check('payslip_deductions_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Hold = typeof holds.$inferSelect;
+export type Payslip = typeof payslips.$inferSelect;
+export type PayslipDeduction = typeof payslipDeductions.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;
