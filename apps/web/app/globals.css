@@ -1703,3 +1703,100 @@ h2 {
 .refund-form .person-name {
   margin: 0;
 }
+
+/* ---------- Budgets (US-022) ---------- */
+
+.month-nav {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.budget-figures {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+.budget-figures > div {
+  background: var(--ground);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+.budget-figures dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.budget-figures dd {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(18px, 2.4vw, 24px);
+  overflow-wrap: anywhere;
+}
+.budget-figures .is-pending dd {
+  color: var(--muted);
+}
+.budget-figures .is-left {
+  background: var(--green-soft);
+}
+.budget-figures .is-left dd {
+  color: var(--green-ink);
+}
+.budget-figures .is-over {
+  background: var(--orange-soft);
+}
+.budget-figures .is-over dd {
+  color: var(--orange-ink);
+}
+.budget-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.budget-head,
+.budget-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+}
+.budget-head .num {
+  font-size: 14px;
+}
+.budget-bar {
+  display: block;
+  height: 10px;
+  margin: 8px 0 6px;
+  border-radius: 999px;
+  background: var(--ground);
+  overflow: hidden;
+}
+.budget-bar span {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+  border-radius: 999px;
+}
+.budget-row.is-over .budget-bar span {
+  background: var(--mango);
+}
+.budget-over {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--orange-ink);
+}
+.add-budget {
+  display: grid;
+  gap: 10px;
+}
+.unbudgeted-row .entry-main {
+  gap: 6px;
+}
+.copy-budgets {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}

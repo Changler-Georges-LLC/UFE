@@ -874,6 +874,39 @@ export const refundLines = pgTable(
   ],
 );
 
+/**
+ * US-022 / FR-046: a budget for one category in one month. A budget is a plan, not a record of what
+ * happened, so it can be changed or removed. Unused money carries into the next month only when
+ * `rollover` is set — never silently.
+ */
+export const budgets = pgTable(
+  'budgets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    /** The first day of the budgeted month. */
+    month: date('month', { mode: 'string' }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    rollover: boolean('rollover').notNull().default(false),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('budgets_one_per_category_month').on(t.spaceId, t.categoryAccountId, t.month),
+    index('budgets_space_month_idx').on(t.spaceId, t.month),
+    check('budgets_amount_not_negative', sql`${t.amountMinor} >= 0`),
+    check('budgets_month_starts', sql`extract(day from ${t.month}) = 1`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Hold = typeof holds.$inferSelect;
 export type Payslip = typeof payslips.$inferSelect;
@@ -885,6 +918,7 @@ export type DocumentRow = typeof documents.$inferSelect;
 export type Spend = typeof spends.$inferSelect;
 export type SpendLine = typeof spendLines.$inferSelect;
 export type Refund = typeof refunds.$inferSelect;
+export type Budget = typeof budgets.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

@@ -6,6 +6,7 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
+import { monthFromParam, shiftMonth, usedPercent } from '@/lib/budgets';
 import { allocate, payFromAccounts, receiptProblem, refundable, spendCategories } from '@/lib/spending';
 import { horizonFromParam, statedExclusions } from '@/lib/available';
 import {
@@ -488,5 +489,23 @@ describe('US-021 refunds on the page', () => {
     expect(refundable({ totalMinor: '150000', refundedMinor: '0' })).toBe(150000n);
     expect(refundable({ totalMinor: '150000', refundedMinor: '50000' })).toBe(100000n);
     expect(refundable({ totalMinor: '150000', refundedMinor: '150000' })).toBe(0n);
+  });
+});
+
+describe('US-022 budgets on the page', () => {
+  it('reads the month from the URL and steps across years', () => {
+    expect(monthFromParam('2026-10', '2026-11')).toBe('2026-10');
+    expect(monthFromParam('2026-13', '2026-11')).toBe('2026-11');
+    expect(monthFromParam(undefined, '2026-11')).toBe('2026-11');
+    expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+  });
+
+  it('fills the bar by what was spent, full when over', () => {
+    expect(usedPercent('350000', '1000000')).toBe(35);
+    expect(usedPercent('0', '1000000')).toBe(0);
+    expect(usedPercent('130000', '100000')).toBe(100);
+    expect(usedPercent('5000', '0')).toBe(100);
+    expect(usedPercent('-500', '1000')).toBe(0);
   });
 });
