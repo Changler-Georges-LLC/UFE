@@ -911,5 +911,51 @@
     "category": "Categoría",
     "choose": "Elige una categoría",
     "add": "Agregar"
+  },
+  "categories": {
+    "link": "Categorías",
+    "title": "Categorías",
+    "back": "Volver al libro",
+    "lead": "Empiezan con las de la plantilla dominicana. Puedes cambiarles el nombre, unirlas o archivarlas. Una categoría con movimientos nunca se borra: se archiva, y su historia queda como está.",
+    "expense": "De gasto",
+    "income": "De ingreso",
+    "archivedTitle": "Archivadas",
+    "mergedInto": "Unida a {name}",
+    "archivedNote": "Archivada: ya no recibe movimientos.",
+    "own": "Tuya",
+    "template": "De la plantilla",
+    "actions": {
+      "rename": "Cambiar nombre",
+      "merge": "Unir con otra",
+      "archive": "Archivar",
+      "unarchive": "Volver a usar",
+      "delete": "Borrar",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "working": "Guardando…",
+      "restoreName": "Volver al nombre original"
+    },
+    "renameLabel": "Nuevo nombre",
+    "mergeLabel": "Unir con",
+    "mergeHelp": "Sus movimientos se quedan donde están, pero desde ahora cuentan como «{name}». Esta categoría queda archivada.",
+    "mergeConfirm": "Unir",
+    "choose": "Elige una categoría",
+    "add": {
+      "title": "Agregar una categoría",
+      "type": "Tipo",
+      "name": "Nombre",
+      "nameHint": "Por ejemplo: Mascotas",
+      "submit": "Agregar",
+      "submitting": "Agregando…",
+      "saved": "Se agregó «{name}»."
+    },
+    "errors": {
+      "hasEntries": "Esta categoría tiene movimientos, así que no se puede borrar. Puedes archivarla: deja de usarse y su historia queda igual.",
+      "fromTemplate": "Las categorías de la plantilla no se borran; puedes archivarla.",
+      "inUse": "Algo todavía usa esta categoría (un presupuesto, por ejemplo). Puedes archivarla.",
+      "nameTaken": "Ya hay una categoría con ese nombre.",
+      "name": "Escribe un nombre.",
+      "generic": "No pudimos hacer el cambio. Inténtalo de nuevo."
+    }
   }
 }

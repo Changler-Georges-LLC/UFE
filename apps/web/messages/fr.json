@@ -911,5 +911,51 @@
     "category": "Catégorie",
     "choose": "Choisissez une catégorie",
     "add": "Ajouter"
+  },
+  "categories": {
+    "link": "Catégories",
+    "title": "Catégories",
+    "back": "Retour au grand livre",
+    "lead": "Elles partent du modèle dominicain. Vous pouvez les renommer, les fusionner ou les archiver. Une catégorie avec des écritures n’est jamais supprimée : elle est archivée et son historique reste tel quel.",
+    "expense": "Dépenses",
+    "income": "Revenus",
+    "archivedTitle": "Archivées",
+    "mergedInto": "Fusionnée dans {name}",
+    "archivedNote": "Archivée : ne reçoit plus d’écritures.",
+    "own": "À vous",
+    "template": "Du modèle",
+    "actions": {
+      "rename": "Renommer",
+      "merge": "Fusionner avec une autre",
+      "archive": "Archiver",
+      "unarchive": "Réutiliser",
+      "delete": "Supprimer",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "working": "Enregistrement…",
+      "restoreName": "Revenir au nom d’origine"
+    },
+    "renameLabel": "Nouveau nom",
+    "mergeLabel": "Fusionner dans",
+    "mergeHelp": "Ses écritures restent où elles sont, mais comptent désormais comme « {name} ». Cette catégorie est archivée.",
+    "mergeConfirm": "Fusionner",
+    "choose": "Choisissez une catégorie",
+    "add": {
+      "title": "Ajouter une catégorie",
+      "type": "Type",
+      "name": "Nom",
+      "nameHint": "Par exemple : Animaux",
+      "submit": "Ajouter",
+      "submitting": "Ajout…",
+      "saved": "« {name} » ajoutée."
+    },
+    "errors": {
+      "hasEntries": "Cette catégorie a des écritures, elle ne peut donc pas être supprimée. Vous pouvez l’archiver : elle n’est plus utilisée et son historique reste le même.",
+      "fromTemplate": "Les catégories du modèle ne sont pas supprimées ; vous pouvez l’archiver.",
+      "inUse": "Quelque chose utilise encore cette catégorie (un budget, par exemple). Vous pouvez l’archiver.",
+      "nameTaken": "Une catégorie porte déjà ce nom.",
+      "name": "Saisissez un nom.",
+      "generic": "Nous n’avons pas pu faire le changement. Réessayez."
+    }
   }
 }

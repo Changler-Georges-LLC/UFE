@@ -120,6 +120,13 @@
       "when": 1793773776657,
       "tag": "0016_budgets",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793774710132,
+      "tag": "0017_category_merge",
+      "breakpoints": true
     }
   ]
 }

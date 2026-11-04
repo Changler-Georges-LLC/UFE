@@ -6,6 +6,7 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
+import { categoryGroups } from '@/lib/ledger';
 import { monthFromParam, shiftMonth, usedPercent } from '@/lib/budgets';
 import { allocate, payFromAccounts, receiptProblem, refundable, spendCategories } from '@/lib/spending';
 import { horizonFromParam, statedExclusions } from '@/lib/available';
@@ -507,5 +508,21 @@ describe('US-022 budgets on the page', () => {
     expect(usedPercent('130000', '100000')).toBe(100);
     expect(usedPercent('5000', '0')).toBe(100);
     expect(usedPercent('-500', '1000')).toBe(0);
+  });
+});
+
+describe('DEV-027 categories on the page', () => {
+  it('groups live categories by kind and puts archived ones apart; money accounts and groups are not categories', () => {
+    const base = { parentId: null, code: '', templateKey: null, name: 'x', isGroup: false, archived: false, balanceMinor: '0', moneyKind: null };
+    const groups = categoryGroups([
+      { ...base, id: 'food', type: 'expense' as const },
+      { ...base, id: 'salary', type: 'income' as const },
+      { ...base, id: 'old', type: 'expense' as const, archived: true, mergedIntoId: 'food' },
+      { ...base, id: 'bank', type: 'asset' as const, moneyKind: 'bank' as const },
+      { ...base, id: 'group', type: 'expense' as const, isGroup: true },
+    ]);
+    expect(groups.expense.map((a) => a.id)).toEqual(['food']);
+    expect(groups.income.map((a) => a.id)).toEqual(['salary']);
+    expect(groups.archived.map((a) => a.id)).toEqual(['old']);
   });
 });

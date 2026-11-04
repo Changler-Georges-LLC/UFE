@@ -1,12 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Headers,
   HttpCode,
   HttpStatus,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   Res,
@@ -22,6 +24,7 @@ import { CASH_COUNT_REASONS, MONEY_KINDS } from '../db/schema';
 import { AccountsService } from './accounts.service';
 import { AvailableMoney, AvailableMoneyService, HoldView } from './available-money.service';
 import { CashCountService, CashCountView } from './cash-count.service';
+import { CategoriesService } from './categories.service';
 import { CsvLocale, drillDownCsv } from './csv';
 import { DrillDown, DrillDownService } from './drilldown.service';
 import { AccountView, EntryView, LedgerService } from './ledger.service';
@@ -83,6 +86,19 @@ export const CreateAccountSchema = z.object({
 });
 export class CreateAccountDto extends createZodDto(CreateAccountSchema) {}
 
+export const CreateCategorySchema = z.object({
+  type: z.enum(['expense', 'income']),
+  name: z.string().trim().min(1).max(80),
+});
+export class CreateCategoryDto extends createZodDto(CreateCategorySchema) {}
+
+/** `null` gives a template category back its translated name. */
+export const RenameCategorySchema = z.object({ name: z.string().trim().min(1).max(80).nullable() });
+export class RenameCategoryDto extends createZodDto(RenameCategorySchema) {}
+
+export const MergeCategorySchema = z.object({ intoId: z.uuid() });
+export class MergeCategoryDto extends createZodDto(MergeCategorySchema) {}
+
 export const CashCountSchema = z.object({
   accountId: z.uuid(),
   countedMinor: z.string().regex(/^(0|[1-9][0-9]{0,15})$/),
@@ -121,7 +137,59 @@ export class LedgerController {
     private readonly accountsService: AccountsService,
     private readonly cashCounts: CashCountService,
     private readonly available: AvailableMoneyService,
+    private readonly categories: CategoriesService,
   ) {}
+
+  /** POST /v1/spaces/:id/categories — DEV-027: a spending or income category of your own. */
+  @Post('categories')
+  @HttpCode(HttpStatus.CREATED)
+  async createCategory(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: CreateCategoryDto,
+  ): Promise<{ account: AccountView }> {
+    const created = await this.categories.create(auth.user, spaceId, requireIdempotencyKey(key), body);
+    return { account: await this.accountView(auth.user.id, spaceId, created.id) };
+  }
+
+  @Patch('categories/:accountId')
+  async renameCategory(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('accountId', AccountId) accountId: string,
+    @Body() body: RenameCategoryDto,
+  ): Promise<{ account: AccountView }> {
+    await this.categories.rename(auth.user, spaceId, accountId, body.name);
+    return { account: await this.accountView(auth.user.id, spaceId, accountId) };
+  }
+
+  /** FR-045: fold a category into another; its lines stay as posted and now count as the target. */
+  @Post('categories/:accountId/merge')
+  @HttpCode(HttpStatus.OK)
+  async mergeCategory(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('accountId', AccountId) accountId: string,
+    @Body() body: MergeCategoryDto,
+  ): Promise<{ account: AccountView; into: AccountView }> {
+    await this.categories.merge(auth.user, spaceId, accountId, body.intoId);
+    return {
+      account: await this.accountView(auth.user.id, spaceId, accountId),
+      into: await this.accountView(auth.user.id, spaceId, body.intoId),
+    };
+  }
+
+  /** AC-04.5: refused with archiving offered when the category holds entries. */
+  @Delete('categories/:accountId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteCategory(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('accountId', AccountId) accountId: string,
+  ): Promise<void> {
+    await this.categories.remove(auth.user, spaceId, accountId);
+  }
 
   /** GET /v1/spaces/:id/available-money?horizon= — US-016: five components, each drillable. */
   @Get('available-money')

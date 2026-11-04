@@ -1800,3 +1800,54 @@ h2 {
   gap: 4px;
   justify-items: start;
 }
+
+/* ---------- Categories (DEV-027) ---------- */
+
+.card-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.category-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.category-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.category-row:last-child {
+  border-bottom: 0;
+}
+.category-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.category-line .entry-main {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.category-line .tag {
+  margin-left: 8px;
+}
+.category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.category-row.is-archived .person-name {
+  color: var(--muted);
+}
+.category-problem {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.category-problem span {
+  flex: 1 1 220px;
+}

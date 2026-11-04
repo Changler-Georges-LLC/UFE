@@ -4,12 +4,13 @@ import { LedgerController } from './ledger.controller';
 import { AccountsService } from './accounts.service';
 import { AvailableMoneyService } from './available-money.service';
 import { CashCountService } from './cash-count.service';
+import { CategoriesService } from './categories.service';
 import { DrillDownService } from './drilldown.service';
 import { LedgerService } from './ledger.service';
 
 @Module({
   imports: [SpacesModule],
   controllers: [LedgerController],
-  providers: [LedgerService, DrillDownService, AccountsService, CashCountService, AvailableMoneyService],
+  providers: [LedgerService, DrillDownService, AccountsService, CashCountService, AvailableMoneyService, CategoriesService],
 })
 export class LedgerModule {}

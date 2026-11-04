@@ -5,6 +5,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Account, accounts, journalEntries, journalLines, MoneyKind, User } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
+import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
 
 export interface CreateAccountInput {
   kind: MoneyKind;
@@ -138,6 +139,12 @@ export class AccountsService {
     if (account.isGroup) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'account_is_group', 'A group of accounts cannot be archived.');
     }
+    if (archived && account.templateKey && REQUIRED_CATEGORY_KEYS.has(account.templateKey)) {
+      throw new AppError(HttpStatus.CONFLICT, 'category_required', 'UFE posts to this category on its own; it can be renamed, not archived.');
+    }
+    if (!archived && account.mergedIntoId) {
+      throw new AppError(HttpStatus.CONFLICT, 'account_merged', 'This category was merged into another and stays archived.');
+    }
     const [updated] = await this.db
       .update(accounts)
       .set({ archivedAt: archived ? (account.archivedAt ?? this.clock.now()) : null })
@@ -146,8 +153,8 @@ export class AccountsService {
     return updated!;
   }
 
-  /** The next free code in a group: 1500, 1510, … (2500, … for cards), after the template's codes. */
-  private async nextCode(tx: Pick<Database, 'select'>, spaceId: string, prefix: '1' | '2'): Promise<string> {
+  /** The next free code in a group: 1500, 1510, … (2500 for cards, 4910 / 5960 for categories), after the template's codes. */
+  async nextCode(tx: Pick<Database, 'select'>, spaceId: string, prefix: '1' | '2' | '4' | '5'): Promise<string> {
     const rows = await tx
       .select({ code: accounts.code })
       .from(accounts)
