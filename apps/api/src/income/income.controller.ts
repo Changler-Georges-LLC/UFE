@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AppError } from '../common/errors';
-import { DEDUCTION_TYPES } from '../db/schema';
+import { DEDUCTION_TYPES, INCOME_CADENCES } from '../db/schema';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
+import { ExpectedIncomeService, ExpectedItem, IncomeOutlook, IncomeRuleView } from './expected.service';
 import { IncomeMonths, IncomeRecordView, IncomeService } from './income.service';
 import { PayslipsService, PayslipView, PayslipYear } from './payslips.service';
 
@@ -125,5 +126,146 @@ export class IncomeRecordsController {
     const parsed = MonthsQuery.safeParse(query);
     if (!parsed.success) throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Bad months query.', parsed.error.issues);
     return this.income.months(auth.user.id, spaceId, parsed.data.months, parsed.data.include === 'non_recurring');
+  }
+}
+
+export const ExpectedSchema = z.object({
+  source: z.string().trim().min(1).max(120),
+  dueOn: z.iso.date(),
+  amountMinor: AmountMinor,
+  categoryAccountId: z.uuid().optional(),
+});
+export class ExpectedDto extends createZodDto(ExpectedSchema) {}
+
+export const RuleSchema = z.object({
+  source: z.string().trim().min(1).max(120),
+  amountMinor: AmountMinor,
+  cadence: z.enum(INCOME_CADENCES),
+  dayOfMonth: z.number().int().min(1).max(31).optional(),
+  startsOn: z.iso.date(),
+  categoryAccountId: z.uuid().optional(),
+});
+export class RuleDto extends createZodDto(RuleSchema) {}
+
+export const ReceiveSchema = z.object({
+  depositAccountId: z.uuid(),
+  receivedOn: z.iso.date().optional(),
+  amountMinor: AmountMinor.optional(),
+});
+export class ReceiveDto extends createZodDto(ReceiveSchema) {}
+
+export const SkipSchema = z.object({ reason: z.string().trim().min(1).max(200) });
+export class SkipDto extends createZodDto(SkipSchema) {}
+
+export const StopSchema = z.object({ endsOn: z.iso.date().optional() });
+export class StopDto extends createZodDto(StopSchema) {}
+
+const OutlookQuery = z.object({ days: z.coerce.number().int().min(7).max(365).default(60) });
+const DueOn = z.iso.date();
+const RuleId = new ParseUUIDPipe({ version: '4' });
+
+function dueOn(value: string): string {
+  if (!DueOn.safeParse(value).success) throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Bad date.');
+  return value;
+}
+
+/** US-019: expected income — marked as expected, never spendable, received or skipped when it resolves. */
+@Controller('spaces/:id')
+export class ExpectedIncomeController {
+  constructor(private readonly expected: ExpectedIncomeService) {}
+
+  @Post('expected-income')
+  @HttpCode(HttpStatus.CREATED)
+  async expect(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: ExpectedDto,
+  ): Promise<{ expected: ExpectedItem }> {
+    return { expected: await this.expected.expect(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  /** GET /v1/spaces/:id/expected-income?days=60 — upcoming, missed (findings), recently settled, rules. */
+  @Get('expected-income')
+  async outlook(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Query() query: Record<string, string>,
+  ): Promise<IncomeOutlook> {
+    const parsed = OutlookQuery.safeParse(query);
+    if (!parsed.success) throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Bad days.', parsed.error.issues);
+    return this.expected.outlook(auth.user.id, spaceId, parsed.data.days);
+  }
+
+  @Post('expected-income/:expectedId/receive')
+  @HttpCode(HttpStatus.OK)
+  async receiveOne(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('expectedId', RuleId) expectedId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: ReceiveDto,
+  ): Promise<{ expected: ExpectedItem }> {
+    return { expected: await this.expected.receive(auth.user, spaceId, requireIdempotencyKey(key), { expectedId }, body) };
+  }
+
+  @Post('expected-income/:expectedId/skip')
+  @HttpCode(HttpStatus.OK)
+  async skipOne(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('expectedId', RuleId) expectedId: string,
+    @Body() body: SkipDto,
+  ): Promise<{ expected: ExpectedItem }> {
+    return { expected: await this.expected.skip(auth.user, spaceId, { expectedId }, body.reason) };
+  }
+
+  @Post('income-rules')
+  @HttpCode(HttpStatus.CREATED)
+  async createRule(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: RuleDto,
+  ): Promise<{ rule: IncomeRuleView }> {
+    return { rule: await this.expected.createRule(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  @Post('income-rules/:ruleId/stop')
+  @HttpCode(HttpStatus.OK)
+  async stopRule(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('ruleId', RuleId) ruleId: string,
+    @Body() body: StopDto,
+  ): Promise<{ rule: IncomeRuleView }> {
+    return { rule: await this.expected.stopRule(auth.user, spaceId, ruleId, body.endsOn) };
+  }
+
+  @Post('income-rules/:ruleId/instances/:dueOn/receive')
+  @HttpCode(HttpStatus.OK)
+  async receiveInstance(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('ruleId', RuleId) ruleId: string,
+    @Param('dueOn') due: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: ReceiveDto,
+  ): Promise<{ expected: ExpectedItem }> {
+    return {
+      expected: await this.expected.receive(auth.user, spaceId, requireIdempotencyKey(key), { ruleId, dueOn: dueOn(due) }, body),
+    };
+  }
+
+  @Post('income-rules/:ruleId/instances/:dueOn/skip')
+  @HttpCode(HttpStatus.OK)
+  async skipInstance(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('ruleId', RuleId) ruleId: string,
+    @Param('dueOn') due: string,
+    @Body() body: SkipDto,
+  ): Promise<{ expected: ExpectedItem }> {
+    return { expected: await this.expected.skip(auth.user, spaceId, { ruleId, dueOn: dueOn(due) }, body.reason) };
   }
 }

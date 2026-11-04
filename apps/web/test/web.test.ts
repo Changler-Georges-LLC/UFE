@@ -7,7 +7,16 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { horizonFromParam, statedExclusions } from '@/lib/available';
-import { barScale, depositAccounts, includeOneOffFromParam, incomeCategories, payslipNet, tabFromParam, yearFromParam } from '@/lib/income';
+import {
+  barScale,
+  depositAccounts,
+  includeOneOffFromParam,
+  incomeCategories,
+  payslipNet,
+  settlePath,
+  tabFromParam,
+  yearFromParam,
+} from '@/lib/income';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
 import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, CASH_COUNT_REASONS, cashVariance, MONEY_KINDS, movementLines, transferAccounts } from '@/lib/ledger';
 
@@ -422,5 +431,22 @@ describe('US-018 income months on the page', () => {
       { ...base, id: 'food', type: 'expense' as const },
     ];
     expect(incomeCategories(list).map((a) => a.id)).toEqual(['freelance']);
+  });
+});
+
+describe('US-019 expected income on the page', () => {
+  it('opens the expected tab from the URL', () => {
+    expect(tabFromParam('esperado')).toBe('expected');
+    expect(tabFromParam('otro')).toBe('other');
+    expect(tabFromParam('x')).toBe('payslip');
+  });
+
+  it('settles a one-off by its id and a rule instance by rule and date', () => {
+    expect(settlePath('s1', { expectedId: 'e1', ruleId: null, dueOn: '2026-11-25' }, 'receive')).toBe(
+      '/v1/spaces/s1/expected-income/e1/receive',
+    );
+    expect(settlePath('s1', { expectedId: null, ruleId: 'r1', dueOn: '2026-11-10' }, 'skip')).toBe(
+      '/v1/spaces/s1/income-rules/r1/instances/2026-11-10/skip',
+    );
   });
 });

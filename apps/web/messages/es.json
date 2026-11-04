@@ -640,7 +640,8 @@
     },
     "tabs": {
       "payslip": "Un sueldo",
-      "other": "Otro ingreso"
+      "other": "Otro ingreso",
+      "expected": "Lo que esperas"
     },
     "months": {
       "title": "Tus meses",
@@ -698,6 +699,77 @@
       "title": "Otros ingresos recientes",
       "oneOff": "Único",
       "reversed": "Anulado: ya no cuenta"
+    },
+    "expected": {
+      "title": "Lo que esperas recibir",
+      "lead": "Dinero que todavía no tienes. Nunca cuenta como disponible: solo aparece aquí, para que lo veas venir.",
+      "upcomingTotal": "{amount} esperados hasta el {date}",
+      "notSpendable": "No cuenta como disponible",
+      "missedTitle": "Lo que no llegó",
+      "missedLead": "Fechas que pasaron sin que registraras el ingreso. No es un mes sin ingresos: es algo que revisar.",
+      "missedItem": "Esperabas {amount} de {source} el {date}.",
+      "upcomingTitle": "Lo que viene",
+      "upcomingEmpty": "No esperas nada en los próximos {days} días.",
+      "settledTitle": "Resuelto hace poco",
+      "received": "Llegó",
+      "receivedDifferent": "Llegó {amount}",
+      "skipped": "No llegó: {reason}",
+      "repeats": {
+        "monthly": "Cada mes, el día {day}",
+        "twice_monthly": "Cada quincena (15 y fin de mes)",
+        "biweekly": "Cada dos semanas"
+      },
+      "rulesTitle": "Lo que se repite",
+      "next": "Próximo: {date}",
+      "ended": "Terminó el {date}",
+      "stop": "Ya no se repite",
+      "stopping": "Deteniendo…",
+      "arrived": "Llegó",
+      "arrivedTitle": "¿Cuánto llegó y a dónde?",
+      "wontCome": "No va a llegar",
+      "reason": "¿Por qué no va a llegar?",
+      "reasonHint": "Por ejemplo: el cliente canceló",
+      "confirmArrived": "Registrar ingreso",
+      "confirmSkip": "Marcar que no llega",
+      "cancel": "Cancelar",
+      "saving": "Guardando…",
+      "errors": {
+        "generic": "No pudimos guardarlo. Inténtalo de nuevo.",
+        "reason": "Escribe por qué no va a llegar.",
+        "amount": "Escribe el monto que llegó.",
+        "settled": "Esto ya estaba resuelto."
+      },
+      "form": {
+        "title": "Anotar algo que esperas",
+        "lead": "Un pago prometido, una factura por cobrar, tu quincena. Queda marcado como esperado hasta que llegue.",
+        "once": "Una vez",
+        "repeating": "Se repite",
+        "source": "De quién",
+        "sourceHint": "Por ejemplo: Agencia Caribe",
+        "amount": "Monto",
+        "dueOn": "Cuándo",
+        "startsOn": "Desde",
+        "cadence": "Cada cuánto",
+        "dayOfMonth": "Día del mes",
+        "category": "Tipo de ingreso",
+        "submit": "Guardar lo esperado",
+        "submitting": "Guardando…",
+        "saved": "Guardado: {amount} esperados de {source}.",
+        "errors": {
+          "source": "Escribe de quién esperas el dinero.",
+          "amount": "Escribe el monto.",
+          "day": "Elige un día entre 1 y 31.",
+          "generic": "No pudimos guardarlo. Inténtalo de nuevo."
+        },
+        "cadences": {
+          "monthly": "Cada mes",
+          "twice_monthly": "Cada quincena (15 y fin de mes)",
+          "biweekly": "Cada dos semanas"
+        }
+      },
+      "amountLabel": "Monto que llegó",
+      "receivedOn": "Fecha en que llegó",
+      "deposit": "Llegó a"
     }
   }
 }

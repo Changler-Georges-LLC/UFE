@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
 import { SpacesModule } from '../spaces/spaces.module';
-import { IncomeController, IncomeRecordsController } from './income.controller';
+import { ExpectedIncomeService } from './expected.service';
+import { ExpectedIncomeController, IncomeController, IncomeRecordsController } from './income.controller';
 import { IncomeService } from './income.service';
 import { PayslipsService } from './payslips.service';
 
 @Module({
   imports: [SpacesModule],
-  controllers: [IncomeController, IncomeRecordsController],
-  providers: [PayslipsService, IncomeService],
+  controllers: [IncomeController, IncomeRecordsController, ExpectedIncomeController],
+  providers: [PayslipsService, IncomeService, ExpectedIncomeService],
 })
 export class IncomeModule {}

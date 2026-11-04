@@ -92,10 +92,11 @@ export interface IncomeMonths {
   thisMonth: { minor: string; vsTypicalMinor: string | null };
 }
 
-/** `?tipo=otro` opens the other-income form; anything else is the payslip. */
-export type IncomeTab = 'payslip' | 'other';
+/** `?tipo=otro` opens the other-income form, `?tipo=esperado` the expected one; anything else is the payslip. */
+export type IncomeTab = 'payslip' | 'other' | 'expected';
+export const TAB_PARAM: Record<IncomeTab, string | null> = { payslip: null, other: 'otro', expected: 'esperado' };
 export function tabFromParam(value: unknown): IncomeTab {
-  return value === 'otro' ? 'other' : 'payslip';
+  return value === 'otro' ? 'other' : value === 'esperado' ? 'expected' : 'payslip';
 }
 
 /** FR-048: one-offs stay out of the comparison unless `?unicos=1`. */
@@ -120,4 +121,51 @@ export function barScale(months: IncomeMonth[], typicalMinor: string | null) {
     bars: months.map((m) => ({ regular: pct(BigInt(m.recurringMinor)), oneOff: pct(BigInt(m.nonRecurringMinor)) })),
     typical: typicalMinor ? pct(BigInt(typicalMinor)) : null,
   };
+}
+
+export const INCOME_CADENCES = ['monthly', 'twice_monthly', 'biweekly'] as const;
+export type IncomeCadence = (typeof INCOME_CADENCES)[number];
+
+export interface ExpectedItem {
+  key: string;
+  expectedId: string | null;
+  ruleId: string | null;
+  source: string;
+  dueOn: string;
+  amountMinor: string;
+  categoryAccountId: string;
+  state: 'expected' | 'missed' | 'received' | 'skipped';
+  skipReason: string | null;
+  incomeRecordId: string | null;
+  receivedMinor: string | null;
+  settledAt: string | null;
+}
+
+export interface IncomeRuleView {
+  id: string;
+  source: string;
+  amountMinor: string;
+  cadence: IncomeCadence;
+  dayOfMonth: number | null;
+  startsOn: string;
+  endsOn: string | null;
+  categoryAccountId: string;
+  nextDueOn: string | null;
+}
+
+export interface IncomeOutlook {
+  asOf: string;
+  through: string;
+  upcoming: ExpectedItem[];
+  missed: ExpectedItem[];
+  settled: ExpectedItem[];
+  rules: IncomeRuleView[];
+  totals: { upcomingMinor: string; missedMinor: string };
+}
+
+/** Where receiving or skipping an item goes: a one-off by its id, a rule instance by rule and date. */
+export function settlePath(spaceId: string, item: Pick<ExpectedItem, 'expectedId' | 'ruleId' | 'dueOn'>, action: 'receive' | 'skip'): string {
+  return item.ruleId
+    ? `/v1/spaces/${spaceId}/income-rules/${item.ruleId}/instances/${item.dueOn}/${action}`
+    : `/v1/spaces/${spaceId}/expected-income/${item.expectedId}/${action}`;
 }

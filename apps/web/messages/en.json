@@ -640,7 +640,8 @@
     },
     "tabs": {
       "payslip": "A salary",
-      "other": "Other income"
+      "other": "Other income",
+      "expected": "What you expect"
     },
     "months": {
       "title": "Your months",
@@ -698,6 +699,77 @@
       "title": "Recent other income",
       "oneOff": "One-off",
       "reversed": "Cancelled: no longer counts"
+    },
+    "expected": {
+      "title": "What you expect to receive",
+      "lead": "Money you do not have yet. It never counts as available: it only shows here, so you can see it coming.",
+      "upcomingTotal": "{amount} expected through {date}",
+      "notSpendable": "Not counted as available",
+      "missedTitle": "What did not arrive",
+      "missedLead": "Dates that passed with no income recorded. Not a month without income: something to look into.",
+      "missedItem": "You expected {amount} from {source} on {date}.",
+      "upcomingTitle": "Coming up",
+      "upcomingEmpty": "Nothing expected in the next {days} days.",
+      "settledTitle": "Recently resolved",
+      "received": "Arrived",
+      "receivedDifferent": "{amount} arrived",
+      "skipped": "Did not arrive: {reason}",
+      "repeats": {
+        "monthly": "Every month, on the {day}",
+        "twice_monthly": "Every quincena (15th and month end)",
+        "biweekly": "Every two weeks"
+      },
+      "rulesTitle": "What repeats",
+      "next": "Next: {date}",
+      "ended": "Ended {date}",
+      "stop": "Stop repeating",
+      "stopping": "Stopping…",
+      "arrived": "It arrived",
+      "arrivedTitle": "How much arrived, and where?",
+      "wontCome": "It won’t come",
+      "reason": "Why won’t it come?",
+      "reasonHint": "For example: the client cancelled",
+      "confirmArrived": "Record income",
+      "confirmSkip": "Mark as not coming",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "errors": {
+        "generic": "We couldn’t save it. Please try again.",
+        "reason": "Say why it won’t come.",
+        "amount": "Enter the amount that arrived.",
+        "settled": "This was already resolved."
+      },
+      "form": {
+        "title": "Note something you expect",
+        "lead": "A promised payment, an invoice to collect, your quincena. It stays marked as expected until it arrives.",
+        "once": "Once",
+        "repeating": "Repeats",
+        "source": "From whom",
+        "sourceHint": "For example: Agencia Caribe",
+        "amount": "Amount",
+        "dueOn": "When",
+        "startsOn": "Starting",
+        "cadence": "How often",
+        "dayOfMonth": "Day of the month",
+        "category": "Kind of income",
+        "submit": "Save what you expect",
+        "submitting": "Saving…",
+        "saved": "Saved: {amount} expected from {source}.",
+        "errors": {
+          "source": "Say who you expect the money from.",
+          "amount": "Enter the amount.",
+          "day": "Choose a day from 1 to 31.",
+          "generic": "We couldn’t save it. Please try again."
+        },
+        "cadences": {
+          "monthly": "Every month",
+          "twice_monthly": "Every quincena (15th and month end)",
+          "biweekly": "Every two weeks"
+        }
+      },
+      "amountLabel": "Amount that arrived",
+      "receivedOn": "Date it arrived",
+      "deposit": "Arrived in"
     }
   }
 }
