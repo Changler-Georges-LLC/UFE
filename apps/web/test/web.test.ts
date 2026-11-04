@@ -7,6 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { horizonFromParam, statedExclusions } from '@/lib/available';
+import { depositAccounts, payslipNet, yearFromParam } from '@/lib/income';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
 import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, CASH_COUNT_REASONS, cashVariance, MONEY_KINDS, movementLines, transferAccounts } from '@/lib/ledger';
 
@@ -355,5 +356,37 @@ describe('US-016 available money on the page', () => {
       ],
     };
     expect(statedExclusions(money as never)).toEqual(['savings', 'expected_income']);
+  });
+});
+
+describe('US-017 the payslip on the page', () => {
+  it('AC-04.1: works out net from gross and the deductions, as the API will', () => {
+    expect(payslipNet('8500000', ['258400', '243950', '97650'])).toEqual({ deductionsMinor: '600000', netMinor: '7900000' });
+    expect(payslipNet('8500000', [])).toEqual({ deductionsMinor: '0', netMinor: '8500000' });
+  });
+
+  it('counts unfinished deductions as zero, and gives no net until there is a gross', () => {
+    expect(payslipNet('100000', [null, '2500'])).toEqual({ deductionsMinor: '2500', netMinor: '97500' });
+    expect(payslipNet(null, ['2500'])).toEqual({ deductionsMinor: '2500', netMinor: null });
+    expect(payslipNet('1000', ['1500']).netMinor).toBe('-500');
+  });
+
+  it('offers money accounts for the net, never a card, a group or an archived one', () => {
+    const base = { parentId: null, code: '', type: 'asset' as const, templateKey: null, name: 'x', isGroup: false, archived: false, balanceMinor: '0' };
+    const list = [
+      { ...base, id: 'bank', moneyKind: 'bank' as const },
+      { ...base, id: 'card', moneyKind: 'credit_card' as const, type: 'liability' as const },
+      { ...base, id: 'old', moneyKind: 'cash' as const, archived: true },
+      { ...base, id: 'food', moneyKind: null, type: 'expense' as const },
+      { ...base, id: 'savings', moneyKind: 'savings' as const },
+    ];
+    expect(depositAccounts(list).map((a) => a.id)).toEqual(['bank', 'savings']);
+  });
+
+  it('reads the year from the URL, never a future or nonsense one', () => {
+    expect(yearFromParam('2025', 2026)).toBe(2025);
+    expect(yearFromParam('2031', 2026)).toBe(2026);
+    expect(yearFromParam('dos mil', 2026)).toBe(2026);
+    expect(yearFromParam(undefined, 2026)).toBe(2026);
   });
 });

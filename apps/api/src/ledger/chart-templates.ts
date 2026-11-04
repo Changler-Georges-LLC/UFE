@@ -36,6 +36,11 @@ const personal: TemplateAccount[] = [
   { key: 'health', code: '5500', type: 'expense', parent: 'group_expense' },
   { key: 'education', code: '5600', type: 'expense', parent: 'group_expense' },
   { key: 'family_support', code: '5700', type: 'expense', parent: 'group_expense' },
+  // FR-039: where payslip deductions land, one account per deduction type.
+  { key: 'income_tax', code: '5810', type: 'expense', parent: 'group_expense' },
+  { key: 'health_contribution', code: '5820', type: 'expense', parent: 'group_expense' },
+  { key: 'pension_contribution', code: '5830', type: 'expense', parent: 'group_expense' },
+  { key: 'other_deductions', code: '5890', type: 'expense', parent: 'group_expense' },
   { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
   { key: 'cash_over_short', code: '5950', type: 'expense', parent: 'group_expense' },
 ];

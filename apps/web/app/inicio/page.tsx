@@ -73,6 +73,11 @@ export default async function SignedInHome({
               <Link href="/libro" className="btn btn-accent">
                 {m.ledger.link}
               </Link>
+              {active.kind === 'personal' && (
+                <Link href="/ingresos" className="btn btn-ghost">
+                  {m.income.link}
+                </Link>
+              )}
               {active.kind !== 'personal' && (active.role === 'owner' || active.role === 'administrator') && (
                 <Link href={`/espacios/${active.id}/miembros`} className="btn btn-ghost">
                   {m.members.link}

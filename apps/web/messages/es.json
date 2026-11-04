@@ -300,7 +300,11 @@
     "rent": "Alquiler",
     "wages": "Sueldos",
     "bank_fees": "Cargos bancarios",
-    "cash_over_short": "Faltantes y sobrantes de efectivo"
+    "cash_over_short": "Faltantes y sobrantes de efectivo",
+    "income_tax": "Impuesto sobre la renta (ISR)",
+    "health_contribution": "Seguro de salud (SFS)",
+    "pension_contribution": "Pensión (AFP)",
+    "other_deductions": "Otros descuentos de nómina"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -569,6 +573,69 @@
         "date": "La fecha tiene que ser hoy o después.",
         "generic": "No pudimos guardar la retención."
       }
+    }
+  },
+  "income": {
+    "link": "Ingresos",
+    "title": "Tus ingresos",
+    "back": "Volver al inicio",
+    "lead": "Tu sueldo tal como lo dice el volante de pago: lo bruto, cada descuento y lo que te llega.",
+    "personalOnly": "El sueldo se registra en tu espacio personal. Cámbiate a él para verlo.",
+    "payslip": {
+      "title": "Registrar un sueldo",
+      "lead": "Copia los montos de tu volante de pago. UFE calcula el neto y guarda cada descuento para tu historial de impuestos.",
+      "employer": "Quién te pagó",
+      "employerHint": "Por ejemplo: Banco Popular",
+      "payDate": "Fecha de pago",
+      "gross": "Sueldo bruto",
+      "deposit": "El neto llegó a",
+      "choose": "Elige una cuenta",
+      "deductions": "Descuentos",
+      "deductionsLead": "Cada descuento con su nombre, como aparece en el volante.",
+      "type": "Tipo",
+      "name": "Nombre",
+      "amount": "Monto",
+      "addDeduction": "Agregar descuento",
+      "remove": "Quitar",
+      "types": {
+        "income_tax": "Impuesto sobre la renta",
+        "health": "Seguro de salud",
+        "pension": "Pensión",
+        "other": "Otro"
+      },
+      "defaultNames": {
+        "income_tax": "ISR",
+        "health": "SFS",
+        "pension": "AFP"
+      },
+      "grossLabel": "Bruto",
+      "deductionsLabel": "Descuentos",
+      "netLabel": "Neto que recibes",
+      "submit": "Guardar sueldo",
+      "submitting": "Guardando…",
+      "saved": "Sueldo guardado: te llegaron {amount}.",
+      "noAccounts": "Primero agrega una cuenta de banco o de efectivo donde recibir el sueldo.",
+      "errors": {
+        "employer": "Escribe quién te pagó.",
+        "gross": "Escribe el sueldo bruto.",
+        "deposit": "Elige a qué cuenta llegó.",
+        "deductionName": "Ponle nombre a este descuento.",
+        "deductionAmount": "Escribe el monto de este descuento.",
+        "exceed": "Los descuentos tienen que dejar algo por recibir.",
+        "generic": "No pudimos guardar el sueldo. Inténtalo de nuevo."
+      }
+    },
+    "year": {
+      "title": "Tu {year}",
+      "empty": "Todavía no hay sueldos registrados en {year}.",
+      "count": "{count} sueldos",
+      "countOne": "1 sueldo",
+      "gross": "Bruto",
+      "deductions": "Descuentos",
+      "net": "Neto",
+      "byType": "Lo que se descontó, por tipo",
+      "reversed": "Anulado: ya no cuenta",
+      "previous": "Ver {year}"
     }
   }
 }
