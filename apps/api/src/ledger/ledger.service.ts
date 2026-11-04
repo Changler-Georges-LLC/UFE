@@ -18,6 +18,7 @@ import {
   User,
 } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
+import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
 
 export interface AccountView {
   id: string;
@@ -31,6 +32,10 @@ export interface AccountView {
   institution: string | null;
   visibility: AccountVisibility;
   archived: boolean;
+  /** DEV-027: the category this one was merged into; its own lines stay as posted. */
+  mergedIntoId: string | null;
+  /** DEV-027: a category the product posts to on its own; it cannot be archived or merged away. */
+  required: boolean;
   /** FR-019: the sum of the account's lines, on its normal side, in minor units. Never stored. */
   balanceMinor: string;
 }
@@ -100,6 +105,11 @@ const DB_REFUSALS: Record<string, { status: HttpStatus; code: string; message: s
   UF008: { status: HttpStatus.BAD_REQUEST, code: 'payslip_mismatch', message: 'The deductions do not add up to the payslip.' },
   UF009: { status: HttpStatus.BAD_REQUEST, code: 'split_mismatch', message: 'The parts do not sum to the total.' },
   UF010: { status: HttpStatus.BAD_REQUEST, code: 'split_mismatch', message: 'The refund lines do not sum to the refund.' },
+  UF011: {
+    status: HttpStatus.CONFLICT,
+    code: 'category_has_entries',
+    message: 'This account holds entries and cannot be deleted; archive it instead.',
+  },
 };
 
 const isOneReversalViolation = (err: unknown): boolean => {
@@ -190,6 +200,8 @@ export class LedgerService {
         institution: account.institution,
         visibility: account.visibility,
         archived: account.archivedAt !== null,
+        mergedIntoId: account.mergedIntoId,
+        required: account.templateKey !== null && REQUIRED_CATEGORY_KEYS.has(account.templateKey),
         balanceMinor: (DEBIT_NORMAL.has(account.type) ? net : -net).toString(),
       };
     });

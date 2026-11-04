@@ -911,5 +911,51 @@
     "category": "Category",
     "choose": "Choose a category",
     "add": "Add"
+  },
+  "categories": {
+    "link": "Categories",
+    "title": "Categories",
+    "back": "Back to the ledger",
+    "lead": "They start from the Dominican template. You can rename, merge or archive them. A category with entries is never deleted: it is archived, and its history stays as it is.",
+    "expense": "Spending",
+    "income": "Income",
+    "archivedTitle": "Archived",
+    "mergedInto": "Merged into {name}",
+    "archivedNote": "Archived: takes no new entries.",
+    "own": "Yours",
+    "template": "From the template",
+    "actions": {
+      "rename": "Rename",
+      "merge": "Merge into another",
+      "archive": "Archive",
+      "unarchive": "Use again",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "working": "Saving…",
+      "restoreName": "Restore original name"
+    },
+    "renameLabel": "New name",
+    "mergeLabel": "Merge into",
+    "mergeHelp": "Its entries stay where they are, but from now on they count as “{name}”. This category is archived.",
+    "mergeConfirm": "Merge",
+    "choose": "Choose a category",
+    "add": {
+      "title": "Add a category",
+      "type": "Kind",
+      "name": "Name",
+      "nameHint": "For example: Pets",
+      "submit": "Add",
+      "submitting": "Adding…",
+      "saved": "“{name}” added."
+    },
+    "errors": {
+      "hasEntries": "This category has entries, so it cannot be deleted. You can archive it: it stops being used and its history stays the same.",
+      "fromTemplate": "Template categories are not deleted; you can archive it.",
+      "inUse": "Something still uses this category (a budget, for example). You can archive it.",
+      "nameTaken": "There is already a category with that name.",
+      "name": "Enter a name.",
+      "generic": "We couldn’t make the change. Please try again."
+    }
   }
 }

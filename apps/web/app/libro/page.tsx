@@ -111,11 +111,16 @@ export default async function LedgerPage({
           <section className="card wide-card" aria-labelledby="accounts-title">
             <div className="card-head">
               <h2 id="accounts-title">{t.accountsTitle}</h2>
-              {permissions.canManageAccounts && (
-                <Link href="/libro/cuentas/nueva" className="btn btn-ghost btn-small">
-                  + {m.moneyAccounts.add}
+              <span className="card-head-actions">
+                <Link href="/libro/categorias" className="btn btn-ghost btn-small">
+                  {m.categories.link}
                 </Link>
-              )}
+                {permissions.canManageAccounts && (
+                  <Link href="/libro/cuentas/nueva" className="btn btn-ghost btn-small">
+                    + {m.moneyAccounts.add}
+                  </Link>
+                )}
+              </span>
             </div>
             {TYPE_ORDER.map((type) => {
               const list = accounts.filter((a) => a.type === type && !a.isGroup && !a.archived);

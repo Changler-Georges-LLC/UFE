@@ -275,6 +275,11 @@ export const accounts = pgTable(
     currency: text('currency').notNull(),
     /** FR-022: an account with entries is archived, never deleted. */
     archivedAt: timestamptz('archived_at'),
+    /**
+     * DEV-027 / FR-045: a category merged into another. Its lines stay where they were posted
+     * (entries are immutable); views that total by category count it as the one it joined.
+     */
+    mergedIntoId: uuid('merged_into_id').references((): AnyPgColumn => accounts.id),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
@@ -282,6 +287,8 @@ export const accounts = pgTable(
     index('accounts_space_idx').on(t.spaceId),
     check('accounts_type_known', sql`${t.type} in ('asset', 'liability', 'equity', 'income', 'expense')`),
     check('accounts_named', sql`${t.name} is not null or ${t.templateKey} is not null`),
+    check('accounts_merged_is_archived', sql`${t.mergedIntoId} is null or ${t.archivedAt} is not null`),
+    check('accounts_not_merged_into_itself', sql`${t.mergedIntoId} is null or ${t.mergedIntoId} <> ${t.id}`),
     check('accounts_currency_iso', sql`${t.currency} ~ '^[A-Z]{3}$'`),
     check(
       'accounts_money_kind_known',

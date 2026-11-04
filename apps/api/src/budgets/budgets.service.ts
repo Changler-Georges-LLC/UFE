@@ -4,6 +4,7 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { accounts, budgets, User } from '../db/schema';
+import { mergeTargets } from '../ledger/merge';
 import { SpacesService } from '../spaces/spaces.service';
 
 export interface BudgetLine {
@@ -245,6 +246,13 @@ export class BudgetsService {
          and e.entry_date between ${`${from}-01`} and ${lastDay(to)}
        group by 1, 2
     `);
-    return new Map((result.rows as { month: string; account: string; net: string }[]).map((r) => [`${r.month}:${r.account}`, BigInt(r.net)]));
+    // DEV-027: what was spent in a merged category counts as the category it joined.
+    const target = await mergeTargets(this.db, spaceId);
+    const out = new Map<string, bigint>();
+    for (const r of result.rows as { month: string; account: string; net: string }[]) {
+      const key = `${r.month}:${target(r.account)}`;
+      out.set(key, (out.get(key) ?? 0n) + BigInt(r.net));
+    }
+    return out;
   }
 }

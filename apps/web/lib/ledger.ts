@@ -16,6 +16,10 @@ export interface LedgerAccount {
   moneyKind?: MoneyKind | null;
   institution?: string | null;
   archived: boolean;
+  /** DEV-027: set on a category merged into another. */
+  mergedIntoId?: string | null;
+  /** DEV-027: a category UFE posts to on its own; renamed, never archived or merged away. */
+  required?: boolean;
   balanceMinor: string;
 }
 
@@ -127,4 +131,14 @@ export const CASH_COUNT_REASONS: CashCountReason[] = [
 /** US-015: counted minus expected, exactly; negative is short, positive is over. */
 export function cashVariance(expectedMinor: string, countedMinor: string | null): string | null {
   return countedMinor === null ? null : (BigInt(countedMinor) - BigInt(expectedMinor)).toString();
+}
+
+/** DEV-027: categories as the categories page shows them — live ones by kind, then the archived. */
+export function categoryGroups(accounts: LedgerAccount[]): { expense: LedgerAccount[]; income: LedgerAccount[]; archived: LedgerAccount[] } {
+  const categories = accounts.filter((a) => (a.type === 'expense' || a.type === 'income') && !a.isGroup);
+  return {
+    expense: categories.filter((a) => a.type === 'expense' && !a.archived),
+    income: categories.filter((a) => a.type === 'income' && !a.archived),
+    archived: categories.filter((a) => a.archived),
+  };
 }

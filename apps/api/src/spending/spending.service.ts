@@ -20,6 +20,7 @@ import {
 } from '../db/schema';
 import { MAX_DOCUMENT_BYTES, sniffType } from '../documents/document-types';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
+import { mergeTargets } from '../ledger/merge';
 import { SpacesService } from '../spaces/spaces.service';
 
 /** Each line names a category and either its amount or its share; one way or the other for all lines. */
@@ -251,18 +252,22 @@ export class SpendingService {
       live.length ? this.db.select().from(spendLines).where(inArray(spendLines.spendId, live)) : [],
       liveRefunds.length ? this.db.select().from(refundLines).where(inArray(refundLines.refundId, liveRefunds)) : [],
     ]);
+    // DEV-027: a merged category's lines count as the category it joined.
+    const target = await mergeTargets(this.db, spaceId);
     const byCategory = new Map<string, { spent: bigint; back: bigint; count: number }>();
     const slot = (id: string) => byCategory.get(id) ?? { spent: 0n, back: 0n, count: 0 };
     for (const l of lines) {
-      const c = slot(l.categoryAccountId);
+      const id = target(l.categoryAccountId);
+      const c = slot(id);
       c.spent += l.amountMinor;
       c.count++;
-      byCategory.set(l.categoryAccountId, c);
+      byCategory.set(id, c);
     }
     for (const l of backLines) {
-      const c = slot(l.categoryAccountId);
+      const id = target(l.categoryAccountId);
+      const c = slot(id);
       c.back += l.amountMinor;
-      byCategory.set(l.categoryAccountId, c);
+      byCategory.set(id, c);
     }
     const net = (c: { spent: bigint; back: bigint }) => c.spent - c.back;
     const categories = [...byCategory.entries()]

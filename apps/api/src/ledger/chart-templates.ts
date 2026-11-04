@@ -85,3 +85,18 @@ const business: TemplateAccount[] = [
 ];
 
 export const CHART_TEMPLATES: Record<SpaceKind, readonly TemplateAccount[]> = { personal, household, business };
+
+/**
+ * DEV-027: template categories the product posts to on its own — payslip deductions, the default
+ * income accounts, cash over/short. They can be renamed but never archived or merged away, or the
+ * flows that rely on them would have nowhere to post.
+ */
+export const REQUIRED_CATEGORY_KEYS: ReadonlySet<string> = new Set([
+  'salary',
+  'freelance_income',
+  'income_tax',
+  'health_contribution',
+  'pension_contribution',
+  'other_deductions',
+  'cash_over_short',
+]);
