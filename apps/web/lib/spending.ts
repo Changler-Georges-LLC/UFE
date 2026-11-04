@@ -17,6 +17,8 @@ export interface SpendView {
   note: string | null;
   lines: { lineNo: number; categoryAccountId: string; amountMinor: string }[];
   receipts: DocumentView[];
+  refundedMinor: string;
+  refunds: { id: string; refundedOn: string; totalMinor: string; reversalEntryId: string | null }[];
   entryId: string;
   reversalEntryId: string | null;
   createdAt: string;
@@ -25,7 +27,7 @@ export interface SpendView {
 export interface CategoryMonth {
   month: string;
   totalMinor: string;
-  categories: { categoryAccountId: string; amountMinor: string; count: number }[];
+  categories: { categoryAccountId: string; amountMinor: string; spentMinor: string; refundedMinor: string; count: number }[];
 }
 
 export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'];
@@ -88,4 +90,10 @@ export async function uploadReceipt(spaceId: string, spendId: string, file: File
   if (res?.status === 413) return 'size';
   if (res?.status === 415) return 'type';
   return 'error';
+}
+
+/** US-021: what can still come back for a purchase — what was paid, less what already did. */
+export function refundable(spend: Pick<SpendView, 'totalMinor' | 'refundedMinor'>): bigint {
+  const left = BigInt(spend.totalMinor) - BigInt(spend.refundedMinor);
+  return left > 0n ? left : 0n;
 }

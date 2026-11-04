@@ -99,6 +99,7 @@ const DB_REFUSALS: Record<string, { status: HttpStatus; code: string; message: s
   },
   UF008: { status: HttpStatus.BAD_REQUEST, code: 'payslip_mismatch', message: 'The deductions do not add up to the payslip.' },
   UF009: { status: HttpStatus.BAD_REQUEST, code: 'split_mismatch', message: 'The parts do not sum to the total.' },
+  UF010: { status: HttpStatus.BAD_REQUEST, code: 'split_mismatch', message: 'The refund lines do not sum to the refund.' },
 };
 
 const isOneReversalViolation = (err: unknown): boolean => {

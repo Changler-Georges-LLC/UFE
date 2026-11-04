@@ -832,14 +832,36 @@
         "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
         "size": "El archivo pasa de 5 MB.",
         "generic": "No pudimos subir el recibo."
-      }
+      },
+      "refunded": "Devuelto {amount}",
+      "fullyRefunded": "Devuelto completo"
     },
     "month": {
       "title": "En qué se fue {month}",
       "empty": "Todavía no hay gastos este mes.",
       "total": "Total del mes",
       "count": "{count} compras",
-      "countOne": "1 compra"
+      "countOne": "1 compra",
+      "refunded": "{amount} devueltos"
+    },
+    "refund": {
+      "open": "Devolución",
+      "title": "¿Cuánto te devolvieron?",
+      "lead": "Una devolución baja la categoría del gasto. No es un ingreso.",
+      "amount": "Monto devuelto",
+      "refundedOn": "Fecha",
+      "into": "Volvió a",
+      "category": "A qué categoría",
+      "proportional": "Repartir como en la compra",
+      "submit": "Registrar devolución",
+      "submitting": "Guardando…",
+      "cancel": "Cancelar",
+      "max": "Hasta {amount}",
+      "errors": {
+        "amount": "Escribe el monto devuelto.",
+        "exceeds": "No te pueden devolver más de lo que pagaste: hasta {amount}.",
+        "generic": "No pudimos registrar la devolución."
+      }
     }
   }
 }

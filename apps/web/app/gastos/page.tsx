@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AttachReceipt } from '@/components/AttachReceipt';
+import { RefundButton } from '@/components/RefundButton';
 import { SpendForm } from '@/components/SpendForm';
 import { format, MESSAGES } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
@@ -46,7 +47,8 @@ export default async function SpendingPage() {
     ? new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { month: 'long', timeZone: 'UTC' }).format(new Date(`${month.month}-01T00:00:00Z`))
     : '';
   const biggest = month?.categories[0] ? BigInt(month.categories[0].amountMinor) : 0n;
-  const share = (minor: string) => (biggest === 0n ? 0 : Number((BigInt(minor) * 1000n) / biggest) / 10);
+  // A category can be net negative in a month when a refund came back for an earlier purchase.
+  const share = (minor: string) => (biggest <= 0n || BigInt(minor) <= 0n ? 0 : Number((BigInt(minor) * 1000n) / biggest) / 10);
 
   return (
     <div className="dash">
@@ -87,6 +89,11 @@ export default async function SpendingPage() {
                           {label}
                           {s.lines.length > 1 && <span className="tag tag-blue">{t.recent.split}</span>}
                           {s.reversalEntryId && <span className="tag">{t.recent.reversed}</span>}
+                          {s.refundedMinor !== '0' && (
+                            <span className="tag tag-orange">
+                              {s.refundedMinor === s.totalMinor ? t.recent.fullyRefunded : format(t.recent.refunded, { amount: money(s.refundedMinor) })}
+                            </span>
+                          )}
                         </span>
                         <span className="hint-text">
                           {dateFmt.format(new Date(`${s.spentOn}T00:00:00Z`))} · {format(t.recent.paidWith, { account: nameOf(s.paymentAccountId) })}
@@ -116,6 +123,19 @@ export default async function SpendingPage() {
                             ))}
                             {permissions.canPost && !s.reversalEntryId && (
                               <AttachReceipt spaceId={spaceId} spendId={s.id} label={label} m={t.recent} />
+                            )}
+                            {permissions.canPost && !s.reversalEntryId && (
+                              <RefundButton
+                                spaceId={spaceId}
+                                spend={s}
+                                label={label}
+                                accounts={accounts}
+                                currency={space.functionalCurrency}
+                                today={today}
+                                locale={locale}
+                                m={t.refund}
+                                names={m.accountNames}
+                              />
                             )}
                           </span>
                         )}
@@ -147,7 +167,10 @@ export default async function SpendingPage() {
                     <span className="category-bar-head">
                       <span>
                         {nameOf(c.categoryAccountId)}
-                        <span className="hint-text"> · {c.count === 1 ? t.month.countOne : format(t.month.count, { count: String(c.count) })}</span>
+                        <span className="hint-text">
+                          {c.count > 0 && ` · ${c.count === 1 ? t.month.countOne : format(t.month.count, { count: String(c.count) })}`}
+                          {c.refundedMinor !== '0' && ` · ${format(t.month.refunded, { amount: money(c.refundedMinor) })}`}
+                        </span>
                       </span>
                       <span className="num">{money(c.amountMinor)}</span>
                     </span>

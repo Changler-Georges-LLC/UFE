@@ -832,14 +832,36 @@
         "type": "Seulement des photos (JPG, PNG, WebP, HEIC) ou des PDF.",
         "size": "Le fichier dépasse 5 Mo.",
         "generic": "Nous n’avons pas pu envoyer le reçu."
-      }
+      },
+      "refunded": "{amount} remboursés",
+      "fullyRefunded": "Entièrement remboursé"
     },
     "month": {
       "title": "Où est passé {month}",
       "empty": "Aucune dépense ce mois-ci pour l’instant.",
       "total": "Total du mois",
       "count": "{count} achats",
-      "countOne": "1 achat"
+      "countOne": "1 achat",
+      "refunded": "{amount} remboursés"
+    },
+    "refund": {
+      "open": "Remboursement",
+      "title": "Combien vous a-t-on remboursé ?",
+      "lead": "Un remboursement diminue la catégorie de l’achat. Ce n’est pas un revenu.",
+      "amount": "Montant remboursé",
+      "refundedOn": "Date",
+      "into": "Revenu sur",
+      "category": "Quelle catégorie",
+      "proportional": "Répartir comme l’achat",
+      "submit": "Enregistrer le remboursement",
+      "submitting": "Enregistrement…",
+      "cancel": "Annuler",
+      "max": "Jusqu’à {amount}",
+      "errors": {
+        "amount": "Saisissez le montant remboursé.",
+        "exceeds": "On ne peut pas vous rembourser plus que ce que vous avez payé : jusqu’à {amount}.",
+        "generic": "Nous n’avons pas pu enregistrer le remboursement."
+      }
     }
   }
 }

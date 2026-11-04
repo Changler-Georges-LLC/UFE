@@ -1694,3 +1694,12 @@ h2 {
     padding-top: 10px;
   }
 }
+
+/* ---------- Refunds (US-021) ---------- */
+
+.spend-receipts .refund-form {
+  flex-basis: 100%;
+}
+.refund-form .person-name {
+  margin: 0;
+}
