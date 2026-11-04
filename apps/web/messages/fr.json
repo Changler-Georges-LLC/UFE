@@ -640,7 +640,8 @@
     },
     "tabs": {
       "payslip": "Un salaire",
-      "other": "Autre revenu"
+      "other": "Autre revenu",
+      "expected": "Ce que vous attendez"
     },
     "months": {
       "title": "Vos mois",
@@ -698,6 +699,77 @@
       "title": "Autres revenus récents",
       "oneOff": "Ponctuel",
       "reversed": "Annulé : ne compte plus"
+    },
+    "expected": {
+      "title": "Ce que vous attendez",
+      "lead": "De l’argent que vous n’avez pas encore. Il ne compte jamais comme disponible : il n’apparaît qu’ici, pour le voir venir.",
+      "upcomingTotal": "{amount} attendus jusqu’au {date}",
+      "notSpendable": "Ne compte pas comme disponible",
+      "missedTitle": "Ce qui n’est pas arrivé",
+      "missedLead": "Des dates passées sans revenu enregistré. Ce n’est pas un mois sans revenu : c’est à vérifier.",
+      "missedItem": "Vous attendiez {amount} de {source} le {date}.",
+      "upcomingTitle": "À venir",
+      "upcomingEmpty": "Rien d’attendu dans les {days} prochains jours.",
+      "settledTitle": "Réglé récemment",
+      "received": "Arrivé",
+      "receivedDifferent": "{amount} arrivés",
+      "skipped": "Pas arrivé : {reason}",
+      "repeats": {
+        "monthly": "Chaque mois, le {day}",
+        "twice_monthly": "Chaque quinzaine (le 15 et en fin de mois)",
+        "biweekly": "Toutes les deux semaines"
+      },
+      "rulesTitle": "Ce qui se répète",
+      "next": "Prochain : {date}",
+      "ended": "Terminé le {date}",
+      "stop": "Ne plus répéter",
+      "stopping": "Arrêt…",
+      "arrived": "C’est arrivé",
+      "arrivedTitle": "Combien est arrivé, et où ?",
+      "wontCome": "Ça n’arrivera pas",
+      "reason": "Pourquoi cela n’arrivera pas ?",
+      "reasonHint": "Par exemple : le client a annulé",
+      "confirmArrived": "Enregistrer le revenu",
+      "confirmSkip": "Marquer comme non arrivé",
+      "cancel": "Annuler",
+      "saving": "Enregistrement…",
+      "errors": {
+        "generic": "Nous n’avons pas pu l’enregistrer. Réessayez.",
+        "reason": "Indiquez pourquoi cela n’arrivera pas.",
+        "amount": "Saisissez le montant arrivé.",
+        "settled": "C’était déjà réglé."
+      },
+      "form": {
+        "title": "Noter un revenu attendu",
+        "lead": "Un paiement promis, une facture à encaisser, votre quinzaine. Il reste marqué comme attendu jusqu’à son arrivée.",
+        "once": "Une fois",
+        "repeating": "Se répète",
+        "source": "De qui",
+        "sourceHint": "Par exemple : Agencia Caribe",
+        "amount": "Montant",
+        "dueOn": "Quand",
+        "startsOn": "À partir du",
+        "cadence": "Fréquence",
+        "dayOfMonth": "Jour du mois",
+        "category": "Type de revenu",
+        "submit": "Enregistrer l’attendu",
+        "submitting": "Enregistrement…",
+        "saved": "Enregistré : {amount} attendus de {source}.",
+        "errors": {
+          "source": "Indiquez de qui vous attendez l’argent.",
+          "amount": "Saisissez le montant.",
+          "day": "Choisissez un jour entre 1 et 31.",
+          "generic": "Nous n’avons pas pu l’enregistrer. Réessayez."
+        },
+        "cadences": {
+          "monthly": "Chaque mois",
+          "twice_monthly": "Chaque quinzaine (le 15 et en fin de mois)",
+          "biweekly": "Toutes les deux semaines"
+        }
+      },
+      "amountLabel": "Montant arrivé",
+      "receivedOn": "Date d’arrivée",
+      "deposit": "Arrivé sur"
     }
   }
 }

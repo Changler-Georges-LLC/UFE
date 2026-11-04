@@ -4,6 +4,7 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { accounts, Hold, holds, MoneyKind, User } from '../db/schema';
+import { addDays, expectedBetween } from '../income/schedule';
 import { SpacesService } from '../spaces/spaces.service';
 import { AccountView, LedgerService } from './ledger.service';
 
@@ -117,12 +118,15 @@ export class AvailableMoneyService {
     const commitments = 0n;
 
     const total = sum(cash) + sum(banks) + receivables - commitments - held;
+    const through = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : null;
+    // FR-040: what you expect is stated beside the figure and never added to it. With no end, a year ahead.
+    const expected = await expectedBetween(this.db, spaceId, today, through ?? addDays(today, 365));
 
     return {
       horizon,
       currency: space.functionalCurrency,
       asOf: today,
-      through: horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : null,
+      through,
       totalMinor: total.toString(),
       components: [
         { key: 'cash', sign: 1, amountMinor: sum(cash).toString(), connected: true, accounts: cash.map(pick) },
@@ -135,8 +139,8 @@ export class AvailableMoneyService {
         { key: 'savings', amountMinor: sum(savings).toString(), accounts: savings.map(pick) },
         { key: 'credit_cards', amountMinor: sum(cards).toString(), accounts: cards.map(pick) },
         { key: 'archived', amountMinor: sum(archived).toString(), accounts: archived.map(pick) },
-        // FR-040: expected income never counts; there is none to show until E04 records it.
-        { key: 'expected_income', amountMinor: '0', accounts: [] },
+        // FR-040 / AC-04.2: expected income never counts; its amount is named so the leaving-out is visible.
+        { key: 'expected_income', amountMinor: expected.toString(), accounts: [] },
       ],
       coverage: { includedAccounts: cash.length + banks.length, activeHolds: activeHolds.length },
       confidence: { level: 'partial', reasons: ['receivables_not_tracked', 'commitments_not_tracked'] },

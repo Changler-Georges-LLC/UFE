@@ -1495,3 +1495,92 @@ h2 {
     font-size: 9px;
   }
 }
+
+/* ---------- Expected income (US-019) ---------- */
+
+.expected-findings {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--orange-soft);
+}
+.expected-findings .subhead {
+  margin-top: 0;
+  color: var(--orange-ink);
+}
+.expected-findings .entries li {
+  border-color: rgb(154 58 18 / 0.15);
+}
+.entries li.expected-row {
+  display: block;
+}
+.expected-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.expected-line .entry-main {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.expected-actions {
+  display: flex;
+  gap: 6px;
+}
+.expected-total {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+.settle-form {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  display: grid;
+  gap: 10px;
+}
+.settle-form .hint-text {
+  margin: 0;
+}
+.settle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.segmented {
+  border: 0;
+  padding: 4px;
+  margin: 0;
+  display: inline-flex;
+  gap: 4px;
+  background: var(--ground);
+  border-radius: 12px;
+  justify-self: start;
+}
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.segmented label {
+  padding: 10px 16px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.segmented input:checked + label {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(14 26 43 / 0.08);
+}
+.segmented input:focus-visible + label {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}

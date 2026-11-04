@@ -601,11 +601,109 @@ export const incomeRecords = pgTable(
   ],
 );
 
+/** FR-041: how often a recurring income arrives. `twice_monthly` is the Dominican quincena: the 15th and the last day. */
+export const INCOME_CADENCES = ['monthly', 'twice_monthly', 'biweekly'] as const;
+export type IncomeCadence = (typeof INCOME_CADENCES)[number];
+
+/**
+ * US-019 / FR-041: a recurring income — "Agencia Caribe pays RD$45,000 on the 10th". It generates
+ * dated instances; they are worked out from the rule, never stored until settled, so a rule never
+ * needs a job to keep it current.
+ */
+export const incomeRules = pgTable(
+  'income_rules',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    source: text('source').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    cadence: text('cadence').$type<IncomeCadence>().notNull(),
+    /** For `monthly`: the day it arrives; a short month uses its last day. */
+    dayOfMonth: integer('day_of_month'),
+    startsOn: date('starts_on', { mode: 'string' }).notNull(),
+    /** The last day the rule produces instances; null while it runs. */
+    endsOn: date('ends_on', { mode: 'string' }),
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('income_rules_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    check('income_rules_source_present', sql`length(btrim(${t.source})) > 0`),
+    check('income_rules_amount_positive', sql`${t.amountMinor} > 0`),
+    check('income_rules_cadence_known', sql`${t.cadence} in ('monthly', 'twice_monthly', 'biweekly')`),
+    check(
+      'income_rules_day_iff_monthly',
+      sql`(${t.cadence} = 'monthly') = (${t.dayOfMonth} is not null) and (${t.dayOfMonth} is null or ${t.dayOfMonth} between 1 and 31)`,
+    ),
+    check('income_rules_ends_after_start', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn}`),
+  ],
+);
+
+/** What became of an expected amount. `expected` only ever applies to one-offs; rule instances are stored once settled. */
+export const EXPECTATION_STATES = ['expected', 'received', 'skipped'] as const;
+export type ExpectationState = (typeof EXPECTATION_STATES)[number];
+
+/**
+ * US-019 / FR-040: money you expect but do not have. It never posts and never counts as available;
+ * it appears in projections only. When it arrives it is marked received and linked to the income
+ * record that posted it; when it will not come, it is skipped with a reason.
+ */
+export const expectedIncome = pgTable(
+  'expected_income',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** Set for a settled instance of a rule; null for a one-off expectation. */
+    ruleId: uuid('rule_id').references(() => incomeRules.id),
+    source: text('source').notNull(),
+    dueOn: date('due_on', { mode: 'string' }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    state: text('state').$type<ExpectationState>().notNull(),
+    skipReason: text('skip_reason'),
+    incomeRecordId: uuid('income_record_id').references(() => incomeRecords.id),
+    settledAt: timestamptz('settled_at'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('expected_income_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    // One settlement per instance of a rule.
+    uniqueIndex('expected_income_rule_instance').on(t.ruleId, t.dueOn),
+    uniqueIndex('expected_income_record').on(t.incomeRecordId),
+    index('expected_income_space_due_idx').on(t.spaceId, t.dueOn),
+    check('expected_income_source_present', sql`length(btrim(${t.source})) > 0`),
+    check('expected_income_amount_positive', sql`${t.amountMinor} > 0`),
+    check('expected_income_state_known', sql`${t.state} in ('expected', 'received', 'skipped')`),
+    check('expected_income_rule_settled', sql`${t.ruleId} is null or ${t.state} <> 'expected'`),
+    check('expected_income_received_has_record', sql`(${t.state} = 'received') = (${t.incomeRecordId} is not null)`),
+    check('expected_income_skipped_has_reason', sql`(${t.state} = 'skipped') = (${t.skipReason} is not null)`),
+    check('expected_income_settled_at', sql`(${t.state} = 'expected') = (${t.settledAt} is null)`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Hold = typeof holds.$inferSelect;
 export type Payslip = typeof payslips.$inferSelect;
 export type PayslipDeduction = typeof payslipDeductions.$inferSelect;
 export type IncomeRecord = typeof incomeRecords.$inferSelect;
+export type IncomeRule = typeof incomeRules.$inferSelect;
+export type ExpectedIncome = typeof expectedIncome.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

@@ -72,6 +72,9 @@ export interface IncomeMonths {
 
 const MIN_MONTHS_FOR_TYPICAL = 3;
 
+/** The transaction handle a caller gets, so it can write alongside the income in one commit. */
+export type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
+
 function incomeHash(input: IncomeInput): string {
   return createHash('sha256')
     .update(
@@ -122,7 +125,17 @@ export class IncomeService {
     private readonly spaces: SpacesService,
   ) {}
 
-  async record(actor: User, spaceId: string, idempotencyKey: string, input: IncomeInput): Promise<IncomeRecordView> {
+  /**
+   * `alongside` runs inside the same transaction once the record exists — US-019 uses it to mark an
+   * expected amount received in the same commit that posts it. It does not run on a replay.
+   */
+  async record(
+    actor: User,
+    spaceId: string,
+    idempotencyKey: string,
+    input: IncomeInput,
+    alongside?: (tx: Tx, incomeRecordId: string) => Promise<void>,
+  ): Promise<IncomeRecordView> {
     const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
     const hash = incomeHash(input);
     const [replay] = await this.db
@@ -195,6 +208,7 @@ export class IncomeService {
             createdAt: this.clock.now(),
           })
           .returning({ id: incomeRecords.id });
+        if (alongside) await alongside(tx, row!.id);
         return row!.id;
       });
       return (await this.views([id]))[0]!;

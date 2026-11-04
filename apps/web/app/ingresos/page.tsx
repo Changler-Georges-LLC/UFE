@@ -1,14 +1,18 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ExpectedForm } from '@/components/ExpectedForm';
+import { ExpectedPanel } from '@/components/ExpectedPanel';
 import { IncomeForm } from '@/components/IncomeForm';
 import { IncomeMonthsPanel } from '@/components/IncomeMonthsPanel';
 import { PayslipForm } from '@/components/PayslipForm';
 import {
   DEDUCTION_TYPES,
   type IncomeMonths,
+  type IncomeOutlook,
   type IncomeRecordView,
   includeOneOffFromParam,
   type PayslipYear,
+  TAB_PARAM,
   tabFromParam,
   yearFromParam,
 } from '@/lib/income';
@@ -17,6 +21,9 @@ import { accountName, type LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+
+/** How far ahead "what you expect" looks. */
+const EXPECTED_DAYS = 60;
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
@@ -67,11 +74,12 @@ export default async function IncomePage({
   const year = yearFromParam(params.anio, thisYear);
   const tab = tabFromParam(params.tipo);
   const includeOneOff = includeOneOffFromParam(params.unicos);
-  const [yearRes, accountsRes, monthsRes, recentRes] = await Promise.all([
+  const [yearRes, accountsRes, monthsRes, recentRes, outlookRes] = await Promise.all([
     apiGet<PayslipYear>(`/v1/spaces/${spaceId}/payslips?year=${year}`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<IncomeMonths>(`/v1/spaces/${spaceId}/income/months?months=12${includeOneOff ? '&include=non_recurring' : ''}`),
     apiGet<{ income: IncomeRecordView[] }>(`/v1/spaces/${spaceId}/income?limit=10`),
+    apiGet<IncomeOutlook>(`/v1/spaces/${spaceId}/expected-income?days=${EXPECTED_DAYS}`),
   ]);
   if (!yearRes.ok || !accountsRes.ok || !monthsRes.ok) redirect('/inicio');
   const recent = recentRes.ok ? recentRes.data.income : [];
@@ -79,7 +87,7 @@ export default async function IncomePage({
   const href = (change: Record<string, string | null>) => {
     const q = new URLSearchParams();
     const state: Record<string, string | null> = {
-      tipo: tab === 'other' ? 'otro' : null,
+      tipo: TAB_PARAM[tab],
       unicos: includeOneOff ? '1' : null,
       anio: year === thisYear ? null : String(year),
       ...change,
@@ -108,6 +116,20 @@ export default async function IncomePage({
             toggleHref={href({ unicos: includeOneOff ? null : '1' })}
           />
 
+          {outlookRes.ok && (
+            <ExpectedPanel
+              spaceId={spaceId}
+              currency={space.functionalCurrency}
+              locale={locale}
+              outlook={outlookRes.data}
+              accounts={accounts}
+              days={EXPECTED_DAYS}
+              canEdit={permissions.canPost}
+              m={t.expected}
+              names={m.accountNames}
+            />
+          )}
+
           {permissions.canPost && (
             <div className="form-column">
               <nav className="mode-tabs" aria-label={t.title}>
@@ -117,8 +139,21 @@ export default async function IncomePage({
                 <Link href={href({ tipo: 'otro' })} aria-current={tab === 'other' ? 'page' : undefined}>
                   {t.tabs.other}
                 </Link>
+                <Link href={href({ tipo: 'esperado' })} aria-current={tab === 'expected' ? 'page' : undefined}>
+                  {t.tabs.expected}
+                </Link>
               </nav>
-              {tab === 'other' ? (
+              {tab === 'expected' ? (
+                <ExpectedForm
+                  spaceId={spaceId}
+                  currency={space.functionalCurrency}
+                  accounts={accounts}
+                  today={today}
+                  locale={locale}
+                  m={t.expected.form}
+                  names={m.accountNames}
+                />
+              ) : tab === 'other' ? (
                 <IncomeForm
                   spaceId={spaceId}
                   currency={space.functionalCurrency}
