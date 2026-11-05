@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { InstanceRow, ObligationForm, StopObligation } from '@/components/ObligationControls';
+import { ReminderToggle } from '@/components/ReminderToggle';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
@@ -25,10 +26,11 @@ export default async function CommitmentsPage() {
   const m = MESSAGES[locale];
   const t = m.obligations;
 
-  const [detail, accountsRes, outlookRes] = await Promise.all([
+  const [detail, accountsRes, outlookRes, prefsRes] = await Promise.all([
     apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<ObligationsOutlook>(`/v1/spaces/${spaceId}/obligations?days=${DUE_DAYS}`),
+    apiGet<{ dueReminders: boolean }>('/v1/me/preferences'),
   ]);
   if (!detail.ok || !accountsRes.ok || !outlookRes.ok) redirect('/inicio');
   const { space, permissions } = detail.data;
@@ -172,6 +174,8 @@ export default async function CommitmentsPage() {
           )}
         </div>
 
+        <div className="stack-lg side-stack">
+        {prefsRes.ok && <ReminderToggle initial={prefsRes.data.dueReminders} m={t.reminders} />}
         {permissions.canPost && (
           <ObligationForm
             spaceId={spaceId}
@@ -183,6 +187,7 @@ export default async function CommitmentsPage() {
             names={m.accountNames}
           />
         )}
+        </div>
       </div>
     </div>
   );

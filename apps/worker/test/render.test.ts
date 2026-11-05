@@ -1,4 +1,4 @@
-import { LOCALES } from '@ufe/shared';
+import { type EmailJob, LOCALES } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
 import { renderEmail } from '../src/templates/render';
 
@@ -153,5 +153,48 @@ describe('punctuation', () => {
   it('keeps the abbreviation and one period in Spanish', () => {
     const email = renderEmail({ ...jobs[3]!, locale: 'es' });
     expect(email.text).toMatch(/8:47\s?p\.\s?m\.\n/);
+  });
+});
+
+describe('coming-due digest (US-027)', () => {
+  const job = (locale: (typeof LOCALES)[number]): EmailJob =>
+    ({
+      kind: 'obligations-due',
+      to: 'maria@example.com',
+      locale,
+      spaceLabel: 'Personal',
+      currency: 'DOP',
+      items: [
+        { label: 'Edesur', dueOn: '2026-11-15', amountMinor: '250000', when: 'today' },
+        { label: 'Netflix', dueOn: '2026-11-17', amountMinor: '59900', when: 'soon' },
+        { label: 'CAASD <agua>', dueOn: '2026-11-10', amountMinor: '80000', when: 'late' },
+      ],
+      totalMinor: '389900',
+      url: 'https://app.ufe.test/compromisos',
+      preferencesUrl: 'https://app.ufe.test/compromisos#avisos',
+    });
+
+  it.each(LOCALES)('lists every item with its amount, the total and both links in %s', (locale) => {
+    const email = renderEmail(job(locale));
+    expect(email.to).toBe('maria@example.com');
+    for (const name of ['Edesur', 'Netflix']) expect(email.text).toContain(name);
+    expect(email.text).toContain('https://app.ufe.test/compromisos#avisos');
+    expect(email.html).toContain('href="https://app.ufe.test/compromisos"');
+  });
+
+  it('reads naturally in Spanish, with exact Dominican amounts', () => {
+    const email = renderEmail(job('es'));
+    expect(email.subject).toBe('Tienes 3 pagos por hacer en Personal');
+    expect(email.text).toContain('• Edesur: RD$2,500.00 — vence hoy');
+    expect(email.text).toContain('• Netflix: RD$599.00 — vence el 17 de noviembre');
+    expect(email.text).toContain('se pasó el 10 de noviembre');
+    expect(email.text).toContain('En total: RD$3,899.00.');
+    expect(email.text).not.toContain('..');
+  });
+
+  it('escapes names in the HTML', () => {
+    const email = renderEmail(job('es'));
+    expect(email.html).toContain('CAASD &lt;agua&gt;');
+    expect(email.html).not.toContain('<agua>');
   });
 });

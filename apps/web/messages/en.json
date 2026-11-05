@@ -536,7 +536,7 @@
     "period": "Period: {from} – {to}",
     "periodOpen": "From today, no end date",
     "coverage": "{count} accounts included",
-    "partial": "Partial confidence: you are not recording commitments or pending receivables yet.",
+    "partial": "Partial confidence: your business’s invoices to collect are not tracked yet.",
     "excludedNote": "Not counted here: {list}.",
     "excluded": {
       "savings": "your savings",
@@ -1062,7 +1062,24 @@
       "settled": "This was already resolved.",
       "generic": "We couldn’t save it. Please try again."
     },
-    "available": "Commitments that lower this figure"
+    "available": "Commitments that lower this figure",
+    "comingDue": {
+      "title": "Due in the next 7 days",
+      "empty": "Nothing due this week.",
+      "lapsed": "{count} payments are past due",
+      "lapsedOne": "1 payment is past due",
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "owe": "to {person}",
+      "seeAll": "See my commitments"
+    },
+    "reminders": {
+      "title": "Email reminders",
+      "help": "We write when something is due in the next few days or passes its date unpaid. One reminder per thing, not every day.",
+      "label": "Email me reminders",
+      "saved": "Saved.",
+      "error": "We couldn’t save the change."
+    }
   },
   "debts": {
     "link": "Debts",

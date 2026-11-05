@@ -1,8 +1,9 @@
 import * as Sentry from '@sentry/node';
 import { EmailJob, QUEUES } from '@ufe/shared';
-import { Worker } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
 import { loadEnv } from './env';
 import { createMailer } from './mailer';
+import { REMINDER_JOB, runReminders } from './reminders';
 import { renderEmail } from './templates/render';
 
 const env = loadEnv();
@@ -24,10 +25,36 @@ emailWorker.on('failed', (job, err) => {
   Sentry.captureException(err);
 });
 
+// US-027: once a day, ask the API to send what is coming due. Off unless both settings are present.
+const reminders =
+  env.API_URL && env.INTERNAL_TOKEN
+    ? (() => {
+        const apiUrl = env.API_URL;
+        const token = env.INTERNAL_TOKEN;
+        const connection = { url: env.REDIS_URL };
+        const queue = new Queue(QUEUES.reminders, { connection });
+        void queue.upsertJobScheduler(REMINDER_JOB, { pattern: env.REMINDER_CRON, tz: 'America/Santo_Domingo' }, { name: REMINDER_JOB });
+        const worker = new Worker(
+          QUEUES.reminders,
+          async () => {
+            const result = await runReminders(apiUrl, token);
+            console.log(`reminders: ${result.emails} emails, ${result.items} items`);
+          },
+          { connection, concurrency: 1 },
+        );
+        worker.on('failed', (job, err) => {
+          console.error(`reminder run ${job?.id} failed: ${err.message}`);
+          Sentry.captureException(err);
+        });
+        return { queue, worker };
+      })()
+    : null;
+if (!reminders) console.log('reminders are off (API_URL and INTERNAL_TOKEN are not both set)');
+
 async function shutdown(): Promise<void> {
   // Finish in-flight jobs, but never hang forever (e.g. when Redis is unreachable).
   setTimeout(() => process.exit(1), 10_000).unref();
-  await emailWorker.close();
+  await Promise.all([emailWorker.close(), reminders?.worker.close(), reminders?.queue.close()]);
   process.exit(0);
 }
 process.on('SIGTERM', () => void shutdown());

@@ -35,6 +35,16 @@ export interface EmailMessages {
     notYou: string;
     button: string;
   };
+  /** US-027: what is coming due, so it can be paid before it is late. */
+  obligationsDue: {
+    subject: (count: number, space: string) => string;
+    intro: (space: string) => string;
+    when: { soon: (date: string) => string; today: string; late: (date: string) => string };
+    total: (amount: string) => string;
+    button: string;
+    why: string;
+    stop: string;
+  };
   invitation: {
     subject: (space: string) => string;
     body: (inviter: string, kind: string, space: string, role: string) => string;
@@ -78,6 +88,15 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       notYou: 'Si no fuiste tú, restablécela ahora mismo.',
       button: 'Restablecer mi contraseña',
     },
+    obligationsDue: {
+      subject: (count, space) => (count === 1 ? `Tienes 1 pago por hacer en ${space}` : `Tienes ${count} pagos por hacer en ${space}`),
+      intro: (space) => `Esto vence pronto o ya se pasó de fecha en ${space}:`,
+      when: { soon: (date) => `vence el ${date}`, today: 'vence hoy', late: (date) => `se pasó el ${date}` },
+      total: (amount) => `En total: ${amount}.`,
+      button: 'Ver mis compromisos',
+      why: 'Te escribimos porque tienes activados los avisos de pagos en UFE.',
+      stop: 'Puedes apagarlos desde tus compromisos:',
+    },
     invitation: {
       subject: (space) => `Te invitaron a ${space} en UFE`,
       body: (inviter, kind, space, role) => `${inviter} te invitó a unirte ${kind} «${space}» en UFE como ${role}.`,
@@ -120,6 +139,15 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       notYou: 'If this was not you, reset it right away.',
       button: 'Reset my password',
     },
+    obligationsDue: {
+      subject: (count, space) => (count === 1 ? `You have 1 payment to make in ${space}` : `You have ${count} payments to make in ${space}`),
+      intro: (space) => `Coming due soon or already past its date in ${space}:`,
+      when: { soon: (date) => `due ${date}`, today: 'due today', late: (date) => `past due since ${date}` },
+      total: (amount) => `In all: ${amount}.`,
+      button: 'See my commitments',
+      why: 'You are getting this because payment reminders are on in UFE.',
+      stop: 'You can turn them off from your commitments:',
+    },
     invitation: {
       subject: (space) => `You are invited to ${space} on UFE`,
       body: (inviter, kind, space, role) => `${inviter} invited you to join ${kind} "${space}" on UFE as ${role}.`,
@@ -160,6 +188,15 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       body: (when) => `${sentence(`Le mot de passe de votre compte a changé le ${when}`)} Nous vous avons déconnecté de tous vos appareils.`,
       notYou: "Si ce n'était pas vous, réinitialisez-le immédiatement.",
       button: 'Réinitialiser mon mot de passe',
+    },
+    obligationsDue: {
+      subject: (count, space) => (count === 1 ? `1 paiement à faire dans ${space}` : `${count} paiements à faire dans ${space}`),
+      intro: (space) => `Bientôt dû ou déjà en retard dans ${space} :`,
+      when: { soon: (date) => `échéance le ${date}`, today: 'échéance aujourd’hui', late: (date) => `en retard depuis le ${date}` },
+      total: (amount) => `Au total : ${amount}.`,
+      button: 'Voir mes engagements',
+      why: 'Vous recevez ce message car les rappels de paiement sont activés dans UFE.',
+      stop: 'Vous pouvez les désactiver depuis vos engagements :',
     },
     invitation: {
       subject: (space) => `Vous êtes invité à ${space} sur UFE`,

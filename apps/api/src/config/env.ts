@@ -22,6 +22,10 @@ const EnvSchema = z.object({
   /** FR-007: how long an invitation can be accepted. */
   INVITATION_TTL_DAYS: z.coerce.number().int().positive().default(7),
   SENTRY_DSN: z.string().optional(),
+  /** US-027: the shared secret the worker sends to internal routes. Without it, those routes do not exist. */
+  INTERNAL_TOKEN: z.string().min(16).optional(),
+  /** How many days ahead "coming due" looks. */
+  REMINDER_DAYS_AHEAD: z.coerce.number().int().min(0).max(30).default(3),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

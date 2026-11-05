@@ -23,6 +23,8 @@ x-app: &app
     WEB_URL: http://localhost:3000
     SMTP_URL: smtp://mailpit:1025
     API_URL: http://api:4000
+    # US-027: the worker's daily coming-due run calls the API with this (local only; set a real one per environment).
+    INTERNAL_TOKEN: local-dev-internal-token-change-me
 
 services:
   postgres:

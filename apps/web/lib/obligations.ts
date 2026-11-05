@@ -53,3 +53,35 @@ export function instancePath(spaceId: string, i: Pick<DueInstance, 'obligationId
   const base = `/v1/spaces/${spaceId}/obligations/${i.obligationId}/instances/${i.scheduledOn}`;
   return action ? `${base}/${action}` : base;
 }
+
+/** One line of the home card: a bill's instance, or money owed to a person. */
+export interface ComingDue {
+  key: string;
+  label: string;
+  /** Set for money owed to a person, so the card can say "a Ana". */
+  person: string | null;
+  dueOn: string;
+  amountMinor: string;
+}
+
+/**
+ * US-027: what comes due between today and `through`, oldest first — the instances still owed and the
+ * money promised to people — and how many instances already passed unpaid.
+ */
+export function comingDue(
+  outlook: Pick<ObligationsOutlook, 'dueSoon' | 'lapsed'>,
+  owedToPeople: { id: string; counterparty: string; promisedOn: string; outstandingMinor: string; state: string; direction: string }[],
+  today: string,
+  through: string,
+): { items: ComingDue[]; lapsedCount: number } {
+  const items: ComingDue[] = [
+    ...outlook.dueSoon
+      .filter((i) => i.dueOn <= through)
+      .map((i) => ({ key: `o:${i.obligationId}:${i.scheduledOn}`, label: i.payee, person: null, dueOn: i.dueOn, amountMinor: i.amountMinor })),
+    ...owedToPeople
+      .filter((a) => a.direction === 'i_owe' && a.state === 'open' && a.promisedOn >= today && a.promisedOn <= through)
+      .map((a) => ({ key: `a:${a.id}`, label: a.counterparty, person: a.counterparty, dueOn: a.promisedOn, amountMinor: a.outstandingMinor })),
+  ].sort((x, y) => x.dueOn.localeCompare(y.dueOn) || x.label.localeCompare(y.label));
+  const lapsedPeople = owedToPeople.filter((a) => a.direction === 'i_owe' && a.state === 'overdue').length;
+  return { items, lapsedCount: outlook.lapsed.length + lapsedPeople };
+}

@@ -536,7 +536,7 @@
     "period": "Período: {from} – {to}",
     "periodOpen": "Desde hoy, sin fecha final",
     "coverage": "{count} cuentas incluidas",
-    "partial": "Confianza parcial: todavía no registras compromisos ni cobros pendientes.",
+    "partial": "Confianza parcial: las facturas por cobrar de tu negocio todavía no se registran.",
     "excludedNote": "No cuentan aquí: {list}.",
     "excluded": {
       "savings": "tus ahorros",
@@ -1062,7 +1062,24 @@
       "settled": "Esto ya estaba resuelto.",
       "generic": "No pudimos guardarlo. Inténtalo de nuevo."
     },
-    "available": "Compromisos que bajan este total"
+    "available": "Compromisos que bajan este total",
+    "comingDue": {
+      "title": "Lo que vence en los próximos 7 días",
+      "empty": "Nada vence esta semana.",
+      "lapsed": "{count} pagos se pasaron de fecha",
+      "lapsedOne": "1 pago se pasó de fecha",
+      "today": "hoy",
+      "tomorrow": "mañana",
+      "owe": "a {person}",
+      "seeAll": "Ver mis compromisos"
+    },
+    "reminders": {
+      "title": "Avisos por correo",
+      "help": "Te escribimos cuando algo vence en los próximos días o se pasa de fecha sin pagarse. Un aviso por cosa, no todos los días.",
+      "label": "Avisarme por correo",
+      "saved": "Guardado.",
+      "error": "No pudimos guardar el cambio."
+    }
   },
   "debts": {
     "link": "Deudas",

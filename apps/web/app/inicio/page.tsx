@@ -1,12 +1,15 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AvailablePanel } from '@/components/AvailablePanel';
+import { ComingDueCard } from '@/components/ComingDueCard';
 import { SignOutButtons } from '@/components/SignOutButtons';
 import { SpaceIcon } from '@/components/SpaceIcon';
 import { SpaceSwitcher } from '@/components/SpaceSwitcher';
 import { format, MESSAGES, type Messages } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { type AvailableMoney, horizonFromParam } from '@/lib/available';
+import type { AgreementView } from '@/lib/informal';
+import { comingDue, type ObligationsOutlook } from '@/lib/obligations';
 import { apiGet, getCurrentSession, getSpaces, type SpaceSummary } from '@/lib/session.server';
 
 /** The signed-in landing page. FR-004: it opens on the personal space; US-006 switches it. */
@@ -22,9 +25,19 @@ export default async function SignedInHome({
   const active = spaces.find((s) => s.isActive) ?? spaces[0];
   const params = await searchParams;
   const horizon = horizonFromParam(params.horizonte);
-  const money = active
-    ? await apiGet<AvailableMoney>(`/v1/spaces/${active.id}/available-money?horizon=${horizon}`)
-    : null;
+  const [money, outlook, agreements] = active
+    ? await Promise.all([
+        apiGet<AvailableMoney>(`/v1/spaces/${active.id}/available-money?horizon=${horizon}`),
+        apiGet<ObligationsOutlook>(`/v1/spaces/${active.id}/obligations?days=7`),
+        apiGet<{ agreements: AgreementView[] }>(`/v1/spaces/${active.id}/informal`),
+      ])
+    : [null, null, null];
+  // US-027: what comes due this week, in the space's own calendar.
+  const spaceToday = active ? new Intl.DateTimeFormat('en-CA', { timeZone: active.timezone }).format(new Date()) : '';
+  const due =
+    active && outlook?.ok
+      ? comingDue(outlook.data, agreements?.ok ? agreements.data.agreements : [], spaceToday, outlook.data.through)
+      : null;
   const createdId = params.creado;
   const created = typeof createdId === 'string' ? spaces.find((s) => s.id === createdId) : undefined;
   const until = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, {
@@ -96,6 +109,16 @@ export default async function SignedInHome({
                 </Link>
               )}
             </div>
+            {due && (
+              <ComingDueCard
+                items={due.items}
+                lapsedCount={due.lapsedCount}
+                today={spaceToday}
+                currency={active.functionalCurrency}
+                locale={locale}
+                m={m.obligations.comingDue}
+              />
+            )}
           </div>
         )}
 

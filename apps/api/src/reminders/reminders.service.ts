@@ -1,0 +1,177 @@
+import { timingSafeEqual } from 'node:crypto';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { DueItem, Locale } from '@ufe/shared';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { Clock } from '../common/clock';
+import { AppError } from '../common/errors';
+import { Env, ENV } from '../config/env';
+import { Database, DB } from '../db/database';
+import { dueReminders, memberships, spaces, User, users } from '../db/schema';
+import { addDays } from '../income/schedule';
+import { MailQueue } from '../mail/mail-queue';
+import { agreementsDue } from '../obligations/informal.service';
+import { instancesBetween } from '../obligations/instances';
+
+/** How a space is named in an email, in the reader's language. */
+const SPACE_WORDS: Record<Locale, { personal: string; household: string; business: string }> = {
+  es: { personal: 'Personal', household: 'Hogar', business: 'Negocio' },
+  en: { personal: 'Personal', household: 'Household', business: 'Business' },
+  fr: { personal: 'Personnel', household: 'Foyer', business: 'Entreprise' },
+};
+
+/** A thing that may need a reminder, before knowing who has already been told. */
+interface Candidate extends DueItem {
+  key: string;
+  kind: 'soon' | 'late';
+}
+
+/** Late items older than this are not chased again: they were raised when they lapsed. */
+const LATE_WINDOW_DAYS = 7;
+
+/**
+ * US-027: so obligations can be acted on before they are late. Once a day it gathers, per space,
+ * what is due within the next days (bills, subscriptions, instalments, money promised to people)
+ * and what has just passed unpaid, and emails each owner or administrator who wants reminders a
+ * single digest — telling each person about each item once while it is coming, once if it lapses.
+ */
+@Injectable()
+export class RemindersService {
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    @Inject(ENV) private readonly env: Env,
+    private readonly clock: Clock,
+    private readonly mail: MailQueue,
+  ) {}
+
+  /** Only callers with the internal token may start a run; without a token configured, there is no such route. */
+  assertInternal(token: string | undefined): void {
+    const expected = this.env.INTERNAL_TOKEN;
+    if (!expected) throw new AppError(HttpStatus.NOT_FOUND, 'not_found', 'Not found.');
+    const a = Buffer.from(token ?? '');
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
+      throw new AppError(HttpStatus.UNAUTHORIZED, 'unauthenticated', 'Missing or wrong internal token.');
+    }
+  }
+
+  async run(): Promise<{ emails: number; items: number }> {
+    const all = await this.db.select().from(spaces);
+    let emails = 0;
+    let items = 0;
+    for (const space of all) {
+      const candidates = await this.candidates(space.id, this.today(space.timezone));
+      if (candidates.length === 0) continue;
+      const people = await this.db
+        .select({ user: users })
+        .from(memberships)
+        .innerJoin(users, eq(users.id, memberships.userId))
+        .where(
+          and(
+            eq(memberships.spaceId, space.id),
+            eq(memberships.status, 'active'),
+            inArray(memberships.role, ['owner', 'administrator']),
+            eq(users.dueReminders, true),
+            isNotNull(users.emailVerifiedAt),
+          ),
+        );
+      for (const { user } of people) {
+        const sent = await this.tell(user, space, candidates);
+        if (sent > 0) {
+          emails++;
+          items += sent;
+        }
+      }
+    }
+    return { emails, items };
+  }
+
+  async preferences(user: User): Promise<{ dueReminders: boolean }> {
+    return { dueReminders: user.dueReminders };
+  }
+
+  async setPreferences(user: User, input: { dueReminders: boolean }): Promise<{ dueReminders: boolean }> {
+    const [row] = await this.db
+      .update(users)
+      .set({ dueReminders: input.dueReminders, updatedAt: this.clock.now() })
+      .where(eq(users.id, user.id))
+      .returning();
+    return { dueReminders: row!.dueReminders };
+  }
+
+  // ---------------------------------------------------------------------------------------------
+
+  /** What a space has coming due in the next days, and what lapsed in the last week. */
+  private async candidates(spaceId: string, today: string): Promise<Candidate[]> {
+    const ahead = addDays(today, this.env.REMINDER_DAYS_AHEAD);
+    const since = addDays(today, -LATE_WINDOW_DAYS);
+    const out: Candidate[] = [];
+    for (const i of await instancesBetween(this.db, spaceId, since, ahead, today)) {
+      if (i.state !== 'upcoming' && i.state !== 'due' && i.state !== 'lapsed') continue;
+      const late = i.state === 'lapsed';
+      out.push({
+        key: `o:${i.obligationId}:${i.scheduledOn}`,
+        kind: late ? 'late' : 'soon',
+        label: i.payee,
+        dueOn: i.dueOn,
+        amountMinor: i.amountMinor,
+        when: late ? 'late' : i.dueOn === today ? 'today' : 'soon',
+      });
+    }
+    // Money promised to people counts too — what you owe them, not what they owe you.
+    for (const a of await agreementsDue(this.db, spaceId, today, ahead)) {
+      if (a.direction !== 'i_owe' || a.promisedOn < since) continue;
+      out.push({
+        key: `a:${a.id}:${a.promisedOn}`,
+        kind: a.overdue ? 'late' : 'soon',
+        label: a.counterparty,
+        dueOn: a.promisedOn,
+        amountMinor: a.outstandingMinor,
+        when: a.overdue ? 'late' : a.promisedOn === today ? 'today' : 'soon',
+      });
+    }
+    return out.sort((x, y) => x.dueOn.localeCompare(y.dueOn));
+  }
+
+  /** Emails one person what they have not been told yet about this space. Returns how many items. */
+  private async tell(user: User, space: typeof spaces.$inferSelect, candidates: Candidate[]): Promise<number> {
+    const told = await this.db
+      .select({ key: dueReminders.itemKey, kind: dueReminders.kind })
+      .from(dueReminders)
+      .where(
+        and(
+          eq(dueReminders.userId, user.id),
+          inArray(
+            dueReminders.itemKey,
+            candidates.map((c) => c.key),
+          ),
+        ),
+      );
+    const already = new Set(told.map((t) => `${t.key}|${t.kind}`));
+    const fresh = candidates.filter((c) => !already.has(`${c.key}|${c.kind}`));
+    if (fresh.length === 0) return 0;
+    const locale = user.locale as Locale;
+    const words = SPACE_WORDS[locale];
+    const spaceLabel = space.kind === 'personal' ? words.personal : `${words[space.kind]} · ${space.name ?? ''}`;
+    // Recorded first: a crash after this sends nothing twice; a failed send is retried by the queue.
+    await this.db
+      .insert(dueReminders)
+      .values(fresh.map((c) => ({ userId: user.id, spaceId: space.id, itemKey: c.key, kind: c.kind, sentAt: this.clock.now() })))
+      .onConflictDoNothing();
+    await this.mail.enqueue({
+      kind: 'obligations-due',
+      to: user.email,
+      locale,
+      spaceLabel,
+      currency: space.functionalCurrency,
+      items: fresh.map(({ label, dueOn, amountMinor, when }) => ({ label, dueOn, amountMinor, when })),
+      totalMinor: fresh.reduce((s, c) => s + BigInt(c.amountMinor), 0n).toString(),
+      url: new URL('/compromisos', this.env.WEB_URL).toString(),
+      preferencesUrl: new URL('/compromisos#avisos', this.env.WEB_URL).toString(),
+    });
+    return fresh.length;
+  }
+
+  private today(timezone: string): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(this.clock.now());
+  }
+}

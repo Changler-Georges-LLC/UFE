@@ -57,7 +57,7 @@ let migratedDataDir: Blob | undefined;
  * The real application over its own in-process Postgres with the real migrations applied.
  * Each call loads a fresh copy of the database migrated once in global-setup.ts, so tests never share rows.
  */
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(env: Partial<Env> = {}): Promise<TestApp> {
   migratedDataDir ??= new Blob([readFileSync(inject('migratedDataDir'))]);
   const pg = await PGlite.create({ loadDataDir: migratedDataDir });
   const db = drizzle(pg, { schema }) as unknown as Database;
@@ -67,7 +67,7 @@ export async function createTestApp(): Promise<TestApp> {
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ENV)
-    .useValue(TEST_ENV)
+    .useValue({ ...TEST_ENV, ...env })
     .overrideProvider(DB)
     .useValue(db)
     .overrideProvider(Clock)
