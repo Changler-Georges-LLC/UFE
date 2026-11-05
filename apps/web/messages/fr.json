@@ -1247,5 +1247,88 @@
     },
     "availableOwe": "Vous devez à {person}",
     "availableOwed": "{person} vous doit"
+  },
+  "goals": {
+    "link": "Objectifs",
+    "back": "← Accueil",
+    "title": "Objectifs",
+    "lead": "Ce que vous voulez mettre de côté, et pour quand. Un objectif peut être mis en pause, atteint ou abandonné, et son historique reste complet.",
+    "empty": "Pas encore d’objectif. Commencez-en un à droite.",
+    "target": "Objectif",
+    "by": "Pour le {date}",
+    "monthsLeft": "Encore {count} mois",
+    "monthsLeftOne": "Encore 1 mois",
+    "thisMonth": "C’est ce mois-ci",
+    "pastDate": "La date est passée",
+    "linked": "Compte : {account}",
+    "notLinked": "Aucun compte associé",
+    "progressSoon": "L’avancement d’après le solde du compte arrive bientôt.",
+    "states": {
+      "active": "Actif",
+      "paused": "En pause",
+      "achieved": "Atteint",
+      "abandoned": "Abandonné"
+    },
+    "actions": {
+      "pause": "Mettre en pause",
+      "resume": "Reprendre",
+      "achieve": "Marquer atteint",
+      "abandon": "Abandonner",
+      "reopen": "Rouvrir"
+    },
+    "reason": {
+      "pause": "Pourquoi le mettre en pause ?",
+      "abandon": "Pourquoi l’abandonner ? (facultatif)",
+      "help": "Cela reste dans l’historique de l’objectif.",
+      "submit": "Confirmer",
+      "cancel": "Annuler",
+      "working": "Enregistrement…"
+    },
+    "historyTitle": "Historique",
+    "events": {
+      "created": "Créé",
+      "edited": "Modifié",
+      "paused": "Mis en pause",
+      "resumed": "Repris",
+      "achieved": "Atteint",
+      "abandoned": "Abandonné",
+      "reopened": "Rouvert"
+    },
+    "fields": {
+      "name": "nom",
+      "targetMinor": "montant",
+      "targetDate": "date",
+      "linkedAccountId": "compte",
+      "note": "note"
+    },
+    "edit": {
+      "open": "Modifier",
+      "submit": "Enregistrer"
+    },
+    "form": {
+      "title": "Nouvel objectif",
+      "name": "Nom",
+      "nameHint": "Fonds d’urgence, voyage, apport…",
+      "target": "Montant à réunir",
+      "date": "Pour quand",
+      "account": "Compte où il est gardé",
+      "noAccount": "Aucun pour l’instant",
+      "accountHelp": "L’argent de ce compte comptera pour cet objectif, et lui seul.",
+      "note": "Note (facultatif)",
+      "submit": "Créer l’objectif",
+      "submitting": "Création…",
+      "saved": "Objectif « {name} » créé."
+    },
+    "errors": {
+      "name": "Donnez un nom à l’objectif.",
+      "amount": "Saisissez un montant supérieur à zéro.",
+      "date": "Choisissez une date.",
+      "reason": "Dites pourquoi vous le mettez en pause.",
+      "linked": "Ce compte compte déjà pour « {name} ».",
+      "notMoney": "Choisissez un compte où l’argent est gardé.",
+      "transition": "L’objectif a changé entre-temps. Rechargez la page.",
+      "closed": "Rouvrez l’objectif pour le modifier.",
+      "generic": "Enregistrement impossible. Réessayez."
+    }
   }
 }

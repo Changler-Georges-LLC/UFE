@@ -8,6 +8,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -1221,6 +1222,74 @@ export const dueReminders = pgTable(
   ],
 );
 
+/** FR-059: where a goal stands. */
+export const GOAL_STATUSES = ['active', 'paused', 'achieved', 'abandoned'] as const;
+export type GoalStatus = (typeof GOAL_STATUSES)[number];
+
+/**
+ * US-028 / FR-059: something you are saving toward — a target amount by a date you chose, optionally
+ * tied to the account the money sits in (US-029 measures progress from that account's balance). Its
+ * name, target and date can change; every change and every change of status is kept as an event.
+ */
+export const goals = pgTable(
+  'goals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    targetMinor: bigint('target_minor', { mode: 'bigint' }).notNull(),
+    targetDate: date('target_date', { mode: 'string' }).notNull(),
+    /** The money account the savings live in; never a credit card. */
+    linkedAccountId: uuid('linked_account_id').references(() => accounts.id),
+    status: text('status').$type<GoalStatus>().notNull().default('active'),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('goals_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('goals_space_idx').on(t.spaceId),
+    check('goals_name_present', sql`length(btrim(${t.name})) > 0`),
+    check('goals_target_positive', sql`${t.targetMinor} > 0`),
+    check('goals_status_known', sql`${t.status} in ('active', 'paused', 'achieved', 'abandoned')`),
+  ],
+);
+
+/** What happened to a goal, in order. FR-063 / AC-06.6: a pause keeps its reason and stays in the record. */
+export const GOAL_EVENT_KINDS = ['created', 'edited', 'paused', 'resumed', 'achieved', 'abandoned', 'reopened'] as const;
+export type GoalEventKind = (typeof GOAL_EVENT_KINDS)[number];
+
+export const goalEvents = pgTable(
+  'goal_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Keeps the history in the order it happened, even when two events share a timestamp. */
+    seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+    goalId: uuid('goal_id')
+      .notNull()
+      .references(() => goals.id),
+    kind: text('kind').$type<GoalEventKind>().notNull(),
+    reason: text('reason'),
+    /** For `edited`: each changed field with what it was and what it became. */
+    changes: jsonb('changes').$type<Record<string, [unknown, unknown]>>(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    at: timestamptz('at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('goal_events_goal_idx').on(t.goalId, t.at),
+    check('goal_events_kind_known', sql`${t.kind} in ('created', 'edited', 'paused', 'resumed', 'achieved', 'abandoned', 'reopened')`),
+    check('goal_events_pause_has_reason', sql`${t.kind} <> 'paused' or length(btrim(coalesce(${t.reason}, ''))) > 0`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Hold = typeof holds.$inferSelect;
 export type Payslip = typeof payslips.$inferSelect;
@@ -1239,6 +1308,8 @@ export type Debt = typeof debts.$inferSelect;
 export type DebtRepayment = typeof debtRepayments.$inferSelect;
 export type InformalAgreement = typeof informalAgreements.$inferSelect;
 export type InformalSettlement = typeof informalSettlements.$inferSelect;
+export type Goal = typeof goals.$inferSelect;
+export type GoalEvent = typeof goalEvents.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

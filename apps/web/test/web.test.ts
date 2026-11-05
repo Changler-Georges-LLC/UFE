@@ -7,6 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
+import { ACTIONS, linkableAccounts } from '@/lib/goals';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
 import { comingDue, instancePath } from '@/lib/obligations';
 import { categoryGroups } from '@/lib/ledger';
@@ -637,5 +638,33 @@ describe('US-027 what comes due, on the home page', () => {
       ['Edesur', '2026-11-15', null],
     ]);
     expect(lapsedCount).toBe(2);
+  });
+});
+
+describe('US-028 goals on the page', () => {
+  it('ties a goal only to an account where money is kept — never a card, never an archived one', () => {
+    const base = { parentId: null, code: '', templateKey: null, name: 'x', isGroup: false, archived: false, balanceMinor: '0' };
+    const list = [
+      { ...base, id: 'savings', type: 'asset' as const, moneyKind: 'savings' as const },
+      { ...base, id: 'card', type: 'liability' as const, moneyKind: 'credit_card' as const },
+      { ...base, id: 'old', type: 'asset' as const, moneyKind: 'bank' as const, archived: true },
+      { ...base, id: 'food', type: 'expense' as const, moneyKind: null },
+    ];
+    expect(linkableAccounts(list).map((a) => a.id)).toEqual(['savings']);
+  });
+
+  it('offers only the moves the API allows from each status; a closed goal can only be reopened', () => {
+    expect(ACTIONS.active).toEqual(['pause', 'achieve', 'abandon']);
+    expect(ACTIONS.paused).toEqual(['resume', 'achieve', 'abandon']);
+    expect(ACTIONS.achieved).toEqual(['reopen']);
+    expect(ACTIONS.abandoned).toEqual(['reopen']);
+  });
+
+  it('has a word for every history event and every status, in every language', () => {
+    for (const locale of LOCALES) {
+      const g = MESSAGES[locale].goals;
+      expect(Object.keys(g.events).sort()).toEqual(['abandoned', 'achieved', 'created', 'edited', 'paused', 'reopened', 'resumed']);
+      expect(Object.keys(g.states).sort()).toEqual(['abandoned', 'achieved', 'active', 'paused']);
+    }
   });
 });

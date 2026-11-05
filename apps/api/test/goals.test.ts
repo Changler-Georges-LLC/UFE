@@ -1,0 +1,211 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SESSION_COOKIE } from '../src/auth/session.service';
+import { goalEvents, goals } from '../src/db/schema';
+import { createTestApp, TestApp } from './test-app';
+
+const PASSWORD = 'clave-segura-2026';
+
+let t: TestApp;
+
+beforeEach(async () => {
+  t = await createTestApp();
+});
+afterEach(async () => {
+  await t.close();
+});
+
+let keys = 0;
+const freshKey = () => `goal-test-${++keys}-0000`;
+
+function request(method: 'GET' | 'POST' | 'PATCH', url: string, payload?: unknown, cookie?: string, key?: string) {
+  return t.app.inject({
+    method,
+    url,
+    ...(payload === undefined ? {} : { payload: payload as object }),
+    headers: {
+      ...(cookie ? { cookie: `${SESSION_COOKIE}=${cookie}` } : {}),
+      ...(key ? { 'idempotency-key': key } : {}),
+    },
+  });
+}
+
+async function signedIn(email: string): Promise<string> {
+  await request('POST', '/v1/auth/register', { email, password: PASSWORD });
+  const job = [...t.mail.jobs].reverse().find((j) => j.kind === 'verify-email' && j.to === email);
+  if (job?.kind !== 'verify-email') throw new Error('no verification email');
+  await request('POST', '/v1/auth/verify', { token: new URL(job.verifyUrl).searchParams.get('token') });
+  const res = await request('POST', '/v1/auth/session', { email, password: PASSWORD });
+  return res.cookies.find((c) => c.name === SESSION_COOKIE)!.value;
+}
+
+async function setup(email = 'yanet@example.com') {
+  const cookie = await signedIn(email);
+  const space: string = (await request('GET', '/v1/auth/session', undefined, cookie)).json().activeSpaceId;
+  const accounts = (await request('GET', `/v1/spaces/${space}/accounts`, undefined, cookie)).json().accounts as { id: string; templateKey: string | null }[];
+  const ids = Object.fromEntries(accounts.filter((a) => a.templateKey).map((a) => [a.templateKey, a.id]));
+  const base = `/v1/spaces/${space}/goals`;
+  const add = (body: Record<string, unknown> = {}, key = freshKey()) =>
+    request('POST', base, { name: 'Fondo de emergencia', targetMinor: '12000000', targetDate: '2027-06-30', ...body }, cookie, key);
+  const create = async (body: Record<string, unknown> = {}) => {
+    const res = await add(body);
+    if (res.statusCode !== 201) throw new Error(res.body);
+    return res.json().goal;
+  };
+  const act = (id: string, action: string, reason?: string) =>
+    request('POST', `${base}/${id}/${action}`, reason === undefined ? {} : { reason }, cookie);
+  const edit = (id: string, body: Record<string, unknown>) => request('PATCH', `${base}/${id}`, body, cookie);
+  const get = async (id: string) => (await request('GET', `${base}/${id}`, undefined, cookie)).json().goal;
+  const list = async () => (await request('GET', base, undefined, cookie)).json().goals;
+  const card = async () =>
+    (await request('POST', `/v1/spaces/${space}/accounts`, { kind: 'credit_card', name: 'Visa BHD' }, cookie, freshKey())).json().account.id as string;
+  return { cookie, space, ids, add, create, act, edit, get, list, card };
+}
+
+// The test clock reads 2026-11-14.
+describe('US-028 a goal with a target, a date and a status', () => {
+  it('records the target, the date and the account the money sits in, and starts active (FR-059)', async () => {
+    const s = await setup();
+    const goal = await s.create({ linkedAccountId: s.ids.bank, note: 'Tres meses de gastos' });
+    expect(goal).toMatchObject({
+      name: 'Fondo de emergencia',
+      targetMinor: '12000000',
+      targetDate: '2027-06-30',
+      linkedAccountId: s.ids.bank,
+      status: 'active',
+      note: 'Tres meses de gastos',
+      monthsLeft: 7,
+      pastDate: false,
+      history: [expect.objectContaining({ kind: 'created', reason: null })],
+    });
+    expect(await s.list()).toHaveLength(1);
+  });
+
+  it('a goal need not be tied to an account', async () => {
+    const s = await setup();
+    expect(await s.create()).toMatchObject({ linkedAccountId: null, status: 'active' });
+  });
+
+  it('is created once per idempotency key', async () => {
+    const s = await setup();
+    const key = freshKey();
+    const first = await s.add({}, key);
+    const again = await s.add({}, key);
+    expect(again.json().goal.id).toBe(first.json().goal.id);
+    expect(await t.db.select().from(goals)).toHaveLength(1);
+    expect(await t.db.select().from(goalEvents)).toHaveLength(1);
+  });
+
+  it('refuses a non-positive target, a missing date or an empty name', async () => {
+    const s = await setup();
+    expect((await s.add({ targetMinor: '0' })).statusCode).toBe(400);
+    expect((await s.add({ targetDate: undefined })).statusCode).toBe(400);
+    expect((await s.add({ name: '  ' })).statusCode).toBe(400);
+  });
+
+  it('ties a goal only to a money account where money is kept, and to no other open goal', async () => {
+    const s = await setup();
+    expect((await s.add({ linkedAccountId: s.ids.food })).json().error.code).toBe('account_not_money');
+    expect((await s.add({ linkedAccountId: await s.card() })).json().error.code).toBe('account_not_money');
+    const first = await s.create({ linkedAccountId: s.ids.bank });
+    const clash = await s.add({ name: 'Vacaciones', linkedAccountId: s.ids.bank });
+    expect(clash.statusCode).toBe(409);
+    expect(clash.json().error).toMatchObject({ code: 'account_already_linked', details: { goalId: first.id } });
+    // Once that goal is abandoned the account is free again; reopening it then is refused.
+    await s.act(first.id, 'abandon');
+    const second = await s.create({ name: 'Vacaciones', linkedAccountId: s.ids.bank });
+    expect(second.linkedAccountId).toBe(s.ids.bank);
+    expect((await s.act(first.id, 'reopen')).json().error.code).toBe('account_already_linked');
+  });
+
+  it('a pause needs its reason, and the paused goal keeps its history (FR-063)', async () => {
+    const s = await setup();
+    const goal = await s.create();
+    const silent = await s.act(goal.id, 'pause');
+    expect(silent.statusCode).toBe(400);
+    expect(silent.json().error.code).toBe('reason_required');
+    const paused = (await s.act(goal.id, 'pause', 'Pagué la inscripción del colegio')).json().goal;
+    expect(paused.status).toBe('paused');
+    expect(paused.history.map((h: { kind: string }) => h.kind)).toEqual(['created', 'paused']);
+    expect(paused.history[1].reason).toBe('Pagué la inscripción del colegio');
+  });
+
+  it('AC-06.6: a paused goal, resumed, still shows the pause and why; so does one abandoned and reopened', async () => {
+    const s = await setup();
+    const goal = await s.create({ linkedAccountId: s.ids.bank });
+    await s.act(goal.id, 'pause', 'Gastos médicos este mes');
+    await s.act(goal.id, 'resume');
+    await s.act(goal.id, 'abandon', 'Cambié de plan');
+    const reopened = (await s.act(goal.id, 'reopen')).json().goal;
+    expect(reopened).toMatchObject({ status: 'active', targetMinor: '12000000', linkedAccountId: s.ids.bank });
+    expect(reopened.history.map((h: { kind: string; reason: string | null }) => [h.kind, h.reason])).toEqual([
+      ['created', null],
+      ['paused', 'Gastos médicos este mes'],
+      ['resumed', null],
+      ['abandoned', 'Cambié de plan'],
+      ['reopened', null],
+    ]);
+  });
+
+  it('only allows the moves that make sense from where the goal stands', async () => {
+    const s = await setup();
+    const goal = await s.create();
+    for (const action of ['resume', 'reopen']) {
+      const res = await s.act(goal.id, action);
+      expect(res.statusCode, action).toBe(409);
+      expect(res.json().error.code).toBe('goal_transition_invalid');
+    }
+    expect((await s.act(goal.id, 'achieve')).json().goal.status).toBe('achieved');
+    expect((await s.act(goal.id, 'pause', 'x')).statusCode).toBe(409);
+    expect((await s.act(goal.id, 'abandon')).statusCode).toBe(409);
+    expect((await s.act(goal.id, 'reopen')).json().goal.status).toBe('active');
+    expect((await s.act(goal.id, 'explode')).statusCode).toBe(404);
+  });
+
+  it('an edit records what each field was and what it became; a closed goal must be reopened first', async () => {
+    const s = await setup();
+    const goal = await s.create();
+    const edited = (await s.edit(goal.id, { targetMinor: '15000000', targetDate: '2027-12-31', linkedAccountId: s.ids.bank })).json().goal;
+    expect(edited).toMatchObject({ targetMinor: '15000000', targetDate: '2027-12-31', linkedAccountId: s.ids.bank });
+    expect(edited.history[1]).toMatchObject({
+      kind: 'edited',
+      changes: { targetMinor: ['12000000', '15000000'], targetDate: ['2027-06-30', '2027-12-31'], linkedAccountId: [null, s.ids.bank] },
+    });
+    // Unlinking, and a no-op edit leaves no event.
+    expect((await s.edit(goal.id, { linkedAccountId: null })).json().goal.linkedAccountId).toBeNull();
+    expect((await s.edit(goal.id, { name: 'Fondo de emergencia' })).json().goal.history).toHaveLength(3);
+    await s.act(goal.id, 'achieve');
+    expect((await s.edit(goal.id, { name: 'Otro' })).json().error.code).toBe('goal_closed');
+  });
+
+  it('marks an open goal whose date has passed, and lists open goals first', async () => {
+    const s = await setup();
+    const late = await s.create({ name: 'Nevera', targetDate: '2026-10-31' });
+    const done = await s.create({ name: 'Laptop', targetDate: '2026-09-30' });
+    await s.act(done.id, 'achieve');
+    await s.create({ name: 'Viaje', targetDate: '2027-03-15' });
+    const list = await s.list();
+    expect(list.map((g: { name: string }) => g.name)).toEqual(['Nevera', 'Viaje', 'Laptop']);
+    expect(list[0]).toMatchObject({ pastDate: true, monthsLeft: 0 });
+    expect(list[2]).toMatchObject({ status: 'achieved', pastDate: false });
+    expect((await s.get(late.id)).name).toBe('Nevera');
+  });
+
+  it('is the space’s own: outsiders cannot read it, and the history cannot be rewritten', async () => {
+    const s = await setup();
+    const goal = await s.create();
+    await s.act(goal.id, 'pause', 'Gastos médicos');
+    const outsider = await signedIn('pedro@example.com');
+    expect((await request('GET', `/v1/spaces/${s.space}/goals`, undefined, outsider)).statusCode).toBe(403);
+    expect((await request('GET', `/v1/spaces/${s.space}/goals/${goal.id}`, undefined, outsider)).statusCode).toBe(403);
+    const other = await setup('pedro2@example.com');
+    expect((await request('GET', `/v1/spaces/${other.space}/goals/${goal.id}`, undefined, other.cookie)).statusCode).toBe(404);
+    const code = await t.db
+      .update(goalEvents)
+      .set({ reason: 'nada' })
+      .then(
+        () => null,
+        (e: { code?: string; cause?: { code?: string } }) => e.cause?.code ?? e.code,
+      );
+    expect(code).toBe('UF002');
+  });
+});
