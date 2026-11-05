@@ -1,9 +1,9 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, inArray, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { accounts, Goal, GoalEvent, GoalEventKind, goalEvents, goals, GoalStatus, User } from '../db/schema';
+import { accounts, Goal, GoalEvent, GoalEventKind, goalEvents, goals, GoalStatus, journalLines, User } from '../db/schema';
 import { isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 
@@ -36,6 +36,17 @@ export interface GoalView {
   monthsLeft: number;
   /** Still open, and the date it was aimed at has passed. */
   pastDate: boolean;
+  /**
+   * FR-060 / AC-06.1: what is saved is the linked account's balance, read from the ledger each time —
+   * there is no separate counter to fall out of step. `null` when no account is linked.
+   */
+  progress: { savedMinor: string; remainingMinor: string; percent: number; reached: boolean } | null;
+  /**
+   * FR-061: for an active goal with an account, still short and still on time, the even monthly
+   * amount that reaches the target by its date — this month included, so it grows as the date nears
+   * if nothing is put in.
+   */
+  setAside: { monthlyMinor: string; months: number } | null;
   /** FR-063 / AC-06.6: everything that happened to it, oldest first — a pause and its reason stay here. */
   history: { kind: GoalEventKind; reason: string | null; changes: Record<string, [unknown, unknown]> | null; at: string }[];
   createdAt: string;
@@ -110,7 +121,8 @@ export class GoalsService {
   async list(userId: string, spaceId: string): Promise<GoalView[]> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
     const rows = await this.db.select().from(goals).where(eq(goals.spaceId, spaceId)).orderBy(asc(goals.targetDate), asc(goals.createdAt));
-    const views = await Promise.all(rows.map((g) => this.view(g, this.today(space))));
+    const balances = await this.balances(rows.flatMap((g) => (g.linkedAccountId ? [g.linkedAccountId] : [])));
+    const views = await Promise.all(rows.map((g) => this.view(g, this.today(space), balances)));
     return views.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
   }
 
@@ -213,6 +225,20 @@ export class GoalsService {
     }
   }
 
+  /** Ledger balances of the given money accounts (all debit-normal: cards cannot be linked). */
+  private async balances(accountIds: string[]): Promise<Map<string, bigint>> {
+    if (accountIds.length === 0) return new Map();
+    const rows = await this.db
+      .select({
+        accountId: journalLines.accountId,
+        net: sql<string>`(coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'debit'), 0) - coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'credit'), 0))::text`,
+      })
+      .from(journalLines)
+      .where(inArray(journalLines.accountId, accountIds))
+      .groupBy(journalLines.accountId);
+    return new Map(rows.map((r) => [r.accountId, BigInt(r.net)]));
+  }
+
   private async goal(spaceId: string, goalId: string): Promise<Goal> {
     const [row] = await this.db
       .select()
@@ -226,11 +252,19 @@ export class GoalsService {
     return new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
   }
 
-  private async view(g: Goal, today: string): Promise<GoalView> {
+  private async view(g: Goal, today: string, balances?: Map<string, bigint>): Promise<GoalView> {
+    const saved = g.linkedAccountId ? ((balances ?? (await this.balances([g.linkedAccountId]))).get(g.linkedAccountId) ?? 0n) : null;
     const events: GoalEvent[] = await this.db.select().from(goalEvents).where(eq(goalEvents.goalId, g.id)).orderBy(asc(goalEvents.seq));
     const [ty, tm] = g.targetDate.split('-').map(Number) as [number, number];
     const [cy, cm] = today.split('-').map(Number) as [number, number];
     const monthsLeft = Math.max(0, (ty - cy) * 12 + (tm - cm));
+    const pastDate = OPEN.includes(g.status) && g.targetDate < today;
+    const progress = saved === null ? null : measure(saved, g.targetMinor);
+    const short = saved === null ? 0n : g.targetMinor - saved;
+    const setAside =
+      g.status === 'active' && saved !== null && short > 0n && !pastDate
+        ? { monthlyMinor: ceilDiv(short, BigInt(monthsLeft + 1)).toString(), months: monthsLeft + 1 }
+        : null;
     return {
       id: g.id,
       name: g.name,
@@ -240,9 +274,20 @@ export class GoalsService {
       status: g.status,
       note: g.note,
       monthsLeft,
-      pastDate: OPEN.includes(g.status) && g.targetDate < today,
+      pastDate,
+      progress,
+      setAside,
       history: events.map((e) => ({ kind: e.kind, reason: e.reason, changes: e.changes ?? null, at: e.at.toISOString() })),
       createdAt: g.createdAt.toISOString(),
     };
   }
+}
+
+const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
+
+/** Saved against the target; the percent is whole, floored, and held between 0 and 100. */
+export function measure(saved: bigint, target: bigint): NonNullable<GoalView['progress']> {
+  const remaining = target - saved;
+  const percent = saved <= 0n ? 0 : saved >= target ? 100 : Number((saved * 100n) / target);
+  return { savedMinor: saved.toString(), remainingMinor: (remaining > 0n ? remaining : 0n).toString(), percent, reached: saved >= target };
 }

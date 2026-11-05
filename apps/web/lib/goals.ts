@@ -15,6 +15,10 @@ export interface GoalView {
   note: string | null;
   monthsLeft: number;
   pastDate: boolean;
+  /** FR-060: the linked account's balance against the target; null with no account. */
+  progress: { savedMinor: string; remainingMinor: string; percent: number; reached: boolean } | null;
+  /** FR-061: the even monthly amount that still reaches the target on time. */
+  setAside: { monthlyMinor: string; months: number } | null;
   history: { kind: GoalEventKind; reason: string | null; changes: Record<string, [unknown, unknown]> | null; at: string }[];
   createdAt: string;
 }

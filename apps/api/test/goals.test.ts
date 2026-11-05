@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
 import { goalEvents, goals } from '../src/db/schema';
+import { measure } from '../src/goals/goals.service';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
@@ -58,7 +59,24 @@ async function setup(email = 'yanet@example.com') {
   const list = async () => (await request('GET', base, undefined, cookie)).json().goals;
   const card = async () =>
     (await request('POST', `/v1/spaces/${space}/accounts`, { kind: 'credit_card', name: 'Visa BHD' }, cookie, freshKey())).json().account.id as string;
-  return { cookie, space, ids, add, create, act, edit, get, list, card };
+  const entry = async (lines: [string, 'debit' | 'credit', string][], date = '2026-11-02') => {
+    const res = await request(
+      'POST',
+      `/v1/spaces/${space}/entries`,
+      { date, description: 'Movimiento', lines: lines.map(([accountId, direction, amountMinor]) => ({ accountId, direction, amountMinor })) },
+      cookie,
+      freshKey(),
+    );
+    if (res.statusCode !== 201) throw new Error(res.body);
+    return res.json().entry.id as string;
+  };
+  const fund = (to: string, amountMinor: string) => entry([[ids[to]!, 'debit', amountMinor], [ids.salary!, 'credit', amountMinor]], '2026-11-01');
+  const transfer = async (from: string, to: string, amountMinor: string) => {
+    const res = await request('POST', `/v1/spaces/${space}/transfers`, { date: '2026-11-03', fromAccountId: from, toAccountId: to, amountMinor }, cookie, freshKey());
+    if (res.statusCode !== 201) throw new Error(res.body);
+    return res.json();
+  };
+  return { cookie, space, ids, add, create, act, edit, get, list, card, fund, entry, transfer };
 }
 
 // The test clock reads 2026-11-14.
@@ -207,5 +225,65 @@ describe('US-028 a goal with a target, a date and a status', () => {
         (e: { code?: string; cause?: { code?: string } }) => e.cause?.code ?? e.code,
       );
     expect(code).toBe('UF002');
+  });
+});
+
+// The test clock reads 2026-11-14.
+describe('US-029 progress from the real balance, and what to set aside each month', () => {
+  it('AC-06.1: when the linked savings account moves, the goal moves with it — no separate update', async () => {
+    const s = await setup();
+    const goal = await s.create({ linkedAccountId: s.ids.savings, targetMinor: '12000000' });
+    expect(goal.progress).toEqual({ savedMinor: '0', remainingMinor: '12000000', percent: 0, reached: false });
+    await s.fund('bank', '5000000');
+    await s.transfer(s.ids.bank!, s.ids.savings!, '3000000');
+    expect((await s.get(goal.id)).progress).toEqual({ savedMinor: '3000000', remainingMinor: '9000000', percent: 25, reached: false });
+    // Taking money out lowers it just the same.
+    await s.transfer(s.ids.savings!, s.ids.bank!, '600000');
+    expect((await s.list())[0].progress).toMatchObject({ savedMinor: '2400000', percent: 20 });
+    // The goal itself was never written to.
+    expect((await s.get(goal.id)).history).toHaveLength(1);
+  });
+
+  it('a goal with no account shows no progress rather than a made-up one', async () => {
+    const s = await setup();
+    expect(await s.create()).toMatchObject({ progress: null, setAside: null });
+  });
+
+  it('FR-061: the monthly set-aside spreads what is missing over the months left, this one included', async () => {
+    const s = await setup();
+    // November 2026 through June 2027 is 8 set-asides; RD$120,000 − RD$24,000 = RD$96,000 → RD$12,000 a month.
+    await s.fund('savings', '2400000');
+    const goal = await s.create({ linkedAccountId: s.ids.savings, targetDate: '2027-06-30' });
+    expect(goal.setAside).toEqual({ monthlyMinor: '1200000', months: 8 });
+    // An uneven split rounds up, so the date is still met.
+    const odd = await s.create({ name: 'Viaje', targetMinor: '100000', targetDate: '2027-01-31', linkedAccountId: s.ids.bank });
+    expect(odd.setAside).toEqual({ monthlyMinor: '33334', months: 3 });
+    // In the target month itself the whole remainder is due now.
+    const now = await s.edit(odd.id, { targetDate: '2026-11-30' });
+    expect(now.json().goal.setAside).toEqual({ monthlyMinor: '100000', months: 1 });
+  });
+
+  it('asks for nothing more once the target is reached, while paused, or after the date has passed', async () => {
+    const s = await setup();
+    await s.fund('savings', '13000000');
+    const done = await s.create({ linkedAccountId: s.ids.savings });
+    expect(done.progress).toEqual({ savedMinor: '13000000', remainingMinor: '0', percent: 100, reached: true });
+    expect(done.setAside).toBeNull();
+    // Reaching the target does not close the goal by itself — the person says so.
+    expect(done.status).toBe('active');
+
+    const late = await s.create({ name: 'Nevera', targetMinor: '5000000', targetDate: '2026-10-31', linkedAccountId: s.ids.bank });
+    expect(late).toMatchObject({ pastDate: true, setAside: null, progress: { remainingMinor: '5000000' } });
+    await s.edit(late.id, { targetDate: '2027-02-28' });
+    const paused = (await s.act(late.id, 'pause', 'Esperando oferta')).json().goal;
+    expect(paused).toMatchObject({ setAside: null, progress: { remainingMinor: '5000000' } });
+    expect((await s.act(late.id, 'resume')).json().goal.setAside).toEqual({ monthlyMinor: '1250000', months: 4 });
+  });
+
+  it('a balance below zero counts as nothing saved, and more than the target as fully reached', () => {
+    expect(measure(-50000n, 12000000n)).toEqual({ savedMinor: '-50000', remainingMinor: '12050000', percent: 0, reached: false });
+    expect(measure(1n, 12000000n).percent).toBe(0);
+    expect(measure(11999999n, 12000000n).percent).toBe(99);
+    expect(measure(15000000n, 12000000n)).toEqual({ savedMinor: '15000000', remainingMinor: '0', percent: 100, reached: true });
   });
 });
