@@ -948,6 +948,8 @@ export const obligations = pgTable(
     /** The last day it produces instances; null while it runs. A cancelled subscription gets one. */
     endsOn: date('ends_on', { mode: 'string' }),
     note: text('note'),
+    /** US-024: an instalment plan's debt; paying an instance posts a split repayment. */
+    debtId: uuid('debt_id').references((): AnyPgColumn => debts.id),
     actorUserId: uuid('actor_user_id')
       .notNull()
       .references(() => users.id),
@@ -967,6 +969,7 @@ export const obligations = pgTable(
     check('obligations_payee_present', sql`length(btrim(${t.payee})) > 0`),
     check('obligations_amount_positive', sql`${t.amountMinor} > 0`),
     check('obligations_ends_after_start', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn}`),
+    check('obligations_instalment_iff_debt', sql`(${t.kind} = 'instalment_plan') = (${t.debtId} is not null)`),
   ],
 );
 
@@ -996,6 +999,8 @@ export const obligationInstances = pgTable(
     /** For a paid instance: `ledger` when UFE posted the payment, `user_reported` when it was paid elsewhere. */
     provenance: text('provenance').$type<'ledger' | 'user_reported'>(),
     spendId: uuid('spend_id').references(() => spends.id),
+    /** US-024: for an instalment paid through UFE, the split repayment that paid it. */
+    repaymentId: uuid('repayment_id').references((): AnyPgColumn => debtRepayments.id),
     paidOn: date('paid_on', { mode: 'string' }),
     skipReason: text('skip_reason'),
     note: text('note'),
@@ -1015,13 +1020,101 @@ export const obligationInstances = pgTable(
     check(
       'obligation_instances_paid_shape',
       sql`(${t.state} = 'paid') = (${t.provenance} is not null and ${t.paidOn} is not null)
-          and (${t.provenance} is distinct from 'ledger' or ${t.spendId} is not null)
-          and (${t.provenance} is distinct from 'user_reported' or ${t.spendId} is null)`,
+          and (${t.provenance} is distinct from 'ledger' or ((${t.spendId} is not null) <> (${t.repaymentId} is not null)))
+          and (${t.provenance} is distinct from 'user_reported' or (${t.spendId} is null and ${t.repaymentId} is null))`,
     ),
+    uniqueIndex('obligation_instances_repayment').on(t.repaymentId),
     check('obligation_instances_provenance_known', sql`${t.provenance} is null or ${t.provenance} in ('ledger', 'user_reported')`),
     // AC-05.5: a skip always has its reason, and only a skip has one.
     check('obligation_instances_skip_reason', sql`(${t.state} = 'skipped') = (${t.skipReason} is not null)`),
     check('obligation_instances_settled_at', sql`(${t.state} = 'open') = (${t.settledAt} is null)`),
+  ],
+);
+
+/**
+ * US-024 / FR-052: money owed with a rate — a loan, a car, a credit line. Its balance lives in its own
+ * liability account (the ledger is the truth); this row keeps the terms it was taken on.
+ */
+export const debts = pgTable(
+  'debts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    lender: text('lender').notNull(),
+    liabilityAccountId: uuid('liability_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    /** What was borrowed. */
+    principalMinor: bigint('principal_minor', { mode: 'bigint' }).notNull(),
+    /** Yearly rate in basis points: 1850 is 18.50 %. */
+    annualRateBps: integer('annual_rate_bps').notNull(),
+    feesMinor: bigint('fees_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    termMonths: integer('term_months'),
+    minimumPaymentMinor: bigint('minimum_payment_minor', { mode: 'bigint' }),
+    paymentDay: integer('payment_day'),
+    startsOn: date('starts_on', { mode: 'string' }).notNull(),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('debts_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('debts_liability_account').on(t.liabilityAccountId),
+    check('debts_lender_present', sql`length(btrim(${t.lender})) > 0`),
+    check('debts_principal_positive', sql`${t.principalMinor} > 0`),
+    check('debts_rate_range', sql`${t.annualRateBps} between 0 and 100000`),
+    check('debts_fees_not_negative', sql`${t.feesMinor} >= 0`),
+    check('debts_term_positive', sql`${t.termMonths} is null or ${t.termMonths} between 1 and 600`),
+    check('debts_minimum_positive', sql`${t.minimumPaymentMinor} is null or ${t.minimumPaymentMinor} > 0`),
+    check('debts_payment_day', sql`${t.paymentDay} is null or ${t.paymentDay} between 1 and 31`),
+    check('debts_minimum_iff_day', sql`(${t.minimumPaymentMinor} is null) = (${t.paymentDay} is null)`),
+  ],
+);
+
+/**
+ * FR-053: a repayment, split into principal and interest — always both, never one blended figure.
+ * It posts Dr the debt (principal), Dr interest expense (interest and fees), Cr the money account.
+ */
+export const debtRepayments = pgTable(
+  'debt_repayments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    debtId: uuid('debt_id')
+      .notNull()
+      .references(() => debts.id),
+    paidOn: date('paid_on', { mode: 'string' }).notNull(),
+    paymentAccountId: uuid('payment_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    principalMinor: bigint('principal_minor', { mode: 'bigint' }).notNull(),
+    interestMinor: bigint('interest_minor', { mode: 'bigint' }).notNull(),
+    feeMinor: bigint('fee_minor', { mode: 'bigint' }).notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('debt_repayments_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('debt_repayments_entry').on(t.entryId),
+    index('debt_repayments_debt_idx').on(t.debtId, t.paidOn),
+    check('debt_repayments_parts_not_negative', sql`${t.principalMinor} >= 0 and ${t.interestMinor} >= 0 and ${t.feeMinor} >= 0`),
+    check('debt_repayments_total_positive', sql`${t.totalMinor} > 0`),
+    check('debt_repayments_parts_sum', sql`${t.totalMinor} = ${t.principalMinor} + ${t.interestMinor} + ${t.feeMinor}`),
   ],
 );
 
@@ -1039,6 +1132,8 @@ export type Refund = typeof refunds.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
 export type Obligation = typeof obligations.$inferSelect;
 export type ObligationInstance = typeof obligationInstances.$inferSelect;
+export type Debt = typeof debts.$inferSelect;
+export type DebtRepayment = typeof debtRepayments.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

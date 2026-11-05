@@ -42,6 +42,7 @@ const personal: TemplateAccount[] = [
   { key: 'health_contribution', code: '5820', type: 'expense', parent: 'group_expense' },
   { key: 'pension_contribution', code: '5830', type: 'expense', parent: 'group_expense' },
   { key: 'other_deductions', code: '5890', type: 'expense', parent: 'group_expense' },
+  { key: 'interest_expense', code: '5850', type: 'expense', parent: 'group_expense' },
   { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
   { key: 'cash_over_short', code: '5950', type: 'expense', parent: 'group_expense' },
 ];
@@ -60,6 +61,7 @@ const household: TemplateAccount[] = [
   { key: 'education', code: '5600', type: 'expense', parent: 'group_expense' },
   { key: 'health', code: '5500', type: 'expense', parent: 'group_expense' },
   { key: 'dependents', code: '5800', type: 'expense', parent: 'group_expense' },
+  { key: 'interest_expense', code: '5850', type: 'expense', parent: 'group_expense' },
   { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
   { key: 'cash_over_short', code: '5950', type: 'expense', parent: 'group_expense' },
 ];
@@ -80,6 +82,7 @@ const business: TemplateAccount[] = [
   { key: 'utilities', code: '5300', type: 'expense', parent: 'group_expense' },
   { key: 'wages', code: '5400', type: 'expense', parent: 'group_expense' },
   { key: 'bank_fees', code: '5500', type: 'expense', parent: 'group_expense' },
+  { key: 'interest_expense', code: '5850', type: 'expense', parent: 'group_expense' },
   { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
   { key: 'cash_over_short', code: '5950', type: 'expense', parent: 'group_expense' },
 ];
@@ -99,4 +102,5 @@ export const REQUIRED_CATEGORY_KEYS: ReadonlySet<string> = new Set([
   'pension_contribution',
   'other_deductions',
   'cash_over_short',
+  'interest_expense',
 ]);

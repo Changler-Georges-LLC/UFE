@@ -25,6 +25,8 @@ export interface DueInstance {
   provenance: 'ledger' | 'user_reported' | null;
   paidOn: string | null;
   spendId: string | null;
+  /** US-024: for an instalment paid through UFE, the split repayment. */
+  repaymentId: string | null;
   skipReason: string | null;
   note: string | null;
   settledAt: string | null;
@@ -93,6 +95,7 @@ export function toView(o: Obligation, scheduledOn: string, row: ObligationInstan
     provenance: row?.provenance ?? null,
     paidOn: row?.paidOn ?? null,
     spendId: row?.spendId ?? null,
+    repaymentId: row?.repaymentId ?? null,
     skipReason: row?.skipReason ?? null,
     note: row?.note ?? null,
     settledAt: row?.settledAt?.toISOString() ?? null,

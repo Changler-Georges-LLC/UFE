@@ -12,5 +12,6 @@ import { LedgerService } from './ledger.service';
   imports: [SpacesModule],
   controllers: [LedgerController],
   providers: [LedgerService, DrillDownService, AccountsService, CashCountService, AvailableMoneyService, CategoriesService],
+  exports: [AccountsService],
 })
 export class LedgerModule {}

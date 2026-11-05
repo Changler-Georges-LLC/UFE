@@ -134,6 +134,13 @@
       "when": 1793854697777,
       "tag": "0018_obligations",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793855940075,
+      "tag": "0019_debts",
+      "breakpoints": true
     }
   ]
 }

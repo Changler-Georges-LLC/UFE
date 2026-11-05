@@ -3,11 +3,12 @@ import { and, asc, eq } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { accounts, Obligation, ObligationCadence, obligationInstances, obligations, spends, User } from '../db/schema';
+import { accounts, debtRepayments, Obligation, ObligationCadence, obligationInstances, obligations, spends, User } from '../db/schema';
 import { addDays, instanceDates } from '../income/schedule';
 import { isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { SpendingService } from '../spending/spending.service';
+import { DebtsService } from './debts.service';
 import { DueInstance, instancesBetween, isOpen, toView } from './instances';
 
 export interface ObligationInput {
@@ -68,6 +69,7 @@ export class ObligationsService {
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
     private readonly spending: SpendingService,
+    private readonly debts: DebtsService,
   ) {}
 
   async create(actor: User, spaceId: string, idempotencyKey: string, input: ObligationInput): Promise<ObligationView> {
@@ -155,7 +157,7 @@ export class ObligationsService {
     idempotencyKey: string,
     obligationId: string,
     scheduledOn: string,
-    input: { paymentAccountId: string; paidOn?: string; amountMinor?: string },
+    input: { paymentAccountId: string; paidOn?: string; amountMinor?: string; principalMinor?: string },
   ): Promise<DueInstance> {
     const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
     const today = this.today(space);
@@ -168,9 +170,52 @@ export class ObligationsService {
         .from(spends)
         .where(and(eq(spends.spaceId, spaceId), eq(spends.idempotencyKey, idempotencyKey)));
       if (earlier && earlier.id === current.spendId) return current;
+      const [earlierRepayment] = await this.db
+        .select({ id: debtRepayments.id })
+        .from(debtRepayments)
+        .where(and(eq(debtRepayments.spaceId, spaceId), eq(debtRepayments.idempotencyKey, idempotencyKey)));
+      if (earlierRepayment && earlierRepayment.id === current.repaymentId) return current;
       throw alreadySettled();
     }
     const paidOn = input.paidOn ?? today;
+    const settleWith = (link: { spendId?: string; repaymentId?: string }) => async (tx: SettleTx) => {
+      const settle = {
+        state: 'paid' as const,
+        provenance: 'ledger' as const,
+        ...link,
+        paidOn,
+        actorUserId: actor.id,
+        settledAt: this.clock.now(),
+        updatedAt: this.clock.now(),
+      };
+      const updated = await tx
+        .update(obligationInstances)
+        .set(settle)
+        .where(
+          and(eq(obligationInstances.obligationId, o.id), eq(obligationInstances.dueOn, scheduledOn), eq(obligationInstances.state, 'open')),
+        )
+        .returning({ id: obligationInstances.id });
+      if (updated.length === 0) {
+        await tx.insert(obligationInstances).values({ spaceId, obligationId: o.id, dueOn: scheduledOn, ...settle });
+      }
+    };
+    // US-024: an instalment is a debt repayment, split into principal and interest — not a purchase.
+    if (o.kind === 'instalment_plan' && o.debtId) {
+      try {
+        await this.debts.repay(
+          actor,
+          spaceId,
+          idempotencyKey,
+          o.debtId,
+          { paymentAccountId: input.paymentAccountId, paidOn, totalMinor: input.amountMinor ?? current.amountMinor, principalMinor: input.principalMinor },
+          (tx, repaymentId) => settleWith({ repaymentId })(tx),
+        );
+      } catch (err) {
+        if (isUniqueViolation(err)) throw alreadySettled();
+        throw err;
+      }
+      return this.instance(o, scheduledOn, today);
+    }
     try {
       await this.spending.record(
         actor,
@@ -183,31 +228,7 @@ export class ObligationsService {
           totalMinor: input.amountMinor ?? current.amountMinor,
           lines: [{ categoryAccountId: o.categoryAccountId, weight: 1 }],
         },
-        async (tx, spendId) => {
-          const settle = {
-            state: 'paid' as const,
-            provenance: 'ledger' as const,
-            spendId,
-            paidOn,
-            actorUserId: actor.id,
-            settledAt: this.clock.now(),
-            updatedAt: this.clock.now(),
-          };
-          const updated = await tx
-            .update(obligationInstances)
-            .set(settle)
-            .where(
-              and(
-                eq(obligationInstances.obligationId, o.id),
-                eq(obligationInstances.dueOn, scheduledOn),
-                eq(obligationInstances.state, 'open'),
-              ),
-            )
-            .returning({ id: obligationInstances.id });
-          if (updated.length === 0) {
-            await tx.insert(obligationInstances).values({ spaceId, obligationId: o.id, dueOn: scheduledOn, ...settle });
-          }
-        },
+        (tx, spendId) => settleWith({ spendId })(tx),
       );
     } catch (err) {
       if (isUniqueViolation(err)) throw alreadySettled();
@@ -367,5 +388,7 @@ export class ObligationsService {
     };
   }
 }
+
+type SettleTx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 const alreadySettled = () => new AppError(HttpStatus.CONFLICT, 'already_settled', 'This instance was already paid or skipped.');
