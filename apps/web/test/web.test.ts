@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
-import { ACTIONS, linkableAccounts } from '@/lib/goals';
+import { ACTIONS, emergencyTarget, type GoalView, linkableAccounts, openEmergencyFund } from '@/lib/goals';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
 import { comingDue, instancePath } from '@/lib/obligations';
 import { categoryGroups } from '@/lib/ledger';
@@ -669,6 +669,28 @@ describe('US-028 goals on the page', () => {
       expect(g.progress.setAside).toContain('{amount}');
       expect(g.progress.setAside).toContain('{count}');
       expect(g.progress.saved).toContain('{saved}');
+    }
+  });
+});
+
+describe('US-030 the emergency fund on the page', () => {
+  it('AC-06.2: RD$40,000 a month for 3 months is RD$120,000, the same sum the API makes', () => {
+    expect(emergencyTarget(3, '4000000')).toBe('12000000');
+    expect(emergencyTarget(6, '4000000')).toBe('24000000');
+  });
+
+  it('knows when an emergency fund is already open, so a second is not offered', () => {
+    const goal = (kind: GoalView['kind'], status: GoalView['status']) => ({ kind, status }) as GoalView;
+    expect(openEmergencyFund([goal('custom', 'active')])).toBeUndefined();
+    expect(openEmergencyFund([goal('emergency_fund', 'abandoned')])).toBeUndefined();
+    expect(openEmergencyFund([goal('emergency_fund', 'paused')])).toBeDefined();
+  });
+
+  it('says every cadence in every language, and the formula names months, monthly and target', () => {
+    for (const locale of LOCALES) {
+      const e = MESSAGES[locale].goals.emergency;
+      expect(Object.keys(e.cadences).sort()).toEqual(['biweekly', 'monthly', 'twice_monthly', 'yearly']);
+      for (const key of ['{months}', '{monthly}', '{target}']) expect(e.formula).toContain(key);
     }
   });
 });

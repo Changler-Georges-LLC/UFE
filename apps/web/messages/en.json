@@ -1306,7 +1306,8 @@
       "targetMinor": "amount",
       "targetDate": "date",
       "linkedAccountId": "account",
-      "note": "note"
+      "note": "note",
+      "months": "months"
     },
     "edit": {
       "open": "Change",
@@ -1324,7 +1325,16 @@
       "note": "Note (optional)",
       "submit": "Create goal",
       "submitting": "Creating…",
-      "saved": "Goal “{name}” created."
+      "saved": "Goal “{name}” created.",
+      "kind": "Kind of goal",
+      "kindCustom": "An amount I choose",
+      "kindEmergency": "Emergency fund",
+      "months": "Months of commitments",
+      "monthsHelp": "How many months of your fixed payments you want put away. Between 3 and 6 is common.",
+      "emergencyName": "Emergency fund",
+      "noCommitments": "First record your fixed payments in Commitments; the fund is measured in months of them.",
+      "toCommitments": "Go to Commitments",
+      "exists": "You already have an open emergency fund."
     },
     "errors": {
       "name": "Give the goal a name.",
@@ -1335,7 +1345,24 @@
       "notMoney": "Pick an account where money is kept.",
       "transition": "The goal changed meanwhile. Reload the page.",
       "closed": "Reopen the goal to change it.",
-      "generic": "Couldn't save. Try again."
+      "generic": "Couldn't save. Try again.",
+      "months": "Pick between 1 and 24 months.",
+      "noCommitments": "There are no fixed payments recorded to measure the fund.",
+      "exists": "This space already has an open emergency fund."
+    },
+    "emergency": {
+      "formula": "{months} months × {monthly} a month = {target}",
+      "formulaOne": "1 month × {monthly} a month = {target}",
+      "linesTitle": "Where {monthly} a month comes from",
+      "none": "No recurring commitments are recorded right now, so the fund has no amount.",
+      "line": "{amount} {cadence}",
+      "cadences": {
+        "monthly": "a month",
+        "twice_monthly": "twice a month",
+        "biweekly": "every two weeks",
+        "yearly": "a year"
+      },
+      "tag": "Emergency fund"
     }
   }
 }

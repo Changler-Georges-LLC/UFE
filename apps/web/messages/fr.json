@@ -1306,7 +1306,8 @@
       "targetMinor": "montant",
       "targetDate": "date",
       "linkedAccountId": "compte",
-      "note": "note"
+      "note": "note",
+      "months": "mois"
     },
     "edit": {
       "open": "Modifier",
@@ -1324,7 +1325,16 @@
       "note": "Note (facultatif)",
       "submit": "Créer l’objectif",
       "submitting": "Création…",
-      "saved": "Objectif « {name} » créé."
+      "saved": "Objectif « {name} » créé.",
+      "kind": "Type d’objectif",
+      "kindCustom": "Un montant que je choisis",
+      "kindEmergency": "Fonds d’urgence",
+      "months": "Mois d’engagements",
+      "monthsHelp": "Combien de mois de vos paiements fixes vous voulez mettre de côté. Entre 3 et 6 est courant.",
+      "emergencyName": "Fonds d’urgence",
+      "noCommitments": "Enregistrez d’abord vos paiements fixes dans Engagements ; le fonds se mesure en mois de ceux-ci.",
+      "toCommitments": "Aller aux Engagements",
+      "exists": "Vous avez déjà un fonds d’urgence ouvert."
     },
     "errors": {
       "name": "Donnez un nom à l’objectif.",
@@ -1335,7 +1345,24 @@
       "notMoney": "Choisissez un compte où l’argent est gardé.",
       "transition": "L’objectif a changé entre-temps. Rechargez la page.",
       "closed": "Rouvrez l’objectif pour le modifier.",
-      "generic": "Enregistrement impossible. Réessayez."
+      "generic": "Enregistrement impossible. Réessayez.",
+      "months": "Choisissez entre 1 et 24 mois.",
+      "noCommitments": "Aucun paiement fixe n’est enregistré pour mesurer le fonds.",
+      "exists": "Cet espace a déjà un fonds d’urgence ouvert."
+    },
+    "emergency": {
+      "formula": "{months} mois × {monthly} par mois = {target}",
+      "formulaOne": "1 mois × {monthly} par mois = {target}",
+      "linesTitle": "D’où viennent {monthly} par mois",
+      "none": "Aucun engagement récurrent n’est enregistré pour l’instant, le fonds n’a donc pas de montant.",
+      "line": "{amount} {cadence}",
+      "cadences": {
+        "monthly": "par mois",
+        "twice_monthly": "deux fois par mois",
+        "biweekly": "toutes les deux semaines",
+        "yearly": "par an"
+      },
+      "tag": "Fonds d’urgence"
     }
   }
 }

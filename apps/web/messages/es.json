@@ -1306,7 +1306,8 @@
       "targetMinor": "monto",
       "targetDate": "fecha",
       "linkedAccountId": "cuenta",
-      "note": "nota"
+      "note": "nota",
+      "months": "meses"
     },
     "edit": {
       "open": "Cambiar",
@@ -1324,7 +1325,16 @@
       "note": "Nota (opcional)",
       "submit": "Crear meta",
       "submitting": "Creando…",
-      "saved": "Meta «{name}» creada."
+      "saved": "Meta «{name}» creada.",
+      "kind": "Tipo de meta",
+      "kindCustom": "Un monto que yo elijo",
+      "kindEmergency": "Fondo de emergencia",
+      "months": "Meses de compromisos",
+      "monthsHelp": "Cuántos meses de tus pagos fijos quieres tener guardados. Lo común es entre 3 y 6.",
+      "emergencyName": "Fondo de emergencia",
+      "noCommitments": "Primero registra tus pagos fijos en Compromisos; el fondo se mide en meses de ellos.",
+      "toCommitments": "Ir a Compromisos",
+      "exists": "Ya tienes un fondo de emergencia abierto."
     },
     "errors": {
       "name": "Ponle un nombre a la meta.",
@@ -1335,7 +1345,24 @@
       "notMoney": "Elige una cuenta donde se guarde dinero.",
       "transition": "La meta cambió mientras tanto. Recarga la página.",
       "closed": "Reabre la meta para cambiarla.",
-      "generic": "No se pudo guardar. Intenta de nuevo."
+      "generic": "No se pudo guardar. Intenta de nuevo.",
+      "months": "Elige entre 1 y 24 meses.",
+      "noCommitments": "No hay pagos fijos registrados para medir el fondo.",
+      "exists": "Ya hay un fondo de emergencia abierto en este espacio."
+    },
+    "emergency": {
+      "formula": "{months} meses × {monthly} al mes = {target}",
+      "formulaOne": "1 mes × {monthly} al mes = {target}",
+      "linesTitle": "De dónde salen {monthly} al mes",
+      "none": "No hay compromisos que se repitan registrados ahora mismo, así que el fondo no tiene monto.",
+      "line": "{amount} {cadence}",
+      "cadences": {
+        "monthly": "al mes",
+        "twice_monthly": "dos veces al mes",
+        "biweekly": "cada dos semanas",
+        "yearly": "al año"
+      },
+      "tag": "Fondo de emergencia"
     }
   }
 }

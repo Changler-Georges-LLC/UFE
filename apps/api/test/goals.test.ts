@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
 import { goalEvents, goals } from '../src/db/schema';
+import { committedOutflows, monthlyEquivalent } from '../src/goals/commitments';
 import { measure } from '../src/goals/goals.service';
 import { createTestApp, TestApp } from './test-app';
 
@@ -76,7 +77,32 @@ async function setup(email = 'yanet@example.com') {
     if (res.statusCode !== 201) throw new Error(res.body);
     return res.json();
   };
-  return { cookie, space, ids, add, create, act, edit, get, list, card, fund, entry, transfer };
+  const bill = async (body: Record<string, unknown>) => {
+    const res = await request(
+      'POST',
+      `/v1/spaces/${space}/obligations`,
+      { kind: 'recurring_bill', payee: 'Alquiler', amountMinor: '2500000', cadence: 'monthly', dayOfMonth: 5, startsOn: '2026-10-01', categoryAccountId: ids.utilities, ...body },
+      cookie,
+      freshKey(),
+    );
+    if (res.statusCode !== 201) throw new Error(res.body);
+    return res.json().obligation;
+  };
+  const borrow = async (body: Record<string, unknown> = {}) => {
+    const res = await request(
+      'POST',
+      `/v1/spaces/${space}/debts`,
+      { lender: 'Banco Popular', principalMinor: '50000000', annualRateBps: 1800, startsOn: '2026-10-01', receivedIntoAccountId: ids.bank, ...body },
+      cookie,
+      freshKey(),
+    );
+    if (res.statusCode !== 201) throw new Error(res.body);
+    return res.json().debt;
+  };
+  const commitments = async () => (await request('GET', `${base}/commitments`, undefined, cookie)).json().commitments;
+  const emergency = (body: Record<string, unknown> = {}, key = freshKey()) =>
+    request('POST', base, { name: 'Fondo de emergencia', kind: 'emergency_fund', months: 3, targetDate: '2027-11-30', ...body }, cookie, key);
+  return { cookie, space, ids, add, create, act, edit, get, list, card, fund, entry, transfer, bill, borrow, commitments, emergency };
 }
 
 // The test clock reads 2026-11-14.
@@ -285,5 +311,109 @@ describe('US-029 progress from the real balance, and what to set aside each mont
     expect(measure(1n, 12000000n).percent).toBe(0);
     expect(measure(11999999n, 12000000n).percent).toBe(99);
     expect(measure(15000000n, 12000000n)).toEqual({ savedMinor: '15000000', remainingMinor: '0', percent: 100, reached: true });
+  });
+});
+
+// The test clock reads 2026-11-14.
+describe('US-030 an emergency fund measured in months of our own commitments', () => {
+  /** RD$40,000 a month: rent 25,000 + loan instalment 10,000 + insurance 36,000 a year + streaming 1,000 twice a month. */
+  async function fortyThousand(s: Awaited<ReturnType<typeof setup>>) {
+    await s.bill({});
+    await s.borrow({ minimumPaymentMinor: '1000000', paymentDay: 20 });
+    await s.bill({ payee: 'Seguro', kind: 'recurring_bill', amountMinor: '3600000', cadence: 'yearly', dayOfMonth: undefined });
+    await s.bill({ payee: 'Streaming', kind: 'subscription', amountMinor: '100000', cadence: 'twice_monthly', dayOfMonth: undefined });
+    // Not monthly commitments: a one-off, a cancelled subscription, and a bill that has not started.
+    await s.bill({ payee: 'Inscripción', kind: 'one_off', amountMinor: '5000000', cadence: undefined, dayOfMonth: undefined, startsOn: '2026-12-10' });
+    const gym = await s.bill({ payee: 'Gimnasio', kind: 'subscription', amountMinor: '300000' });
+    const stopped = await request('POST', `/v1/spaces/${s.space}/obligations/${gym.id}/stop`, { endsOn: '2026-11-10' }, s.cookie);
+    if (stopped.statusCode !== 200) throw new Error(stopped.body);
+    await s.bill({ payee: 'Colegio', amountMinor: '800000', startsOn: '2027-01-01' });
+  }
+
+  it('AC-06.2: RD$40,000 a month of commitments, 3 months → RD$120,000, and the sum shows how', async () => {
+    const s = await setup();
+    await fortyThousand(s);
+    const res = await s.emergency({ linkedAccountId: s.ids.savings });
+    expect(res.statusCode).toBe(201);
+    const fund = res.json().goal;
+    expect(fund).toMatchObject({ kind: 'emergency_fund', months: 3, targetMinor: '12000000' });
+    expect(fund.derivation.months).toBe(3);
+    expect(fund.derivation.monthlyMinor).toBe('4000000');
+    expect(fund.derivation.lines.map((l: { payee: string; monthlyMinor: string }) => [l.payee, l.monthlyMinor])).toEqual([
+      ['Alquiler', '2500000'],
+      ['Banco Popular', '1000000'],
+      ['Seguro', '300000'],
+      ['Streaming', '200000'],
+    ]);
+    expect(await s.commitments()).toEqual({ monthlyMinor: fund.derivation.monthlyMinor, lines: fund.derivation.lines });
+  });
+
+  it('follows the commitments: a new bill raises the target, more months raise it too', async () => {
+    const s = await setup();
+    await fortyThousand(s);
+    const fund = (await s.emergency()).json().goal;
+    await s.bill({ payee: 'Internet', amountMinor: '250000' });
+    expect((await s.get(fund.id)).targetMinor).toBe('12750000');
+    const six = (await s.edit(fund.id, { months: 6 })).json().goal;
+    expect(six).toMatchObject({ months: 6, targetMinor: '25500000' });
+    expect(six.history[1]).toMatchObject({ kind: 'edited', changes: { months: [3, 6] } });
+  });
+
+  it('cannot be set before any commitment is recorded, and its amount cannot be typed over', async () => {
+    const s = await setup();
+    const none = await s.emergency();
+    expect(none.statusCode).toBe(409);
+    expect(none.json().error.code).toBe('no_commitments');
+    await s.bill({});
+    expect((await s.emergency({ targetMinor: '100' })).statusCode).toBe(400);
+    expect((await s.emergency({ months: 0 })).statusCode).toBe(400);
+    expect((await s.emergency({ months: 25 })).statusCode).toBe(400);
+    const fund = (await s.emergency()).json().goal;
+    expect((await s.edit(fund.id, { targetMinor: '100' })).json().error.code).toBe('target_derived');
+    const custom = await s.create();
+    expect((await s.edit(custom.id, { months: 3 })).json().error.code).toBe('not_emergency_fund');
+    expect((await s.add({ months: 3 })).statusCode).toBe(400);
+  });
+
+  it('one open emergency fund per space; a second waits until the first is closed', async () => {
+    const s = await setup();
+    await s.bill({});
+    const first = (await s.emergency()).json().goal;
+    const second = await s.emergency({ name: 'Otro fondo' });
+    expect(second.statusCode).toBe(409);
+    expect(second.json().error).toMatchObject({ code: 'emergency_fund_exists', details: { goalId: first.id } });
+    await s.act(first.id, 'abandon');
+    const replacement = (await s.emergency({ name: 'Otro fondo' })).json().goal;
+    expect((await s.act(first.id, 'reopen')).json().error.code).toBe('emergency_fund_exists');
+    expect(replacement.targetMinor).toBe('7500000');
+  });
+
+  it('progress and the monthly set-aside work against the derived target', async () => {
+    const s = await setup();
+    await fortyThousand(s);
+    await s.fund('savings', '3000000');
+    const fund = (await s.emergency({ linkedAccountId: s.ids.savings })).json().goal;
+    // RD$120,000 − RD$30,000 over Nov 2026 … Nov 2027 (13 set-asides).
+    expect(fund.progress).toMatchObject({ savedMinor: '3000000', percent: 25 });
+    expect(fund.setAside).toEqual({ monthlyMinor: '692308', months: 13 });
+  });
+
+  it('brings each cadence to an average month, and leaves out what is not a running monthly commitment', () => {
+    expect(monthlyEquivalent(2500000n, 'monthly')).toBe(2500000n);
+    expect(monthlyEquivalent(100000n, 'twice_monthly')).toBe(200000n);
+    expect(monthlyEquivalent(100000n, 'biweekly')).toBe(216667n);
+    expect(monthlyEquivalent(3600000n, 'yearly')).toBe(300000n);
+    const row = { kind: 'recurring_bill' as const, cadence: 'monthly' as const, amountMinor: 100n, startsOn: '2026-01-01', endsOn: null, debtSettled: false };
+    const out = committedOutflows(
+      [
+        { ...row, id: 'a', payee: 'Luz' },
+        { ...row, id: 'b', payee: 'Préstamo pagado', kind: 'instalment_plan', debtSettled: true },
+        { ...row, id: 'c', payee: 'Ana', kind: 'informal' },
+        { ...row, id: 'd', payee: 'Termina hoy', endsOn: '2026-11-14' },
+      ],
+      '2026-11-14',
+    );
+    expect(out.lines.map((l) => l.payee)).toEqual(['Luz', 'Termina hoy']);
+    expect(out.monthlyMinor).toBe('200');
   });
 });

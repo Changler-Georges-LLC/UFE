@@ -2053,3 +2053,40 @@ h2 {
 .goal-bar-fill.is-reached {
   background: var(--green-ink);
 }
+/* US-030: the emergency fund's sum, and the payments behind it. */
+.goal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.goal-derivation {
+  margin: 10px 0;
+  font-size: 14px;
+}
+.goal-derivation summary,
+.goal-formula {
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.goal-formula {
+  cursor: default;
+  margin: 4px 0 12px;
+}
+.goal-lines {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.goal-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.goal-lines li > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

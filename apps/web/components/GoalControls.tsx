@@ -3,7 +3,8 @@
 import type { Locale } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
-import { ACTIONS, type GoalAction, type GoalView, linkableAccounts } from '@/lib/goals';
+import Link from 'next/link';
+import { ACTIONS, type Commitments, emergencyTarget, type GoalAction, type GoalKind, type GoalView, linkableAccounts } from '@/lib/goals';
 import { format, type Messages } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
@@ -27,6 +28,10 @@ function errorText(err: ApiError | undefined, m: M): string {
       return m.errors.transition;
     case 'goal_closed':
       return m.errors.closed;
+    case 'no_commitments':
+      return m.errors.noCommitments;
+    case 'emergency_fund_exists':
+      return m.errors.exists;
     default:
       return m.errors.generic;
   }
@@ -70,6 +75,7 @@ export function GoalCard({
   const [reason, setReason] = useState('');
   const [name, setName] = useState(g.name);
   const [target, setTarget] = useState('');
+  const [months, setMonths] = useState(String(g.months ?? 3));
   const [date, setDate] = useState(g.targetDate);
   const [account, setAccount] = useState(g.linkedAccountId ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -110,11 +116,14 @@ export function GoalCard({
     }
     const targetMinor = target.trim() ? parseAmountToMinor(target, locale, currency) : undefined;
     if (targetMinor === null) return setError(m.errors.amount);
+    const monthCount = Number(months);
+    if (g.derivation && !(Number.isInteger(monthCount) && monthCount >= 1 && monthCount <= 24)) return setError(m.errors.months);
     if (!name.trim()) return setError(m.errors.name);
     if (!date) return setError(m.errors.date);
     const body: Record<string, unknown> = {};
     if (name.trim() !== g.name) body.name = name.trim();
-    if (targetMinor && targetMinor !== g.targetMinor) body.targetMinor = targetMinor;
+    if (!g.derivation && targetMinor && targetMinor !== g.targetMinor) body.targetMinor = targetMinor;
+    if (g.derivation && monthCount !== g.months) body.months = monthCount;
     if (date !== g.targetDate) body.targetDate = date;
     if ((account || null) !== g.linkedAccountId) body.linkedAccountId = account || null;
     if (Object.keys(body).length === 0) return setMode(null);
@@ -128,7 +137,10 @@ export function GoalCard({
     <section className={`card wide-card goal-card is-${g.status}`} aria-labelledby={`goal-${g.id}`}>
       <div className="card-head">
         <h2 id={`goal-${g.id}`}>{g.name}</h2>
-        <span className={`tag ${tagClass}`}>{m.states[g.status]}</span>
+        <span className="goal-tags">
+          {g.derivation && g.name !== m.emergency.tag && <span className="tag tag-blue">{m.emergency.tag}</span>}
+          <span className={`tag ${tagClass}`}>{m.states[g.status]}</span>
+        </span>
       </div>
       <dl className="income-compare">
         <div>
@@ -140,6 +152,7 @@ export function GoalCard({
           <dd className={g.pastDate ? 'budget-over' : ''}>{open ? timing : '—'}</dd>
         </div>
       </dl>
+      {g.derivation && <Derivation derivation={g.derivation} money={money} m={m} />}
       <p className="hint-text">
         {linked ? format(m.linked, { account: accountName(linked, names) }) : m.notLinked}
         {g.note && ` · ${g.note}`}
@@ -228,22 +241,31 @@ export function GoalCard({
                 </div>
               </div>
               <div className="field-row">
-                <div className="field">
-                  <label htmlFor={ids.target}>
-                    {m.form.target} ({currency === 'DOP' ? 'RD$' : currency})
-                  </label>
-                  <div className="input-row">
-                    <input
-                      id={ids.target}
-                      inputMode="decimal"
-                      className="num"
-                      autoComplete="off"
-                      value={target}
-                      onChange={(e) => setTarget(e.target.value)}
-                      placeholder={money(g.targetMinor).replace(/[^\d.,]/g, '')}
-                    />
+                {g.derivation ? (
+                  <div className="field">
+                    <label htmlFor={ids.target}>{m.form.months}</label>
+                    <div className="input-row">
+                      <input id={ids.target} type="number" min={1} max={24} inputMode="numeric" className="num" value={months} onChange={(e) => setMonths(e.target.value)} />
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="field">
+                    <label htmlFor={ids.target}>
+                      {m.form.target} ({currency === 'DOP' ? 'RD$' : currency})
+                    </label>
+                    <div className="input-row">
+                      <input
+                        id={ids.target}
+                        inputMode="decimal"
+                        className="num"
+                        autoComplete="off"
+                        value={target}
+                        onChange={(e) => setTarget(e.target.value)}
+                        placeholder={money(g.targetMinor).replace(/[^\d.,]/g, '')}
+                      />
+                    </div>
+                  </div>
+                )}
                 <div className="field">
                   <label htmlFor={ids.date}>{m.form.date}</label>
                   <div className="input-row">
@@ -319,11 +341,44 @@ export function GoalCard({
   );
 }
 
+/**
+ * AC-06.2: the emergency fund's sum in plain sight — months × monthly commitments = target — and,
+ * one tap away, each payment that makes up the month.
+ */
+function Derivation({ derivation, money, m }: { derivation: NonNullable<GoalView['derivation']>; money: (minor: string) => string; m: M }) {
+  const d = derivation;
+  const values = { months: String(d.months), monthly: money(d.monthlyMinor), target: money(emergencyTarget(d.months, d.monthlyMinor)) };
+  if (d.lines.length === 0) return <p className="budget-over">{m.emergency.none}</p>;
+  return (
+    <details className="goal-derivation">
+      <summary>
+        <span className="num">{format(d.months === 1 ? m.emergency.formulaOne : m.emergency.formula, values)}</span>
+      </summary>
+      <p className="hint-text">{format(m.emergency.linesTitle, { monthly: values.monthly })}</p>
+      <ul className="goal-lines">
+        {d.lines.map((l) => (
+          <li key={l.obligationId}>
+            <span>
+              {l.payee}
+              {l.cadence !== 'monthly' && (
+                <span className="hint-text"> · {format(m.emergency.line, { amount: money(l.amountMinor), cadence: m.emergency.cadences[l.cadence] })}</span>
+              )}
+            </span>
+            <span className="num">{money(l.monthlyMinor)}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /** US-028: a new goal — a name, how much, by when, and optionally the account that holds it. */
 export function GoalForm({
   spaceId,
   accounts,
   usedAccountIds,
+  commitments,
+  hasEmergencyFund,
   currency,
   today,
   locale,
@@ -334,6 +389,10 @@ export function GoalForm({
   accounts: LedgerAccount[];
   /** Accounts already counted by an open goal: offered last and refused by the API. */
   usedAccountIds: string[];
+  /** US-030: the space's monthly commitments, for an emergency fund's figure. */
+  commitments: Commitments;
+  /** Whether an open emergency fund already exists; a space keeps one. */
+  hasEmergencyFund: boolean;
   currency: string;
   today: string;
   locale: Locale;
@@ -342,8 +401,10 @@ export function GoalForm({
 }) {
   const router = useRouter();
   const f = m.form;
-  const ids = { name: useId(), target: useId(), date: useId(), account: useId(), note: useId() };
+  const ids = { kind: useId(), name: useId(), target: useId(), months: useId(), date: useId(), account: useId(), note: useId() };
   const linkable = linkableAccounts(accounts).filter((a) => !usedAccountIds.includes(a.id));
+  const [kind, setKind] = useState<GoalKind>('custom');
+  const [months, setMonths] = useState('3');
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
   const [date, setDate] = useState('');
@@ -356,9 +417,14 @@ export function GoalForm({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage(null);
-    const targetMinor = parseAmountToMinor(target, locale, currency);
-    if (!name.trim()) return setMessage({ ok: false, text: m.errors.name });
-    if (!targetMinor) return setMessage({ ok: false, text: m.errors.amount });
+    const emergency = kind === 'emergency_fund';
+    const monthCount = Number(months);
+    const targetMinor = emergency ? null : parseAmountToMinor(target, locale, currency);
+    const finalName = name.trim() || (emergency ? f.emergencyName : '');
+    if (!finalName) return setMessage({ ok: false, text: m.errors.name });
+    if (emergency && !(Number.isInteger(monthCount) && monthCount >= 1 && monthCount <= 24)) return setMessage({ ok: false, text: m.errors.months });
+    if (emergency && commitments.monthlyMinor === '0') return setMessage({ ok: false, text: m.errors.noCommitments });
+    if (!emergency && !targetMinor) return setMessage({ ok: false, text: m.errors.amount });
     if (!date) return setMessage({ ok: false, text: m.errors.date });
     key.current ??= crypto.randomUUID();
     setBusy(true);
@@ -367,8 +433,8 @@ export function GoalForm({
       headers: { 'content-type': 'application/json', 'idempotency-key': key.current },
       credentials: 'same-origin',
       body: JSON.stringify({
-        name: name.trim(),
-        targetMinor,
+        name: finalName,
+        ...(emergency ? { kind, months: monthCount } : { targetMinor }),
         targetDate: date,
         ...(account ? { linkedAccountId: account } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
@@ -377,7 +443,8 @@ export function GoalForm({
     setBusy(false);
     key.current = null;
     if (res?.ok) {
-      setMessage({ ok: true, text: format(f.saved, { name: name.trim() }) });
+      setMessage({ ok: true, text: format(f.saved, { name: finalName }) });
+      setKind('custom');
       setName('');
       setTarget('');
       setDate('');
@@ -393,20 +460,78 @@ export function GoalForm({
       <h2 id="goal-form-title">{f.title}</h2>
       <div role="status">{message && <div className={`notice ${message.ok ? 'notice-ok' : 'notice-error'}`}>{message.text}</div>}</div>
       <div className="field">
+        <label htmlFor={ids.kind}>{f.kind}</label>
+        <div className="input-row">
+          <select id={ids.kind} value={kind} onChange={(e) => setKind(e.target.value as GoalKind)}>
+            <option value="custom">{f.kindCustom}</option>
+            <option value="emergency_fund" disabled={hasEmergencyFund}>
+              {f.kindEmergency}
+            </option>
+          </select>
+        </div>
+        {hasEmergencyFund && <span className="hint-text">{f.exists}</span>}
+      </div>
+      <div className="field">
         <label htmlFor={ids.name}>{f.name}</label>
         <div className="input-row">
-          <input id={ids.name} maxLength={80} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} placeholder={f.nameHint} />
+          <input
+            id={ids.name}
+            maxLength={80}
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={kind === 'emergency_fund' ? f.emergencyName : f.nameHint}
+          />
         </div>
       </div>
-      <div className="field-row">
-        <div className="field">
-          <label htmlFor={ids.target}>
-            {f.target} ({currency === 'DOP' ? 'RD$' : currency})
-          </label>
-          <div className="input-row">
-            <input id={ids.target} inputMode="decimal" className="num" autoComplete="off" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="0.00" />
+      {kind === 'emergency_fund' &&
+        (commitments.monthlyMinor === '0' ? (
+          <div className="notice notice-error">
+            {f.noCommitments} <Link href="/compromisos">{f.toCommitments}</Link>
           </div>
-        </div>
+        ) : (
+          // AC-06.2: the figure and how it is reached, before anything is saved.
+          <p className="goal-formula num" aria-live="polite">
+            {Number.isInteger(Number(months)) && Number(months) >= 1 && Number(months) <= 24
+              ? format(Number(months) === 1 ? m.emergency.formulaOne : m.emergency.formula, {
+                  months,
+                  monthly: formatMinor(commitments.monthlyMinor, currency, locale),
+                  target: formatMinor(emergencyTarget(Number(months), commitments.monthlyMinor), currency, locale),
+                })
+              : m.errors.months}
+          </p>
+        ))}
+      <div className="field-row">
+        {kind === 'emergency_fund' ? (
+          <div className="field">
+            <label htmlFor={ids.months}>{f.months}</label>
+            <div className="input-row">
+              <input
+                id={ids.months}
+                type="number"
+                min={1}
+                max={24}
+                inputMode="numeric"
+                className="num"
+                value={months}
+                onChange={(e) => setMonths(e.target.value)}
+                aria-describedby={`${ids.months}-help`}
+              />
+            </div>
+            <span id={`${ids.months}-help`} className="hint-text">
+              {f.monthsHelp}
+            </span>
+          </div>
+        ) : (
+          <div className="field">
+            <label htmlFor={ids.target}>
+              {f.target} ({currency === 'DOP' ? 'RD$' : currency})
+            </label>
+            <div className="input-row">
+              <input id={ids.target} inputMode="decimal" className="num" autoComplete="off" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="0.00" />
+            </div>
+          </div>
+        )}
         <div className="field">
           <label htmlFor={ids.date}>{f.date}</label>
           <div className="input-row">

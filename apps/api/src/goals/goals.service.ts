@@ -3,13 +3,18 @@ import { and, asc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { accounts, Goal, GoalEvent, GoalEventKind, goalEvents, goals, GoalStatus, journalLines, User } from '../db/schema';
+import { accounts, debts, Goal, GoalEvent, GoalEventKind, goalEvents, GoalKind, goals, GoalStatus, journalLines, obligations, User } from '../db/schema';
 import { isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { committedOutflows, Commitments } from './commitments';
 
 export interface GoalInput {
   name: string;
-  targetMinor: string;
+  kind?: GoalKind;
+  /** Emergency fund: months of commitments to cover; the amount is derived (FR-062). */
+  months?: number;
+  /** Required for a custom goal; never given for an emergency fund. */
+  targetMinor?: string;
   targetDate: string;
   linkedAccountId?: string;
   note?: string;
@@ -17,6 +22,7 @@ export interface GoalInput {
 
 export interface GoalEdit {
   name?: string;
+  months?: number;
   targetMinor?: string;
   targetDate?: string;
   /** `null` unlinks the account. */
@@ -27,6 +33,13 @@ export interface GoalEdit {
 export interface GoalView {
   id: string;
   name: string;
+  kind: GoalKind;
+  months: number | null;
+  /**
+   * AC-06.2: for an emergency fund, how the target was reached — months × the space's monthly
+   * commitments, line by line. It follows the obligations as they change.
+   */
+  derivation: (Commitments & { months: number }) | null;
   targetMinor: string;
   targetDate: string;
   linkedAccountId: string | null;
@@ -86,6 +99,17 @@ export class GoalsService {
       .where(and(eq(goals.spaceId, spaceId), eq(goals.idempotencyKey, idempotencyKey)));
     if (replay) return this.view(replay, this.today(space));
     if (input.linkedAccountId) await this.assertLinkable(spaceId, input.linkedAccountId);
+    const kind = input.kind ?? 'custom';
+    let target: bigint;
+    if (kind === 'emergency_fund') {
+      await this.assertNoOtherEmergencyFund(spaceId);
+      target = BigInt(input.months!) * BigInt((await this.commitmentsOf(spaceId, this.today(space))).monthlyMinor);
+      if (target <= 0n) {
+        throw new AppError(HttpStatus.CONFLICT, 'no_commitments', 'Record your bills and payments first; the fund is measured in months of them.');
+      }
+    } else {
+      target = BigInt(input.targetMinor!);
+    }
     try {
       const id = await this.db.transaction(async (tx) => {
         const now = this.clock.now();
@@ -94,7 +118,9 @@ export class GoalsService {
           .values({
             spaceId,
             name: input.name,
-            targetMinor: BigInt(input.targetMinor),
+            kind,
+            months: kind === 'emergency_fund' ? input.months! : null,
+            targetMinor: target,
             targetDate: input.targetDate,
             linkedAccountId: input.linkedAccountId ?? null,
             note: input.note ?? null,
@@ -122,7 +148,8 @@ export class GoalsService {
     const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
     const rows = await this.db.select().from(goals).where(eq(goals.spaceId, spaceId)).orderBy(asc(goals.targetDate), asc(goals.createdAt));
     const balances = await this.balances(rows.flatMap((g) => (g.linkedAccountId ? [g.linkedAccountId] : [])));
-    const views = await Promise.all(rows.map((g) => this.view(g, this.today(space), balances)));
+    const commitments = rows.some((g) => g.kind === 'emergency_fund') ? await this.commitmentsOf(spaceId, this.today(space)) : undefined;
+    const views = await Promise.all(rows.map((g) => this.view(g, this.today(space), balances, commitments)));
     return views.sort((a, b) => ORDER[a.status] - ORDER[b.status]);
   }
 
@@ -139,9 +166,23 @@ export class GoalsService {
       throw new AppError(HttpStatus.CONFLICT, 'goal_closed', 'Reopen the goal to change it.', { status: goal.status });
     }
     if (input.linkedAccountId) await this.assertLinkable(spaceId, input.linkedAccountId, goal.id);
+    const emergency = goal.kind === 'emergency_fund';
+    if (emergency && input.targetMinor !== undefined) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'target_derived', 'An emergency fund’s amount comes from its months; change the months.');
+    }
+    if (!emergency && input.months !== undefined) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'not_emergency_fund', 'Only an emergency fund is measured in months.');
+    }
+    const months = input.months ?? goal.months;
+    const derivedTarget =
+      emergency && input.months !== undefined ? BigInt(months!) * BigInt((await this.commitmentsOf(spaceId, this.today(space))).monthlyMinor) : null;
+    if (derivedTarget !== null && derivedTarget <= 0n) {
+      throw new AppError(HttpStatus.CONFLICT, 'no_commitments', 'Record your bills and payments first; the fund is measured in months of them.');
+    }
     const next = {
       name: input.name ?? goal.name,
-      targetMinor: input.targetMinor === undefined ? goal.targetMinor : BigInt(input.targetMinor),
+      months,
+      targetMinor: derivedTarget ?? (input.targetMinor === undefined ? goal.targetMinor : BigInt(input.targetMinor)),
       targetDate: input.targetDate ?? goal.targetDate,
       linkedAccountId: input.linkedAccountId === undefined ? goal.linkedAccountId : input.linkedAccountId,
       note: input.note === undefined ? goal.note : input.note,
@@ -149,7 +190,8 @@ export class GoalsService {
     const changes: Record<string, [unknown, unknown]> = {};
     const before: Record<string, unknown> = { ...goal, targetMinor: goal.targetMinor.toString() };
     const after: Record<string, unknown> = { ...next, targetMinor: next.targetMinor.toString() };
-    for (const field of ['name', 'targetMinor', 'targetDate', 'linkedAccountId', 'note']) {
+    // An emergency fund's amount moves with the months; the months are what the person changed.
+    for (const field of emergency ? ['name', 'months', 'targetDate', 'linkedAccountId', 'note'] : ['name', 'targetMinor', 'targetDate', 'linkedAccountId', 'note']) {
       if (before[field] !== after[field]) changes[field] = [before[field] ?? null, after[field] ?? null];
     }
     if (Object.keys(changes).length === 0) return this.view(goal, this.today(space));
@@ -177,6 +219,7 @@ export class GoalsService {
     }
     // Reopening must not leave two open goals counting the same account.
     if (action === 'reopen' && goal.linkedAccountId) await this.assertLinkable(spaceId, goal.linkedAccountId, goal.id);
+    if (action === 'reopen' && goal.kind === 'emergency_fund') await this.assertNoOtherEmergencyFund(spaceId, goal.id);
     await this.db.transaction(async (tx) => {
       const now = this.clock.now();
       const updated = await tx
@@ -225,7 +268,55 @@ export class GoalsService {
     }
   }
 
-  /** Ledger balances of the given money accounts (all debit-normal: cards cannot be linked). */
+  /** US-030: the space's committed outflows in an average month, with each line that makes them up. */
+  async commitments(userId: string, spaceId: string): Promise<Commitments> {
+    const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    return this.commitmentsOf(spaceId, this.today(space));
+  }
+
+  private async commitmentsOf(spaceId: string, today: string): Promise<Commitments> {
+    const rows = await this.db
+      .select({
+        id: obligations.id,
+        payee: obligations.payee,
+        kind: obligations.kind,
+        cadence: obligations.cadence,
+        amountMinor: obligations.amountMinor,
+        startsOn: obligations.startsOn,
+        endsOn: obligations.endsOn,
+        liabilityAccountId: debts.liabilityAccountId,
+      })
+      .from(obligations)
+      .leftJoin(debts, eq(debts.id, obligations.debtId))
+      .where(eq(obligations.spaceId, spaceId));
+    // An instalment plan stops being a commitment once its debt is paid off.
+    const liabilities = rows.flatMap((r) => (r.liabilityAccountId ? [r.liabilityAccountId] : []));
+    const owed = await this.balances(liabilities);
+    return committedOutflows(
+      rows.map((r) => ({ ...r, debtSettled: r.liabilityAccountId !== null && -(owed.get(r.liabilityAccountId) ?? 0n) <= 0n })),
+      today,
+    );
+  }
+
+  /** One emergency fund per space: two would split the same months of safety. */
+  private async assertNoOtherEmergencyFund(spaceId: string, exceptGoalId?: string): Promise<void> {
+    const [other] = await this.db
+      .select({ id: goals.id, name: goals.name })
+      .from(goals)
+      .where(
+        and(
+          eq(goals.spaceId, spaceId),
+          eq(goals.kind, 'emergency_fund'),
+          inArray(goals.status, OPEN),
+          ...(exceptGoalId ? [ne(goals.id, exceptGoalId)] : []),
+        ),
+      );
+    if (other) {
+      throw new AppError(HttpStatus.CONFLICT, 'emergency_fund_exists', 'This space already has an open emergency fund.', { goalId: other.id, goalName: other.name });
+    }
+  }
+
+  /** Ledger balances (debit minus credit) of the given accounts; linked money accounts are debit-normal. */
   private async balances(accountIds: string[]): Promise<Map<string, bigint>> {
     if (accountIds.length === 0) return new Map();
     const rows = await this.db
@@ -252,15 +343,19 @@ export class GoalsService {
     return new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
   }
 
-  private async view(g: Goal, today: string, balances?: Map<string, bigint>): Promise<GoalView> {
+  private async view(g: Goal, today: string, balances?: Map<string, bigint>, commitments?: Commitments): Promise<GoalView> {
+    const derivation =
+      g.kind === 'emergency_fund' ? { months: g.months!, ...(commitments ?? (await this.commitmentsOf(g.spaceId, today))) } : null;
+    // FR-062: the emergency fund's target is its months of today's commitments, not a stored figure.
+    const target = derivation ? BigInt(derivation.months) * BigInt(derivation.monthlyMinor) : g.targetMinor;
     const saved = g.linkedAccountId ? ((balances ?? (await this.balances([g.linkedAccountId]))).get(g.linkedAccountId) ?? 0n) : null;
     const events: GoalEvent[] = await this.db.select().from(goalEvents).where(eq(goalEvents.goalId, g.id)).orderBy(asc(goalEvents.seq));
     const [ty, tm] = g.targetDate.split('-').map(Number) as [number, number];
     const [cy, cm] = today.split('-').map(Number) as [number, number];
     const monthsLeft = Math.max(0, (ty - cy) * 12 + (tm - cm));
     const pastDate = OPEN.includes(g.status) && g.targetDate < today;
-    const progress = saved === null ? null : measure(saved, g.targetMinor);
-    const short = saved === null ? 0n : g.targetMinor - saved;
+    const progress = saved === null ? null : measure(saved, target);
+    const short = saved === null ? 0n : target - saved;
     const setAside =
       g.status === 'active' && saved !== null && short > 0n && !pastDate
         ? { monthlyMinor: ceilDiv(short, BigInt(monthsLeft + 1)).toString(), months: monthsLeft + 1 }
@@ -268,7 +363,10 @@ export class GoalsService {
     return {
       id: g.id,
       name: g.name,
-      targetMinor: g.targetMinor.toString(),
+      kind: g.kind,
+      months: g.months,
+      derivation,
+      targetMinor: target.toString(),
       targetDate: g.targetDate,
       linkedAccountId: g.linkedAccountId,
       status: g.status,
@@ -288,6 +386,6 @@ const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
 /** Saved against the target; the percent is whole, floored, and held between 0 and 100. */
 export function measure(saved: bigint, target: bigint): NonNullable<GoalView['progress']> {
   const remaining = target - saved;
-  const percent = saved <= 0n ? 0 : saved >= target ? 100 : Number((saved * 100n) / target);
+  const percent = saved >= target ? 100 : saved <= 0n ? 0 : Number((saved * 100n) / target);
   return { savedMinor: saved.toString(), remainingMinor: (remaining > 0n ? remaining : 0n).toString(), percent, reached: saved >= target };
 }
