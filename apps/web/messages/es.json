@@ -1364,5 +1364,83 @@
       },
       "tag": "Fondo de emergencia"
     }
+  },
+  "assets": {
+    "link": "Bienes",
+    "back": "← Inicio",
+    "title": "Bienes",
+    "lead": "Lo que tienes fuera de tus cuentas — casa, vehículo, equipos — con valores fechados y en qué se basan.",
+    "empty": "Todavía no has registrado bienes. Agrega el primero a la derecha.",
+    "counts": "{total} bienes: {valued} con valor documentado, {estimated} estimados, {unvalued} sin valor",
+    "countsOne": "1 bien: {valued} con valor documentado, {estimated} estimados, {unvalued} sin valor",
+    "categories": {
+      "real_estate": "Inmueble",
+      "vehicle": "Vehículo",
+      "equipment": "Equipo o maquinaria",
+      "electronics": "Electrónica",
+      "furniture": "Mobiliario",
+      "jewelry": "Joyas",
+      "other": "Otro"
+    },
+    "standing": {
+      "valued": "Valor documentado",
+      "estimated": "Estimado",
+      "unvalued": "Sin valor"
+    },
+    "bases": {
+      "estimate": "Mi estimado",
+      "purchase_document": "Factura o documento de compra",
+      "appraisal": "Tasación profesional"
+    },
+    "acquired": "Adquirido el {date}",
+    "cost": "costó {amount}",
+    "noCost": "sin costo registrado",
+    "current": "Vale {amount}",
+    "asOf": "al {date} · {basis}",
+    "unvalued": "Sin valor registrado. No cuenta como cero: agrega una valoración cuando la tengas.",
+    "historyTitle": "Valoraciones",
+    "evidence": "Ver documento",
+    "value": {
+      "open": "Agregar valoración",
+      "amount": "Valor",
+      "date": "Fecha de la valoración",
+      "basis": "En qué se basa",
+      "note": "Nota (opcional)",
+      "file": "Documento (opcional)",
+      "fileHelp": "Factura, tasación o foto. PDF o imagen, hasta 5 MB.",
+      "submit": "Guardar valoración",
+      "working": "Guardando…",
+      "cancel": "Cancelar",
+      "attach": "Adjuntar documento",
+      "attaching": "Subiendo…"
+    },
+    "form": {
+      "title": "Nuevo bien",
+      "description": "Descripción",
+      "descriptionHint": "Toyota Corolla 2018, apartamento en Naco…",
+      "category": "Tipo",
+      "acquired": "Fecha de adquisición",
+      "cost": "Costo (opcional)",
+      "costHelp": "Lo que pagaste. No es su valor de hoy.",
+      "note": "Nota (opcional)",
+      "valueNow": "Valor actual (opcional)",
+      "valueNowHelp": "Si lo dejas vacío, el bien queda sin valor hasta que agregues uno.",
+      "basis": "En qué se basa",
+      "submit": "Registrar bien",
+      "submitting": "Registrando…",
+      "saved": "«{name}» registrado."
+    },
+    "errors": {
+      "description": "Escribe qué es.",
+      "amount": "Escribe un monto válido.",
+      "date": "Elige una fecha.",
+      "acquiredFuture": "La fecha de adquisición no puede ser futura.",
+      "valuationFuture": "La valoración no puede tener fecha futura.",
+      "beforeAcquired": "La valoración no puede ser anterior a la adquisición.",
+      "type": "Ese archivo no es una foto ni un PDF.",
+      "size": "El archivo pasa de 5 MB.",
+      "savedNoFile": "La valoración se guardó, pero el documento no se pudo subir.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
   }
 }

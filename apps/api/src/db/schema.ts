@@ -1331,3 +1331,96 @@ export type PasswordResetToken = typeof passwordResetTokens.$inferSelect;
 export type Space = typeof spaces.$inferSelect;
 export type Membership = typeof memberships.$inferSelect;
 export type Invitation = typeof invitations.$inferSelect;
+
+/** US-031 / FR-064: what kind of thing an asset is. */
+export const ASSET_CATEGORIES = ['real_estate', 'vehicle', 'equipment', 'electronics', 'furniture', 'jewelry', 'other'] as const;
+export type AssetCategory = (typeof ASSET_CATEGORIES)[number];
+
+/**
+ * US-031 / FR-064: something owned that is not money in an account — a house, a car, a machine.
+ * What it is worth is never stored here: only its dated valuations say that.
+ */
+export const assets = pgTable(
+  'assets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    description: text('description').notNull(),
+    category: text('category').$type<AssetCategory>().notNull(),
+    acquiredOn: date('acquired_on', { mode: 'string' }).notNull(),
+    /** What it cost when acquired; null when it was a gift or inherited. Not a valuation. */
+    costMinor: bigint('cost_minor', { mode: 'bigint' }),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('assets_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('assets_space_idx').on(t.spaceId),
+    check('assets_description_present', sql`length(btrim(${t.description})) > 0`),
+    check('assets_category_known', sql`${t.category} in ('real_estate', 'vehicle', 'equipment', 'electronics', 'furniture', 'jewelry', 'other')`),
+    check('assets_cost_not_negative', sql`${t.costMinor} is null or ${t.costMinor} >= 0`),
+  ],
+);
+
+/** FR-065: on what a valuation rests. */
+export const VALUATION_BASES = ['estimate', 'purchase_document', 'appraisal'] as const;
+export type ValuationBasis = (typeof VALUATION_BASES)[number];
+
+/**
+ * FR-065: what an asset was worth on a date, and on what basis. Valuations are history: a new one is
+ * added, none is changed or removed, and the latest by date is the asset's current value.
+ */
+export const assetValuations = pgTable(
+  'asset_valuations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Orders two valuations of the same date by when they were recorded. */
+    seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => assets.id),
+    valuedOn: date('valued_on', { mode: 'string' }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    basis: text('basis').$type<ValuationBasis>().notNull(),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('asset_valuations_idempotency_key').on(t.assetId, t.idempotencyKey),
+    index('asset_valuations_asset_idx').on(t.assetId, t.valuedOn),
+    check('asset_valuations_amount_not_negative', sql`${t.amountMinor} >= 0`),
+    check('asset_valuations_basis_known', sql`${t.basis} in ('estimate', 'purchase_document', 'appraisal')`),
+  ],
+);
+
+/** FR-065: the document a valuation rests on — an invoice, an appraisal report. Never detached silently. */
+export const valuationEvidence = pgTable(
+  'valuation_evidence',
+  {
+    valuationId: uuid('valuation_id')
+      .notNull()
+      .references(() => assetValuations.id),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => documents.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    attachedAt: timestamptz('attached_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.valuationId, t.documentId] })],
+);
+
+export type Asset = typeof assets.$inferSelect;
+export type AssetValuation = typeof assetValuations.$inferSelect;

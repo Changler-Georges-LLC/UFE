@@ -169,6 +169,13 @@
       "when": 1793896972346,
       "tag": "0023_emergency_fund",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793898024249,
+      "tag": "0024_assets",
+      "breakpoints": true
     }
   ]
 }

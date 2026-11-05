@@ -2090,3 +2090,29 @@ h2 {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* US-031: an asset's worth, or plainly that it has none. */
+.asset-counts {
+  margin: 6px 0 0;
+  font-weight: 600;
+}
+.asset-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 12px 0;
+}
+.asset-value .num {
+  font-size: 22px;
+  font-weight: 700;
+}
+.asset-unvalued {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--orange-soft);
+  color: var(--orange-ink);
+}
+.asset-card .entry-main a {
+  overflow-wrap: anywhere;
+}

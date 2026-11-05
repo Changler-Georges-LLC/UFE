@@ -78,9 +78,14 @@ export function payFromAccounts(accounts: LedgerAccount[]): LedgerAccount[] {
 
 /** Sends a receipt as the request body itself; the API checks its bytes, not just this type. */
 export async function uploadReceipt(spaceId: string, spendId: string, file: File): Promise<'ok' | 'type' | 'size' | 'error'> {
+  return uploadDocument(`/v1/spaces/${spaceId}/spending/${spendId}/receipts`, file);
+}
+
+/** Sends a document — a receipt, an appraisal — to `path` as the body itself, with its name in X-Filename. */
+export async function uploadDocument(path: string, file: File): Promise<'ok' | 'type' | 'size' | 'error'> {
   const problem = receiptProblem(file);
   if (problem) return problem;
-  const res = await fetch(`/v1/spaces/${spaceId}/spending/${spendId}/receipts`, {
+  const res = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': file.type, 'x-filename': encodeURIComponent(file.name) },
     credentials: 'same-origin',

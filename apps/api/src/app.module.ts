@@ -7,6 +7,7 @@ import { CoreModule } from './common/core.module';
 import { AppExceptionFilter } from './common/errors';
 import { DatabaseModule } from './db/database';
 import { HealthController } from './health/health.controller';
+import { AssetsModule } from './assets/assets.module';
 import { GoalsModule } from './goals/goals.module';
 import { IncomeModule } from './income/income.module';
 import { LedgerModule } from './ledger/ledger.module';
@@ -16,7 +17,7 @@ import { SpacesModule } from './spaces/spaces.module';
 import { SpendingModule } from './spending/spending.module';
 
 @Module({
-  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule],
+  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },
