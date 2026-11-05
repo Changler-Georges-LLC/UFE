@@ -26,6 +26,8 @@ export const users = pgTable(
     email: text('email').notNull(),
     passwordHash: text('password_hash').notNull(),
     locale: text('locale').notNull().default('es'),
+    /** US-027: email me what is coming due. On unless turned off. */
+    dueReminders: boolean('due_reminders').notNull().default(true),
     emailVerifiedAt: timestamptz('email_verified_at'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
@@ -1192,6 +1194,30 @@ export const informalSettlements = pgTable(
     uniqueIndex('informal_settlements_entry').on(t.entryId),
     index('informal_settlements_agreement_idx').on(t.agreementId),
     check('informal_settlements_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/**
+ * US-027: what each person has already been told is coming due, so a reminder is sent once per item
+ * and kind — once while it is coming, once if it passes unpaid — never every morning.
+ */
+export const dueReminders = pgTable(
+  'due_reminders',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** `o:<obligation>:<scheduled date>` or `a:<agreement>:<promise date>`. */
+    itemKey: text('item_key').notNull(),
+    kind: text('kind').$type<'soon' | 'late'>().notNull(),
+    sentAt: timestamptz('sent_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.itemKey, t.kind] }),
+    check('due_reminders_kind_known', sql`${t.kind} in ('soon', 'late')`),
   ],
 );
 

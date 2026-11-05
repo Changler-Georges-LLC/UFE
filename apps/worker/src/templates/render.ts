@@ -36,6 +36,20 @@ function layout(paragraphs: string[], button: { label: string; url: string }, fo
   ].join('');
 }
 
+/** Minor units as money in the reader's language, exactly: Intl takes the decimal string, so no float rounding. */
+function formatMoney(intlLocale: string, minor: string, currency: string): string {
+  const exponent = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  const negative = minor.startsWith('-');
+  const digits = (negative ? minor.slice(1) : minor).padStart(exponent + 1, '0');
+  const decimal = exponent ? `${negative ? '-' : ''}${digits.slice(0, -exponent) || '0'}.${digits.slice(-exponent)}` : `${negative ? '-' : ''}${digits}`;
+  return new Intl.NumberFormat(intlLocale, {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: exponent,
+    maximumFractionDigits: exponent,
+  }).format(decimal as unknown as number);
+}
+
 function formatWhen(intlLocale: string, iso: string): string {
   return new Intl.DateTimeFormat(intlLocale, { dateStyle: 'long', timeStyle: 'short', timeZone: TIME_ZONE }).format(
     new Date(iso),
@@ -84,6 +98,23 @@ export function renderEmail(job: EmailJob): RenderedEmail {
         subject: inv.subject(job.spaceName),
         text: [body, inv.nothingYet, '', `${inv.button}: ${job.acceptUrl}`, '', expires, inv.ignore, '', m.signature].join('\n'),
         html: layout([body, inv.nothingYet], { label: inv.button, url: job.acceptUrl }, [expires, inv.ignore, m.signature]),
+      };
+    }
+    case 'obligations-due': {
+      const d = m.obligationsDue;
+      const money = (minor: string) => formatMoney(m.intlLocale, minor, job.currency);
+      const day = (iso: string) =>
+        new Intl.DateTimeFormat(m.intlLocale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+      const lines = job.items.map((i) => {
+        const when = i.when === 'today' ? d.when.today : i.when === 'late' ? d.when.late(day(i.dueOn)) : d.when.soon(day(i.dueOn));
+        return `• ${i.label}: ${money(i.amountMinor)} — ${when}`;
+      });
+      const total = d.total(money(job.totalMinor));
+      return {
+        to: job.to,
+        subject: d.subject(job.items.length, job.spaceLabel),
+        text: [d.intro(job.spaceLabel), '', ...lines, '', total, '', `${d.button}: ${job.url}`, '', d.why, `${d.stop} ${job.preferencesUrl}`, '', m.signature].join('\n'),
+        html: layout([d.intro(job.spaceLabel), ...lines, total], { label: d.button, url: job.url }, [d.why, `${d.stop} ${job.preferencesUrl}`, m.signature]),
       };
     }
     case 'password-changed': {

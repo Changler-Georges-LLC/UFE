@@ -8,7 +8,7 @@ import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
-import { instancePath } from '@/lib/obligations';
+import { comingDue, instancePath } from '@/lib/obligations';
 import { categoryGroups } from '@/lib/ledger';
 import { monthFromParam, shiftMonth, usedPercent } from '@/lib/budgets';
 import { allocate, payFromAccounts, receiptProblem, refundable, spendCategories } from '@/lib/spending';
@@ -602,5 +602,40 @@ describe('US-026 money between people on the page', () => {
     ]);
     expect(iOwe.map((x) => x.id)).toEqual(['luis', 'ana']);
     expect(owedToMe.map((x) => x.id)).toEqual(['pedro']);
+  });
+});
+
+describe('US-027 what comes due, on the home page', () => {
+  const instance = (payee: string, dueOn: string) => ({
+    obligationId: payee,
+    kind: 'recurring_bill' as const,
+    payee,
+    categoryAccountId: 'c',
+    scheduledOn: dueOn,
+    dueOn,
+    amountMinor: '100',
+    amended: false,
+    state: 'upcoming' as const,
+    provenance: null,
+    paidOn: null,
+    spendId: null,
+    skipReason: null,
+    note: null,
+    settledAt: null,
+  });
+
+  it('joins bills and money owed to people within the week, in date order, and counts what lapsed', () => {
+    const outlook = { dueSoon: [instance('Edesur', '2026-11-15'), instance('Lejano', '2026-12-01')], lapsed: [instance('Agua', '2026-11-10')] };
+    const people = [
+      { id: 'a1', counterparty: 'Ana', promisedOn: '2026-11-14', outstandingMinor: '500', state: 'open', direction: 'i_owe' },
+      { id: 'a2', counterparty: 'Pedro', promisedOn: '2026-11-15', outstandingMinor: '700', state: 'open', direction: 'owed_to_me' },
+      { id: 'a3', counterparty: 'Luis', promisedOn: '2026-11-01', outstandingMinor: '900', state: 'overdue', direction: 'i_owe' },
+    ];
+    const { items, lapsedCount } = comingDue(outlook, people, '2026-11-14', '2026-11-21');
+    expect(items.map((i) => [i.label, i.dueOn, i.person])).toEqual([
+      ['Ana', '2026-11-14', 'Ana'],
+      ['Edesur', '2026-11-15', null],
+    ]);
+    expect(lapsedCount).toBe(2);
   });
 });

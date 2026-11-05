@@ -1983,3 +1983,13 @@ h2 {
   min-width: 0;
   max-width: 100%;
 }
+
+/* ---------- Coming due (US-027) ---------- */
+
+.coming-due .entry-row.is-today .person-name {
+  color: var(--orange-ink);
+}
+.coming-due .notice a {
+  color: inherit;
+  font-weight: 600;
+}

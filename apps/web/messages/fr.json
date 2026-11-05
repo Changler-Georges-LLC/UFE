@@ -536,7 +536,7 @@
     "period": "Période : {from} – {to}",
     "periodOpen": "À partir d'aujourd'hui, sans date de fin",
     "coverage": "{count} comptes inclus",
-    "partial": "Confiance partielle : vous n'enregistrez pas encore vos engagements ni vos créances.",
+    "partial": "Confiance partielle : les factures à encaisser de votre entreprise ne sont pas encore suivies.",
     "excludedNote": "Non compté ici : {list}.",
     "excluded": {
       "savings": "votre épargne",
@@ -1062,7 +1062,24 @@
       "settled": "C’était déjà réglé.",
       "generic": "Nous n’avons pas pu l’enregistrer. Réessayez."
     },
-    "available": "Engagements qui réduisent ce montant"
+    "available": "Engagements qui réduisent ce montant",
+    "comingDue": {
+      "title": "À payer dans les 7 prochains jours",
+      "empty": "Rien à payer cette semaine.",
+      "lapsed": "{count} paiements sont en retard",
+      "lapsedOne": "1 paiement est en retard",
+      "today": "aujourd’hui",
+      "tomorrow": "demain",
+      "owe": "à {person}",
+      "seeAll": "Voir mes engagements"
+    },
+    "reminders": {
+      "title": "Rappels par e-mail",
+      "help": "Nous vous écrivons quand quelque chose arrive à échéance dans les prochains jours ou dépasse sa date sans être payé. Un rappel par élément, pas tous les jours.",
+      "label": "M’envoyer des rappels",
+      "saved": "Enregistré.",
+      "error": "Nous n’avons pas pu enregistrer le changement."
+    }
   },
   "debts": {
     "link": "Dettes",
