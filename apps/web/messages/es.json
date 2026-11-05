@@ -1247,5 +1247,88 @@
     },
     "availableOwe": "Le debes a {person}",
     "availableOwed": "{person} te debe"
+  },
+  "goals": {
+    "link": "Metas",
+    "back": "← Inicio",
+    "title": "Metas",
+    "lead": "Lo que quieres juntar y para cuándo. Una meta puede pausarse, lograrse o dejarse, y su historia queda completa.",
+    "empty": "Todavía no tienes metas. Empieza con una a la derecha.",
+    "target": "Meta",
+    "by": "Para el {date}",
+    "monthsLeft": "Faltan {count} meses",
+    "monthsLeftOne": "Falta 1 mes",
+    "thisMonth": "Es este mes",
+    "pastDate": "La fecha ya pasó",
+    "linked": "Cuenta: {account}",
+    "notLinked": "Sin cuenta asignada",
+    "progressSoon": "El avance según el saldo de la cuenta llega pronto.",
+    "states": {
+      "active": "Activa",
+      "paused": "En pausa",
+      "achieved": "Lograda",
+      "abandoned": "Dejada"
+    },
+    "actions": {
+      "pause": "Pausar",
+      "resume": "Retomar",
+      "achieve": "Marcar lograda",
+      "abandon": "Dejar",
+      "reopen": "Reabrir"
+    },
+    "reason": {
+      "pause": "¿Por qué la pausas?",
+      "abandon": "¿Por qué la dejas? (opcional)",
+      "help": "Queda en la historia de la meta.",
+      "submit": "Confirmar",
+      "cancel": "Cancelar",
+      "working": "Guardando…"
+    },
+    "historyTitle": "Historia",
+    "events": {
+      "created": "Creada",
+      "edited": "Cambiada",
+      "paused": "Pausada",
+      "resumed": "Retomada",
+      "achieved": "Lograda",
+      "abandoned": "Dejada",
+      "reopened": "Reabierta"
+    },
+    "fields": {
+      "name": "nombre",
+      "targetMinor": "monto",
+      "targetDate": "fecha",
+      "linkedAccountId": "cuenta",
+      "note": "nota"
+    },
+    "edit": {
+      "open": "Cambiar",
+      "submit": "Guardar cambios"
+    },
+    "form": {
+      "title": "Nueva meta",
+      "name": "Nombre",
+      "nameHint": "Fondo de emergencia, viaje, inicial…",
+      "target": "Monto a juntar",
+      "date": "Para cuándo",
+      "account": "Cuenta donde se guarda",
+      "noAccount": "Ninguna por ahora",
+      "accountHelp": "El dinero de esa cuenta contará para esta meta, y solo para ella.",
+      "note": "Nota (opcional)",
+      "submit": "Crear meta",
+      "submitting": "Creando…",
+      "saved": "Meta «{name}» creada."
+    },
+    "errors": {
+      "name": "Ponle un nombre a la meta.",
+      "amount": "Escribe un monto mayor que cero.",
+      "date": "Elige una fecha.",
+      "reason": "Escribe por qué la pausas.",
+      "linked": "Esa cuenta ya cuenta para la meta «{name}».",
+      "notMoney": "Elige una cuenta donde se guarde dinero.",
+      "transition": "La meta cambió mientras tanto. Recarga la página.",
+      "closed": "Reabre la meta para cambiarla.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
   }
 }

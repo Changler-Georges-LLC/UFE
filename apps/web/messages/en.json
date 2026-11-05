@@ -1247,5 +1247,88 @@
     },
     "availableOwe": "You owe {person}",
     "availableOwed": "{person} owes you"
+  },
+  "goals": {
+    "link": "Goals",
+    "back": "← Home",
+    "title": "Goals",
+    "lead": "What you want to save and by when. A goal can be paused, achieved or set aside, and its history stays whole.",
+    "empty": "No goals yet. Start one on the right.",
+    "target": "Target",
+    "by": "By {date}",
+    "monthsLeft": "{count} months left",
+    "monthsLeftOne": "1 month left",
+    "thisMonth": "It's this month",
+    "pastDate": "The date has passed",
+    "linked": "Account: {account}",
+    "notLinked": "No account assigned",
+    "progressSoon": "Progress from the account's balance is coming soon.",
+    "states": {
+      "active": "Active",
+      "paused": "Paused",
+      "achieved": "Achieved",
+      "abandoned": "Set aside"
+    },
+    "actions": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "achieve": "Mark achieved",
+      "abandon": "Set aside",
+      "reopen": "Reopen"
+    },
+    "reason": {
+      "pause": "Why are you pausing it?",
+      "abandon": "Why are you setting it aside? (optional)",
+      "help": "It stays in the goal's history.",
+      "submit": "Confirm",
+      "cancel": "Cancel",
+      "working": "Saving…"
+    },
+    "historyTitle": "History",
+    "events": {
+      "created": "Created",
+      "edited": "Changed",
+      "paused": "Paused",
+      "resumed": "Resumed",
+      "achieved": "Achieved",
+      "abandoned": "Set aside",
+      "reopened": "Reopened"
+    },
+    "fields": {
+      "name": "name",
+      "targetMinor": "amount",
+      "targetDate": "date",
+      "linkedAccountId": "account",
+      "note": "note"
+    },
+    "edit": {
+      "open": "Change",
+      "submit": "Save changes"
+    },
+    "form": {
+      "title": "New goal",
+      "name": "Name",
+      "nameHint": "Emergency fund, trip, down payment…",
+      "target": "Amount to save",
+      "date": "By when",
+      "account": "Account where it's kept",
+      "noAccount": "None for now",
+      "accountHelp": "Money in that account will count toward this goal, and only this one.",
+      "note": "Note (optional)",
+      "submit": "Create goal",
+      "submitting": "Creating…",
+      "saved": "Goal “{name}” created."
+    },
+    "errors": {
+      "name": "Give the goal a name.",
+      "amount": "Enter an amount above zero.",
+      "date": "Pick a date.",
+      "reason": "Say why you're pausing it.",
+      "linked": "That account already counts toward “{name}”.",
+      "notMoney": "Pick an account where money is kept.",
+      "transition": "The goal changed meanwhile. Reload the page.",
+      "closed": "Reopen the goal to change it.",
+      "generic": "Couldn't save. Try again."
+    }
   }
 }
