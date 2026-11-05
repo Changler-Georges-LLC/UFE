@@ -69,6 +69,23 @@ export default async function AvailableDetailPage({
                   <p className="hint-text">{a.notConnected}</p>
                 ) : c.accounts ? (
                   c.accounts.length ? <ul className="accounts">{c.accounts.map(accountRow)}</ul> : <p className="hint-text">{a.empty}</p>
+                ) : c.obligations ? (
+                  c.obligations.length ? (
+                    <ul className="accounts">
+                      {c.obligations.map((i) => (
+                        <li key={`${i.obligationId}:${i.scheduledOn}`}>
+                          <Link href="/compromisos" className="account-link">
+                            <span>
+                              {i.payee} <span className="hint-text">· {i.dueOn}</span>
+                            </span>
+                            <span className="num">{fmt(i.amountMinor)}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="hint-text">{a.empty}</p>
+                  )
                 ) : c.holds ? (
                   c.holds.length ? (
                     <ul className="accounts">

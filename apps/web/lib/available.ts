@@ -1,3 +1,4 @@
+import type { DueInstance } from './obligations';
 export type Horizon = 'now' | 'month' | 'all';
 export type ComponentKey = 'cash' | 'banks' | 'receivables' | 'commitments' | 'holds';
 export type ExclusionKey = 'savings' | 'credit_cards' | 'archived' | 'expected_income';
@@ -33,6 +34,8 @@ export interface AvailableMoney {
     connected: boolean;
     accounts?: ComponentAccount[];
     holds?: HoldView[];
+    /** US-023: the obligations behind `commitments`, still owed and due within the horizon. */
+    obligations?: DueInstance[];
   }[];
   excluded: { key: ExclusionKey; amountMinor: string; accounts: ComponentAccount[] }[];
   coverage: { includedAccounts: number; activeHolds: number };

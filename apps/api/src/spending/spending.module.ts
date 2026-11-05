@@ -8,5 +8,6 @@ import { SpendingService } from './spending.service';
   imports: [SpacesModule],
   controllers: [SpendingController],
   providers: [SpendingService, RefundsService],
+  exports: [SpendingService],
 })
 export class SpendingModule {}

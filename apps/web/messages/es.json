@@ -902,7 +902,8 @@
       "errors": {
         "amount": "Escribe un monto (puede ser 0).",
         "generic": "No pudimos guardarlo."
-      }
+      },
+      "committed": "Comprometido {amount}"
     },
     "unbudgetedTitle": "Gastos sin presupuesto",
     "unbudgetedLead": "Lo que gastaste en categorías sin presupuesto este mes.",
@@ -957,5 +958,109 @@
       "name": "Escribe un nombre.",
       "generic": "No pudimos hacer el cambio. Inténtalo de nuevo."
     }
+  },
+  "obligations": {
+    "link": "Compromisos",
+    "title": "Tus compromisos",
+    "back": "Volver al inicio",
+    "lead": "Facturas y suscripciones con su fecha. Lo que todavía debes ya baja tu Disponible real.",
+    "kinds": {
+      "one_off": "Factura única",
+      "recurring_bill": "Factura que se repite",
+      "subscription": "Suscripción",
+      "instalment_plan": "Plan de cuotas",
+      "informal": "Acuerdo informal"
+    },
+    "cadences": {
+      "once": "Una vez",
+      "monthly": "Cada mes, el día {day}",
+      "twice_monthly": "Cada quincena (15 y fin de mes)",
+      "biweekly": "Cada dos semanas",
+      "yearly": "Cada año, el {date}"
+    },
+    "states": {
+      "upcoming": "Por venir",
+      "due": "Vence hoy",
+      "lapsed": "Se pasó la fecha",
+      "paid": "Pagado",
+      "skipped": "Saltado"
+    },
+    "lapsedTitle": "Se pasó la fecha",
+    "lapsedLead": "Fechas que pasaron sin pago registrado. Siguen contando como dinero que debes.",
+    "dueTitle": "Lo que vence pronto",
+    "dueEmpty": "Nada vence en los próximos {days} días.",
+    "dueTotal": "{amount} hasta el {date}",
+    "listTitle": "Todos tus compromisos",
+    "listEmpty": "Todavía no has anotado facturas ni suscripciones.",
+    "next": "Próximo: {date} · {amount}",
+    "ended": "Terminó el {date}",
+    "stop": "Cancelar",
+    "stopping": "Cancelando…",
+    "settledTitle": "Resuelto hace poco",
+    "paidLedger": "Pagado el {date}",
+    "paidReported": "Pagado por fuera el {date} (lo dijiste tú)",
+    "skipped": "Saltado: {reason}",
+    "amended": "Cambiado este mes",
+    "actions": {
+      "pay": "Pagar",
+      "markPaid": "Ya lo pagué por fuera",
+      "skip": "Saltar",
+      "amend": "Cambiar este mes",
+      "cancel": "Cancelar",
+      "working": "Guardando…"
+    },
+    "payForm": {
+      "account": "Pagar con",
+      "amount": "Monto",
+      "paidOn": "Fecha",
+      "submit": "Registrar pago"
+    },
+    "markForm": {
+      "help": "Se guarda como pagado, dicho por ti. No se crea ningún movimiento en tu libro.",
+      "paidOn": "Fecha en que pagaste",
+      "note": "Nota (opcional)",
+      "submit": "Marcar como pagado"
+    },
+    "skipForm": {
+      "reason": "¿Por qué se salta?",
+      "reasonHint": "Por ejemplo: congelé la membresía",
+      "submit": "Saltar este mes"
+    },
+    "amendForm": {
+      "amount": "Monto de este mes",
+      "dueOn": "Nueva fecha",
+      "submit": "Guardar cambio"
+    },
+    "form": {
+      "title": "Anotar un compromiso",
+      "kind": "Qué es",
+      "payee": "A quién le pagas",
+      "payeeHint": "Por ejemplo: Edesur",
+      "amount": "Monto",
+      "category": "Categoría",
+      "cadence": "Cada cuánto",
+      "dayOfMonth": "Día del mes",
+      "startsOn": "Primera fecha",
+      "dueOn": "Fecha",
+      "note": "Nota (opcional)",
+      "submit": "Guardar",
+      "submitting": "Guardando…",
+      "saved": "Guardado: {payee}.",
+      "cadenceNames": {
+        "monthly": "Cada mes",
+        "twice_monthly": "Cada quincena",
+        "biweekly": "Cada dos semanas",
+        "yearly": "Cada año"
+      }
+    },
+    "errors": {
+      "payee": "Escribe a quién le pagas.",
+      "amount": "Escribe el monto.",
+      "day": "Elige un día entre 1 y 31.",
+      "reason": "Escribe por qué se salta.",
+      "settled": "Esto ya estaba resuelto.",
+      "generic": "No pudimos guardarlo. Inténtalo de nuevo."
+    },
+    "available": "Compromisos que bajan este total"
   }
 }

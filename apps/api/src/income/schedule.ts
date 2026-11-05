@@ -1,9 +1,9 @@
 import { and, eq, gte, inArray, isNotNull, lte } from 'drizzle-orm';
 import type { Database } from '../db/database';
-import { expectedIncome, IncomeCadence, incomeRules } from '../db/schema';
+import { expectedIncome, IncomeCadence, incomeRules, ObligationCadence } from '../db/schema';
 
 export interface Schedule {
-  cadence: IncomeCadence;
+  cadence: IncomeCadence | ObligationCadence;
   dayOfMonth: number | null;
   startsOn: string;
   endsOn: string | null;
@@ -27,12 +27,25 @@ function lastDayOf(year: number, month: number): number {
  * - `monthly`: the rule's day each month; a short month uses its last day (the 31st becomes the 30th).
  * - `twice_monthly`: the quincena, the 15th and the last day of each month.
  * - `biweekly`: every 14 days from the start.
+ * - `once`: the start date alone (a one-off bill).
+ * - `yearly`: the start's day each year; 29 February falls on the 28th in other years.
  */
 export function instanceDates(rule: Schedule, from: string, to: string): string[] {
   const lo = rule.startsOn > from ? rule.startsOn : from;
   const hi = rule.endsOn && rule.endsOn < to ? rule.endsOn : to;
   if (lo > hi) return [];
   const out: string[] = [];
+
+  if (rule.cadence === 'once') return rule.startsOn >= lo && rule.startsOn <= hi ? [rule.startsOn] : [];
+
+  if (rule.cadence === 'yearly') {
+    const [, sm, sd] = rule.startsOn.split('-').map(Number) as [number, number, number];
+    for (let year = Number(lo.slice(0, 4)); year <= Number(hi.slice(0, 4)); year++) {
+      const iso = `${year}-${String(sm).padStart(2, '0')}-${String(Math.min(sd, lastDayOf(year, sm))).padStart(2, '0')}`;
+      if (iso >= lo && iso <= hi) out.push(iso);
+    }
+    return out;
+  }
 
   if (rule.cadence === 'biweekly') {
     const start = toDate(rule.startsOn).getTime();

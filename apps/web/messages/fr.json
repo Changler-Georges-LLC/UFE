@@ -902,7 +902,8 @@
       "errors": {
         "amount": "Saisissez un montant (il peut être 0).",
         "generic": "Nous n’avons pas pu l’enregistrer."
-      }
+      },
+      "committed": "Engagé {amount}"
     },
     "unbudgetedTitle": "Dépenses sans budget",
     "unbudgetedLead": "Ce que vous avez dépensé ce mois-ci dans des catégories sans budget.",
@@ -957,5 +958,109 @@
       "name": "Saisissez un nom.",
       "generic": "Nous n’avons pas pu faire le changement. Réessayez."
     }
+  },
+  "obligations": {
+    "link": "Engagements",
+    "title": "Vos engagements",
+    "back": "Retour à l’accueil",
+    "lead": "Factures et abonnements avec leur date. Ce que vous devez encore réduit déjà votre disponible.",
+    "kinds": {
+      "one_off": "Facture unique",
+      "recurring_bill": "Facture récurrente",
+      "subscription": "Abonnement",
+      "instalment_plan": "Paiement échelonné",
+      "informal": "Accord informel"
+    },
+    "cadences": {
+      "once": "Une fois",
+      "monthly": "Chaque mois, le {day}",
+      "twice_monthly": "Chaque quinzaine (le 15 et en fin de mois)",
+      "biweekly": "Toutes les deux semaines",
+      "yearly": "Chaque année, le {date}"
+    },
+    "states": {
+      "upcoming": "À venir",
+      "due": "Échéance aujourd’hui",
+      "lapsed": "En retard",
+      "paid": "Payé",
+      "skipped": "Sauté"
+    },
+    "lapsedTitle": "En retard",
+    "lapsedLead": "Des dates passées sans paiement enregistré. Elles comptent toujours comme de l’argent dû.",
+    "dueTitle": "Bientôt dû",
+    "dueEmpty": "Rien à payer dans les {days} prochains jours.",
+    "dueTotal": "{amount} jusqu’au {date}",
+    "listTitle": "Tous vos engagements",
+    "listEmpty": "Aucune facture ni abonnement pour l’instant.",
+    "next": "Prochain : {date} · {amount}",
+    "ended": "Terminé le {date}",
+    "stop": "Résilier",
+    "stopping": "Résiliation…",
+    "settledTitle": "Réglé récemment",
+    "paidLedger": "Payé le {date}",
+    "paidReported": "Payé ailleurs le {date} (selon vous)",
+    "skipped": "Sauté : {reason}",
+    "amended": "Modifié cette fois",
+    "actions": {
+      "pay": "Payer",
+      "markPaid": "Je l’ai payé ailleurs",
+      "skip": "Sauter",
+      "amend": "Modifier cette fois",
+      "cancel": "Annuler",
+      "working": "Enregistrement…"
+    },
+    "payForm": {
+      "account": "Payer avec",
+      "amount": "Montant",
+      "paidOn": "Date",
+      "submit": "Enregistrer le paiement"
+    },
+    "markForm": {
+      "help": "Enregistré comme payé, sur votre parole. Aucune écriture n’est créée.",
+      "paidOn": "Date du paiement",
+      "note": "Note (facultatif)",
+      "submit": "Marquer comme payé"
+    },
+    "skipForm": {
+      "reason": "Pourquoi le sauter ?",
+      "reasonHint": "Par exemple : abonnement suspendu",
+      "submit": "Sauter celui-ci"
+    },
+    "amendForm": {
+      "amount": "Montant cette fois",
+      "dueOn": "Nouvelle date",
+      "submit": "Enregistrer"
+    },
+    "form": {
+      "title": "Ajouter un engagement",
+      "kind": "Ce que c’est",
+      "payee": "Qui vous payez",
+      "payeeHint": "Par exemple : Edesur",
+      "amount": "Montant",
+      "category": "Catégorie",
+      "cadence": "Fréquence",
+      "dayOfMonth": "Jour du mois",
+      "startsOn": "Première date",
+      "dueOn": "Date",
+      "note": "Note (facultatif)",
+      "submit": "Enregistrer",
+      "submitting": "Enregistrement…",
+      "saved": "Enregistré : {payee}.",
+      "cadenceNames": {
+        "monthly": "Chaque mois",
+        "twice_monthly": "Chaque quinzaine",
+        "biweekly": "Toutes les deux semaines",
+        "yearly": "Chaque année"
+      }
+    },
+    "errors": {
+      "payee": "Indiquez qui vous payez.",
+      "amount": "Saisissez le montant.",
+      "day": "Choisissez un jour entre 1 et 31.",
+      "reason": "Indiquez pourquoi le sauter.",
+      "settled": "C’était déjà réglé.",
+      "generic": "Nous n’avons pas pu l’enregistrer. Réessayez."
+    },
+    "available": "Engagements qui réduisent ce montant"
   }
 }

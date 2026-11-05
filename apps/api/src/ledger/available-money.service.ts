@@ -5,6 +5,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { accounts, Hold, holds, MoneyKind, User } from '../db/schema';
 import { addDays, expectedBetween } from '../income/schedule';
+import { DueInstance, instancesBetween, isOpen } from '../obligations/instances';
 import { SpacesService } from '../spaces/spaces.service';
 import { AccountView, LedgerService } from './ledger.service';
 
@@ -37,6 +38,8 @@ export interface AvailableComponent {
   connected: boolean;
   accounts?: ComponentAccount[];
   holds?: HoldView[];
+  /** The obligation instances behind `commitments`: still owed and due by the end of the horizon. */
+  obligations?: DueInstance[];
 }
 
 export interface Exclusion {
@@ -112,10 +115,13 @@ export class AvailableMoneyService {
     const activeHolds = holdRows.map((h) => holdView(h, today)).filter((h) => h.active);
     const held = activeHolds.reduce((s, h) => s + BigInt(h.amountMinor), 0n);
 
-    // Receivables and committed obligations arrive with E05 (obligations) and E08 (invoices).
-    // Until then they are zero, and the figure says it is partial rather than pretending.
+    // Receivables arrive with E08 (invoices); until then they are zero and the figure says so.
     const receivables = 0n;
-    const commitments = 0n;
+    // AC-05.6: exactly the obligations due within the horizon reduce it — those already overdue
+    // included, because they are still owed. With no end, a year ahead.
+    const horizonEnd = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : addDays(today, 365);
+    const owed = (await instancesBetween(this.db, spaceId, addDays(today, -180), horizonEnd, today)).filter(isOpen);
+    const commitments = owed.reduce((s, i) => s + BigInt(i.amountMinor), 0n);
 
     const total = sum(cash) + sum(banks) + receivables - commitments - held;
     const through = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : null;
@@ -132,7 +138,7 @@ export class AvailableMoneyService {
         { key: 'cash', sign: 1, amountMinor: sum(cash).toString(), connected: true, accounts: cash.map(pick) },
         { key: 'banks', sign: 1, amountMinor: sum(banks).toString(), connected: true, accounts: banks.map(pick) },
         { key: 'receivables', sign: 1, amountMinor: receivables.toString(), connected: false },
-        { key: 'commitments', sign: -1, amountMinor: commitments.toString(), connected: false },
+        { key: 'commitments', sign: -1, amountMinor: commitments.toString(), connected: true, obligations: owed },
         { key: 'holds', sign: -1, amountMinor: held.toString(), connected: true, holds: activeHolds },
       ],
       excluded: [
@@ -143,7 +149,7 @@ export class AvailableMoneyService {
         { key: 'expected_income', amountMinor: expected.toString(), accounts: [] },
       ],
       coverage: { includedAccounts: cash.length + banks.length, activeHolds: activeHolds.length },
-      confidence: { level: 'partial', reasons: ['receivables_not_tracked', 'commitments_not_tracked'] },
+      confidence: { level: 'partial', reasons: ['receivables_not_tracked'] },
     };
   }
 

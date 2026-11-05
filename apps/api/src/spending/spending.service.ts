@@ -95,7 +95,17 @@ export class SpendingService {
     private readonly spaces: SpacesService,
   ) {}
 
-  async record(actor: User, spaceId: string, idempotencyKey: string, input: SpendInput): Promise<SpendView> {
+  /**
+   * `alongside` runs in the same transaction once the purchase exists — US-023 uses it to mark an
+   * obligation's instance paid in the commit that posts the payment. It does not run on a replay.
+   */
+  async record(
+    actor: User,
+    spaceId: string,
+    idempotencyKey: string,
+    input: SpendInput,
+    alongside?: (tx: Parameters<Parameters<Database['transaction']>[0]>[0], spendId: string) => Promise<void>,
+  ): Promise<SpendView> {
     const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
     const hash = spendHash(input);
     const [replay] = await this.db
@@ -194,6 +204,7 @@ export class SpendingService {
             amountMinor: parts[i]!,
           })),
         );
+        if (alongside) await alongside(tx, spend!.id);
         return spend!.id;
       });
       return (await this.views([id]))[0]!;
