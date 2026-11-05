@@ -1858,3 +1858,36 @@ h2 {
 .obligation-row.is-lapsed .person-name {
   color: var(--orange-ink);
 }
+
+/* ---------- Debts (US-024) ---------- */
+
+.debt-split {
+  display: block;
+  height: 10px;
+  margin: 14px 0 6px;
+  border-radius: 999px;
+  /* What is not principal went to interest and charges. */
+  background: var(--mango);
+  overflow: hidden;
+}
+.debt-split-principal {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.debt-next {
+  margin: 10px 0;
+  font-weight: 600;
+}
+.debt-card .settle-form {
+  margin-top: 6px;
+}
+/* Big figures side by side break mid-number on narrow phones; one per row instead. */
+@media (max-width: 420px) {
+  .income-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .income-compare dd {
+    overflow-wrap: normal;
+  }
+}

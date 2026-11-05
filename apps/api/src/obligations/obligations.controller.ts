@@ -20,7 +20,13 @@ export const ObligationSchema = z.object({
 });
 export class ObligationDto extends createZodDto(ObligationSchema) {}
 
-export const PaySchema = z.object({ paymentAccountId: z.uuid(), paidOn: z.iso.date().optional(), amountMinor: AmountMinor.optional() });
+export const PaySchema = z.object({
+  paymentAccountId: z.uuid(),
+  paidOn: z.iso.date().optional(),
+  amountMinor: AmountMinor.optional(),
+  /** For an instalment: how much of it reduces the debt; the rest is interest. */
+  principalMinor: z.string().regex(/^(0|[1-9][0-9]{0,15})$/).optional(),
+});
 export class PayDto extends createZodDto(PaySchema) {}
 
 export const MarkPaidSchema = z.object({ paidOn: z.iso.date().optional(), note: z.string().trim().min(1).max(200).optional() });

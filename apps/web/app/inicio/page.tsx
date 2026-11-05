@@ -82,6 +82,9 @@ export default async function SignedInHome({
               <Link href="/compromisos" className="btn btn-ghost">
                 {m.obligations.link}
               </Link>
+              <Link href="/deudas" className="btn btn-ghost">
+                {m.debts.link}
+              </Link>
               {active.kind === 'personal' && (
                 <Link href="/ingresos" className="btn btn-ghost">
                   {m.income.link}

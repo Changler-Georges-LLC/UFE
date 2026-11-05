@@ -6,6 +6,7 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
+import { percentToBps, principalShare } from '@/lib/debts';
 import { instancePath } from '@/lib/obligations';
 import { categoryGroups } from '@/lib/ledger';
 import { monthFromParam, shiftMonth, usedPercent } from '@/lib/budgets';
@@ -533,5 +534,23 @@ describe('US-023 obligations on the page', () => {
     const i = { obligationId: 'o1', scheduledOn: '2026-11-15' };
     expect(instancePath('s1', i, 'pay')).toBe('/v1/spaces/s1/obligations/o1/instances/2026-11-15/pay');
     expect(instancePath('s1', i)).toBe('/v1/spaces/s1/obligations/o1/instances/2026-11-15');
+  });
+});
+
+describe('US-024 debts on the page', () => {
+  it('reads a rate as people write it, exact to the hundredth', () => {
+    expect(percentToBps('18.5')).toBe(1850);
+    expect(percentToBps('18,5')).toBe(1850);
+    expect(percentToBps('18')).toBe(1800);
+    expect(percentToBps('0')).toBe(0);
+    expect(percentToBps('12.75')).toBe(1275);
+    expect(percentToBps('12.755')).toBeNull();
+    expect(percentToBps('dieciocho')).toBeNull();
+    expect(percentToBps('')).toBeNull();
+  });
+
+  it('shows how much of what was paid lowered the debt', () => {
+    expect(principalShare({ principalMinor: '400000', interestMinor: '800000', feeMinor: '0', count: 1 })).toBe(33.3);
+    expect(principalShare({ principalMinor: '0', interestMinor: '0', feeMinor: '0', count: 0 })).toBe(0);
   });
 });
