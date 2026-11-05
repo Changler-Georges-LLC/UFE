@@ -121,7 +121,7 @@ describe('US-023 bills and subscriptions with their due dates', () => {
     expect((await s.available('month')).totalMinor).toBe('9760100');
     const all = await s.commitments('all');
     expect(all.obligations.filter((i: Instance) => i.dueOn === '2026-12-05')).toHaveLength(1);
-    expect((await s.available('month')).confidence.reasons).toEqual(['receivables_not_tracked']);
+    expect((await s.available('month')).confidence).toEqual({ level: 'complete', reasons: [] });
   });
 
   it('paying through UFE records the purchase and settles the instance in one go', async () => {

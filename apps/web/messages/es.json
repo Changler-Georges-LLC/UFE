@@ -1168,5 +1168,67 @@
       },
       "empty": "Cuando anotes deudas con saldo, aquí verás cómo salir de ellas."
     }
+  },
+  "informal": {
+    "title": "Entre personas",
+    "lead": "Lo que le debes a alguien y lo que alguien te debe, con la fecha prometida. Sin intereses.",
+    "iOwe": "Lo que debes",
+    "owedToMe": "Lo que te deben",
+    "none": "Nada por aquí.",
+    "promised": "Prometido para el {date}",
+    "moved": "(la promesa se movió {count} veces)",
+    "movedOnce": "(la promesa se movió una vez)",
+    "states": {
+      "open": "Pendiente",
+      "overdue": "Se pasó la fecha",
+      "settled": "Saldado"
+    },
+    "of": "{outstanding} de {amount}",
+    "settle": {
+      "open": "Registrar un pago",
+      "amount": "Monto",
+      "amountHelp": "Vacío = todo lo que queda.",
+      "account": "Con la cuenta",
+      "date": "Fecha",
+      "submit": "Registrar",
+      "cancel": "Cancelar",
+      "working": "Guardando…"
+    },
+    "promise": {
+      "open": "Cambiar la promesa",
+      "date": "Nueva fecha prometida",
+      "submit": "Guardar fecha"
+    },
+    "form": {
+      "title": "Anotar un préstamo entre personas",
+      "direction": "Qué pasó",
+      "iOwe": "Alguien me prestó (yo debo)",
+      "owedToMe": "Le presté a alguien (me deben)",
+      "person": "Quién",
+      "personHint": "Por ejemplo: Ana",
+      "amount": "Monto",
+      "startedOn": "Desde",
+      "promisedOn": "Prometido para",
+      "origin": "Cómo fue",
+      "originMoney": "El dinero pasó por una de mis cuentas",
+      "originOpening": "Es de antes, no pasó por UFE",
+      "originExpense": "Pagó algo por mí",
+      "account": "Cuenta",
+      "category": "Qué pagó",
+      "note": "Nota (opcional)",
+      "submit": "Guardar",
+      "submitting": "Guardando…",
+      "saved": "Guardado: {person}."
+    },
+    "errors": {
+      "person": "Escribe quién.",
+      "amount": "Escribe el monto.",
+      "exceeds": "Eso es más de lo que queda ({amount}).",
+      "promise": "La fecha prometida no puede ser antes del inicio.",
+      "settled": "Ya no se debe nada.",
+      "generic": "No pudimos guardarlo. Inténtalo de nuevo."
+    },
+    "availableOwe": "Le debes a {person}",
+    "availableOwed": "{person} te debe"
   }
 }

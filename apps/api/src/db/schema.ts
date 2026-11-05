@@ -1118,6 +1118,83 @@ export const debtRepayments = pgTable(
   ],
 );
 
+/** FR-057: which way an informal agreement runs. */
+export const AGREEMENT_DIRECTIONS = ['i_owe', 'owed_to_me'] as const;
+export type AgreementDirection = (typeof AGREEMENT_DIRECTIONS)[number];
+
+/**
+ * US-026 / FR-056, FR-057: money between people — your sister lent you RD$10,000 until the 30th, you
+ * lent Pedro RD$5,000. No interest by default. What is owed lives in an account of its own: a payable
+ * (liability) when you owe, a receivable (asset, not money) when you are owed.
+ */
+export const informalAgreements = pgTable(
+  'informal_agreements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    direction: text('direction').$type<AgreementDirection>().notNull(),
+    counterparty: text('counterparty').notNull(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    startedOn: date('started_on', { mode: 'string' }).notNull(),
+    /** When it was promised back. People renegotiate, so it can move; `promiseChanges` counts how often. */
+    promisedOn: date('promised_on', { mode: 'string' }).notNull(),
+    promiseChanges: integer('promise_changes').notNull().default(0),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('informal_agreements_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('informal_agreements_account').on(t.accountId),
+    check('informal_agreements_direction_known', sql`${t.direction} in ('i_owe', 'owed_to_me')`),
+    check('informal_agreements_counterparty_present', sql`length(btrim(${t.counterparty})) > 0`),
+    check('informal_agreements_amount_positive', sql`${t.amountMinor} > 0`),
+    check('informal_agreements_promise_after_start', sql`${t.promisedOn} >= ${t.startedOn}`),
+  ],
+);
+
+/** A payment on an informal agreement, whole or in part. It posts through the ledger and is history. */
+export const informalSettlements = pgTable(
+  'informal_settlements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    agreementId: uuid('agreement_id')
+      .notNull()
+      .references(() => informalAgreements.id),
+    settledOn: date('settled_on', { mode: 'string' }).notNull(),
+    moneyAccountId: uuid('money_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('informal_settlements_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('informal_settlements_entry').on(t.entryId),
+    index('informal_settlements_agreement_idx').on(t.agreementId),
+    check('informal_settlements_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Hold = typeof holds.$inferSelect;
 export type Payslip = typeof payslips.$inferSelect;
@@ -1134,6 +1211,8 @@ export type Obligation = typeof obligations.$inferSelect;
 export type ObligationInstance = typeof obligationInstances.$inferSelect;
 export type Debt = typeof debts.$inferSelect;
 export type DebtRepayment = typeof debtRepayments.$inferSelect;
+export type InformalAgreement = typeof informalAgreements.$inferSelect;
+export type InformalSettlement = typeof informalSettlements.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

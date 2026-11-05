@@ -1168,5 +1168,67 @@
       },
       "empty": "Quand vous aurez des dettes avec un solde, vous verrez ici comment en sortir."
     }
+  },
+  "informal": {
+    "title": "Entre personnes",
+    "lead": "Ce que vous devez à quelqu’un et ce que l’on vous doit, avec la date promise. Sans intérêts.",
+    "iOwe": "Ce que vous devez",
+    "owedToMe": "Ce que l’on vous doit",
+    "none": "Rien ici.",
+    "promised": "Promis pour le {date}",
+    "moved": "(la promesse a changé {count} fois)",
+    "movedOnce": "(la promesse a changé une fois)",
+    "states": {
+      "open": "En cours",
+      "overdue": "Date dépassée",
+      "settled": "Soldé"
+    },
+    "of": "{outstanding} sur {amount}",
+    "settle": {
+      "open": "Enregistrer un paiement",
+      "amount": "Montant",
+      "amountHelp": "Vide = tout le reste.",
+      "account": "Compte",
+      "date": "Date",
+      "submit": "Enregistrer",
+      "cancel": "Annuler",
+      "working": "Enregistrement…"
+    },
+    "promise": {
+      "open": "Changer la promesse",
+      "date": "Nouvelle date promise",
+      "submit": "Enregistrer la date"
+    },
+    "form": {
+      "title": "Noter un prêt entre personnes",
+      "direction": "Ce qui s’est passé",
+      "iOwe": "Quelqu’un m’a prêté (je dois)",
+      "owedToMe": "J’ai prêté à quelqu’un (on me doit)",
+      "person": "Qui",
+      "personHint": "Par exemple : Ana",
+      "amount": "Montant",
+      "startedOn": "Depuis",
+      "promisedOn": "Promis pour",
+      "origin": "Comment",
+      "originMoney": "L’argent est passé par un de mes comptes",
+      "originOpening": "C’est d’avant UFE",
+      "originExpense": "Il a payé quelque chose pour moi",
+      "account": "Compte",
+      "category": "Ce qu’il a payé",
+      "note": "Note (facultatif)",
+      "submit": "Enregistrer",
+      "submitting": "Enregistrement…",
+      "saved": "Enregistré : {person}."
+    },
+    "errors": {
+      "person": "Indiquez qui.",
+      "amount": "Saisissez le montant.",
+      "exceeds": "C’est plus que le reste ({amount}).",
+      "promise": "La date promise ne peut pas précéder le début.",
+      "settled": "Plus rien n’est dû.",
+      "generic": "Nous n’avons pas pu l’enregistrer. Réessayez."
+    },
+    "availableOwe": "Vous devez à {person}",
+    "availableOwed": "{person} vous doit"
   }
 }

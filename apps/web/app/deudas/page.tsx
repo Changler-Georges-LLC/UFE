@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { DebtForm, RepayDebt } from '@/components/DebtControls';
+import { AgreementForm, AgreementRow } from '@/components/InformalControls';
 import { PayoffPlanPanel } from '@/components/PayoffPlanPanel';
 import { bpsToPercent, type DebtView, type PayoffPlan, principalShare } from '@/lib/debts';
 import { format, MESSAGES } from '@/lib/i18n';
+import { type AgreementView, byDirection } from '@/lib/informal';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
@@ -27,15 +29,18 @@ export default async function DebtsPage({
   const m = MESSAGES[locale];
   const t = m.debts;
 
-  const [detail, accountsRes, debtsRes] = await Promise.all([
+  const [detail, accountsRes, debtsRes, informalRes] = await Promise.all([
     apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<{ debts: DebtView[] }>(`/v1/spaces/${spaceId}/debts`),
+    apiGet<{ agreements: AgreementView[] }>(`/v1/spaces/${spaceId}/informal`),
   ]);
   if (!detail.ok || !accountsRes.ok || !debtsRes.ok) redirect('/inicio');
   const { space, permissions } = detail.data;
   const accounts = accountsRes.data.accounts;
   const list = debtsRes.data.debts;
+  const people = byDirection(informalRes.ok ? informalRes.data.agreements : []);
+  const ti = m.informal;
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
   const dates = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const day = (iso: string) => dates.format(new Date(`${iso}T00:00:00Z`));
@@ -169,8 +174,43 @@ export default async function DebtsPage({
               </section>
             );
           })}
+
+          {/* US-026: money between people, both ways. */}
+          <section className="card wide-card" aria-labelledby="people-title">
+            <h2 id="people-title">{ti.title}</h2>
+            <p className="hint-text">{ti.lead}</p>
+            {([
+              ['iOwe', people.iOwe],
+              ['owedToMe', people.owedToMe],
+            ] as const).map(([key, rows]) => (
+              <div key={key}>
+                <h3 className="subhead">{ti[key]}</h3>
+                {rows.length === 0 ? (
+                  <p className="hint-text">{ti.none}</p>
+                ) : (
+                  <ul className="entries">
+                    {rows.map((a) => (
+                      <AgreementRow
+                        key={a.id}
+                        spaceId={spaceId}
+                        agreement={a}
+                        accounts={accounts}
+                        currency={space.functionalCurrency}
+                        today={today}
+                        locale={locale}
+                        canEdit={permissions.canPost}
+                        m={ti}
+                        names={m.accountNames}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </section>
         </div>
 
+        <div className="stack-lg side-stack">
         {permissions.canPost && (
           <DebtForm
             spaceId={spaceId}
@@ -182,6 +222,18 @@ export default async function DebtsPage({
             names={m.accountNames}
           />
         )}
+        {permissions.canPost && (
+          <AgreementForm
+            spaceId={spaceId}
+            accounts={accounts}
+            currency={space.functionalCurrency}
+            today={today}
+            locale={locale}
+            m={ti}
+            names={m.accountNames}
+          />
+        )}
+        </div>
       </div>
     </div>
   );

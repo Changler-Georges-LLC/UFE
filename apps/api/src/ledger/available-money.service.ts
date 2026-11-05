@@ -5,6 +5,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { accounts, Hold, holds, MoneyKind, User } from '../db/schema';
 import { addDays, expectedBetween } from '../income/schedule';
+import { AgreementDue, agreementsDue } from '../obligations/informal.service';
 import { DueInstance, instancesBetween, isOpen } from '../obligations/instances';
 import { SpacesService } from '../spaces/spaces.service';
 import { AccountView, LedgerService } from './ledger.service';
@@ -40,6 +41,8 @@ export interface AvailableComponent {
   holds?: HoldView[];
   /** The obligation instances behind `commitments`: still owed and due by the end of the horizon. */
   obligations?: DueInstance[];
+  /** US-026: informal agreements behind `receivables` (owed to you) or `commitments` (you owe). */
+  agreements?: AgreementDue[];
 }
 
 export interface Exclusion {
@@ -115,13 +118,18 @@ export class AvailableMoneyService {
     const activeHolds = holdRows.map((h) => holdView(h, today)).filter((h) => h.active);
     const held = activeHolds.reduce((s, h) => s + BigInt(h.amountMinor), 0n);
 
-    // Receivables arrive with E08 (invoices); until then they are zero and the figure says so.
-    const receivables = 0n;
     // AC-05.6: exactly the obligations due within the horizon reduce it — those already overdue
     // included, because they are still owed. With no end, a year ahead.
     const horizonEnd = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : addDays(today, 365);
     const owed = (await instancesBetween(this.db, spaceId, addDays(today, -180), horizonEnd, today)).filter(isOpen);
-    const commitments = owed.reduce((s, i) => s + BigInt(i.amountMinor), 0n);
+    // FR-057: money between people. What you owe joins the commitments; what you are owed is a
+    // receivable while its promise is still ahead. Business invoices (E08) are not tracked yet.
+    const agreements = await agreementsDue(this.db, spaceId, today, horizonEnd);
+    const payables = agreements.filter((a) => a.direction === 'i_owe');
+    const owedToMe = agreements.filter((a) => a.direction === 'owed_to_me');
+    const receivables = owedToMe.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n);
+    const commitments =
+      owed.reduce((s, i) => s + BigInt(i.amountMinor), 0n) + payables.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n);
 
     const total = sum(cash) + sum(banks) + receivables - commitments - held;
     const through = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : null;
@@ -137,8 +145,8 @@ export class AvailableMoneyService {
       components: [
         { key: 'cash', sign: 1, amountMinor: sum(cash).toString(), connected: true, accounts: cash.map(pick) },
         { key: 'banks', sign: 1, amountMinor: sum(banks).toString(), connected: true, accounts: banks.map(pick) },
-        { key: 'receivables', sign: 1, amountMinor: receivables.toString(), connected: false },
-        { key: 'commitments', sign: -1, amountMinor: commitments.toString(), connected: true, obligations: owed },
+        { key: 'receivables', sign: 1, amountMinor: receivables.toString(), connected: true, agreements: owedToMe },
+        { key: 'commitments', sign: -1, amountMinor: commitments.toString(), connected: true, obligations: owed, agreements: payables },
         { key: 'holds', sign: -1, amountMinor: held.toString(), connected: true, holds: activeHolds },
       ],
       excluded: [
@@ -149,7 +157,8 @@ export class AvailableMoneyService {
         { key: 'expected_income', amountMinor: expected.toString(), accounts: [] },
       ],
       coverage: { includedAccounts: cash.length + banks.length, activeHolds: activeHolds.length },
-      confidence: { level: 'partial', reasons: ['receivables_not_tracked'] },
+      // Only a business has invoices to collect, and those come with E08.
+      confidence: space.kind === 'business' ? { level: 'partial', reasons: ['invoices_not_tracked'] } : { level: 'complete', reasons: [] },
     };
   }
 
