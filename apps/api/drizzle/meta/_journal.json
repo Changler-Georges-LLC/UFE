@@ -127,6 +127,13 @@
       "when": 1793774710132,
       "tag": "0017_category_merge",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793854697777,
+      "tag": "0018_obligations",
+      "breakpoints": true
     }
   ]
 }

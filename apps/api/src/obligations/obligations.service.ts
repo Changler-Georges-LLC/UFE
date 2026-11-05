@@ -1,0 +1,371 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { and, asc, eq } from 'drizzle-orm';
+import { Clock } from '../common/clock';
+import { AppError } from '../common/errors';
+import { Database, DB } from '../db/database';
+import { accounts, Obligation, ObligationCadence, obligationInstances, obligations, spends, User } from '../db/schema';
+import { addDays, instanceDates } from '../income/schedule';
+import { isUniqueViolation } from '../ledger/ledger.service';
+import { SpacesService } from '../spaces/spaces.service';
+import { SpendingService } from '../spending/spending.service';
+import { DueInstance, instancesBetween, isOpen, toView } from './instances';
+
+export interface ObligationInput {
+  kind: 'one_off' | 'recurring_bill' | 'subscription';
+  payee: string;
+  amountMinor: string;
+  /** Required for recurring kinds; a one-off is `once`. */
+  cadence?: Exclude<ObligationCadence, 'once'>;
+  dayOfMonth?: number;
+  /** The first due date — for a one-off, its only one. */
+  startsOn: string;
+  /** The expense a payment posts to; "Otros gastos" when not chosen. */
+  categoryAccountId?: string;
+  note?: string;
+}
+
+export interface ObligationView {
+  id: string;
+  kind: Obligation['kind'];
+  payee: string;
+  amountMinor: string;
+  categoryAccountId: string;
+  cadence: ObligationCadence;
+  dayOfMonth: number | null;
+  startsOn: string;
+  endsOn: string | null;
+  note: string | null;
+  /** The next instance still owed, from today on, if there is one. */
+  next: DueInstance | null;
+  createdAt: string;
+}
+
+export interface ObligationsOutlook {
+  asOf: string;
+  through: string;
+  /** Due today or coming up to `through`, still owed (US-027 builds on this). */
+  dueSoon: DueInstance[];
+  /** Passed with nothing recorded, oldest first — still owed, not forgotten. */
+  lapsed: DueInstance[];
+  /** Paid or skipped in the last 60 days, newest first. */
+  settled: DueInstance[];
+  obligations: ObligationView[];
+  totals: { dueSoonMinor: string; lapsedMinor: string };
+}
+
+const LAPSED_LOOKBACK_DAYS = 180;
+const SETTLED_LOOKBACK_DAYS = 60;
+
+/**
+ * US-023 / FR-049–FR-051, FR-058. Bills and subscriptions with their due dates. Each instance can be
+ * paid through UFE (a purchase is recorded, AC-05.1's instance is settled in the same commit), marked
+ * paid outside UFE (user-reported, no entry: AC-05.4), skipped with a reason (AC-05.5), or amended.
+ */
+@Injectable()
+export class ObligationsService {
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly clock: Clock,
+    private readonly spaces: SpacesService,
+    private readonly spending: SpendingService,
+  ) {}
+
+  async create(actor: User, spaceId: string, idempotencyKey: string, input: ObligationInput): Promise<ObligationView> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space);
+    const [replay] = await this.db
+      .select()
+      .from(obligations)
+      .where(and(eq(obligations.spaceId, spaceId), eq(obligations.idempotencyKey, idempotencyKey)));
+    if (replay) return this.view(replay, today);
+
+    const cadence: ObligationCadence = input.kind === 'one_off' ? 'once' : (input.cadence ?? 'monthly');
+    if (input.kind === 'one_off' && input.cadence) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'cadence_not_allowed', 'A one-off bill has a single date and no cadence.');
+    }
+    if ((cadence === 'monthly') !== (input.dayOfMonth !== undefined)) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'day_of_month_mismatch', 'A monthly bill needs its day; other cadences take none.');
+    }
+    const category = await this.category(spaceId, input.categoryAccountId);
+    try {
+      const [row] = await this.db
+        .insert(obligations)
+        .values({
+          spaceId,
+          kind: input.kind,
+          payee: input.payee,
+          amountMinor: BigInt(input.amountMinor),
+          categoryAccountId: category,
+          cadence,
+          dayOfMonth: input.dayOfMonth ?? null,
+          startsOn: input.startsOn,
+          note: input.note ?? null,
+          actorUserId: actor.id,
+          idempotencyKey,
+          createdAt: this.clock.now(),
+        })
+        .returning();
+      return this.view(row!, today);
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+      const [winner] = await this.db
+        .select()
+        .from(obligations)
+        .where(and(eq(obligations.spaceId, spaceId), eq(obligations.idempotencyKey, idempotencyKey)));
+      return this.view(winner!, today);
+    }
+  }
+
+  async outlook(userId: string, spaceId: string, days: number): Promise<ObligationsOutlook> {
+    const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const today = this.today(space);
+    const through = addDays(today, days);
+    const all = await instancesBetween(this.db, spaceId, addDays(today, -LAPSED_LOOKBACK_DAYS), through, today);
+    const dueSoon = all.filter((i) => i.state === 'due' || i.state === 'upcoming');
+    const lapsed = all.filter((i) => i.state === 'lapsed');
+    const since = addDays(today, -SETTLED_LOOKBACK_DAYS);
+    const settled = all
+      .filter((i) => (i.state === 'paid' || i.state === 'skipped') && (i.settledAt ?? '').slice(0, 10) >= since)
+      .reverse();
+    const rows = await this.db.select().from(obligations).where(eq(obligations.spaceId, spaceId)).orderBy(asc(obligations.createdAt));
+    const sum = (list: DueInstance[]) => list.reduce((s, i) => s + BigInt(i.amountMinor), 0n).toString();
+    return {
+      asOf: today,
+      through,
+      dueSoon,
+      lapsed,
+      settled,
+      obligations: await Promise.all(rows.map((o) => this.view(o, today))),
+      totals: { dueSoonMinor: sum(dueSoon), lapsedMinor: sum(lapsed) },
+    };
+  }
+
+  async get(userId: string, spaceId: string, obligationId: string): Promise<ObligationView> {
+    const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    return this.view(await this.obligation(spaceId, obligationId), this.today(space));
+  }
+
+  /**
+   * Pays an instance through UFE: a purchase is recorded (Dr the bill's category, Cr the account it
+   * was paid from) and the instance is settled in the same commit. A retry with the same key replays.
+   */
+  async pay(
+    actor: User,
+    spaceId: string,
+    idempotencyKey: string,
+    obligationId: string,
+    scheduledOn: string,
+    input: { paymentAccountId: string; paidOn?: string; amountMinor?: string },
+  ): Promise<DueInstance> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space);
+    const o = await this.obligation(spaceId, obligationId);
+    const current = await this.instance(o, scheduledOn, today);
+    if (!isOpen(current)) {
+      // The same key again is a retry of the payment that settled it: answer with the instance.
+      const [earlier] = await this.db
+        .select({ id: spends.id })
+        .from(spends)
+        .where(and(eq(spends.spaceId, spaceId), eq(spends.idempotencyKey, idempotencyKey)));
+      if (earlier && earlier.id === current.spendId) return current;
+      throw alreadySettled();
+    }
+    const paidOn = input.paidOn ?? today;
+    try {
+      await this.spending.record(
+        actor,
+        spaceId,
+        idempotencyKey,
+        {
+          payee: o.payee,
+          spentOn: paidOn,
+          paymentAccountId: input.paymentAccountId,
+          totalMinor: input.amountMinor ?? current.amountMinor,
+          lines: [{ categoryAccountId: o.categoryAccountId, weight: 1 }],
+        },
+        async (tx, spendId) => {
+          const settle = {
+            state: 'paid' as const,
+            provenance: 'ledger' as const,
+            spendId,
+            paidOn,
+            actorUserId: actor.id,
+            settledAt: this.clock.now(),
+            updatedAt: this.clock.now(),
+          };
+          const updated = await tx
+            .update(obligationInstances)
+            .set(settle)
+            .where(
+              and(
+                eq(obligationInstances.obligationId, o.id),
+                eq(obligationInstances.dueOn, scheduledOn),
+                eq(obligationInstances.state, 'open'),
+              ),
+            )
+            .returning({ id: obligationInstances.id });
+          if (updated.length === 0) {
+            await tx.insert(obligationInstances).values({ spaceId, obligationId: o.id, dueOn: scheduledOn, ...settle });
+          }
+        },
+      );
+    } catch (err) {
+      if (isUniqueViolation(err)) throw alreadySettled();
+      throw err;
+    }
+    return this.instance(o, scheduledOn, today);
+  }
+
+  /** FR-058 / AC-05.4: paid outside UFE. Recorded as user-reported; no payment entry is created. */
+  async markPaid(
+    actor: User,
+    spaceId: string,
+    obligationId: string,
+    scheduledOn: string,
+    input: { paidOn?: string; note?: string },
+  ): Promise<DueInstance> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space);
+    const o = await this.obligation(spaceId, obligationId);
+    return this.settle(o, scheduledOn, today, actor, {
+      state: 'paid',
+      provenance: 'user_reported',
+      paidOn: input.paidOn ?? today,
+      note: input.note ?? null,
+    });
+  }
+
+  /** AC-05.5: skipped, with its reason — never quietly treated as paid. */
+  async skip(actor: User, spaceId: string, obligationId: string, scheduledOn: string, reason: string): Promise<DueInstance> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space);
+    const o = await this.obligation(spaceId, obligationId);
+    return this.settle(o, scheduledOn, today, actor, { state: 'skipped', skipReason: reason });
+  }
+
+  /** FR-051: change this instance only — this month's bill came higher, or it moved to another day. */
+  async amend(
+    actor: User,
+    spaceId: string,
+    obligationId: string,
+    scheduledOn: string,
+    input: { amountMinor?: string; dueOn?: string },
+  ): Promise<DueInstance> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space);
+    const o = await this.obligation(spaceId, obligationId);
+    const current = await this.instance(o, scheduledOn, today);
+    if (!isOpen(current)) throw alreadySettled();
+    const amended = {
+      ...(input.amountMinor === undefined ? {} : { amendedAmountMinor: BigInt(input.amountMinor) }),
+      ...(input.dueOn === undefined ? {} : { amendedDueOn: input.dueOn }),
+      actorUserId: actor.id,
+      updatedAt: this.clock.now(),
+    };
+    await this.db
+      .insert(obligationInstances)
+      .values({ spaceId, obligationId: o.id, dueOn: scheduledOn, state: 'open', ...amended })
+      .onConflictDoUpdate({ target: [obligationInstances.obligationId, obligationInstances.dueOn], set: amended });
+    return this.instance(o, scheduledOn, today);
+  }
+
+  /** Ends a recurring obligation — a cancelled subscription. Past instances and their outcomes stay. */
+  async stop(actor: User, spaceId: string, obligationId: string, endsOn?: string): Promise<ObligationView> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space);
+    const o = await this.obligation(spaceId, obligationId);
+    const end = endsOn ?? today;
+    if (end < o.startsOn) throw new AppError(HttpStatus.BAD_REQUEST, 'ends_before_start', 'It cannot end before it starts.');
+    if (o.endsOn && o.endsOn <= end) return this.view(o, today);
+    const [row] = await this.db.update(obligations).set({ endsOn: end }).where(eq(obligations.id, o.id)).returning();
+    return this.view(row!, today);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+
+  private async settle(
+    o: Obligation,
+    scheduledOn: string,
+    today: string,
+    actor: User,
+    outcome: { state: 'paid' | 'skipped'; provenance?: 'user_reported'; paidOn?: string; note?: string | null; skipReason?: string },
+  ): Promise<DueInstance> {
+    const current = await this.instance(o, scheduledOn, today);
+    if (!isOpen(current)) throw alreadySettled();
+    const settle = { ...outcome, actorUserId: actor.id, settledAt: this.clock.now(), updatedAt: this.clock.now() };
+    const updated = await this.db
+      .update(obligationInstances)
+      .set(settle)
+      .where(
+        and(eq(obligationInstances.obligationId, o.id), eq(obligationInstances.dueOn, scheduledOn), eq(obligationInstances.state, 'open')),
+      )
+      .returning({ id: obligationInstances.id });
+    if (updated.length === 0) {
+      try {
+        await this.db.insert(obligationInstances).values({ spaceId: o.spaceId, obligationId: o.id, dueOn: scheduledOn, ...settle });
+      } catch (err) {
+        if (isUniqueViolation(err)) throw alreadySettled();
+        throw err;
+      }
+    }
+    return this.instance(o, scheduledOn, today);
+  }
+
+  /** The instance on a scheduled date, or a typed refusal when the schedule has no such date. */
+  private async instance(o: Obligation, scheduledOn: string, today: string): Promise<DueInstance> {
+    if (instanceDates(o, scheduledOn, scheduledOn).length === 0) {
+      throw new AppError(HttpStatus.NOT_FOUND, 'instance_not_found', 'This obligation is not due on that date.');
+    }
+    const [row] = await this.db
+      .select()
+      .from(obligationInstances)
+      .where(and(eq(obligationInstances.obligationId, o.id), eq(obligationInstances.dueOn, scheduledOn)));
+    return toView(o, scheduledOn, row, today);
+  }
+
+  private async obligation(spaceId: string, obligationId: string): Promise<Obligation> {
+    const [row] = await this.db
+      .select()
+      .from(obligations)
+      .where(and(eq(obligations.id, obligationId), eq(obligations.spaceId, spaceId)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'obligation_not_found', 'No obligation with this id in the space.');
+    return row;
+  }
+
+  private async category(spaceId: string, accountId?: string): Promise<string> {
+    const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
+    const account = accountId ? chart.find((a) => a.id === accountId) : chart.find((a) => a.templateKey === 'other_expense');
+    if (!account) throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_found', 'Unknown account for this space.');
+    if (account.type !== 'expense') {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_expense', 'A bill is paid from an expense category.');
+    }
+    if (account.isGroup || account.archivedAt) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_postable', 'This category is not in use.');
+    }
+    return account.id;
+  }
+
+  private today(space: { timezone: string }): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
+  }
+
+  private async view(o: Obligation, today: string): Promise<ObligationView> {
+    const [next] = (await instancesBetween(this.db, o.spaceId, today, addDays(today, 400), today, [o.id])).filter(isOpen);
+    return {
+      id: o.id,
+      kind: o.kind,
+      payee: o.payee,
+      amountMinor: o.amountMinor.toString(),
+      categoryAccountId: o.categoryAccountId,
+      cadence: o.cadence,
+      dayOfMonth: o.dayOfMonth,
+      startsOn: o.startsOn,
+      endsOn: o.endsOn,
+      note: o.note,
+      next: next ?? null,
+      createdAt: o.createdAt.toISOString(),
+    };
+  }
+}
+
+const alreadySettled = () => new AppError(HttpStatus.CONFLICT, 'already_settled', 'This instance was already paid or skipped.');

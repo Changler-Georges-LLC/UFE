@@ -85,8 +85,8 @@ describe('US-022 a budget against what was actually spent', () => {
       remainingMinor: '950000',
       unbudgetedMinor: '0',
     });
-    // Obligations arrive with E05; until then committed says it is not tracked rather than pretending.
-    expect(month.committed).toEqual({ connected: false });
+    // With no obligations this month, committed is a real zero and discretionary is the whole budget.
+    expect(month.committed).toEqual({ connected: true });
     expect(month.lines[0]).toEqual({
       categoryAccountId: s.ids.food,
       budgetMinor: '1000000',
@@ -94,6 +94,7 @@ describe('US-022 a budget against what was actually spent', () => {
       availableMinor: '1000000',
       actualMinor: '350000',
       remainingMinor: '650000',
+      committedMinor: '0',
       rollover: false,
     });
   });

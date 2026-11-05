@@ -902,7 +902,8 @@
       "errors": {
         "amount": "Enter an amount (it can be 0).",
         "generic": "We couldn’t save it."
-      }
+      },
+      "committed": "Committed {amount}"
     },
     "unbudgetedTitle": "Spending without a budget",
     "unbudgetedLead": "What you spent in categories with no budget this month.",
@@ -957,5 +958,109 @@
       "name": "Enter a name.",
       "generic": "We couldn’t make the change. Please try again."
     }
+  },
+  "obligations": {
+    "link": "Commitments",
+    "title": "Your commitments",
+    "back": "Back to home",
+    "lead": "Bills and subscriptions with their dates. What you still owe already lowers your available money.",
+    "kinds": {
+      "one_off": "One-off bill",
+      "recurring_bill": "Recurring bill",
+      "subscription": "Subscription",
+      "instalment_plan": "Instalment plan",
+      "informal": "Informal agreement"
+    },
+    "cadences": {
+      "once": "Once",
+      "monthly": "Every month, on the {day}",
+      "twice_monthly": "Every quincena (15th and month end)",
+      "biweekly": "Every two weeks",
+      "yearly": "Every year, on {date}"
+    },
+    "states": {
+      "upcoming": "Coming up",
+      "due": "Due today",
+      "lapsed": "Past due",
+      "paid": "Paid",
+      "skipped": "Skipped"
+    },
+    "lapsedTitle": "Past due",
+    "lapsedLead": "Dates that passed with no payment recorded. They still count as money you owe.",
+    "dueTitle": "Coming due",
+    "dueEmpty": "Nothing due in the next {days} days.",
+    "dueTotal": "{amount} through {date}",
+    "listTitle": "All your commitments",
+    "listEmpty": "No bills or subscriptions yet.",
+    "next": "Next: {date} · {amount}",
+    "ended": "Ended {date}",
+    "stop": "Cancel",
+    "stopping": "Cancelling…",
+    "settledTitle": "Recently resolved",
+    "paidLedger": "Paid on {date}",
+    "paidReported": "Paid elsewhere on {date} (you said so)",
+    "skipped": "Skipped: {reason}",
+    "amended": "Changed this month",
+    "actions": {
+      "pay": "Pay",
+      "markPaid": "I paid it elsewhere",
+      "skip": "Skip",
+      "amend": "Change this month",
+      "cancel": "Cancel",
+      "working": "Saving…"
+    },
+    "payForm": {
+      "account": "Pay with",
+      "amount": "Amount",
+      "paidOn": "Date",
+      "submit": "Record payment"
+    },
+    "markForm": {
+      "help": "Saved as paid, on your word. No entry is created in your ledger.",
+      "paidOn": "Date you paid",
+      "note": "Note (optional)",
+      "submit": "Mark as paid"
+    },
+    "skipForm": {
+      "reason": "Why is it skipped?",
+      "reasonHint": "For example: I froze the membership",
+      "submit": "Skip this one"
+    },
+    "amendForm": {
+      "amount": "Amount this time",
+      "dueOn": "New date",
+      "submit": "Save change"
+    },
+    "form": {
+      "title": "Add a commitment",
+      "kind": "What it is",
+      "payee": "Who you pay",
+      "payeeHint": "For example: Edesur",
+      "amount": "Amount",
+      "category": "Category",
+      "cadence": "How often",
+      "dayOfMonth": "Day of the month",
+      "startsOn": "First date",
+      "dueOn": "Date",
+      "note": "Note (optional)",
+      "submit": "Save",
+      "submitting": "Saving…",
+      "saved": "Saved: {payee}.",
+      "cadenceNames": {
+        "monthly": "Every month",
+        "twice_monthly": "Every quincena",
+        "biweekly": "Every two weeks",
+        "yearly": "Every year"
+      }
+    },
+    "errors": {
+      "payee": "Say who you pay.",
+      "amount": "Enter the amount.",
+      "day": "Choose a day from 1 to 31.",
+      "reason": "Say why it is skipped.",
+      "settled": "This was already resolved.",
+      "generic": "We couldn’t save it. Please try again."
+    },
+    "available": "Commitments that lower this figure"
   }
 }

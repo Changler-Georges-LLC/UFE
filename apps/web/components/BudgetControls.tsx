@@ -103,6 +103,7 @@ export function BudgetRow({
         <span className={remaining < 0n ? 'budget-over' : 'hint-text'}>
           {remaining < 0n ? format(m.over, { amount: money(-remaining) }) : format(m.left, { amount: money(remaining) })}
           {line.carriedInMinor !== '0' && ` · ${format(m.carriedIn, { amount: money(line.carriedInMinor) })}`}
+          {line.committedMinor !== '0' && ` · ${format(m.committed, { amount: money(line.committedMinor) })}`}
           {line.rollover && ` · ${m.rolloverOn}`}
         </span>
         {canEdit && !editing && (

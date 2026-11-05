@@ -1,0 +1,189 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { InstanceRow, ObligationForm, StopObligation } from '@/components/ObligationControls';
+import { format, MESSAGES } from '@/lib/i18n';
+import type { LedgerAccount } from '@/lib/ledger';
+import { getLocale } from '@/lib/locale.server';
+import { formatMinor } from '@/lib/money';
+import type { ObligationsOutlook, ObligationView } from '@/lib/obligations';
+import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+
+interface SpaceDetail {
+  space: Omit<SpaceSummary, 'isActive'>;
+  permissions: { canPost: boolean };
+}
+
+/** How far ahead "coming due" looks. */
+const DUE_DAYS = 30;
+
+/** US-023: bills and subscriptions — what is overdue, what comes due, and every commitment. */
+export default async function CommitmentsPage() {
+  const session = await getCurrentSession();
+  if (!session?.activeSpaceId) redirect('/entrar');
+  const spaceId = session.activeSpaceId;
+  const locale = await getLocale();
+  const m = MESSAGES[locale];
+  const t = m.obligations;
+
+  const [detail, accountsRes, outlookRes] = await Promise.all([
+    apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`),
+    apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
+    apiGet<ObligationsOutlook>(`/v1/spaces/${spaceId}/obligations?days=${DUE_DAYS}`),
+  ]);
+  if (!detail.ok || !accountsRes.ok || !outlookRes.ok) redirect('/inicio');
+  const { space, permissions } = detail.data;
+  const accounts = accountsRes.data.accounts;
+  const o = outlookRes.data;
+  const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  const cadence = (ob: ObligationView) =>
+    format(t.cadences[ob.cadence], { day: String(ob.dayOfMonth ?? ''), date: day(ob.startsOn) });
+  const rowProps = {
+    spaceId,
+    accounts,
+    currency: space.functionalCurrency,
+    today: o.asOf,
+    locale,
+    m: t,
+    names: m.accountNames,
+  };
+
+  return (
+    <div className="dash">
+      <div className="page-head">
+        <Link href="/inicio" className="back-link">
+          {t.back}
+        </Link>
+        <h1>{t.title}</h1>
+        <p className="hint-text">{t.lead}</p>
+      </div>
+
+      <div className="dash-grid">
+        <div className="stack-lg">
+          {o.lapsed.length > 0 && (
+            <section className="card wide-card" aria-labelledby="lapsed-title">
+              <div className="expected-findings">
+                <h2 id="lapsed-title" className="subhead">
+                  {t.lapsedTitle} · {money(o.totals.lapsedMinor)}
+                </h2>
+                <p className="hint-text">{t.lapsedLead}</p>
+                <ul className="entries">
+                  {o.lapsed.map((i) =>
+                    permissions.canPost ? (
+                      <InstanceRow key={`${i.obligationId}:${i.scheduledOn}`} instance={i} {...rowProps} />
+                    ) : (
+                      <li key={`${i.obligationId}:${i.scheduledOn}`} className="entry-row">
+                        <span className="entry-main">
+                          <span className="person-name">{i.payee}</span>
+                          <span className="hint-text">{day(i.dueOn)}</span>
+                        </span>
+                        <span className="num entry-amount">{money(i.amountMinor)}</span>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </div>
+            </section>
+          )}
+
+          <section className="card wide-card" aria-labelledby="due-title">
+            <h2 id="due-title">{t.dueTitle}</h2>
+            {o.dueSoon.length === 0 ? (
+              <p className="hint-text">{format(t.dueEmpty, { days: String(DUE_DAYS) })}</p>
+            ) : (
+              <>
+                <p className="expected-total">{format(t.dueTotal, { amount: money(o.totals.dueSoonMinor), date: day(o.through) })}</p>
+                <ul className="entries">
+                  {o.dueSoon.map((i) =>
+                    permissions.canPost ? (
+                      <InstanceRow key={`${i.obligationId}:${i.scheduledOn}`} instance={i} {...rowProps} />
+                    ) : (
+                      <li key={`${i.obligationId}:${i.scheduledOn}`} className="entry-row">
+                        <span className="entry-main">
+                          <span className="person-name">{i.payee}</span>
+                          <span className="hint-text">
+                            {t.states[i.state]} · {day(i.dueOn)}
+                          </span>
+                        </span>
+                        <span className="num entry-amount">{money(i.amountMinor)}</span>
+                      </li>
+                    ),
+                  )}
+                </ul>
+              </>
+            )}
+          </section>
+
+          <section className="card wide-card" aria-labelledby="all-title">
+            <h2 id="all-title">{t.listTitle}</h2>
+            {o.obligations.length === 0 ? (
+              <p className="hint-text">{t.listEmpty}</p>
+            ) : (
+              <ul className="entries">
+                {o.obligations.map((ob) => (
+                  <li key={ob.id} className="entry-row">
+                    <span className="entry-main">
+                      <span className="person-name">
+                        {ob.payee}
+                        <span className="tag">{t.kinds[ob.kind]}</span>
+                      </span>
+                      <span className="hint-text">
+                        {cadence(ob)}
+                        {' · '}
+                        {ob.next
+                          ? format(t.next, { date: day(ob.next.dueOn), amount: money(ob.next.amountMinor) })
+                          : ob.endsOn
+                            ? format(t.ended, { date: day(ob.endsOn) })
+                            : ''}
+                      </span>
+                    </span>
+                    <span className="num entry-amount">{money(ob.amountMinor)}</span>
+                    {permissions.canPost && ob.cadence !== 'once' && ob.next && (
+                      <StopObligation spaceId={spaceId} obligationId={ob.id} label={ob.payee} m={t} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {o.settled.length > 0 && (
+            <section className="card wide-card" aria-labelledby="settled-title">
+              <h2 id="settled-title">{t.settledTitle}</h2>
+              <ul className="entries">
+                {o.settled.map((i) => (
+                  <li key={`${i.obligationId}:${i.scheduledOn}`} className="entry-row">
+                    <span className="entry-main">
+                      <span className="person-name">{i.payee}</span>
+                      <span className="hint-text">
+                        {i.state === 'skipped'
+                          ? format(t.skipped, { reason: i.skipReason ?? '' })
+                          : i.provenance === 'user_reported'
+                            ? format(t.paidReported, { date: day(i.paidOn!) })
+                            : format(t.paidLedger, { date: day(i.paidOn!) })}
+                      </span>
+                    </span>
+                    <span className={`num entry-amount ${i.state === 'skipped' ? 'muted' : ''}`}>{money(i.amountMinor)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        {permissions.canPost && (
+          <ObligationForm
+            spaceId={spaceId}
+            accounts={accounts}
+            currency={space.functionalCurrency}
+            today={o.asOf}
+            locale={locale}
+            m={t}
+            names={m.accountNames}
+          />
+        )}
+      </div>
+    </div>
+  );
+}

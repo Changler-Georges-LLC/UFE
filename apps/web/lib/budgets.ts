@@ -5,6 +5,8 @@ export interface BudgetLine {
   availableMinor: string;
   actualMinor: string;
   remainingMinor: string;
+  /** FR-047: what this month's obligations in the category commit. */
+  committedMinor: string;
   rollover: boolean;
 }
 

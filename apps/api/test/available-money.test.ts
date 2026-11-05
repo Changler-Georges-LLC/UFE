@@ -89,7 +89,7 @@ describe('US-016 one figure for genuinely available money (FR-031–FR-033)', ()
       ['cash', 1, '645000', true],
       ['banks', 1, '7255000', true],
       ['receivables', 1, '0', false],
-      ['commitments', -1, '0', false],
+      ['commitments', -1, '0', true],
       ['holds', -1, '250000', true],
     ]);
     expect(f.totalMinor).toBe('7650000');
@@ -198,7 +198,7 @@ describe('US-016 one figure for genuinely available money (FR-031–FR-033)', ()
     await s.hold({ name: 'Depósito', amountMinor: '100', expiresOn: '2026-11-30' });
     const f = await s.figure();
     expect(f.coverage).toEqual({ includedAccounts: 2, activeHolds: 1 });
-    expect(f.confidence).toEqual({ level: 'partial', reasons: ['receivables_not_tracked', 'commitments_not_tracked'] });
+    expect(f.confidence).toEqual({ level: 'partial', reasons: ['receivables_not_tracked'] });
   });
 
   it('a viewer can see it; an outsider cannot', async () => {

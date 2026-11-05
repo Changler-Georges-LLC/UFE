@@ -914,6 +914,117 @@ export const budgets = pgTable(
   ],
 );
 
+/** FR-049: the five kinds of obligation. US-023 records the first three; US-024 and US-026 add the others. */
+export const OBLIGATION_KINDS = ['one_off', 'recurring_bill', 'subscription', 'instalment_plan', 'informal'] as const;
+export type ObligationKind = (typeof OBLIGATION_KINDS)[number];
+
+/** How often an obligation falls due. `once` is a one-off bill: its single date is `startsOn`. */
+export const OBLIGATION_CADENCES = ['once', 'monthly', 'twice_monthly', 'biweekly', 'yearly'] as const;
+export type ObligationCadence = (typeof OBLIGATION_CADENCES)[number];
+
+/**
+ * US-023 / FR-049–FR-051: something dated that will take money out — the light bill on the 15th,
+ * Netflix every month, a one-off repair. Its dates are worked out from the schedule (like income
+ * rules), so a recurring bill needs no job to generate its month.
+ */
+export const obligations = pgTable(
+  'obligations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    kind: text('kind').$type<ObligationKind>().notNull(),
+    payee: text('payee').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    /** The expense a payment posts to. */
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    cadence: text('cadence').$type<ObligationCadence>().notNull(),
+    /** For `monthly`: the day it falls due; a short month uses its last day. */
+    dayOfMonth: integer('day_of_month'),
+    startsOn: date('starts_on', { mode: 'string' }).notNull(),
+    /** The last day it produces instances; null while it runs. A cancelled subscription gets one. */
+    endsOn: date('ends_on', { mode: 'string' }),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('obligations_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('obligations_space_idx').on(t.spaceId),
+    check('obligations_kind_known', sql`${t.kind} in ('one_off', 'recurring_bill', 'subscription', 'instalment_plan', 'informal')`),
+    check('obligations_cadence_known', sql`${t.cadence} in ('once', 'monthly', 'twice_monthly', 'biweekly', 'yearly')`),
+    check('obligations_once_iff_one_off', sql`(${t.kind} = 'one_off') = (${t.cadence} = 'once')`),
+    check(
+      'obligations_day_iff_monthly',
+      sql`(${t.cadence} = 'monthly') = (${t.dayOfMonth} is not null) and (${t.dayOfMonth} is null or ${t.dayOfMonth} between 1 and 31)`,
+    ),
+    check('obligations_payee_present', sql`length(btrim(${t.payee})) > 0`),
+    check('obligations_amount_positive', sql`${t.amountMinor} > 0`),
+    check('obligations_ends_after_start', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn}`),
+  ],
+);
+
+/** What became of one dated instance. `open` with an amendment is an instance changed but still owed. */
+export const INSTANCE_STATES = ['open', 'paid', 'skipped'] as const;
+export type InstanceState = (typeof INSTANCE_STATES)[number];
+
+/**
+ * FR-051 / FR-058: one instance of an obligation, stored only once something happened to it — it was
+ * amended, paid (through the ledger, or reported as paid outside UFE), or skipped with a reason.
+ */
+export const obligationInstances = pgTable(
+  'obligation_instances',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    obligationId: uuid('obligation_id')
+      .notNull()
+      .references(() => obligations.id),
+    /** The scheduled date; it identifies the instance even when the amendment moves it. */
+    dueOn: date('due_on', { mode: 'string' }).notNull(),
+    amendedAmountMinor: bigint('amended_amount_minor', { mode: 'bigint' }),
+    amendedDueOn: date('amended_due_on', { mode: 'string' }),
+    state: text('state').$type<InstanceState>().notNull(),
+    /** For a paid instance: `ledger` when UFE posted the payment, `user_reported` when it was paid elsewhere. */
+    provenance: text('provenance').$type<'ledger' | 'user_reported'>(),
+    spendId: uuid('spend_id').references(() => spends.id),
+    paidOn: date('paid_on', { mode: 'string' }),
+    skipReason: text('skip_reason'),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    settledAt: timestamptz('settled_at'),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('obligation_instances_one_per_date').on(t.obligationId, t.dueOn),
+    uniqueIndex('obligation_instances_spend').on(t.spendId),
+    index('obligation_instances_space_idx').on(t.spaceId, t.dueOn),
+    check('obligation_instances_state_known', sql`${t.state} in ('open', 'paid', 'skipped')`),
+    check('obligation_instances_amended_positive', sql`${t.amendedAmountMinor} is null or ${t.amendedAmountMinor} > 0`),
+    // Paid has its provenance and date; through the ledger it has the purchase, reported has none (AC-05.4).
+    check(
+      'obligation_instances_paid_shape',
+      sql`(${t.state} = 'paid') = (${t.provenance} is not null and ${t.paidOn} is not null)
+          and (${t.provenance} is distinct from 'ledger' or ${t.spendId} is not null)
+          and (${t.provenance} is distinct from 'user_reported' or ${t.spendId} is null)`,
+    ),
+    check('obligation_instances_provenance_known', sql`${t.provenance} is null or ${t.provenance} in ('ledger', 'user_reported')`),
+    // AC-05.5: a skip always has its reason, and only a skip has one.
+    check('obligation_instances_skip_reason', sql`(${t.state} = 'skipped') = (${t.skipReason} is not null)`),
+    check('obligation_instances_settled_at', sql`(${t.state} = 'open') = (${t.settledAt} is null)`),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Hold = typeof holds.$inferSelect;
 export type Payslip = typeof payslips.$inferSelect;
@@ -926,6 +1037,8 @@ export type Spend = typeof spends.$inferSelect;
 export type SpendLine = typeof spendLines.$inferSelect;
 export type Refund = typeof refunds.$inferSelect;
 export type Budget = typeof budgets.$inferSelect;
+export type Obligation = typeof obligations.$inferSelect;
+export type ObligationInstance = typeof obligationInstances.$inferSelect;
 export type CashCount = typeof cashCounts.$inferSelect;
 export type Account = typeof accounts.$inferSelect;
 export type JournalEntry = typeof journalEntries.$inferSelect;

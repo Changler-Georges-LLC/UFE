@@ -9,11 +9,12 @@ import { DatabaseModule } from './db/database';
 import { HealthController } from './health/health.controller';
 import { IncomeModule } from './income/income.module';
 import { LedgerModule } from './ledger/ledger.module';
+import { ObligationsModule } from './obligations/obligations.module';
 import { SpacesModule } from './spaces/spaces.module';
 import { SpendingModule } from './spending/spending.module';
 
 @Module({
-  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule],
+  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

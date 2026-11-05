@@ -5,6 +5,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { accounts, budgets, User } from '../db/schema';
 import { mergeTargets } from '../ledger/merge';
+import { instancesBetween } from '../obligations/instances';
 import { SpacesService } from '../spaces/spaces.service';
 
 export interface BudgetLine {
@@ -19,6 +20,8 @@ export interface BudgetLine {
   actualMinor: string;
   /** Available less actual; negative when overspent. */
   remainingMinor: string;
+  /** FR-047: dated obligations in this category this month, paid or not (skipped ones are not committed). */
+  committedMinor: string;
   /** Whether what is left at month end carries into the next month. */
   rollover: boolean;
 }
@@ -30,8 +33,7 @@ export interface BudgetMonth {
   unbudgeted: { categoryAccountId: string; actualMinor: string }[];
   /**
    * AC-04.6: budget, committed, discretionary and actual as separate figures. Committed is the sum of
-   * dated obligations in the month (FR-047); obligations arrive with E05, so until then it is zero
-   * and says it is not tracked, and discretionary equals the budget.
+   * dated obligations in the month (FR-047), and discretionary is what the budget leaves after it.
    */
   totals: {
     budgetMinor: string;
@@ -98,6 +100,13 @@ export class BudgetsService {
       for (const [c, v] of next) carry.set(c, v);
     }
 
+    // FR-047: what the month's obligations commit, by category; a skipped instance commits nothing.
+    const instances = (await instancesBetween(this.db, spaceId, `${m}-01`, lastDay(m), new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()))).filter(
+      (i) => i.state !== 'skipped',
+    );
+    const committedBy = new Map<string, bigint>();
+    for (const i of instances) committedBy.set(i.categoryAccountId, (committedBy.get(i.categoryAccountId) ?? 0n) + BigInt(i.amountMinor));
+
     const set = budgetIn(m);
     const categories = new Set([...set.keys(), ...carry.keys()]);
     const lines: BudgetLine[] = [...categories].map((category) => {
@@ -112,6 +121,7 @@ export class BudgetsService {
         availableMinor: (budget + carried).toString(),
         actualMinor: spent.toString(),
         remainingMinor: (budget + carried - spent).toString(),
+        committedMinor: (committedBy.get(category) ?? 0n).toString(),
         rollover: row?.rollover ?? false,
       };
     });
@@ -125,7 +135,7 @@ export class BudgetsService {
     const sum = (pick: (l: BudgetLine) => string) => lines.reduce((s, l) => s + BigInt(pick(l)), 0n);
     const budgetTotal = sum((l) => l.budgetMinor);
     const carriedTotal = sum((l) => l.carriedInMinor);
-    const committed = 0n;
+    const committed = [...committedBy.values()].reduce((s, v) => s + v, 0n);
     const actualTotal = sum((l) => l.actualMinor);
     return {
       month: m,
@@ -140,7 +150,7 @@ export class BudgetsService {
         remainingMinor: (budgetTotal + carriedTotal - actualTotal).toString(),
         unbudgetedMinor: unbudgeted.reduce((s, u) => s + BigInt(u.actualMinor), 0n).toString(),
       },
-      committed: { connected: false },
+      committed: { connected: true },
     };
   }
 

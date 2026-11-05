@@ -1851,3 +1851,10 @@ h2 {
 .category-problem span {
   flex: 1 1 220px;
 }
+
+/* ---------- Obligations (US-023) ---------- */
+
+.obligation-row.is-due .person-name,
+.obligation-row.is-lapsed .person-name {
+  color: var(--orange-ink);
+}

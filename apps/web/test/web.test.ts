@@ -6,6 +6,7 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
+import { instancePath } from '@/lib/obligations';
 import { categoryGroups } from '@/lib/ledger';
 import { monthFromParam, shiftMonth, usedPercent } from '@/lib/budgets';
 import { allocate, payFromAccounts, receiptProblem, refundable, spendCategories } from '@/lib/spending';
@@ -524,5 +525,13 @@ describe('DEV-027 categories on the page', () => {
     expect(groups.expense.map((a) => a.id)).toEqual(['food']);
     expect(groups.income.map((a) => a.id)).toEqual(['salary']);
     expect(groups.archived.map((a) => a.id)).toEqual(['old']);
+  });
+});
+
+describe('US-023 obligations on the page', () => {
+  it('names an instance by its scheduled date, even when it was moved', () => {
+    const i = { obligationId: 'o1', scheduledOn: '2026-11-15' };
+    expect(instancePath('s1', i, 'pay')).toBe('/v1/spaces/s1/obligations/o1/instances/2026-11-15/pay');
+    expect(instancePath('s1', i)).toBe('/v1/spaces/s1/obligations/o1/instances/2026-11-15');
   });
 });
