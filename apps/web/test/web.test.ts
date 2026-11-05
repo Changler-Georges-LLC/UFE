@@ -665,6 +665,10 @@ describe('US-028 goals on the page', () => {
       const g = MESSAGES[locale].goals;
       expect(Object.keys(g.events).sort()).toEqual(['abandoned', 'achieved', 'created', 'edited', 'paused', 'reopened', 'resumed']);
       expect(Object.keys(g.states).sort()).toEqual(['abandoned', 'achieved', 'active', 'paused']);
+      // US-029: the set-aside line names both the amount and the number of months.
+      expect(g.progress.setAside).toContain('{amount}');
+      expect(g.progress.setAside).toContain('{count}');
+      expect(g.progress.saved).toContain('{saved}');
     }
   });
 });

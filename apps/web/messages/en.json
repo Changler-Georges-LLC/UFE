@@ -1262,7 +1262,14 @@
     "pastDate": "The date has passed",
     "linked": "Account: {account}",
     "notLinked": "No account assigned",
-    "progressSoon": "Progress from the account's balance is coming soon.",
+    "progress": {
+      "saved": "{saved} of {target}",
+      "setAside": "Set aside {amount} a month for {count} months, this one included, to get there on time.",
+      "setAsideNow": "{amount} still missing, and the date is this month.",
+      "reached": "The account already holds the target. Mark it achieved when you like.",
+      "behind": "The date has passed and {amount} is still missing. You can change the date.",
+      "noAccount": "Assign the account where this money is kept to see real progress."
+    },
     "states": {
       "active": "Active",
       "paused": "Paused",

@@ -2036,3 +2036,20 @@ h2 {
 .goal-event.is-abandoned strong {
   color: var(--orange-ink);
 }
+/* US-029: what the linked account holds against the target. */
+.goal-bar {
+  display: block;
+  height: 10px;
+  margin: 14px 0 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.goal-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--blue);
+}
+.goal-bar-fill.is-reached {
+  background: var(--green-ink);
+}

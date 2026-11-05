@@ -144,7 +144,38 @@ export function GoalCard({
         {linked ? format(m.linked, { account: accountName(linked, names) }) : m.notLinked}
         {g.note && ` · ${g.note}`}
       </p>
-      {open && linked && <p className="hint-text">{m.progressSoon}</p>}
+      {/* FR-060 / AC-06.1: progress is the account's balance, read fresh — nothing to keep in step. */}
+      {g.progress ? (
+        <>
+          <span
+            className="goal-bar"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={g.progress.percent}
+            aria-label={format(m.progress.saved, { saved: money(g.progress.savedMinor), target: money(g.targetMinor) })}
+          >
+            <span className={`goal-bar-fill ${g.progress.reached ? 'is-reached' : ''}`} style={{ width: `${g.progress.percent}%` }} />
+          </span>
+          <p className="hint-text">
+            {format(m.progress.saved, { saved: money(g.progress.savedMinor), target: money(g.targetMinor) })} · {g.progress.percent}%
+          </p>
+          {g.progress.reached ? (
+            open && <p className="debt-next">{m.progress.reached}</p>
+          ) : g.setAside ? (
+            // FR-061: the even monthly amount, this month included; it grows if months pass with nothing put in.
+            <p className="debt-next">
+              {g.setAside.months === 1
+                ? format(m.progress.setAsideNow, { amount: money(g.setAside.monthlyMinor) })
+                : format(m.progress.setAside, { amount: money(g.setAside.monthlyMinor), count: String(g.setAside.months) })}
+            </p>
+          ) : (
+            open && g.pastDate && <p className="budget-over">{format(m.progress.behind, { amount: money(g.progress.remainingMinor) })}</p>
+          )}
+        </>
+      ) : (
+        open && <p className="hint-text">{m.progress.noAccount}</p>
+      )}
 
       {canEdit && (
         <div className="expected-actions goal-actions">

@@ -1262,7 +1262,14 @@
     "pastDate": "La fecha ya pasó",
     "linked": "Cuenta: {account}",
     "notLinked": "Sin cuenta asignada",
-    "progressSoon": "El avance según el saldo de la cuenta llega pronto.",
+    "progress": {
+      "saved": "{saved} de {target}",
+      "setAside": "Aparta {amount} al mes durante {count} meses, este incluido, para llegar a tiempo.",
+      "setAsideNow": "Faltan {amount} y la fecha es este mes.",
+      "reached": "Ya tienes la meta en la cuenta. Márcala lograda cuando quieras.",
+      "behind": "La fecha pasó y faltan {amount}. Puedes cambiar la fecha.",
+      "noAccount": "Asigna la cuenta donde guardas este dinero para ver el avance real."
+    },
     "states": {
       "active": "Activa",
       "paused": "En pausa",
