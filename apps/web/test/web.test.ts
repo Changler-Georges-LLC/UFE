@@ -6,6 +6,7 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
+import { byDirection } from '@/lib/informal';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
 import { instancePath } from '@/lib/obligations';
 import { categoryGroups } from '@/lib/ledger';
@@ -574,5 +575,32 @@ describe('US-025 the payoff plan on the page', () => {
     expect(savingsVsMinimums({ strategies, cheapest: null })).toBeNull();
     // When paying just the payments never ends, there is no honest figure to compare with.
     expect(savingsVsMinimums({ strategies: [r('highest_rate_first', '300000'), r('fixed_payment', '0', false)], cheapest: 'highest_rate_first' })).toBeNull();
+  });
+});
+
+describe('US-026 money between people on the page', () => {
+  it('lists what I owe and what I am owed apart, settled ones last', () => {
+    const a = (id: string, direction: 'i_owe' | 'owed_to_me', promisedOn: string, state: 'open' | 'overdue' | 'settled') => ({
+      id,
+      direction,
+      counterparty: id,
+      accountId: id,
+      amountMinor: '1',
+      outstandingMinor: '1',
+      startedOn: '2026-01-01',
+      promisedOn,
+      promiseChanges: 0,
+      state,
+      note: null,
+      settlements: [],
+      createdAt: '',
+    });
+    const { iOwe, owedToMe } = byDirection([
+      a('ana', 'i_owe', '2026-12-01', 'settled'),
+      a('luis', 'i_owe', '2026-12-20', 'open'),
+      a('pedro', 'owed_to_me', '2026-11-25', 'overdue'),
+    ]);
+    expect(iOwe.map((x) => x.id)).toEqual(['luis', 'ana']);
+    expect(owedToMe.map((x) => x.id)).toEqual(['pedro']);
   });
 });

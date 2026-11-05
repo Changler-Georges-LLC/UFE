@@ -1,3 +1,4 @@
+import type { AgreementDue } from './informal';
 import type { DueInstance } from './obligations';
 export type Horizon = 'now' | 'month' | 'all';
 export type ComponentKey = 'cash' | 'banks' | 'receivables' | 'commitments' | 'holds';
@@ -36,6 +37,8 @@ export interface AvailableMoney {
     holds?: HoldView[];
     /** US-023: the obligations behind `commitments`, still owed and due within the horizon. */
     obligations?: DueInstance[];
+    /** US-026: people behind `receivables` (they owe you) or `commitments` (you owe them). */
+    agreements?: AgreementDue[];
   }[];
   excluded: { key: ExclusionKey; amountMinor: string; accounts: ComponentAccount[] }[];
   coverage: { includedAccounts: number; activeHolds: number };

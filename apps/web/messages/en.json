@@ -1168,5 +1168,67 @@
       },
       "empty": "Once you record debts with a balance, you will see here how to get out of them."
     }
+  },
+  "informal": {
+    "title": "Between people",
+    "lead": "What you owe someone and what someone owes you, with the promised date. No interest.",
+    "iOwe": "What you owe",
+    "owedToMe": "What you are owed",
+    "none": "Nothing here.",
+    "promised": "Promised for {date}",
+    "moved": "(the promise moved {count} times)",
+    "movedOnce": "(the promise moved once)",
+    "states": {
+      "open": "Pending",
+      "overdue": "Past the date",
+      "settled": "Settled"
+    },
+    "of": "{outstanding} of {amount}",
+    "settle": {
+      "open": "Record a payment",
+      "amount": "Amount",
+      "amountHelp": "Empty = everything left.",
+      "account": "Account",
+      "date": "Date",
+      "submit": "Record",
+      "cancel": "Cancel",
+      "working": "Saving…"
+    },
+    "promise": {
+      "open": "Change the promise",
+      "date": "New promised date",
+      "submit": "Save date"
+    },
+    "form": {
+      "title": "Record a loan between people",
+      "direction": "What happened",
+      "iOwe": "Someone lent me money (I owe)",
+      "owedToMe": "I lent someone money (they owe me)",
+      "person": "Who",
+      "personHint": "For example: Ana",
+      "amount": "Amount",
+      "startedOn": "Since",
+      "promisedOn": "Promised for",
+      "origin": "How it went",
+      "originMoney": "The money went through one of my accounts",
+      "originOpening": "It is from before UFE",
+      "originExpense": "They paid for something of mine",
+      "account": "Account",
+      "category": "What they paid for",
+      "note": "Note (optional)",
+      "submit": "Save",
+      "submitting": "Saving…",
+      "saved": "Saved: {person}."
+    },
+    "errors": {
+      "person": "Say who.",
+      "amount": "Enter the amount.",
+      "exceeds": "That is more than is left ({amount}).",
+      "promise": "The promised date cannot be before the start.",
+      "settled": "Nothing is owed any more.",
+      "generic": "We couldn’t save it. Please try again."
+    },
+    "availableOwe": "You owe {person}",
+    "availableOwed": "{person} owes you"
   }
 }

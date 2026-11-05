@@ -65,6 +65,21 @@ export default async function AvailableDetailPage({
                     <span className="num">{fmt(c.amountMinor)}</span>
                   </span>
                 </h3>
+                {c.agreements && c.agreements.length > 0 && (
+                  <ul className="accounts">
+                    {c.agreements.map((ag) => (
+                      <li key={ag.id}>
+                        <Link href="/deudas" className="account-link">
+                          <span>
+                            {format(ag.direction === 'i_owe' ? m.informal.availableOwe : m.informal.availableOwed, { person: ag.counterparty })}{' '}
+                            <span className="hint-text">· {ag.promisedOn}</span>
+                          </span>
+                          <span className="num">{fmt(ag.outstandingMinor)}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {!c.connected ? (
                   <p className="hint-text">{a.notConnected}</p>
                 ) : c.accounts ? (
@@ -83,7 +98,7 @@ export default async function AvailableDetailPage({
                         </li>
                       ))}
                     </ul>
-                  ) : (
+                  ) : c.agreements?.length ? null : (
                     <p className="hint-text">{a.empty}</p>
                   )
                 ) : c.holds ? (

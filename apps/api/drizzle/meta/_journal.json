@@ -141,6 +141,13 @@
       "when": 1793855940075,
       "tag": "0019_debts",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793860011085,
+      "tag": "0020_informal_agreements",
+      "breakpoints": true
     }
   ]
 }
