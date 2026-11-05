@@ -18,7 +18,7 @@ import {
   spends,
   User,
 } from '../db/schema';
-import { MAX_DOCUMENT_BYTES, sniffType } from '../documents/document-types';
+import { checkUpload, storeDocument } from '../documents/store';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { mergeTargets } from '../ledger/merge';
 import { SpacesService } from '../spaces/spaces.service';
@@ -309,44 +309,9 @@ export class SpendingService {
   ): Promise<SpendView> {
     await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
     await this.requireSpend(spaceId, spendId);
-    if (!Buffer.isBuffer(upload.body) || upload.body.length === 0) {
-      throw new AppError(HttpStatus.BAD_REQUEST, 'document_empty', 'Send the file itself as the request body.');
-    }
-    const bytes = upload.body;
-    if (bytes.length > MAX_DOCUMENT_BYTES) {
-      throw new AppError(HttpStatus.PAYLOAD_TOO_LARGE, 'too_large', 'A receipt can be up to 5 MB.');
-    }
-    const type = sniffType(bytes);
-    const claimed = upload.contentType?.split(';')[0]?.trim();
-    if (!type || type !== claimed) {
-      throw new AppError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'unsupported_type', 'A receipt is a photo (JPEG, PNG, WebP, HEIC) or a PDF.');
-    }
-    const sha256 = createHash('sha256').update(bytes).digest('hex');
-    const filename = cleanFilename(upload.filename, type);
-
+    const file = checkUpload(upload, 'recibo');
     await this.db.transaction(async (tx) => {
-      const [inserted] = await tx
-        .insert(documents)
-        .values({
-          spaceId,
-          sha256,
-          contentType: type,
-          sizeBytes: bytes.length,
-          filename,
-          content: bytes,
-          actorUserId: actor.id,
-          createdAt: this.clock.now(),
-        })
-        .onConflictDoNothing()
-        .returning({ id: documents.id });
-      const documentId =
-        inserted?.id ??
-        (
-          await tx
-            .select({ id: documents.id })
-            .from(documents)
-            .where(and(eq(documents.spaceId, spaceId), eq(documents.sha256, sha256)))
-        )[0]!.id;
+      const documentId = await storeDocument(tx, spaceId, actor.id, this.clock.now(), file);
       await tx
         .insert(spendAttachments)
         .values({ spendId, documentId, actorUserId: actor.id, attachedAt: this.clock.now() })
@@ -476,22 +441,3 @@ export function splitTotal(total: bigint, lines: SpendInput['lines']): bigint[] 
   return parts;
 }
 
-const EXTENSION: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/heic': 'heic',
-  'application/pdf': 'pdf',
-};
-
-/** A display name only: path parts and control characters gone, length capped, a fallback if empty. */
-function cleanFilename(raw: string | undefined, type: string): string {
-  let name = '';
-  try {
-    name = decodeURIComponent(raw ?? '');
-  } catch {
-    name = raw ?? '';
-  }
-  name = name.split(/[\\/]/).pop()!.replace(/[\u0000-\u001f\u007f"]/g, '').trim().slice(0, 120);
-  return name || `recibo.${EXTENSION[type]}`;
-}

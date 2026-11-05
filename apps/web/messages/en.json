@@ -1364,5 +1364,83 @@
       },
       "tag": "Emergency fund"
     }
+  },
+  "assets": {
+    "link": "Assets",
+    "back": "← Home",
+    "title": "Assets",
+    "lead": "What you own outside your accounts — home, vehicle, equipment — with dated values and what they rest on.",
+    "empty": "No assets recorded yet. Add the first one on the right.",
+    "counts": "{total} assets: {valued} with a documented value, {estimated} estimated, {unvalued} unvalued",
+    "countsOne": "1 asset: {valued} with a documented value, {estimated} estimated, {unvalued} unvalued",
+    "categories": {
+      "real_estate": "Real estate",
+      "vehicle": "Vehicle",
+      "equipment": "Equipment or machinery",
+      "electronics": "Electronics",
+      "furniture": "Furniture",
+      "jewelry": "Jewelry",
+      "other": "Other"
+    },
+    "standing": {
+      "valued": "Documented value",
+      "estimated": "Estimated",
+      "unvalued": "Unvalued"
+    },
+    "bases": {
+      "estimate": "My estimate",
+      "purchase_document": "Invoice or purchase document",
+      "appraisal": "Professional appraisal"
+    },
+    "acquired": "Acquired {date}",
+    "cost": "cost {amount}",
+    "noCost": "no cost recorded",
+    "current": "Worth {amount}",
+    "asOf": "as of {date} · {basis}",
+    "unvalued": "No value recorded. It doesn't count as zero: add a valuation when you have one.",
+    "historyTitle": "Valuations",
+    "evidence": "View document",
+    "value": {
+      "open": "Add valuation",
+      "amount": "Value",
+      "date": "Valuation date",
+      "basis": "Based on",
+      "note": "Note (optional)",
+      "file": "Document (optional)",
+      "fileHelp": "Invoice, appraisal or photo. PDF or image, up to 5 MB.",
+      "submit": "Save valuation",
+      "working": "Saving…",
+      "cancel": "Cancel",
+      "attach": "Attach document",
+      "attaching": "Uploading…"
+    },
+    "form": {
+      "title": "New asset",
+      "description": "Description",
+      "descriptionHint": "2018 Toyota Corolla, apartment in Naco…",
+      "category": "Kind",
+      "acquired": "Acquisition date",
+      "cost": "Cost (optional)",
+      "costHelp": "What you paid. Not what it's worth today.",
+      "note": "Note (optional)",
+      "valueNow": "Current value (optional)",
+      "valueNowHelp": "Leave it empty and the asset stays unvalued until you add one.",
+      "basis": "Based on",
+      "submit": "Record asset",
+      "submitting": "Recording…",
+      "saved": "“{name}” recorded."
+    },
+    "errors": {
+      "description": "Say what it is.",
+      "amount": "Enter a valid amount.",
+      "date": "Pick a date.",
+      "acquiredFuture": "The acquisition date can't be in the future.",
+      "valuationFuture": "A valuation can't be dated in the future.",
+      "beforeAcquired": "A valuation can't be before the acquisition.",
+      "type": "That file isn't a photo or a PDF.",
+      "size": "The file is over 5 MB.",
+      "savedNoFile": "The valuation was saved, but the document couldn't be uploaded.",
+      "generic": "Couldn't save. Try again."
+    }
   }
 }

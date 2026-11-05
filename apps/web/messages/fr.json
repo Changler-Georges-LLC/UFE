@@ -1364,5 +1364,83 @@
       },
       "tag": "Fonds d’urgence"
     }
+  },
+  "assets": {
+    "link": "Biens",
+    "back": "← Accueil",
+    "title": "Biens",
+    "lead": "Ce que vous possédez hors de vos comptes — logement, véhicule, équipement — avec des valeurs datées et leur fondement.",
+    "empty": "Aucun bien enregistré. Ajoutez le premier à droite.",
+    "counts": "{total} biens : {valued} à valeur documentée, {estimated} estimés, {unvalued} sans valeur",
+    "countsOne": "1 bien : {valued} à valeur documentée, {estimated} estimés, {unvalued} sans valeur",
+    "categories": {
+      "real_estate": "Immobilier",
+      "vehicle": "Véhicule",
+      "equipment": "Équipement ou machines",
+      "electronics": "Électronique",
+      "furniture": "Mobilier",
+      "jewelry": "Bijoux",
+      "other": "Autre"
+    },
+    "standing": {
+      "valued": "Valeur documentée",
+      "estimated": "Estimé",
+      "unvalued": "Sans valeur"
+    },
+    "bases": {
+      "estimate": "Mon estimation",
+      "purchase_document": "Facture ou document d’achat",
+      "appraisal": "Expertise professionnelle"
+    },
+    "acquired": "Acquis le {date}",
+    "cost": "coût {amount}",
+    "noCost": "coût non enregistré",
+    "current": "Vaut {amount}",
+    "asOf": "au {date} · {basis}",
+    "unvalued": "Aucune valeur enregistrée. Ce n’est pas zéro : ajoutez une évaluation quand vous l’aurez.",
+    "historyTitle": "Évaluations",
+    "evidence": "Voir le document",
+    "value": {
+      "open": "Ajouter une évaluation",
+      "amount": "Valeur",
+      "date": "Date de l’évaluation",
+      "basis": "Fondée sur",
+      "note": "Note (facultatif)",
+      "file": "Document (facultatif)",
+      "fileHelp": "Facture, expertise ou photo. PDF ou image, jusqu’à 5 Mo.",
+      "submit": "Enregistrer l’évaluation",
+      "working": "Enregistrement…",
+      "cancel": "Annuler",
+      "attach": "Joindre un document",
+      "attaching": "Envoi…"
+    },
+    "form": {
+      "title": "Nouveau bien",
+      "description": "Description",
+      "descriptionHint": "Toyota Corolla 2018, appartement à Naco…",
+      "category": "Type",
+      "acquired": "Date d’acquisition",
+      "cost": "Coût (facultatif)",
+      "costHelp": "Ce que vous avez payé. Pas sa valeur d’aujourd’hui.",
+      "note": "Note (facultatif)",
+      "valueNow": "Valeur actuelle (facultatif)",
+      "valueNowHelp": "Laissez vide et le bien reste sans valeur jusqu’à ce que vous en ajoutiez une.",
+      "basis": "Fondée sur",
+      "submit": "Enregistrer le bien",
+      "submitting": "Enregistrement…",
+      "saved": "« {name} » enregistré."
+    },
+    "errors": {
+      "description": "Dites ce que c’est.",
+      "amount": "Saisissez un montant valide.",
+      "date": "Choisissez une date.",
+      "acquiredFuture": "La date d’acquisition ne peut pas être future.",
+      "valuationFuture": "Une évaluation ne peut pas être datée dans le futur.",
+      "beforeAcquired": "Une évaluation ne peut pas précéder l’acquisition.",
+      "type": "Ce fichier n’est ni une photo ni un PDF.",
+      "size": "Le fichier dépasse 5 Mo.",
+      "savedNoFile": "L’évaluation est enregistrée, mais le document n’a pas pu être envoyé.",
+      "generic": "Enregistrement impossible. Réessayez."
+    }
   }
 }

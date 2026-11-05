@@ -7,6 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
+import { ASSET_CATEGORIES, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
 import { ACTIONS, emergencyTarget, type GoalView, linkableAccounts, openEmergencyFund } from '@/lib/goals';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
 import { comingDue, instancePath } from '@/lib/obligations';
@@ -691,6 +692,25 @@ describe('US-030 the emergency fund on the page', () => {
       const e = MESSAGES[locale].goals.emergency;
       expect(Object.keys(e.cadences).sort()).toEqual(['biweekly', 'monthly', 'twice_monthly', 'yearly']);
       for (const key of ['{months}', '{monthly}', '{target}']) expect(e.formula).toContain(key);
+    }
+  });
+});
+
+describe('US-031 the asset register on the page', () => {
+  it('takes zero as a real valuation, unlike a payment; anything else follows the money rules', () => {
+    expect(parseValuationToMinor('0', 'es')).toBe('0');
+    expect(parseValuationToMinor('RD$ 0.00', 'es')).toBe('0');
+    expect(parseValuationToMinor('820,000', 'es')).toBe('82000000');
+    expect(parseValuationToMinor('abc', 'es')).toBeNull();
+    expect(parseAmountToMinor('0', 'es')).toBeNull();
+  });
+
+  it('names every category, basis and standing in every language', () => {
+    for (const locale of LOCALES) {
+      const a = MESSAGES[locale].assets;
+      expect(Object.keys(a.categories).sort()).toEqual([...ASSET_CATEGORIES].sort());
+      expect(Object.keys(a.bases).sort()).toEqual([...VALUATION_BASES].sort());
+      expect(Object.keys(a.standing).sort()).toEqual(['estimated', 'unvalued', 'valued']);
     }
   });
 });
