@@ -5,21 +5,33 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AppError } from '../common/errors';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
+import type { Commitments } from './commitments';
 import { GoalAction, GoalsService, GoalView } from './goals.service';
 
-export const GoalSchema = z.object({
-  name: z.string().trim().min(1).max(80),
-  targetMinor: AmountMinor,
-  targetDate: z.iso.date(),
-  linkedAccountId: z.uuid().optional(),
-  note: z.string().trim().min(1).max(200).optional(),
-});
+const Months = z.number().int().min(1).max(24);
+
+/** A custom goal names its amount; an emergency fund names its months and the amount is derived (US-030). */
+export const GoalSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    kind: z.enum(['custom', 'emergency_fund']).default('custom'),
+    targetMinor: AmountMinor.optional(),
+    months: Months.optional(),
+    targetDate: z.iso.date(),
+    linkedAccountId: z.uuid().optional(),
+    note: z.string().trim().min(1).max(200).optional(),
+  })
+  .refine((v) => (v.kind === 'custom' ? v.targetMinor !== undefined && v.months === undefined : v.months !== undefined && v.targetMinor === undefined), {
+    message: 'A custom goal takes targetMinor; an emergency fund takes months instead.',
+    path: ['targetMinor'],
+  });
 export class GoalDto extends createZodDto(GoalSchema) {}
 
 export const GoalEditSchema = z
   .object({
     name: z.string().trim().min(1).max(80).optional(),
     targetMinor: AmountMinor.optional(),
+    months: Months.optional(),
     targetDate: z.iso.date().optional(),
     linkedAccountId: z.uuid().nullable().optional(),
     note: z.string().trim().min(1).max(200).nullable().optional(),
@@ -52,6 +64,12 @@ export class GoalsController {
   @Get()
   async list(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string): Promise<{ goals: GoalView[] }> {
     return { goals: await this.goals.list(auth.user.id, spaceId) };
+  }
+
+  /** US-030: monthly committed outflows and their lines — what an emergency fund is measured in. */
+  @Get('commitments')
+  async commitments(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string): Promise<{ commitments: Commitments }> {
+    return { commitments: await this.goals.commitments(auth.user.id, spaceId) };
   }
 
   @Get(':goalId')

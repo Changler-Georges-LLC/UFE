@@ -1231,6 +1231,10 @@ export type GoalStatus = (typeof GOAL_STATUSES)[number];
  * tied to the account the money sits in (US-029 measures progress from that account's balance). Its
  * name, target and date can change; every change and every change of status is kept as an event.
  */
+/** US-030: an emergency fund's target is months of the space's own commitments, not a typed amount. */
+export const GOAL_KINDS = ['custom', 'emergency_fund'] as const;
+export type GoalKind = (typeof GOAL_KINDS)[number];
+
 export const goals = pgTable(
   'goals',
   {
@@ -1239,6 +1243,10 @@ export const goals = pgTable(
       .notNull()
       .references(() => spaces.id),
     name: text('name').notNull(),
+    kind: text('kind').$type<GoalKind>().notNull().default('custom'),
+    /** Emergency fund only: how many months of commitments it should cover (FR-062). */
+    months: integer('months'),
+    /** For an emergency fund, the figure when last written; the view derives it afresh each time. */
     targetMinor: bigint('target_minor', { mode: 'bigint' }).notNull(),
     targetDate: date('target_date', { mode: 'string' }).notNull(),
     /** The money account the savings live in; never a credit card. */
@@ -1258,6 +1266,9 @@ export const goals = pgTable(
     check('goals_name_present', sql`length(btrim(${t.name})) > 0`),
     check('goals_target_positive', sql`${t.targetMinor} > 0`),
     check('goals_status_known', sql`${t.status} in ('active', 'paused', 'achieved', 'abandoned')`),
+    check('goals_kind_known', sql`${t.kind} in ('custom', 'emergency_fund')`),
+    check('goals_months_iff_emergency', sql`(${t.kind} = 'emergency_fund') = (${t.months} is not null)`),
+    check('goals_months_range', sql`${t.months} is null or ${t.months} between 1 and 24`),
   ],
 );
 

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { GoalCard, GoalForm } from '@/components/GoalControls';
-import type { GoalView } from '@/lib/goals';
+import { type Commitments, type GoalView, openEmergencyFund } from '@/lib/goals';
 import { MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
@@ -21,10 +21,11 @@ export default async function GoalsPage() {
   const m = MESSAGES[locale];
   const t = m.goals;
 
-  const [detail, accountsRes, goalsRes] = await Promise.all([
+  const [detail, accountsRes, goalsRes, commitmentsRes] = await Promise.all([
     apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<{ goals: GoalView[] }>(`/v1/spaces/${spaceId}/goals`),
+    apiGet<{ commitments: Commitments }>(`/v1/spaces/${spaceId}/goals/commitments`),
   ]);
   if (!detail.ok || !accountsRes.ok || !goalsRes.ok) redirect('/inicio');
   const { space, permissions } = detail.data;
@@ -71,6 +72,8 @@ export default async function GoalsPage() {
               spaceId={spaceId}
               accounts={accounts}
               usedAccountIds={used}
+              commitments={commitmentsRes.ok ? commitmentsRes.data.commitments : { monthlyMinor: '0', lines: [] }}
+              hasEmergencyFund={openEmergencyFund(list) !== undefined}
               currency={space.functionalCurrency}
               today={today}
               locale={locale}

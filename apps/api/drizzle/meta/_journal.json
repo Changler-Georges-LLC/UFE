@@ -162,6 +162,13 @@
       "when": 1793895364748,
       "tag": "0022_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793896972346,
+      "tag": "0023_emergency_fund",
+      "breakpoints": true
     }
   ]
 }
