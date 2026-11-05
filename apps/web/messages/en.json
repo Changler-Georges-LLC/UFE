@@ -1124,6 +1124,49 @@
       "exceeds": "That is more than you owe ({amount}).",
       "split": "What goes to the debt cannot be more than the payment.",
       "generic": "We couldn’t save it. Please try again."
+    },
+    "plan": {
+      "title": "Plan to get out of debt",
+      "projection": "A projection, not a promise",
+      "lead": "Three ways to pay the same debts, with what each costs and when you finish.",
+      "budget": "How much can you put in each month, in total?",
+      "budgetHelp": "At least the sum of your payments: {amount}.",
+      "compare": "Compare",
+      "minimumsNote": "Payments alone: {amount} a month.",
+      "strategies": {
+        "highest_rate_first": "Highest rate first",
+        "lowest_balance_first": "Smallest debt first",
+        "fixed_payment": "Just the payments"
+      },
+      "descriptions": {
+        "highest_rate_first": "Every debt gets its payment and what is left goes to the one charging the most interest.",
+        "lowest_balance_first": "Every debt gets its payment and what is left goes to the smallest, to clear it fast.",
+        "fixed_payment": "Each debt gets only its payment; money freed is not put back to work."
+      },
+      "endsOn": "You finish in {month}",
+      "months": "{count} months",
+      "monthsOne": "1 month",
+      "interest": "You pay {amount} in interest",
+      "total": "{amount} in all",
+      "perMonth": "{amount} a month",
+      "order": "Paid off in this order: {list}",
+      "cheapest": "Cheapest",
+      "saves": "Saves you {amount} in interest compared with paying just the payments.",
+      "never": "{lender} never gets paid off: the payment does not cover the interest.",
+      "assumptionsTitle": "What it rests on",
+      "assumptions": {
+        "interest_monthly_at_stated_rate": "Interest is worked out each month at the yearly rate you recorded.",
+        "payments_every_month_from_start": "You pay every month, starting this one.",
+        "no_new_borrowing": "You take on no new debt.",
+        "rates_do_not_change": "Rates do not change.",
+        "fees_not_included": "Charges and penalties are not included.",
+        "minimums_as_recorded": "Payments are the ones recorded on each debt."
+      },
+      "errors": {
+        "below": "The budget has to cover your payments: at least {amount}.",
+        "amount": "Enter an amount."
+      },
+      "empty": "Once you record debts with a balance, you will see here how to get out of them."
     }
   }
 }

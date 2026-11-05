@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { DebtForm, RepayDebt } from '@/components/DebtControls';
-import { bpsToPercent, type DebtView, principalShare } from '@/lib/debts';
+import { PayoffPlanPanel } from '@/components/PayoffPlanPanel';
+import { bpsToPercent, type DebtView, type PayoffPlan, principalShare } from '@/lib/debts';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
-import { formatMinor } from '@/lib/money';
+import { formatMinor, parseAmountToMinor } from '@/lib/money';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
@@ -14,7 +15,11 @@ interface SpaceDetail {
 }
 
 /** US-024: each debt with its rate, and every payment split into what lowered it and what was interest. */
-export default async function DebtsPage() {
+export default async function DebtsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const session = await getCurrentSession();
   if (!session?.activeSpaceId) redirect('/entrar');
   const spaceId = session.activeSpaceId;
@@ -36,6 +41,19 @@ export default async function DebtsPage() {
   const day = (iso: string) => dates.format(new Date(`${iso}T00:00:00Z`));
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
 
+  // US-025: the payoff comparison, for the monthly budget in `?presupuesto=` (the payments alone when absent).
+  const raw = (await searchParams).presupuesto;
+  const budgetInput = typeof raw === 'string' ? raw : '';
+  const budgetMinor = budgetInput ? parseAmountToMinor(budgetInput, locale, space.functionalCurrency) : null;
+  let planError: string | null = budgetInput && !budgetMinor ? t.plan.errors.amount : null;
+  let planRes = await apiGet<PayoffPlan>(`/v1/spaces/${spaceId}/debts/plan${budgetMinor ? `?monthlyBudgetMinor=${budgetMinor}` : ''}`);
+  if (!planRes.ok && budgetMinor) {
+    // Below the payments: say so, and show the plan for the payments alone.
+    planRes = await apiGet<PayoffPlan>(`/v1/spaces/${spaceId}/debts/plan`);
+    if (planRes.ok) planError = format(t.plan.errors.below, { amount: money(planRes.data.minimumsMinor) });
+  }
+  const plan = planRes.ok ? planRes.data : null;
+
   return (
     <div className="dash">
       <div className="page-head">
@@ -48,6 +66,22 @@ export default async function DebtsPage() {
 
       <div className="dash-grid">
         <div className="stack-lg">
+          {plan && plan.debts.length > 0 ? (
+            <PayoffPlanPanel
+              plan={plan}
+              budgetInput={budgetInput || formatMinor(plan.monthlyBudgetMinor, space.functionalCurrency, locale).replace(/[^\d.,]/g, '')}
+              error={planError}
+              currency={space.functionalCurrency}
+              locale={locale}
+              m={t.plan}
+            />
+          ) : (
+            list.length > 0 && (
+              <section className="card wide-card">
+                <p className="hint-text">{t.plan.empty}</p>
+              </section>
+            )
+          )}
           {list.length === 0 && (
             <section className="card wide-card">
               <p className="hint-text">{t.empty}</p>

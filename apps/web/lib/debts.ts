@@ -57,3 +57,37 @@ export function principalShare(paid: DebtView['paid']): number {
   const all = principal + BigInt(paid.interestMinor) + BigInt(paid.feeMinor);
   return all === 0n ? 0 : Number((principal * 1000n) / all) / 10;
 }
+
+export type Strategy = 'highest_rate_first' | 'lowest_balance_first' | 'fixed_payment';
+
+export interface StrategyResult {
+  strategy: Strategy;
+  paysOff: boolean;
+  months: number;
+  endsOn: string | null;
+  monthlyMinor: string;
+  totalPaidMinor: string;
+  totalInterestMinor: string;
+  payoffOrder: { debtId: string; lender: string; month: number; endsOn: string }[];
+  neverPaid: { debtId: string; lender: string; reason: 'payment_below_interest' }[];
+}
+
+export interface PayoffPlan {
+  projection: true;
+  startMonth: string;
+  monthlyBudgetMinor: string;
+  minimumsMinor: string;
+  debts: { id: string; lender: string; balanceMinor: string; annualRateBps: number; minimumMinor: string }[];
+  strategies: StrategyResult[];
+  cheapest: Strategy | null;
+  assumptions: string[];
+}
+
+/** What the cheapest plan saves in interest against paying just the payments; null when it cannot be said. */
+export function savingsVsMinimums(plan: Pick<PayoffPlan, 'strategies' | 'cheapest'>): bigint | null {
+  const best = plan.strategies.find((s) => s.strategy === plan.cheapest);
+  const fixed = plan.strategies.find((s) => s.strategy === 'fixed_payment');
+  if (!best || !fixed || !fixed.paysOff || best.strategy === 'fixed_payment') return null;
+  const saved = BigInt(fixed.totalInterestMinor) - BigInt(best.totalInterestMinor);
+  return saved > 0n ? saved : null;
+}

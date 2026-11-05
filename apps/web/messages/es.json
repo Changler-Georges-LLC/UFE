@@ -1124,6 +1124,49 @@
       "exceeds": "Eso es más de lo que debes ({amount}).",
       "split": "Lo que va a la deuda no puede ser más que el pago.",
       "generic": "No pudimos guardarlo. Inténtalo de nuevo."
+    },
+    "plan": {
+      "title": "Plan para salir de deudas",
+      "projection": "Proyección, no promesa",
+      "lead": "Tres maneras de pagar las mismas deudas, con lo que cuesta cada una y cuándo terminas.",
+      "budget": "¿Cuánto puedes poner al mes, en total?",
+      "budgetHelp": "Por lo menos la suma de tus cuotas: {amount}.",
+      "compare": "Comparar",
+      "minimumsNote": "Con solo las cuotas: {amount} al mes.",
+      "strategies": {
+        "highest_rate_first": "Primero la tasa más alta",
+        "lowest_balance_first": "Primero la deuda más pequeña",
+        "fixed_payment": "Solo las cuotas, sin más"
+      },
+      "descriptions": {
+        "highest_rate_first": "Pagas la cuota de todas y lo que sobra va a la que cobra más interés.",
+        "lowest_balance_first": "Pagas la cuota de todas y lo que sobra va a la más pequeña, para quitártela rápido.",
+        "fixed_payment": "Cada deuda recibe solo su cuota; lo que se libera no se reaprovecha."
+      },
+      "endsOn": "Terminas en {month}",
+      "months": "{count} meses",
+      "monthsOne": "1 mes",
+      "interest": "Pagas {amount} de intereses",
+      "total": "{amount} en total",
+      "perMonth": "{amount} al mes",
+      "order": "Se van pagando: {list}",
+      "cheapest": "La más barata",
+      "saves": "Te ahorra {amount} en intereses frente a pagar solo las cuotas.",
+      "never": "{lender} no se termina de pagar: la cuota no alcanza para los intereses.",
+      "assumptionsTitle": "En qué se basa",
+      "assumptions": {
+        "interest_monthly_at_stated_rate": "Los intereses se calculan cada mes con la tasa anual que anotaste.",
+        "payments_every_month_from_start": "Pagas todos los meses, a partir de este.",
+        "no_new_borrowing": "No tomas deudas nuevas.",
+        "rates_do_not_change": "Las tasas no cambian.",
+        "fees_not_included": "No incluye cargos ni penalidades.",
+        "minimums_as_recorded": "Las cuotas son las que anotaste en cada deuda."
+      },
+      "errors": {
+        "below": "El presupuesto tiene que cubrir tus cuotas: por lo menos {amount}.",
+        "amount": "Escribe un monto."
+      },
+      "empty": "Cuando anotes deudas con saldo, aquí verás cómo salir de ellas."
     }
   }
 }
