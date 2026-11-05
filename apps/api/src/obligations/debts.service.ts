@@ -10,6 +10,7 @@ import { AccountsService } from '../ledger/accounts.service';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { DueInstance, instancesBetween, isOpen } from './instances';
+import { PlanDebt, simulate, STRATEGIES, StrategyResult } from './payoff';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -76,6 +77,24 @@ export interface DebtView {
   nextInstalment: DueInstance | null;
   repayments: RepaymentView[];
   createdAt: string;
+}
+
+/**
+ * FR-054 / FR-055: three ways to pay the same debts, each with what it costs and when it ends —
+ * labelled a projection and with its assumptions stated, never a promise.
+ */
+export interface PayoffPlan {
+  projection: true;
+  startMonth: string;
+  monthlyBudgetMinor: string;
+  /** The least the budget can be: every debt's monthly payment. */
+  minimumsMinor: string;
+  debts: { id: string; lender: string; balanceMinor: string; annualRateBps: number; minimumMinor: string }[];
+  strategies: StrategyResult[];
+  /** The strategy that pays off everything with the least interest; null if none does. */
+  cheapest: StrategyResult['strategy'] | null;
+  /** What the figures rest on; each is shown with the plan. */
+  assumptions: string[];
 }
 
 /** A month's interest on a balance: balance × rate ÷ 12, rounded half up to the cent. */
@@ -393,6 +412,59 @@ export class DebtsService {
       }
       throw dbRefusal(err) ?? err;
     }
+  }
+
+  /**
+   * AC-05.3: the strategies compared, each with a total cost and an end date computed from stated
+   * assumptions. Uses what each debt owes now and its monthly payment; the budget is the most that
+   * goes to all of them each month (at least the sum of their payments).
+   */
+  async plan(userId: string, spaceId: string, monthlyBudgetMinor?: string): Promise<PayoffPlan> {
+    const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const today = this.today(space);
+    const rows = await this.db.select().from(debts).where(eq(debts.spaceId, spaceId)).orderBy(asc(debts.createdAt));
+    const owed: PlanDebt[] = [];
+    for (const d of rows) {
+      const balance = await this.outstanding(this.db, d.liabilityAccountId);
+      if (balance > 0n) {
+        owed.push({ id: d.id, lender: d.lender, balanceMinor: balance, annualRateBps: d.annualRateBps, minimumMinor: d.minimumPaymentMinor ?? 0n });
+      }
+    }
+    const minimums = owed.reduce((s, d) => s + d.minimumMinor, 0n);
+    const budget = monthlyBudgetMinor === undefined ? minimums : BigInt(monthlyBudgetMinor);
+    if (budget < minimums) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'budget_below_minimums', 'The monthly budget has to cover every debt’s payment.', {
+        minimumsMinor: minimums.toString(),
+      });
+    }
+    const startMonth = today.slice(0, 7);
+    const strategies = STRATEGIES.map((st) => simulate(st, owed, budget, startMonth));
+    const cheapest = strategies
+      .filter((r) => r.paysOff)
+      .sort((a, b) => (BigInt(a.totalInterestMinor) < BigInt(b.totalInterestMinor) ? -1 : BigInt(a.totalInterestMinor) > BigInt(b.totalInterestMinor) ? 1 : a.months - b.months))[0];
+    return {
+      projection: true,
+      startMonth,
+      monthlyBudgetMinor: budget.toString(),
+      minimumsMinor: minimums.toString(),
+      debts: owed.map((d) => ({
+        id: d.id,
+        lender: d.lender,
+        balanceMinor: d.balanceMinor.toString(),
+        annualRateBps: d.annualRateBps,
+        minimumMinor: d.minimumMinor.toString(),
+      })),
+      strategies,
+      cheapest: owed.length && cheapest ? cheapest.strategy : null,
+      assumptions: [
+        'interest_monthly_at_stated_rate',
+        'payments_every_month_from_start',
+        'no_new_borrowing',
+        'rates_do_not_change',
+        'fees_not_included',
+        'minimums_as_recorded',
+      ],
+    };
   }
 
   // ---------------------------------------------------------------------------------------------

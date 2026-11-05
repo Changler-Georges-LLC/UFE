@@ -6,7 +6,7 @@ import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
 import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validation';
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
-import { percentToBps, principalShare } from '@/lib/debts';
+import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
 import { instancePath } from '@/lib/obligations';
 import { categoryGroups } from '@/lib/ledger';
 import { monthFromParam, shiftMonth, usedPercent } from '@/lib/budgets';
@@ -552,5 +552,27 @@ describe('US-024 debts on the page', () => {
   it('shows how much of what was paid lowered the debt', () => {
     expect(principalShare({ principalMinor: '400000', interestMinor: '800000', feeMinor: '0', count: 1 })).toBe(33.3);
     expect(principalShare({ principalMinor: '0', interestMinor: '0', feeMinor: '0', count: 0 })).toBe(0);
+  });
+});
+
+describe('US-025 the payoff plan on the page', () => {
+  const r = (strategy: 'highest_rate_first' | 'lowest_balance_first' | 'fixed_payment', interest: string, paysOff = true) => ({
+    strategy,
+    paysOff,
+    months: 10,
+    endsOn: '2027-08',
+    monthlyMinor: '0',
+    totalPaidMinor: '0',
+    totalInterestMinor: interest,
+    payoffOrder: [],
+    neverPaid: [],
+  });
+
+  it('states what the cheapest plan saves against paying just the payments', () => {
+    const strategies = [r('highest_rate_first', '300000'), r('lowest_balance_first', '320000'), r('fixed_payment', '900000')];
+    expect(savingsVsMinimums({ strategies, cheapest: 'highest_rate_first' })).toBe(600000n);
+    expect(savingsVsMinimums({ strategies, cheapest: null })).toBeNull();
+    // When paying just the payments never ends, there is no honest figure to compare with.
+    expect(savingsVsMinimums({ strategies: [r('highest_rate_first', '300000'), r('fixed_payment', '0', false)], cheapest: 'highest_rate_first' })).toBeNull();
   });
 });

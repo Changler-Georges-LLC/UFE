@@ -1124,6 +1124,49 @@
       "exceeds": "C’est plus que ce que vous devez ({amount}).",
       "split": "La part sur la dette ne peut pas dépasser le paiement.",
       "generic": "Nous n’avons pas pu l’enregistrer. Réessayez."
+    },
+    "plan": {
+      "title": "Plan pour sortir des dettes",
+      "projection": "Une projection, pas une promesse",
+      "lead": "Trois façons de payer les mêmes dettes, avec ce que chacune coûte et quand vous terminez.",
+      "budget": "Combien pouvez-vous y consacrer chaque mois, au total ?",
+      "budgetHelp": "Au moins la somme de vos échéances : {amount}.",
+      "compare": "Comparer",
+      "minimumsNote": "Échéances seules : {amount} par mois.",
+      "strategies": {
+        "highest_rate_first": "Le taux le plus élevé d’abord",
+        "lowest_balance_first": "La plus petite dette d’abord",
+        "fixed_payment": "Seulement les échéances"
+      },
+      "descriptions": {
+        "highest_rate_first": "Chaque dette reçoit son échéance et le reste va à celle qui coûte le plus d’intérêts.",
+        "lowest_balance_first": "Chaque dette reçoit son échéance et le reste va à la plus petite, pour l’éteindre vite.",
+        "fixed_payment": "Chaque dette reçoit seulement son échéance ; l’argent libéré n’est pas réutilisé."
+      },
+      "endsOn": "Vous terminez en {month}",
+      "months": "{count} mois",
+      "monthsOne": "1 mois",
+      "interest": "Vous payez {amount} d’intérêts",
+      "total": "{amount} au total",
+      "perMonth": "{amount} par mois",
+      "order": "Remboursées dans cet ordre : {list}",
+      "cheapest": "La moins chère",
+      "saves": "Vous économisez {amount} d’intérêts par rapport aux seules échéances.",
+      "never": "{lender} n’est jamais remboursée : l’échéance ne couvre pas les intérêts.",
+      "assumptionsTitle": "Sur quoi elle repose",
+      "assumptions": {
+        "interest_monthly_at_stated_rate": "Les intérêts sont calculés chaque mois au taux annuel saisi.",
+        "payments_every_month_from_start": "Vous payez chaque mois, à partir de celui-ci.",
+        "no_new_borrowing": "Vous ne contractez pas de nouvelle dette.",
+        "rates_do_not_change": "Les taux ne changent pas.",
+        "fees_not_included": "Les frais et pénalités ne sont pas inclus.",
+        "minimums_as_recorded": "Les échéances sont celles saisies pour chaque dette."
+      },
+      "errors": {
+        "below": "Le budget doit couvrir vos échéances : au moins {amount}.",
+        "amount": "Saisissez un montant."
+      },
+      "empty": "Quand vous aurez des dettes avec un solde, vous verrez ici comment en sortir."
     }
   }
 }

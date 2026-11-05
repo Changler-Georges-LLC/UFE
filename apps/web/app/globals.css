@@ -1891,3 +1891,72 @@ h2 {
     overflow-wrap: normal;
   }
 }
+
+/* ---------- Payoff plan (US-025) ---------- */
+
+.payoff-budget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin: 12px 0;
+}
+.payoff-budget .field {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.payoff-strategies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.payoff-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+.payoff-card.is-cheapest {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue-soft);
+}
+.payoff-card h3 {
+  margin: 0;
+  font-size: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.payoff-card .hint-text {
+  margin: 0;
+}
+.payoff-figures {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.payoff-figures dt {
+  font-weight: 600;
+}
+.payoff-figures dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.payoff-assumptions {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.payoff-assumptions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.payoff-assumptions ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  color: var(--ink-2);
+}
