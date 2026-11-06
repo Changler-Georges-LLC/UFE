@@ -4,19 +4,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import {
-  Account,
-  AccountType,
-  AccountVisibility,
-  MoneyKind,
-  accounts,
-  JournalEntry,
-  journalEntries,
-  journalLines,
-  ReversalReason,
-  spaces,
-  User,
-} from '../db/schema';
+import { Account, accounts, accountShares, AccountType, AccountVisibility, journalEntries, JournalEntry, journalLines, MoneyKind, ReversalReason, spaces, User } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
 import { RequestDb } from '../db/request-db';
@@ -35,6 +23,8 @@ export interface AccountView {
   visibility: AccountVisibility;
   /** US-033: whose account it is; a private one is shown to this member only. */
   ownerUserId: string | null;
+  /** US-034: for an account of the asker's, the members it is shared with by name; otherwise null. */
+  sharedWith: string[] | null;
   archived: boolean;
   /** DEV-027: the category this one was merged into; its own lines stay as posted. */
   mergedIntoId: string | null;
@@ -194,6 +184,11 @@ export class LedgerService {
     const own = new Map(rows.map((r) => [r.account.id, isPrivate(r.account) ? net(r) : (shared?.get(r.account.id) ?? net(r))]));
     // A group's figure is the sum of its descendants (same type, so the sides agree); the
     // drill-down of a group covers the same descendants (US-012).
+    const mineIds = rows.filter(({ account }) => account.ownerUserId === userId && account.moneyKind).map(({ account }) => account.id);
+    const shares =
+      mineIds.length === 0
+        ? []
+        : await this.db.select({ accountId: accountShares.accountId, userId: accountShares.userId }).from(accountShares).where(inArray(accountShares.accountId, mineIds));
     const parentOf = new Map(rows.map(({ account }) => [account.id, account.parentId]));
     const rolled = new Map(own);
     for (const { account } of rows) {
@@ -219,6 +214,7 @@ export class LedgerService {
         institution: account.institution,
         visibility: account.visibility,
         ownerUserId: account.ownerUserId,
+        sharedWith: mineIds.includes(account.id) ? shares.filter((x) => x.accountId === account.id).map((x) => x.userId) : null,
         archived: account.archivedAt !== null,
         mergedIntoId: account.mergedIntoId,
         required: account.templateKey !== null && REQUIRED_CATEGORY_KEYS.has(account.templateKey),

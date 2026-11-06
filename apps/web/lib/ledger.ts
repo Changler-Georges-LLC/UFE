@@ -17,6 +17,8 @@ export interface LedgerAccount {
   /** US-033: 'space' is seen by the whole space; anything else by its owner alone. */
   visibility?: 'space' | 'selected' | 'private';
   ownerUserId?: string | null;
+  /** US-034: set for the asker's own accounts — the members each is shared with by name. */
+  sharedWith?: string[] | null;
   institution?: string | null;
   archived: boolean;
   /** DEV-027: set on a category merged into another. */

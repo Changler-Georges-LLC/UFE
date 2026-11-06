@@ -483,7 +483,31 @@
     },
     "privateTag": "Only you",
     "privateNote": "Accounts marked “Only you” are private: no one else in the household sees them, and they don't add to household totals.",
-    "privateHelp": "In a household this account is yours alone: no one else sees it — not even whoever runs the household — and it doesn't count in household figures."
+    "privateHelp": "In a household this account is yours alone: no one else sees it — not even whoever runs the household — and it doesn't count in household figures.",
+    "sharing": {
+      "title": "Who sees it",
+      "lead": "You decide who in the household sees this account and its movements. No one else can change it, not even whoever runs the household.",
+      "options": {
+        "private": "Only me",
+        "selected": "Members I choose",
+        "space": "The whole household"
+      },
+      "help": {
+        "private": "No one else sees it, and it doesn't count in household figures.",
+        "selected": "Only those you tick see it. It doesn't count in household figures.",
+        "space": "Every member sees it, and it counts in household figures."
+      },
+      "who": "Share with",
+      "noMembers": "There are no other members in the household yet.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Done: that's who sees it now.",
+      "sharedWithYou": "Shared with you: you see it because its owner chose so.",
+      "errors": {
+        "pick": "Tick at least one member.",
+        "generic": "Couldn't save. Try again."
+      }
+    }
   },
   "cashCount": {
     "title": "Count cash",

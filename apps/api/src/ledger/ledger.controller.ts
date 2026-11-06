@@ -1,18 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Headers,
-  HttpCode,
-  HttpStatus,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  Query,
-  Res,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -91,6 +77,15 @@ export const CreateCategorySchema = z.object({
   name: z.string().trim().min(1).max(80),
 });
 export class CreateCategoryDto extends createZodDto(CreateCategorySchema) {}
+
+/** US-034: only me, the members named, or the whole household. */
+export const SharingSchema = z
+  .object({ visibility: z.enum(['private', 'selected', 'space']), memberIds: z.array(z.uuid()).max(50).optional() })
+  .refine((v) => v.visibility === 'selected' || v.memberIds === undefined || v.memberIds.length === 0, {
+    message: 'Members are named only when sharing with selected members.',
+    path: ['memberIds'],
+  });
+export class SharingDto extends createZodDto(SharingSchema) {}
 
 /** `null` gives a template category back its translated name. */
 export const RenameCategorySchema = z.object({ name: z.string().trim().min(1).max(80).nullable() });
@@ -289,6 +284,24 @@ export class LedgerController {
     @Param('accountId', AccountId) accountId: string,
   ): Promise<{ account: AccountView }> {
     await this.accountsService.setArchived(auth.user, spaceId, accountId, false);
+    return { account: await this.accountView(auth.user.id, spaceId, accountId) };
+  }
+
+  /** US-034: the household's other members, to choose from when sharing an account. */
+  @Get('share-with')
+  async shareWith(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string): Promise<{ members: { userId: string; email: string }[] }> {
+    return { members: await this.accountsService.shareCandidates(auth.user.id, spaceId) };
+  }
+
+  /** US-034: who sees one of my accounts — only me, named members, or the whole household. */
+  @Put('accounts/:accountId/sharing')
+  async sharing(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('accountId', AccountId) accountId: string,
+    @Body() body: SharingDto,
+  ): Promise<{ account: AccountView }> {
+    await this.accountsService.setSharing(auth.user, spaceId, accountId, body);
     return { account: await this.accountView(auth.user.id, spaceId, accountId) };
   }
 

@@ -1462,3 +1462,24 @@ export const accessAudit = pgTable(
     check('access_audit_outcome_known', sql`${t.outcome} in ('refused')`),
   ],
 );
+
+/**
+ * US-034 / FR-070: the members a "selected" account is shared with, chosen by its owner. Its owner and
+ * these members read it; no one else, at any role. The list starts empty (FR-069).
+ */
+export const accountShares = pgTable(
+  'account_shares',
+  {
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    sharedByUserId: uuid('shared_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.userId] }), index('account_shares_user_idx').on(t.userId)],
+);
