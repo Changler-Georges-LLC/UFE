@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AdvanceForm, MemberOwed } from '@/components/AdvanceControls';
-import { householdMoney, type MemberBalance } from '@/lib/household';
-import { MESSAGES } from '@/lib/i18n';
+import { ContributionForm } from '@/components/ContributionControls';
+import { type ContributionMonth, householdMoney, type MemberBalance, ownSharedMoney } from '@/lib/household';
+import { format, MESSAGES } from '@/lib/i18n';
+import { formatMinor } from '@/lib/money';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
@@ -28,14 +30,22 @@ export default async function HouseholdPage() {
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok || detail.data.space.kind !== 'household') redirect('/inicio');
   const { space, permissions } = detail.data;
-  const [accountsRes, membersRes] = await Promise.all([
+  const [accountsRes, membersRes, contributionsRes, othersRes] = await Promise.all([
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<{ members: MemberBalance[] }>(`/v1/spaces/${spaceId}/member-advances`),
+    apiGet<ContributionMonth>(`/v1/spaces/${spaceId}/contributions`),
+    apiGet<{ members: { userId: string; email: string }[] }>(`/v1/spaces/${spaceId}/share-with`),
   ]);
   if (!accountsRes.ok || !membersRes.ok) redirect('/inicio');
   const accounts = accountsRes.data.accounts;
   const members = membersRes.data.members;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
+  const tc = t.contributions;
+  const contributions = contributionsRes.ok ? contributionsRes.data : null;
+  const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
+  const monthName = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${today.slice(0, 7)}-01T00:00:00Z`),
+  );
 
   return (
     <div className="dash">
@@ -49,6 +59,31 @@ export default async function HouseholdPage() {
 
       <div className="dash-grid">
         <div className="stack-lg">
+          {/* US-036 / FR-073: what members put in this month — the household's money, never its income. */}
+          {contributions && (
+            <section className="card wide-card" aria-labelledby="contributions-title">
+              <div className="card-head">
+                <h2 id="contributions-title">{format(tc.title, { month: monthName })}</h2>
+                <span className="num">{money(contributions.totalMinor)}</span>
+              </div>
+              <p className="hint-text">{tc.lead}</p>
+              {contributions.members.length === 0 ? (
+                <p className="hint-text">{tc.empty}</p>
+              ) : (
+                <ul className="entries">
+                  {contributions.members.map((c) => (
+                    <li key={c.userId} className="entry-row">
+                      <span className="entry-main">
+                        <span className="person-name">{c.userId === session.user.id ? tc.you : c.email}</span>
+                        <span className="hint-text">{format(tc.allTime, { amount: money(c.allTimeMinor) })}</span>
+                      </span>
+                      <span className="num entry-amount">{money(c.monthMinor)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
           {members.length === 0 && (
             <section className="card wide-card">
               <p className="hint-text">{t.empty}</p>
@@ -73,6 +108,18 @@ export default async function HouseholdPage() {
         </div>
         {permissions.canPost && (
           <div className="stack-lg side-stack">
+            <ContributionForm
+              spaceId={spaceId}
+              me={{ userId: session.user.id, email: session.user.email }}
+              members={othersRes.ok ? othersRes.data.members : []}
+              into={householdMoney(accounts).filter((a) => a.moneyKind !== 'credit_card')}
+              ownShared={ownSharedMoney(accounts, session.user.id)}
+              currency={space.functionalCurrency}
+              today={today}
+              locale={locale}
+              m={tc}
+              names={m.accountNames}
+            />
             <AdvanceForm
               spaceId={spaceId}
               categories={spendCategories(accounts)}

@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
-import { householdMoney } from '@/lib/household';
+import { householdMoney, ownSharedMoney } from '@/lib/household';
 import { ASSET_CATEGORIES, asOfFromParam, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
 import { ACTIONS, emergencyTarget, type GoalView, linkableAccounts, openEmergencyFund } from '@/lib/goals';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
@@ -744,5 +744,18 @@ describe('US-035 paying members back on the page', () => {
       { ...base, id: 'food', type: 'expense' as const, moneyKind: null, visibility: 'space' as const },
     ];
     expect(householdMoney(list).map((a) => a.id)).toEqual(['shared']);
+  });
+});
+
+describe('US-036 contributions on the page', () => {
+  it('offers one\u2019s own household-wide money as a source — not others\u2019, not private, not a card', () => {
+    const base = { parentId: null, code: '', templateKey: null, name: 'x', isGroup: false, archived: false, balanceMinor: '0' };
+    const list = [
+      { ...base, id: 'mine', type: 'asset' as const, moneyKind: 'bank' as const, visibility: 'space' as const, ownerUserId: 'luis' },
+      { ...base, id: 'theirs', type: 'asset' as const, moneyKind: 'bank' as const, visibility: 'space' as const, ownerUserId: 'ana' },
+      { ...base, id: 'private', type: 'asset' as const, moneyKind: 'cash' as const, visibility: 'private' as const, ownerUserId: 'luis' },
+      { ...base, id: 'card', type: 'liability' as const, moneyKind: 'credit_card' as const, visibility: 'space' as const, ownerUserId: 'luis' },
+    ];
+    expect(ownSharedMoney(list, 'luis').map((a) => a.id)).toEqual(['mine']);
   });
 });

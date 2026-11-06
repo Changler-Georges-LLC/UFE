@@ -14,3 +14,25 @@ export interface MemberBalance {
 export function householdMoney(accounts: LedgerAccount[]): LedgerAccount[] {
   return payFromAccounts(accounts).filter((a) => a.visibility === 'space');
 }
+
+/** US-036: a month of what members put into the household — never its income. */
+export interface ContributionMonth {
+  month: string;
+  totalMinor: string;
+  members: { userId: string; email: string; monthMinor: string; allTimeMinor: string }[];
+  contributions: {
+    id: string;
+    memberUserId: string;
+    email: string;
+    toAccountId: string;
+    fromAccountId: string | null;
+    amountMinor: string;
+    contributedOn: string;
+    note: string | null;
+  }[];
+}
+
+/** One's own household-wide money accounts: what a contribution may come from inside the books. */
+export function ownSharedMoney(accounts: LedgerAccount[], userId: string): LedgerAccount[] {
+  return householdMoney(accounts).filter((a) => a.ownerUserId === userId && a.moneyKind !== 'credit_card');
+}

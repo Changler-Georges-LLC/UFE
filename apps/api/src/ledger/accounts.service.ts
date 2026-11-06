@@ -221,7 +221,7 @@ export class AccountsService {
   }
 
   /** The next free code in a group: 1500, 1510, … (2500 for cards, 4910 / 5960 for categories), after the template's codes. */
-  async nextCode(tx: Pick<Database, 'select'>, spaceId: string, prefix: '1' | '2' | '4' | '5'): Promise<string> {
+  async nextCode(tx: Pick<Database, 'select'>, spaceId: string, prefix: '1' | '2' | '3' | '4' | '5'): Promise<string> {
     const rows = await tx
       .select({ code: accounts.code })
       .from(accounts)
