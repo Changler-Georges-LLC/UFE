@@ -1519,5 +1519,50 @@
     "errors": {
       "date": "Choisissez aujourd’hui ou une date antérieure."
     }
+  },
+  "household": {
+    "link": "Payé pour le foyer",
+    "back": "← Accueil",
+    "title": "Payé pour le foyer",
+    "lead": "Quand quelqu’un paie une facture du foyer avec son propre argent, le foyer le lui doit. Voici ce qui est dû à chacun et quand c’est remboursé.",
+    "empty": "Personne n’a encore payé une facture du foyer de sa poche.",
+    "toYou": "Le foyer vous doit",
+    "toMember": "Le foyer doit à {email}",
+    "open": "En cours",
+    "settled": "Réglé",
+    "owedHelp": "C’est une dette du foyer, pas une dépense de votre part. Le rembourser n’est un revenu pour personne.",
+    "reimbursedFrom": "Remboursé depuis {account}",
+    "pay": {
+      "open": "Rembourser",
+      "amount": "Montant",
+      "amountHelp": "Laissez vide pour rembourser tout ce qui est dû.",
+      "date": "Date",
+      "from": "Depuis le compte du foyer",
+      "submit": "Enregistrer le remboursement",
+      "working": "Enregistrement…",
+      "cancel": "Annuler",
+      "noShared": "Partagez un compte avec tout le foyer pour rembourser depuis celui-ci."
+    },
+    "form": {
+      "title": "J’ai payé une facture du foyer",
+      "lead": "Avec votre propre argent. C’est une dépense du foyer, et le foyer vous la doit.",
+      "description": "Ce que vous avez payé",
+      "descriptionHint": "Électricité de novembre, courses…",
+      "amount": "Montant",
+      "date": "Quand",
+      "category": "Catégorie du foyer",
+      "submit": "Enregistrer",
+      "submitting": "Enregistrement…",
+      "saved": "C’est fait : le foyer vous doit {amount} de plus."
+    },
+    "errors": {
+      "description": "Dites ce que vous avez payé.",
+      "amount": "Saisissez un montant supérieur à zéro.",
+      "exceeds": "Impossible de rembourser plus que ce qui est dû ({amount}).",
+      "nothingOwed": "Le foyer ne doit plus rien.",
+      "notShared": "Remboursez depuis un compte partagé par tout le foyer.",
+      "future": "La date ne peut pas être future.",
+      "generic": "Enregistrement impossible. Réessayez."
+    }
   }
 }

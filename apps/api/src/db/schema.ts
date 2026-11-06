@@ -1483,3 +1483,101 @@ export const accountShares = pgTable(
   },
   (t) => [primaryKey({ columns: [t.accountId, t.userId] }), index('account_shares_user_idx').on(t.userId)],
 );
+
+/**
+ * US-035 / FR-074: what the household owes each member who paid for it, as an account of its own —
+ * "Debemos a Ana". Household-wide, so every member sees what is owed and to whom.
+ */
+export const memberPayableAccounts = pgTable(
+  'member_payable_accounts',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.spaceId, t.userId] }), uniqueIndex('member_payable_accounts_account_key').on(t.accountId)],
+);
+
+/**
+ * US-035 / FR-074, AC-07.3: a household bill a member paid with their own money. The household's
+ * expense, and a payable to the member — never an expense of the member's.
+ */
+export const memberAdvances = pgTable(
+  'member_advances',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    memberUserId: uuid('member_user_id')
+      .notNull()
+      .references(() => users.id),
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    description: text('description').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    paidOn: date('paid_on', { mode: 'string' }).notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('member_advances_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('member_advances_member_idx').on(t.spaceId, t.memberUserId),
+    check('member_advances_amount_positive', sql`${t.amountMinor} > 0`),
+    check('member_advances_description_present', sql`length(btrim(${t.description})) > 0`),
+  ],
+);
+
+/**
+ * US-035 / FR-075, AC-07.4: the household paying a member back. Household money falls and the payable
+ * clears; it is income to nobody.
+ */
+export const memberReimbursements = pgTable(
+  'member_reimbursements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    memberUserId: uuid('member_user_id')
+      .notNull()
+      .references(() => users.id),
+    fromAccountId: uuid('from_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    settledOn: date('settled_on', { mode: 'string' }).notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('member_reimbursements_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('member_reimbursements_member_idx').on(t.spaceId, t.memberUserId),
+    check('member_reimbursements_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+export type MemberAdvance = typeof memberAdvances.$inferSelect;
+export type MemberReimbursement = typeof memberReimbursements.$inferSelect;
