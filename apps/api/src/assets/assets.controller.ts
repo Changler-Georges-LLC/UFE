@@ -39,6 +39,12 @@ export const AssetEditSchema = z
   .refine((v) => Object.keys(v).length > 0, { message: 'Change something.' });
 export class AssetEditDto extends createZodDto(AssetEditSchema) {}
 
+export const DisposeSchema = z.object({
+  disposedOn: z.iso.date().optional(),
+  note: z.string().trim().min(1).max(200).optional(),
+});
+export class DisposeDto extends createZodDto(DisposeSchema) {}
+
 const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
@@ -88,6 +94,24 @@ export class AssetsController {
     @Body() body: ValuationDto,
   ): Promise<{ asset: AssetView }> {
     return { asset: await this.assets.value(auth.user, spaceId, assetId, requireIdempotencyKey(key), body) };
+  }
+
+  /** US-032: sold, given away or lost on a date; it leaves net worth from that day. */
+  @Post(':assetId/dispose')
+  @HttpCode(HttpStatus.OK)
+  async dispose(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('assetId', Uuid) assetId: string,
+    @Body() body: DisposeDto,
+  ): Promise<{ asset: AssetView }> {
+    return { asset: await this.assets.dispose(auth.user, spaceId, assetId, body) };
+  }
+
+  @Post(':assetId/restore')
+  @HttpCode(HttpStatus.OK)
+  async restore(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Param('assetId', Uuid) assetId: string): Promise<{ asset: AssetView }> {
+    return { asset: await this.assets.restore(auth.user, spaceId, assetId) };
   }
 
   /** The document itself is the body, its type in Content-Type and its name (URI-encoded) in X-Filename. */

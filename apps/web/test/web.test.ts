@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
-import { ASSET_CATEGORIES, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
+import { ASSET_CATEGORIES, asOfFromParam, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
 import { ACTIONS, emergencyTarget, type GoalView, linkableAccounts, openEmergencyFund } from '@/lib/goals';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
 import { comingDue, instancePath } from '@/lib/obligations';
@@ -712,5 +712,23 @@ describe('US-031 the asset register on the page', () => {
       expect(Object.keys(a.bases).sort()).toEqual([...VALUATION_BASES].sort());
       expect(Object.keys(a.standing).sort()).toEqual(['estimated', 'unvalued', 'valued']);
     }
+  });
+});
+
+describe('US-032 net worth on the page', () => {
+  it('takes a real date from the URL, never a future one; anything else is today', () => {
+    expect(asOfFromParam('2026-10-15', '2026-11-14')).toBe('2026-10-15');
+    expect(asOfFromParam('2026-11-20', '2026-11-14')).toBe('2026-11-14');
+    expect(asOfFromParam('mañana', '2026-11-14')).toBe('2026-11-14');
+    expect(asOfFromParam(undefined, '2026-11-14')).toBe('2026-11-14');
+    expect(asOfFromParam(['2026-10-01'], '2026-11-14')).toBe('2026-11-14');
+  });
+
+  it('AC-06.3: the coverage line names how many of how many, in every language', () => {
+    for (const locale of LOCALES) {
+      const c = MESSAGES[locale].netWorth.coverage;
+      expect(format(c, { withValue: '6', total: '9' })).toMatch(/6.*9/);
+    }
+    expect(format(MESSAGES.es.netWorth.coverage, { withValue: '6', total: '9' })).toBe('6 de 9 bienes con valor');
   });
 });

@@ -62,7 +62,21 @@ async function setup(email = 'rosa@example.com') {
       payload: bytes,
       headers: { cookie: `${SESSION_COOKIE}=${cookie}`, 'content-type': type, 'x-filename': encodeURIComponent(filename) },
     });
-  return { cookie, space, base, add, create, value, list, get, evidence };
+  const accounts = (await request('GET', `/v1/spaces/${space}/accounts`, undefined, cookie)).json().accounts as { id: string; templateKey: string | null }[];
+  const ids = Object.fromEntries(accounts.filter((a) => a.templateKey).map((a) => [a.templateKey, a.id]));
+  const netWorth = async (asOf?: string) => (await request('GET', `/v1/spaces/${space}/net-worth${asOf ? `?asOf=${asOf}` : ''}`, undefined, cookie)).json();
+  const entry = async (date: string, lines: [string, 'debit' | 'credit', string][]) => {
+    const res = await request(
+      'POST',
+      `/v1/spaces/${space}/entries`,
+      { date, description: 'Movimiento', lines: lines.map(([accountId, direction, amountMinor]) => ({ accountId, direction, amountMinor })) },
+      cookie,
+      freshKey(),
+    );
+    if (res.statusCode !== 201) throw new Error(res.body);
+  };
+  const dispose = (id: string, body: Record<string, unknown> = {}) => request('POST', `${base}/${id}/dispose`, body, cookie);
+  return { cookie, space, base, add, create, value, list, get, evidence, ids, netWorth, entry, dispose };
 }
 
 // The test clock reads 2026-11-14.
@@ -196,5 +210,107 @@ describe('US-031 an asset register with dated valuations', () => {
     expect(standingOf({ basis: 'estimate' })).toBe('estimated');
     expect(standingOf({ basis: 'purchase_document' })).toBe('valued');
     expect(standingOf({ basis: 'appraisal' })).toBe('valued');
+  });
+});
+
+// The test clock reads 2026-11-14.
+describe('US-032 net worth that says how complete it is', () => {
+  it('is assets less liabilities, from account balances and valued register assets', async () => {
+    const s = await setup();
+    await s.entry('2026-11-01', [[s.ids.bank!, 'debit', '5000000'], [s.ids.salary!, 'credit', '5000000']]);
+    await s.entry('2026-11-05', [[s.ids.food!, 'debit', '1200000'], [s.ids.credit_card!, 'credit', '1200000']]);
+    await s.create({ valuation: { amountMinor: '70000000', basis: 'appraisal' } });
+    const nw = await s.netWorth();
+    expect(nw).toMatchObject({ asOf: '2026-11-14', assetsMinor: '75000000', liabilitiesMinor: '1200000', netWorthMinor: '73800000' });
+    expect(nw.accounts.assets).toEqual([expect.objectContaining({ id: s.ids.bank, balanceMinor: '5000000' })]);
+    expect(nw.accounts.liabilities).toEqual([expect.objectContaining({ id: s.ids.credit_card, balanceMinor: '1200000' })]);
+    expect(nw.coverage).toMatchObject({ withValue: 1, total: 1, level: 'complete', reasons: [] });
+  });
+
+  it('AC-06.3: nine assets, six valued — coverage reads six of nine and the figure is partial', async () => {
+    const s = await setup();
+    for (let i = 1; i <= 9; i++) {
+      await s.create({
+        description: `Bien ${i}`,
+        category: 'equipment',
+        ...(i <= 6 ? { valuation: { amountMinor: '1000000', basis: i <= 4 ? 'purchase_document' : 'estimate' } } : {}),
+      });
+    }
+    const nw = await s.netWorth();
+    expect(nw.coverage).toEqual({ withValue: 6, total: 9, valued: 4, estimated: 2, unvalued: 3, level: 'partial', reasons: ['unvalued_assets'] });
+    expect(nw.register.totalMinor).toBe('6000000');
+  });
+
+  it('AC-06.4: an asset with no valuation is listed as unvalued, and no zero is used for it', async () => {
+    const s = await setup();
+    await s.create({ description: 'Solar en Bávaro', category: 'real_estate' });
+    await s.create({ description: 'Nevera', category: 'furniture', valuation: { amountMinor: '2500000', basis: 'estimate' } });
+    const nw = await s.netWorth();
+    const solar = nw.register.assets.find((a: { description: string }) => a.description === 'Solar en Bávaro');
+    expect(solar).toEqual(expect.objectContaining({ standing: 'unvalued', amountMinor: null, valuedOn: null, basis: null }));
+    expect(nw.register.assets.at(-1).description).toBe('Solar en Bávaro');
+    expect(nw.register.totalMinor).toBe('2500000');
+    expect(nw.coverage).toMatchObject({ withValue: 1, total: 2, level: 'partial' });
+  });
+
+  it('AC-06.5: a RD$8,000 transfer into savings leaves net worth identical', async () => {
+    const s = await setup();
+    await s.entry('2026-11-01', [[s.ids.bank!, 'debit', '5000000'], [s.ids.salary!, 'credit', '5000000']]);
+    const before = await s.netWorth();
+    const res = await request('POST', `/v1/spaces/${s.space}/transfers`, { date: '2026-11-10', fromAccountId: s.ids.bank, toAccountId: s.ids.savings, amountMinor: '800000' }, s.cookie, freshKey());
+    expect(res.statusCode).toBe(201);
+    const after = await s.netWorth();
+    expect(after.netWorthMinor).toBe(before.netWorthMinor);
+    expect(after.assetsMinor).toBe(before.assetsMinor);
+    expect(after.accounts.assets.map((a: { id: string; balanceMinor: string }) => [a.id, a.balanceMinor])).toEqual([
+      [s.ids.bank, '4200000'],
+      [s.ids.savings, '800000'],
+    ]);
+  });
+
+  it('is of a stated date: later entries, later valuations and later assets are not in an earlier figure', async () => {
+    const s = await setup();
+    await s.entry('2026-10-01', [[s.ids.bank!, 'debit', '1000000'], [s.ids.salary!, 'credit', '1000000']]);
+    await s.entry('2026-11-01', [[s.ids.bank!, 'debit', '2000000'], [s.ids.salary!, 'credit', '2000000']]);
+    const car = await s.create({ acquiredOn: '2026-01-10', valuation: { amountMinor: '80000000', valuedOn: '2026-01-10', basis: 'purchase_document' } });
+    await s.value(car.id, { amountMinor: '70000000', valuedOn: '2026-11-01', basis: 'estimate' });
+    await s.create({ description: 'Laptop', category: 'electronics', acquiredOn: '2026-11-03' });
+    const october = await s.netWorth('2026-10-15');
+    expect(october).toMatchObject({ asOf: '2026-10-15', netWorthMinor: '81000000' });
+    expect(october.register.assets).toEqual([expect.objectContaining({ amountMinor: '80000000', standing: 'valued' })]);
+    expect(october.coverage).toMatchObject({ withValue: 1, total: 1, level: 'complete' });
+    const now = await s.netWorth();
+    expect(now).toMatchObject({ netWorthMinor: '73000000', coverage: { withValue: 1, total: 2, level: 'partial' } });
+    expect((await request('GET', `/v1/spaces/${s.space}/net-worth?asOf=2026-11-15`, undefined, s.cookie)).json().error.code).toBe('as_of_in_future');
+  });
+
+  it('a disposed asset leaves net worth from its disposal date, and stays in the register as history', async () => {
+    const s = await setup();
+    const car = await s.create({ valuation: { amountMinor: '70000000', valuedOn: '2026-11-01', basis: 'estimate' } });
+    const sold = (await s.dispose(car.id, { disposedOn: '2026-11-10', note: 'Vendido a Juan' })).json().asset;
+    expect(sold).toMatchObject({ disposedOn: '2026-11-10', disposalNote: 'Vendido a Juan' });
+    expect((await s.netWorth()).coverage.total).toBe(0);
+    expect((await s.netWorth('2026-11-09')).register.totalMinor).toBe('70000000');
+    const register = await s.list();
+    expect(register.counts.total).toBe(0);
+    expect(register.assets).toHaveLength(1);
+    expect((await s.dispose(car.id)).json().error.code).toBe('already_disposed');
+    expect((await s.value(car.id, { amountMinor: '1' })).json().error.code).toBe('asset_disposed');
+    const restored = (await request('POST', `${s.base}/${car.id}/restore`, {}, s.cookie)).json().asset;
+    expect(restored.disposedOn).toBeNull();
+    expect((await s.netWorth()).register.totalMinor).toBe('70000000');
+    expect((await s.dispose(car.id, { disposedOn: '2023-01-01' })).json().error.code).toBe('disposed_before_acquired');
+    expect((await s.dispose(car.id, { disposedOn: '2026-11-20' })).json().error.code).toBe('disposed_in_future');
+  });
+
+  it('a business figure is partial until invoices are tracked', async () => {
+    const s = await setup();
+    const res = await request('POST', '/v1/spaces', { kind: 'business', name: 'Colmado' }, s.cookie, freshKey());
+    expect(res.statusCode).toBe(201);
+    const business = res.json().space.id;
+    const nw = (await request('GET', `/v1/spaces/${business}/net-worth`, undefined, s.cookie)).json();
+    expect(nw.coverage).toMatchObject({ level: 'partial', reasons: ['invoices_not_tracked'] });
+    const outsider = await signedIn('pedro@example.com');
+    expect((await request('GET', `/v1/spaces/${business}/net-worth`, undefined, outsider)).statusCode).toBe(403);
   });
 });

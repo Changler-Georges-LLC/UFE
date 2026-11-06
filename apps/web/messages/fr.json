@@ -1441,6 +1441,56 @@
       "size": "Le fichier dépasse 5 Mo.",
       "savedNoFile": "L’évaluation est enregistrée, mais le document n’a pas pu être envoyé.",
       "generic": "Enregistrement impossible. Réessayez."
+    },
+    "dispose": {
+      "open": "Vendu ou cédé",
+      "date": "Date",
+      "note": "Note (facultatif)",
+      "noteHint": "Vendu à…, volé, donné…",
+      "submit": "Marquer cédé",
+      "cancel": "Annuler",
+      "working": "Enregistrement…",
+      "restore": "Annuler la cession",
+      "disposed": "Cédé le {date}",
+      "tag": "Ne vous appartient plus",
+      "errors": {
+        "future": "La date ne peut pas être future.",
+        "beforeAcquired": "Il ne peut pas sortir avant d’avoir été acquis."
+      }
+    }
+  },
+  "netWorth": {
+    "link": "Patrimoine",
+    "back": "← Accueil",
+    "title": "Patrimoine",
+    "lead": "Ce que vous avez moins ce que vous devez, à une date, et quelle part de ce chiffre repose sur des valeurs réelles.",
+    "asOf": "Au {date}",
+    "date": "Date",
+    "show": "Afficher",
+    "level": {
+      "complete": "Complet",
+      "partial": "Partiel"
+    },
+    "coverage": "{withValue} biens évalués sur {total}",
+    "coverageOne": "{withValue} bien évalué sur 1",
+    "coverageDetail": "{valued} documentés, {estimated} estimés",
+    "noAssets": "Aucun bien enregistré à cette date ; le chiffre ne compte que vos comptes.",
+    "reasons": {
+      "unvalued_assets": "{count} sans valeur n’ajoutent rien ; le chiffre réel est plus élevé.",
+      "unvalued_one": "1 bien sans valeur n’ajoute rien ; le chiffre réel est plus élevé.",
+      "invoices_not_tracked": "Les factures à recevoir et à payer de l’entreprise ne sont pas encore enregistrées."
+    },
+    "have": "Ce que vous avez",
+    "owe": "Ce que vous devez",
+    "accountsTitle": "Comptes",
+    "registerTitle": "Biens",
+    "noLiabilities": "Vous ne devez rien à cette date.",
+    "unvalued": "Sans valeur — n’ajoute rien",
+    "valuedOn": "{basis}, {date}",
+    "total": "Total",
+    "toRegister": "Voir et évaluer les biens",
+    "errors": {
+      "date": "Choisissez aujourd’hui ou une date antérieure."
     }
   }
 }
