@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
@@ -57,6 +57,9 @@ export interface AssetView {
   acquiredOn: string;
   costMinor: string | null;
   note: string | null;
+  /** US-032: the day it stopped being owned; null while it is. */
+  disposedOn: string | null;
+  disposalNote: string | null;
   standing: AssetStanding;
   /** The latest valuation by date; null when there is none — never a zero in its place. */
   current: ValuationView | null;
@@ -66,7 +69,9 @@ export interface AssetView {
 }
 
 export interface AssetRegister {
+  /** Owned ones first, then those disposed of. */
   assets: AssetView[];
+  /** Over what is owned today: a disposed asset no longer counts. */
   counts: Record<AssetStanding, number> & { total: number };
 }
 
@@ -130,9 +135,10 @@ export class AssetsService {
     await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
     const rows = await this.db.select().from(assets).where(eq(assets.spaceId, spaceId)).orderBy(asc(assets.acquiredOn), asc(assets.createdAt));
     const views = await this.views(rows);
-    const counts = { valued: 0, estimated: 0, unvalued: 0, total: views.length };
-    for (const v of views) counts[v.standing] += 1;
-    return { assets: views, counts };
+    const owned = views.filter((v) => v.disposedOn === null);
+    const counts = { valued: 0, estimated: 0, unvalued: 0, total: owned.length };
+    for (const v of owned) counts[v.standing] += 1;
+    return { assets: [...owned, ...views.filter((v) => v.disposedOn !== null)], counts };
   }
 
   async get(userId: string, spaceId: string, assetId: string): Promise<AssetView> {
@@ -152,6 +158,9 @@ export class AssetsService {
         .where(eq(assetValuations.assetId, asset.id))
         .orderBy(asc(assetValuations.valuedOn))
         .limit(1);
+      if (asset.disposedOn && asset.disposedOn < input.acquiredOn) {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'disposed_before_acquired', 'It was disposed of before that date.', { disposedOn: asset.disposedOn });
+      }
       if (earliest && earliest.valuedOn < input.acquiredOn) {
         throw new AppError(HttpStatus.BAD_REQUEST, 'valuation_before_acquired', 'It was valued before that date, so it was owned by then.', {
           valuedOn: earliest.valuedOn,
@@ -177,6 +186,7 @@ export class AssetsService {
     const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
     const asset = await this.asset(spaceId, assetId);
     const today = this.today(space);
+    if (asset.disposedOn) throw new AppError(HttpStatus.CONFLICT, 'asset_disposed', 'It is no longer owned; restore it to value it again.');
     const [replay] = await this.db
       .select({ id: assetValuations.id })
       .from(assetValuations)
@@ -205,6 +215,36 @@ export class AssetsService {
       const documentId = await storeDocument(tx, spaceId, actor.id, this.clock.now(), file);
       await tx.insert(valuationEvidence).values({ valuationId, documentId, actorUserId: actor.id, attachedAt: this.clock.now() }).onConflictDoNothing();
     });
+    return this.get(actor.id, spaceId, assetId);
+  }
+
+  /**
+   * US-032: sold, given away or lost on a date. From that day the asset leaves net worth; it and its
+   * valuations stay in the register as history.
+   */
+  async dispose(actor: User, spaceId: string, assetId: string, input: { disposedOn?: string; note?: string }): Promise<AssetView> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const asset = await this.asset(spaceId, assetId);
+    const today = this.today(space);
+    const on = input.disposedOn ?? today;
+    if (asset.disposedOn) throw new AppError(HttpStatus.CONFLICT, 'already_disposed', 'It was already disposed of.', { disposedOn: asset.disposedOn });
+    if (on > today) throw new AppError(HttpStatus.BAD_REQUEST, 'disposed_in_future', 'An asset is disposed of today or before.');
+    if (on < asset.acquiredOn) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'disposed_before_acquired', 'It cannot leave before it was acquired.', { acquiredOn: asset.acquiredOn });
+    }
+    await this.db
+      .update(assets)
+      .set({ disposedOn: on, disposalNote: input.note ?? null, updatedAt: this.clock.now() })
+      .where(and(eq(assets.id, asset.id), isNull(assets.disposedOn)));
+    return this.get(actor.id, spaceId, assetId);
+  }
+
+  /** Undoes a disposal recorded by mistake: the asset is owned again. */
+  async restore(actor: User, spaceId: string, assetId: string): Promise<AssetView> {
+    await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const asset = await this.asset(spaceId, assetId);
+    if (!asset.disposedOn) throw new AppError(HttpStatus.CONFLICT, 'not_disposed', 'It is still owned.');
+    await this.db.update(assets).set({ disposedOn: null, disposalNote: null, updatedAt: this.clock.now() }).where(eq(assets.id, asset.id));
     return this.get(actor.id, spaceId, assetId);
   }
 
@@ -286,6 +326,8 @@ export class AssetsService {
         acquiredOn: a.acquiredOn,
         costMinor: a.costMinor === null ? null : a.costMinor.toString(),
         note: a.note,
+        disposedOn: a.disposedOn,
+        disposalNote: a.disposalNote,
         standing: standingOf(current),
         current,
         valuations: list,

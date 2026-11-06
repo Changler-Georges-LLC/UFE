@@ -1441,6 +1441,56 @@
       "size": "The file is over 5 MB.",
       "savedNoFile": "The valuation was saved, but the document couldn't be uploaded.",
       "generic": "Couldn't save. Try again."
+    },
+    "dispose": {
+      "open": "Sold or disposed of",
+      "date": "Date",
+      "note": "Note (optional)",
+      "noteHint": "Sold to…, stolen, donated…",
+      "submit": "Mark disposed",
+      "cancel": "Cancel",
+      "working": "Saving…",
+      "restore": "Undo disposal",
+      "disposed": "Disposed of on {date}",
+      "tag": "No longer yours",
+      "errors": {
+        "future": "The date can't be in the future.",
+        "beforeAcquired": "It can't leave before it was acquired."
+      }
+    }
+  },
+  "netWorth": {
+    "link": "Net worth",
+    "back": "← Home",
+    "title": "Net worth",
+    "lead": "What you have less what you owe, at a date, and how much of that number rests on real values.",
+    "asOf": "As of {date}",
+    "date": "Date",
+    "show": "Show",
+    "level": {
+      "complete": "Complete",
+      "partial": "Partial"
+    },
+    "coverage": "{withValue} of {total} assets valued",
+    "coverageOne": "{withValue} of 1 asset valued",
+    "coverageDetail": "{valued} documented, {estimated} estimated",
+    "noAssets": "No assets recorded at this date; the number is your accounts alone.",
+    "reasons": {
+      "unvalued_assets": "{count} without a value add nothing; the real number is higher.",
+      "unvalued_one": "1 asset without a value adds nothing; the real number is higher.",
+      "invoices_not_tracked": "The business's receivable and payable invoices aren't recorded yet."
+    },
+    "have": "What you have",
+    "owe": "What you owe",
+    "accountsTitle": "Accounts",
+    "registerTitle": "Assets",
+    "noLiabilities": "You owe nothing at this date.",
+    "unvalued": "Unvalued — adds nothing",
+    "valuedOn": "{basis}, {date}",
+    "total": "Total",
+    "toRegister": "See and value assets",
+    "errors": {
+      "date": "Pick today or an earlier date."
     }
   }
 }

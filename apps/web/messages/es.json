@@ -1441,6 +1441,56 @@
       "size": "El archivo pasa de 5 MB.",
       "savedNoFile": "La valoración se guardó, pero el documento no se pudo subir.",
       "generic": "No se pudo guardar. Intenta de nuevo."
+    },
+    "dispose": {
+      "open": "Vendido o dado de baja",
+      "date": "Fecha",
+      "note": "Nota (opcional)",
+      "noteHint": "Vendido a…, robado, donado…",
+      "submit": "Dar de baja",
+      "cancel": "Cancelar",
+      "working": "Guardando…",
+      "restore": "Deshacer baja",
+      "disposed": "Dado de baja el {date}",
+      "tag": "Ya no es tuyo",
+      "errors": {
+        "future": "La fecha no puede ser futura.",
+        "beforeAcquired": "No puede salir antes de haberlo adquirido."
+      }
+    }
+  },
+  "netWorth": {
+    "link": "Patrimonio",
+    "back": "← Inicio",
+    "title": "Patrimonio",
+    "lead": "Lo que tienes menos lo que debes, a una fecha, y cuánto de ese número descansa en valores reales.",
+    "asOf": "Al {date}",
+    "date": "Fecha",
+    "show": "Ver",
+    "level": {
+      "complete": "Completo",
+      "partial": "Parcial"
+    },
+    "coverage": "{withValue} de {total} bienes con valor",
+    "coverageOne": "{withValue} de 1 bien con valor",
+    "coverageDetail": "{valued} documentados, {estimated} estimados",
+    "noAssets": "No hay bienes registrados a esta fecha; el número es solo tus cuentas.",
+    "reasons": {
+      "unvalued_assets": "{count} sin valor no suman nada; el número real es mayor.",
+      "unvalued_one": "1 bien sin valor no suma nada; el número real es mayor.",
+      "invoices_not_tracked": "Las facturas por cobrar y por pagar del negocio aún no se registran."
+    },
+    "have": "Lo que tienes",
+    "owe": "Lo que debes",
+    "accountsTitle": "Cuentas",
+    "registerTitle": "Bienes",
+    "noLiabilities": "No debes nada a esta fecha.",
+    "unvalued": "Sin valor — no suma",
+    "valuedOn": "{basis}, {date}",
+    "total": "Total",
+    "toRegister": "Ver y valorar bienes",
+    "errors": {
+      "date": "Elige una fecha de hoy o antes."
     }
   }
 }

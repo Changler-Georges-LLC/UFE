@@ -1353,6 +1353,9 @@ export const assets = pgTable(
     /** What it cost when acquired; null when it was a gift or inherited. Not a valuation. */
     costMinor: bigint('cost_minor', { mode: 'bigint' }),
     note: text('note'),
+    /** US-032: sold, given away or lost — from this day on it is no longer owned. */
+    disposedOn: date('disposed_on', { mode: 'string' }),
+    disposalNote: text('disposal_note'),
     actorUserId: uuid('actor_user_id')
       .notNull()
       .references(() => users.id),
@@ -1366,6 +1369,8 @@ export const assets = pgTable(
     check('assets_description_present', sql`length(btrim(${t.description})) > 0`),
     check('assets_category_known', sql`${t.category} in ('real_estate', 'vehicle', 'equipment', 'electronics', 'furniture', 'jewelry', 'other')`),
     check('assets_cost_not_negative', sql`${t.costMinor} is null or ${t.costMinor} >= 0`),
+    check('assets_disposal_note_needs_disposal', sql`${t.disposalNote} is null or ${t.disposedOn} is not null`),
+    check('assets_disposed_after_acquired', sql`${t.disposedOn} is null or ${t.disposedOn} >= ${t.acquiredOn}`),
   ],
 );
 

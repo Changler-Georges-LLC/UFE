@@ -18,6 +18,10 @@ function errorText(code: string | undefined, m: M): string {
       return m.errors.valuationFuture;
     case 'valuation_before_acquired':
       return m.errors.beforeAcquired;
+    case 'disposed_in_future':
+      return m.dispose.errors.future;
+    case 'disposed_before_acquired':
+      return m.dispose.errors.beforeAcquired;
     default:
       return m.errors.generic;
   }
@@ -45,12 +49,15 @@ export function AssetCard({
   m: M;
 }) {
   const router = useRouter();
-  const ids = { amount: useId(), date: useId(), basis: useId(), note: useId(), file: useId() };
+  const ids = { amount: useId(), date: useId(), basis: useId(), note: useId(), file: useId(), disposedOn: useId(), disposalNote: useId() };
   const a = asset;
   const money = (minor: string) => formatMinor(minor, currency, locale);
   const day = (iso: string) =>
     new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   const [open, setOpen] = useState(false);
+  const [disposing, setDisposing] = useState(false);
+  const [disposedOn, setDisposedOn] = useState(today);
+  const [disposalNote, setDisposalNote] = useState('');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today);
   const [basis, setBasis] = useState<ValuationBasis>('estimate');
@@ -100,12 +107,40 @@ export function AssetCard({
     router.refresh();
   }
 
+  /** US-032: dispose of it (sold, lost, given away) or undo a disposal made by mistake. */
+  async function lifecycle(path: 'dispose' | 'restore', body: Record<string, string>) {
+    setError(null);
+    setBusy(true);
+    const res = await fetch(`/v1/spaces/${spaceId}/assets/${a.id}/${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    setBusy(false);
+    if (res?.ok) {
+      setDisposing(false);
+      setDisposalNote('');
+      return router.refresh();
+    }
+    const code = ((await res?.json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code;
+    setError(errorText(code, m));
+  }
+
+  const gone = a.disposedOn !== null;
+
   return (
-    <section className="card wide-card asset-card" aria-labelledby={`asset-${a.id}`}>
+    <section className={`card wide-card asset-card ${gone ? 'is-disposed' : ''}`} aria-labelledby={`asset-${a.id}`}>
       <div className="card-head">
         <h2 id={`asset-${a.id}`}>{a.description}</h2>
-        <span className={`tag ${STANDING_TAG[a.standing]}`}>{m.standing[a.standing]}</span>
+        {gone ? <span className="tag">{m.dispose.tag}</span> : <span className={`tag ${STANDING_TAG[a.standing]}`}>{m.standing[a.standing]}</span>}
       </div>
+      {gone && (
+        <p className="hint-text">
+          {format(m.dispose.disposed, { date: day(a.disposedOn!) })}
+          {a.disposalNote && ` · ${a.disposalNote}`}
+        </p>
+      )}
       <p className="hint-text">
         {m.categories[a.category]} · {format(m.acquired, { date: day(a.acquiredOn) })} · {a.costMinor === null ? m.noCost : format(m.cost, { amount: money(a.costMinor) })}
         {a.note && ` · ${a.note}`}
@@ -117,25 +152,82 @@ export function AssetCard({
         </p>
       ) : (
         // FR-067: no valuation is said in words; no zero stands in for it.
-        <p className="asset-unvalued">{m.unvalued}</p>
+        !gone && <p className="asset-unvalued">{m.unvalued}</p>
       )}
 
-      {canEdit && !open && (
+      {canEdit && !open && !disposing && (
         <div className="expected-actions">
-          <button
-            type="button"
-            className="btn btn-ghost btn-small"
-            aria-expanded={false}
-            onClick={() => {
-              setOpen(true);
-              setError(null);
-            }}
-          >
-            {m.value.open}
-          </button>
+          {gone ? (
+            <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => lifecycle('restore', {})}>
+              {m.dispose.restore}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                aria-expanded={false}
+                onClick={() => {
+                  setOpen(true);
+                  setError(null);
+                }}
+              >
+                {m.value.open}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                aria-expanded={false}
+                onClick={() => {
+                  setDisposing(true);
+                  setError(null);
+                }}
+              >
+                {m.dispose.open}
+              </button>
+            </>
+          )}
         </div>
       )}
-      {error && !open && (
+      {disposing && (
+        <form
+          className="settle-form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void lifecycle('dispose', { disposedOn, ...(disposalNote.trim() ? { note: disposalNote.trim() } : {}) });
+          }}
+        >
+          {error && (
+            <div className="notice notice-error" role="alert">
+              {error}
+            </div>
+          )}
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor={ids.disposedOn}>{m.dispose.date}</label>
+              <div className="input-row">
+                <input id={ids.disposedOn} type="date" min={a.acquiredOn} max={today} value={disposedOn} onChange={(e) => setDisposedOn(e.target.value)} />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor={ids.disposalNote}>{m.dispose.note}</label>
+              <div className="input-row">
+                <input id={ids.disposalNote} maxLength={200} autoComplete="off" value={disposalNote} onChange={(e) => setDisposalNote(e.target.value)} placeholder={m.dispose.noteHint} />
+              </div>
+            </div>
+          </div>
+          <div className="settle-actions">
+            <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+              {busy ? m.dispose.working : m.dispose.submit}
+            </button>
+            <button type="button" className="btn btn-ghost btn-small" onClick={() => setDisposing(false)} disabled={busy}>
+              {m.dispose.cancel}
+            </button>
+          </div>
+        </form>
+      )}
+      {error && !open && !disposing && (
         <div className="notice notice-error" role="alert">
           {error}
         </div>

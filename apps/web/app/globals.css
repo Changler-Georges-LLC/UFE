@@ -2116,3 +2116,27 @@ h2 {
 .asset-card .entry-main a {
   overflow-wrap: anywhere;
 }
+/* US-032: net worth, and how complete it is. */
+.net-worth-head {
+  margin-bottom: 20px;
+}
+.net-worth-figure {
+  margin: 8px 0;
+  font-size: 34px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.net-worth-coverage {
+  margin: 4px 0;
+}
+.net-worth-reasons {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  color: var(--orange-ink);
+}
+.asset-card.is-disposed {
+  opacity: 0.8;
+}
+.entries li.is-unvalued .tag {
+  white-space: nowrap;
+}

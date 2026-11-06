@@ -176,6 +176,13 @@
       "when": 1793898024249,
       "tag": "0024_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793900796698,
+      "tag": "0025_asset_disposal",
+      "breakpoints": true
     }
   ]
 }

@@ -25,6 +25,9 @@ export interface AssetView {
   acquiredOn: string;
   costMinor: string | null;
   note: string | null;
+  /** US-032: the day it stopped being owned; null while it is. */
+  disposedOn: string | null;
+  disposalNote: string | null;
   standing: AssetStanding;
   /** Null when the asset has never been valued — shown as unvalued, never as zero (FR-067). */
   current: ValuationView | null;
@@ -47,4 +50,42 @@ export const STANDING_TAG: Record<AssetStanding, string> = { valued: 'tag-blue',
 export function parseValuationToMinor(input: string, locale: Locale, currency = 'DOP'): string | null {
   if (/^\s*(RD\$|\$)?\s*0+([.,]0+)?\s*$/i.test(input)) return '0';
   return parseAmountToMinor(input, locale, currency);
+}
+
+export interface NetWorthAccount {
+  id: string;
+  code: string;
+  templateKey: string | null;
+  name: string | null;
+  moneyKind: string | null;
+  balanceMinor: string;
+}
+
+/** US-032: assets less liabilities at a date, and how much of it rests on a value. */
+export interface NetWorthView {
+  asOf: string;
+  netWorthMinor: string;
+  assetsMinor: string;
+  liabilitiesMinor: string;
+  accounts: { assets: NetWorthAccount[]; liabilities: NetWorthAccount[] };
+  register: {
+    assets: { id: string; description: string; category: AssetCategory; standing: AssetStanding; amountMinor: string | null; valuedOn: string | null; basis: ValuationBasis | null }[];
+    totalMinor: string;
+  };
+  coverage: {
+    withValue: number;
+    total: number;
+    valued: number;
+    estimated: number;
+    unvalued: number;
+    level: 'complete' | 'partial';
+    reasons: ('unvalued_assets' | 'invoices_not_tracked')[];
+  };
+}
+
+/** The date in `?fecha=`, when it is a real day not after today; otherwise today. */
+export function asOfFromParam(raw: string | string[] | undefined, today: string): string {
+  const value = typeof raw === 'string' ? raw : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`)) || value > today) return today;
+  return value;
 }
