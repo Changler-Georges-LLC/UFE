@@ -12,12 +12,15 @@ import { parseAmountToMinor } from '@/lib/money';
 export function NewAccountForm({
   spaceId,
   currency,
+  privateToMe = false,
   today,
   locale,
   m,
 }: {
   spaceId: string;
   currency: string;
+  /** US-033: in a household the new account is the member's own, unseen by the rest. */
+  privateToMe?: boolean;
   today: string;
   locale: Locale;
   m: Messages['moneyAccounts'];
@@ -72,6 +75,7 @@ export function NewAccountForm({
     <form className="card wide-card" onSubmit={onSubmit} noValidate aria-labelledby="new-account-title">
       <h1 id="new-account-title">{m.title}</h1>
       <p>{m.lead}</p>
+      {privateToMe && <p className="notice notice-info">{m.privateHelp}</p>}
       {formError && (
         <div className="notice notice-error" role="alert">
           {formError}

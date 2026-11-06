@@ -11,6 +11,7 @@ import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { DueInstance, instancesBetween, isOpen } from './instances';
 import { PlanDebt, simulate, STRATEGIES, StrategyResult } from './payoff';
+import { initialVisibility } from '../ledger/chart';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -189,7 +190,8 @@ export class DebtsService {
             code: await this.accountsService.nextCode(tx, spaceId, '2'),
             type: 'liability',
             name: `Préstamo · ${input.lender}`,
-            visibility: space.kind === 'personal' ? 'private' : 'space',
+            visibility: initialVisibility(space.kind, null),
+            ownerUserId: actor.id,
             currency: space.functionalCurrency,
             createdAt: now,
           })

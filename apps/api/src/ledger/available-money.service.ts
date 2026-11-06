@@ -9,6 +9,7 @@ import { AgreementDue, agreementsDue } from '../obligations/informal.service';
 import { DueInstance, instancesBetween, isOpen } from '../obligations/instances';
 import { SpacesService } from '../spaces/spaces.service';
 import { AccountView, LedgerService } from './ledger.service';
+import { RequestDb } from '../db/request-db';
 
 export type Horizon = 'now' | 'month' | 'all';
 
@@ -100,66 +101,69 @@ export class AvailableMoneyService {
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
     private readonly ledger: LedgerService,
+    private readonly requestDb: RequestDb,
   ) {}
 
   async compute(userId: string, spaceId: string, horizon: Horizon): Promise<AvailableMoney> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
-    const today = this.today(space.timezone);
-    const all = (await this.ledger.listAccounts(userId, spaceId)).filter((a) => a.moneyKind && !a.isGroup);
-    const live = all.filter((a) => !a.archived);
+    return this.requestDb.forSpace(space.kind, async () => {
+      const today = this.today(space.timezone);
+      const all = (await this.ledger.listAccounts(userId, spaceId)).filter((a) => a.moneyKind && !a.isGroup);
+      const live = all.filter((a) => !a.archived);
 
-    const cash = live.filter((a) => a.moneyKind === 'cash');
-    const banks = live.filter((a) => a.moneyKind && SPENDABLE_BANK_KINDS.has(a.moneyKind));
-    const savings = live.filter((a) => a.moneyKind === 'savings');
-    const cards = live.filter((a) => a.moneyKind === 'credit_card');
-    const archived = all.filter((a) => a.archived);
+      const cash = live.filter((a) => a.moneyKind === 'cash');
+      const banks = live.filter((a) => a.moneyKind && SPENDABLE_BANK_KINDS.has(a.moneyKind));
+      const savings = live.filter((a) => a.moneyKind === 'savings');
+      const cards = live.filter((a) => a.moneyKind === 'credit_card');
+      const archived = all.filter((a) => a.archived);
 
-    const holdRows = await this.db.select().from(holds).where(eq(holds.spaceId, spaceId)).orderBy(desc(holds.createdAt));
-    const activeHolds = holdRows.map((h) => holdView(h, today)).filter((h) => h.active);
-    const held = activeHolds.reduce((s, h) => s + BigInt(h.amountMinor), 0n);
+      const holdRows = await this.db.select().from(holds).where(eq(holds.spaceId, spaceId)).orderBy(desc(holds.createdAt));
+      const activeHolds = holdRows.map((h) => holdView(h, today)).filter((h) => h.active);
+      const held = activeHolds.reduce((s, h) => s + BigInt(h.amountMinor), 0n);
 
-    // AC-05.6: exactly the obligations due within the horizon reduce it — those already overdue
-    // included, because they are still owed. With no end, a year ahead.
-    const horizonEnd = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : addDays(today, 365);
-    const owed = (await instancesBetween(this.db, spaceId, addDays(today, -180), horizonEnd, today)).filter(isOpen);
-    // FR-057: money between people. What you owe joins the commitments; what you are owed is a
-    // receivable while its promise is still ahead. Business invoices (E08) are not tracked yet.
-    const agreements = await agreementsDue(this.db, spaceId, today, horizonEnd);
-    const payables = agreements.filter((a) => a.direction === 'i_owe');
-    const owedToMe = agreements.filter((a) => a.direction === 'owed_to_me');
-    const receivables = owedToMe.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n);
-    const commitments =
-      owed.reduce((s, i) => s + BigInt(i.amountMinor), 0n) + payables.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n);
+      // AC-05.6: exactly the obligations due within the horizon reduce it — those already overdue
+      // included, because they are still owed. With no end, a year ahead.
+      const horizonEnd = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : addDays(today, 365);
+      const owed = (await instancesBetween(this.db, spaceId, addDays(today, -180), horizonEnd, today)).filter(isOpen);
+      // FR-057: money between people. What you owe joins the commitments; what you are owed is a
+      // receivable while its promise is still ahead. Business invoices (E08) are not tracked yet.
+      const agreements = await agreementsDue(this.db, spaceId, today, horizonEnd);
+      const payables = agreements.filter((a) => a.direction === 'i_owe');
+      const owedToMe = agreements.filter((a) => a.direction === 'owed_to_me');
+      const receivables = owedToMe.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n);
+      const commitments =
+        owed.reduce((s, i) => s + BigInt(i.amountMinor), 0n) + payables.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n);
 
-    const total = sum(cash) + sum(banks) + receivables - commitments - held;
-    const through = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : null;
-    // FR-040: what you expect is stated beside the figure and never added to it. With no end, a year ahead.
-    const expected = await expectedBetween(this.db, spaceId, today, through ?? addDays(today, 365));
+      const total = sum(cash) + sum(banks) + receivables - commitments - held;
+      const through = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : null;
+      // FR-040: what you expect is stated beside the figure and never added to it. With no end, a year ahead.
+      const expected = await expectedBetween(this.db, spaceId, today, through ?? addDays(today, 365));
 
-    return {
-      horizon,
-      currency: space.functionalCurrency,
-      asOf: today,
-      through,
-      totalMinor: total.toString(),
-      components: [
-        { key: 'cash', sign: 1, amountMinor: sum(cash).toString(), connected: true, accounts: cash.map(pick) },
-        { key: 'banks', sign: 1, amountMinor: sum(banks).toString(), connected: true, accounts: banks.map(pick) },
-        { key: 'receivables', sign: 1, amountMinor: receivables.toString(), connected: true, agreements: owedToMe },
-        { key: 'commitments', sign: -1, amountMinor: commitments.toString(), connected: true, obligations: owed, agreements: payables },
-        { key: 'holds', sign: -1, amountMinor: held.toString(), connected: true, holds: activeHolds },
-      ],
-      excluded: [
-        { key: 'savings', amountMinor: sum(savings).toString(), accounts: savings.map(pick) },
-        { key: 'credit_cards', amountMinor: sum(cards).toString(), accounts: cards.map(pick) },
-        { key: 'archived', amountMinor: sum(archived).toString(), accounts: archived.map(pick) },
-        // FR-040 / AC-04.2: expected income never counts; its amount is named so the leaving-out is visible.
-        { key: 'expected_income', amountMinor: expected.toString(), accounts: [] },
-      ],
-      coverage: { includedAccounts: cash.length + banks.length, activeHolds: activeHolds.length },
-      // Only a business has invoices to collect, and those come with E08.
-      confidence: space.kind === 'business' ? { level: 'partial', reasons: ['invoices_not_tracked'] } : { level: 'complete', reasons: [] },
-    };
+      return {
+        horizon,
+        currency: space.functionalCurrency,
+        asOf: today,
+        through,
+        totalMinor: total.toString(),
+        components: [
+          { key: 'cash', sign: 1, amountMinor: sum(cash).toString(), connected: true, accounts: cash.map(pick) },
+          { key: 'banks', sign: 1, amountMinor: sum(banks).toString(), connected: true, accounts: banks.map(pick) },
+          { key: 'receivables', sign: 1, amountMinor: receivables.toString(), connected: true, agreements: owedToMe },
+          { key: 'commitments', sign: -1, amountMinor: commitments.toString(), connected: true, obligations: owed, agreements: payables },
+          { key: 'holds', sign: -1, amountMinor: held.toString(), connected: true, holds: activeHolds },
+        ],
+        excluded: [
+          { key: 'savings', amountMinor: sum(savings).toString(), accounts: savings.map(pick) },
+          { key: 'credit_cards', amountMinor: sum(cards).toString(), accounts: cards.map(pick) },
+          { key: 'archived', amountMinor: sum(archived).toString(), accounts: archived.map(pick) },
+          // FR-040 / AC-04.2: expected income never counts; its amount is named so the leaving-out is visible.
+          { key: 'expected_income', amountMinor: expected.toString(), accounts: [] },
+        ],
+        coverage: { includedAccounts: cash.length + banks.length, activeHolds: activeHolds.length },
+        // Only a business has invoices to collect, and those come with E08.
+        confidence: space.kind === 'business' ? { level: 'partial', reasons: ['invoices_not_tracked'] } : { level: 'complete', reasons: [] },
+      };
+    });
   }
 
   async createHold(

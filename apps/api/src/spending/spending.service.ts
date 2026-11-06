@@ -22,6 +22,7 @@ import { checkUpload, storeDocument } from '../documents/store';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { mergeTargets } from '../ledger/merge';
 import { SpacesService } from '../spaces/spaces.service';
+import { RequestDb } from '../db/request-db';
 
 /** Each line names a category and either its amount or its share; one way or the other for all lines. */
 export interface SpendInput {
@@ -93,6 +94,7 @@ export class SpendingService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
+    private readonly requestDb: RequestDb,
   ) {}
 
   /**
@@ -243,58 +245,60 @@ export class SpendingService {
    */
   async month(userId: string, spaceId: string, month?: string): Promise<CategoryMonth> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
-    const m = month ?? new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()).slice(0, 7);
-    const [y, mo] = m.split('-').map(Number) as [number, number];
-    const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-    const [rows, refundRows] = await Promise.all([
-      this.db
-        .select({ id: spends.id, entryId: spends.entryId })
-        .from(spends)
-        .where(and(eq(spends.spaceId, spaceId), gte(spends.spentOn, `${m}-01`), lte(spends.spentOn, `${m}-${last}`))),
-      this.db
-        .select({ id: refunds.id, entryId: refunds.entryId })
-        .from(refunds)
-        .where(and(eq(refunds.spaceId, spaceId), gte(refunds.refundedOn, `${m}-01`), lte(refunds.refundedOn, `${m}-${last}`))),
-    ]);
-    const reversed = await this.reversedEntries([...rows.map((r) => r.entryId), ...refundRows.map((r) => r.entryId)]);
-    const live = rows.filter((r) => !reversed.has(r.entryId)).map((r) => r.id);
-    const liveRefunds = refundRows.filter((r) => !reversed.has(r.entryId)).map((r) => r.id);
-    const [lines, backLines] = await Promise.all([
-      live.length ? this.db.select().from(spendLines).where(inArray(spendLines.spendId, live)) : [],
-      liveRefunds.length ? this.db.select().from(refundLines).where(inArray(refundLines.refundId, liveRefunds)) : [],
-    ]);
-    // DEV-027: a merged category's lines count as the category it joined.
-    const target = await mergeTargets(this.db, spaceId);
-    const byCategory = new Map<string, { spent: bigint; back: bigint; count: number }>();
-    const slot = (id: string) => byCategory.get(id) ?? { spent: 0n, back: 0n, count: 0 };
-    for (const l of lines) {
-      const id = target(l.categoryAccountId);
-      const c = slot(id);
-      c.spent += l.amountMinor;
-      c.count++;
-      byCategory.set(id, c);
-    }
-    for (const l of backLines) {
-      const id = target(l.categoryAccountId);
-      const c = slot(id);
-      c.back += l.amountMinor;
-      byCategory.set(id, c);
-    }
-    const net = (c: { spent: bigint; back: bigint }) => c.spent - c.back;
-    const categories = [...byCategory.entries()]
-      .sort((a, b) => (net(b[1]) > net(a[1]) ? 1 : net(b[1]) < net(a[1]) ? -1 : 0))
-      .map(([id, c]) => ({
-        categoryAccountId: id,
-        amountMinor: net(c).toString(),
-        spentMinor: c.spent.toString(),
-        refundedMinor: c.back.toString(),
-        count: c.count,
-      }));
-    return {
-      month: m,
-      totalMinor: categories.reduce((s, c) => s + BigInt(c.amountMinor), 0n).toString(),
-      categories,
-    };
+    return this.requestDb.forSpace(space.kind, async () => {
+      const m = month ?? new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()).slice(0, 7);
+      const [y, mo] = m.split('-').map(Number) as [number, number];
+      const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+      const [rows, refundRows] = await Promise.all([
+        this.db
+          .select({ id: spends.id, entryId: spends.entryId })
+          .from(spends)
+          .where(and(eq(spends.spaceId, spaceId), gte(spends.spentOn, `${m}-01`), lte(spends.spentOn, `${m}-${last}`))),
+        this.db
+          .select({ id: refunds.id, entryId: refunds.entryId })
+          .from(refunds)
+          .where(and(eq(refunds.spaceId, spaceId), gte(refunds.refundedOn, `${m}-01`), lte(refunds.refundedOn, `${m}-${last}`))),
+      ]);
+      const reversed = await this.reversedEntries([...rows.map((r) => r.entryId), ...refundRows.map((r) => r.entryId)]);
+      const live = rows.filter((r) => !reversed.has(r.entryId)).map((r) => r.id);
+      const liveRefunds = refundRows.filter((r) => !reversed.has(r.entryId)).map((r) => r.id);
+      const [lines, backLines] = await Promise.all([
+        live.length ? this.db.select().from(spendLines).where(inArray(spendLines.spendId, live)) : [],
+        liveRefunds.length ? this.db.select().from(refundLines).where(inArray(refundLines.refundId, liveRefunds)) : [],
+      ]);
+      // DEV-027: a merged category's lines count as the category it joined.
+      const target = await mergeTargets(this.db, spaceId);
+      const byCategory = new Map<string, { spent: bigint; back: bigint; count: number }>();
+      const slot = (id: string) => byCategory.get(id) ?? { spent: 0n, back: 0n, count: 0 };
+      for (const l of lines) {
+        const id = target(l.categoryAccountId);
+        const c = slot(id);
+        c.spent += l.amountMinor;
+        c.count++;
+        byCategory.set(id, c);
+      }
+      for (const l of backLines) {
+        const id = target(l.categoryAccountId);
+        const c = slot(id);
+        c.back += l.amountMinor;
+        byCategory.set(id, c);
+      }
+      const net = (c: { spent: bigint; back: bigint }) => c.spent - c.back;
+      const categories = [...byCategory.entries()]
+        .sort((a, b) => (net(b[1]) > net(a[1]) ? 1 : net(b[1]) < net(a[1]) ? -1 : 0))
+        .map(([id, c]) => ({
+          categoryAccountId: id,
+          amountMinor: net(c).toString(),
+          spentMinor: c.spent.toString(),
+          refundedMinor: c.back.toString(),
+          count: c.count,
+        }));
+      return {
+        month: m,
+        totalMinor: categories.reduce((s, c) => s + BigInt(c.amountMinor), 0n).toString(),
+        categories,
+      };
+    });
   }
 
   /**

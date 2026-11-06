@@ -273,6 +273,11 @@ export const accounts = pgTable(
     moneyKind: text('money_kind').$type<MoneyKind>(),
     institution: text('institution'),
     visibility: text('visibility').$type<AccountVisibility>().notNull().default('space'),
+    /**
+     * US-033 / FR-070: whose account it is. A private account is readable by this member only —
+     * the database refuses everyone else, whatever their role (FR-071, row-level security).
+     */
+    ownerUserId: uuid('owner_user_id').references(() => users.id),
     /** Idempotency key of the request that created a user account, so a retry creates nothing. */
     creationKey: text('creation_key'),
     currency: text('currency').notNull(),
@@ -304,6 +309,7 @@ export const accounts = pgTable(
     ),
     check('accounts_money_kind_type_assetlike', sql`${t.moneyKind} is null or ${t.type} in ('asset', 'liability')`),
     check('accounts_visibility_known', sql`${t.visibility} in ('space', 'selected', 'private')`),
+    check('accounts_restricted_has_owner', sql`${t.visibility} = 'space' or ${t.ownerUserId} is not null`),
     uniqueIndex('accounts_creation_key').on(t.spaceId, t.creationKey).where(sql`${t.creationKey} is not null`),
   ],
 );
@@ -1429,3 +1435,30 @@ export const valuationEvidence = pgTable(
 
 export type Asset = typeof assets.$inferSelect;
 export type AssetValuation = typeof assetValuations.$inferSelect;
+
+/**
+ * US-033 / AC-07.8: a request refused because what it named is private to someone else. Written by
+ * the API, never changed or removed; who tried, in which space, what, and when.
+ */
+export const accessAudit = pgTable(
+  'access_audit',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').references(() => users.id),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** What was asked for: 'account' or 'entry'. */
+    targetKind: text('target_kind').notNull(),
+    targetId: uuid('target_id').notNull(),
+    /** What the request tried: read, post, archive… */
+    action: text('action').notNull(),
+    outcome: text('outcome').notNull().default('refused'),
+    at: timestamptz('at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('access_audit_space_idx').on(t.spaceId, t.at),
+    check('access_audit_target_known', sql`${t.targetKind} in ('account', 'entry')`),
+    check('access_audit_outcome_known', sql`${t.outcome} in ('refused')`),
+  ],
+);

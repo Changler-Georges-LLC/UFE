@@ -183,6 +183,13 @@
       "when": 1793900796698,
       "tag": "0025_asset_disposal",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793942116354,
+      "tag": "0026_private_accounts",
+      "breakpoints": true
     }
   ]
 }

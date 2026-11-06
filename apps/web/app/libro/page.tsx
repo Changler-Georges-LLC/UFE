@@ -20,7 +20,7 @@ import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.serv
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
-  permissions: { canPost: boolean; canManageAccounts: boolean };
+  permissions: { canPost: boolean; canManageAccounts: boolean; canAddAccounts: boolean };
 }
 
 /** US-009: the active space's books — record a movement, see the accounts, see what moved. */
@@ -55,6 +55,9 @@ export default async function LedgerPage({
   };
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
   const spaceName = space.kind === 'personal' ? m.spaceKinds.personal : (space.name ?? '');
+  // US-033: in a shared space, a member's private accounts are theirs alone and add to no total.
+  const shared = space.kind !== 'personal';
+  const hasPrivate = shared && accountsRes.data.accounts.some((a) => a.visibility !== 'space' && !a.isGroup && !a.archived);
   // "Today" in the space's own time zone, not the server's.
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
   const dateFmt = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { dateStyle: 'medium', timeZone: 'UTC' });
@@ -115,13 +118,14 @@ export default async function LedgerPage({
                 <Link href="/libro/categorias" className="btn btn-ghost btn-small">
                   {m.categories.link}
                 </Link>
-                {permissions.canManageAccounts && (
+                {permissions.canAddAccounts && (
                   <Link href="/libro/cuentas/nueva" className="btn btn-ghost btn-small">
                     + {m.moneyAccounts.add}
                   </Link>
                 )}
               </span>
             </div>
+            {hasPrivate && <p className="hint-text">{m.moneyAccounts.privateNote}</p>}
             {TYPE_ORDER.map((type) => {
               const list = accounts.filter((a) => a.type === type && !a.isGroup && !a.archived);
               const group = accounts.find((a) => a.type === type && a.isGroup && !a.parentId);
@@ -145,6 +149,7 @@ export default async function LedgerPage({
                         <Link href={`/libro/cuentas/${a.id}`} className="account-link">
                           <span>
                             {accountName(a, m.accountNames)}
+                            {shared && a.visibility !== 'space' && <span className="tag tag-private">{m.moneyAccounts.privateTag}</span>}
                             {a.institution && <span className="hint-text block">{a.institution}</span>}
                           </span>
                           <span className={`num ${a.balanceMinor.startsWith('-') ? 'negative' : ''}`}>

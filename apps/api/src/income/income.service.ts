@@ -7,6 +7,7 @@ import { Database, DB } from '../db/database';
 import { accounts, IncomeRecord, incomeRecords, journalEntries, journalLines, payslips, User } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { RequestDb } from '../db/request-db';
 
 export interface IncomeInput {
   source: string;
@@ -123,6 +124,7 @@ export class IncomeService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
+    private readonly requestDb: RequestDb,
   ) {}
 
   /**
@@ -238,113 +240,115 @@ export class IncomeService {
   /** Payslips count here too, as recurring income at their gross; reversed records count nowhere. */
   async months(userId: string, spaceId: string, count: number, includeNonRecurring: boolean): Promise<IncomeMonths> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
-    const current = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()).slice(0, 7);
-    const first = addMonths(current, -(count - 1));
-    const from = `${first}-01`;
-    const to = lastDay(current);
+    return this.requestDb.forSpace(space.kind, async () => {
+      const current = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()).slice(0, 7);
+      const first = addMonths(current, -(count - 1));
+      const from = `${first}-01`;
+      const to = lastDay(current);
 
-    const [records, slips] = await Promise.all([
-      this.db
-        .select()
-        .from(incomeRecords)
-        .where(and(eq(incomeRecords.spaceId, spaceId), gte(incomeRecords.receivedOn, from), lte(incomeRecords.receivedOn, to))),
-      this.db
-        .select()
-        .from(payslips)
-        .where(and(eq(payslips.spaceId, spaceId), gte(payslips.payDate, from), lte(payslips.payDate, to))),
-    ]);
-    const entryIds = [...records.map((r) => r.entryId), ...slips.map((p) => p.entryId)];
-    const reversed = new Set(
-      entryIds.length
-        ? (
-            await this.db
-              .select({ reverses: journalEntries.reversesEntryId })
-              .from(journalEntries)
-              .where(inArray(journalEntries.reversesEntryId, entryIds))
-          ).map((r) => r.reverses!)
-        : [],
-    );
-    const inflows = [
-      ...records
-        .filter((r) => !reversed.has(r.entryId))
-        .map((r) => ({ source: r.source, date: r.receivedOn, amount: r.amountMinor, oneOff: r.reliability === 'non_recurring' })),
-      ...slips
-        .filter((p) => !reversed.has(p.entryId))
-        .map((p) => ({ source: p.employer, date: p.payDate, amount: p.grossMinor, oneOff: false })),
-    ];
+      const [records, slips] = await Promise.all([
+        this.db
+          .select()
+          .from(incomeRecords)
+          .where(and(eq(incomeRecords.spaceId, spaceId), gte(incomeRecords.receivedOn, from), lte(incomeRecords.receivedOn, to))),
+        this.db
+          .select()
+          .from(payslips)
+          .where(and(eq(payslips.spaceId, spaceId), gte(payslips.payDate, from), lte(payslips.payDate, to))),
+      ]);
+      const entryIds = [...records.map((r) => r.entryId), ...slips.map((p) => p.entryId)];
+      const reversed = new Set(
+        entryIds.length
+          ? (
+              await this.db
+                .select({ reverses: journalEntries.reversesEntryId })
+                .from(journalEntries)
+                .where(inArray(journalEntries.reversesEntryId, entryIds))
+            ).map((r) => r.reverses!)
+          : [],
+      );
+      const inflows = [
+        ...records
+          .filter((r) => !reversed.has(r.entryId))
+          .map((r) => ({ source: r.source, date: r.receivedOn, amount: r.amountMinor, oneOff: r.reliability === 'non_recurring' })),
+        ...slips
+          .filter((p) => !reversed.has(p.entryId))
+          .map((p) => ({ source: p.employer, date: p.payDate, amount: p.grossMinor, oneOff: false })),
+      ];
 
-    const monthKeys = Array.from({ length: count }, (_, i) => addMonths(first, i));
-    const byMonth = new Map(monthKeys.map((k) => [k, { recurring: 0n, oneOff: 0n }]));
-    // Sources group however the name was typed: "Cliente A" and "cliente a " are one source, shown
-    // with the spelling used most often (the latest one breaks a tie).
-    const bySource = new Map<
-      string,
-      { source: string; total: bigint; oneOff: bigint; count: number; last: string; spellings: Map<string, { n: number; last: string }> }
-    >();
-    for (const f of inflows) {
-      const m = byMonth.get(f.date.slice(0, 7))!;
-      if (f.oneOff) m.oneOff += f.amount;
-      else m.recurring += f.amount;
-      const key = f.source.trim().toLocaleLowerCase('es');
-      const s = bySource.get(key) ?? { source: '', total: 0n, oneOff: 0n, count: 0, last: '', spellings: new Map() };
-      s.total += f.amount;
-      if (f.oneOff) s.oneOff += f.amount;
-      s.count++;
-      if (f.date > s.last) s.last = f.date;
-      const spelling = s.spellings.get(f.source.trim()) ?? { n: 0, last: '' };
-      spelling.n++;
-      if (f.date > spelling.last) spelling.last = f.date;
-      s.spellings.set(f.source.trim(), spelling);
-      bySource.set(key, s);
-    }
-    for (const s of bySource.values()) {
-      s.source = [...s.spellings.entries()].sort((a, b) => b[1].n - a[1].n || b[1].last.localeCompare(a[1].last))[0]![0];
-    }
+      const monthKeys = Array.from({ length: count }, (_, i) => addMonths(first, i));
+      const byMonth = new Map(monthKeys.map((k) => [k, { recurring: 0n, oneOff: 0n }]));
+      // Sources group however the name was typed: "Cliente A" and "cliente a " are one source, shown
+      // with the spelling used most often (the latest one breaks a tie).
+      const bySource = new Map<
+        string,
+        { source: string; total: bigint; oneOff: bigint; count: number; last: string; spellings: Map<string, { n: number; last: string }> }
+      >();
+      for (const f of inflows) {
+        const m = byMonth.get(f.date.slice(0, 7))!;
+        if (f.oneOff) m.oneOff += f.amount;
+        else m.recurring += f.amount;
+        const key = f.source.trim().toLocaleLowerCase('es');
+        const s = bySource.get(key) ?? { source: '', total: 0n, oneOff: 0n, count: 0, last: '', spellings: new Map() };
+        s.total += f.amount;
+        if (f.oneOff) s.oneOff += f.amount;
+        s.count++;
+        if (f.date > s.last) s.last = f.date;
+        const spelling = s.spellings.get(f.source.trim()) ?? { n: 0, last: '' };
+        spelling.n++;
+        if (f.date > spelling.last) spelling.last = f.date;
+        s.spellings.set(f.source.trim(), spelling);
+        bySource.set(key, s);
+      }
+      for (const s of bySource.values()) {
+        s.source = [...s.spellings.entries()].sort((a, b) => b[1].n - a[1].n || b[1].last.localeCompare(a[1].last))[0]![0];
+      }
 
-    const counted = (k: string) => {
-      const m = byMonth.get(k)!;
-      return includeNonRecurring ? m.recurring + m.oneOff : m.recurring;
-    };
-    // History starts at the first month with any income: months before you used UFE are not zeros.
-    const firstWithIncome = monthKeys.find((k) => {
-      const m = byMonth.get(k)!;
-      return m.recurring + m.oneOff > 0n;
-    });
-    const finished = firstWithIncome ? monthKeys.filter((k) => k >= firstWithIncome && k < current) : [];
-    const enough = finished.length >= MIN_MONTHS_FOR_TYPICAL;
-    const values = finished.map(counted);
-    const typicalMedian = enough ? median(values) : null;
-    const average = enough ? values.reduce((s, v) => s + v, 0n) / BigInt(values.length) : null;
-    const now = counted(current);
+      const counted = (k: string) => {
+        const m = byMonth.get(k)!;
+        return includeNonRecurring ? m.recurring + m.oneOff : m.recurring;
+      };
+      // History starts at the first month with any income: months before you used UFE are not zeros.
+      const firstWithIncome = monthKeys.find((k) => {
+        const m = byMonth.get(k)!;
+        return m.recurring + m.oneOff > 0n;
+      });
+      const finished = firstWithIncome ? monthKeys.filter((k) => k >= firstWithIncome && k < current) : [];
+      const enough = finished.length >= MIN_MONTHS_FOR_TYPICAL;
+      const values = finished.map(counted);
+      const typicalMedian = enough ? median(values) : null;
+      const average = enough ? values.reduce((s, v) => s + v, 0n) / BigInt(values.length) : null;
+      const now = counted(current);
 
-    return {
-      months: monthKeys.map((k) => ({
-        month: k,
-        recurringMinor: byMonth.get(k)!.recurring.toString(),
-        nonRecurringMinor: byMonth.get(k)!.oneOff.toString(),
-        inProgress: k === current,
-      })),
-      sources: [...bySource.values()]
-        .sort((a, b) => (b.total > a.total ? 1 : b.total < a.total ? -1 : a.source.localeCompare(b.source)))
-        .map((s) => ({
-          source: s.source,
-          totalMinor: s.total.toString(),
-          nonRecurringMinor: s.oneOff.toString(),
-          count: s.count,
-          lastReceivedOn: s.last,
+      return {
+        months: monthKeys.map((k) => ({
+          month: k,
+          recurringMinor: byMonth.get(k)!.recurring.toString(),
+          nonRecurringMinor: byMonth.get(k)!.oneOff.toString(),
+          inProgress: k === current,
         })),
-      includesNonRecurring: includeNonRecurring,
-      typical: {
-        medianMinor: typicalMedian?.toString() ?? null,
-        averageMinor: average?.toString() ?? null,
-        monthsConsidered: finished.length,
-        reason: enough ? null : 'not_enough_history',
-      },
-      thisMonth: {
-        minor: now.toString(),
-        vsTypicalMinor: typicalMedian === null ? null : (now - typicalMedian).toString(),
-      },
-    };
+        sources: [...bySource.values()]
+          .sort((a, b) => (b.total > a.total ? 1 : b.total < a.total ? -1 : a.source.localeCompare(b.source)))
+          .map((s) => ({
+            source: s.source,
+            totalMinor: s.total.toString(),
+            nonRecurringMinor: s.oneOff.toString(),
+            count: s.count,
+            lastReceivedOn: s.last,
+          })),
+        includesNonRecurring: includeNonRecurring,
+        typical: {
+          medianMinor: typicalMedian?.toString() ?? null,
+          averageMinor: average?.toString() ?? null,
+          monthsConsidered: finished.length,
+          reason: enough ? null : 'not_enough_history',
+        },
+        thisMonth: {
+          minor: now.toString(),
+          vsTypicalMinor: typicalMedian === null ? null : (now - typicalMedian).toString(),
+        },
+      };
+    });
   }
 
   private async replayOrConflict(existing: IncomeRecord, hash: string): Promise<IncomeRecordView> {

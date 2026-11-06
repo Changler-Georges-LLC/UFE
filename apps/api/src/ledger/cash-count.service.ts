@@ -6,6 +6,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { accounts, CashCount, CashCountReason, cashCounts, journalEntries, journalLines, User } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
+import { Privacy } from '../db/privacy';
 
 export interface CashCountInput {
   accountId: string;
@@ -61,6 +62,7 @@ export class CashCountService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
+    private readonly privacy: Privacy,
   ) {}
 
   async record(actor: User, spaceId: string, idempotencyKey: string, input: CashCountInput): Promise<CashCountView> {
@@ -80,6 +82,12 @@ export class CashCountService {
 
     const date = input.date ?? new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
     const counted = BigInt(input.countedMinor);
+
+    const [readable] = await this.db
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(eq(accounts.id, input.accountId), eq(accounts.spaceId, spaceId)));
+    if (!readable) await this.privacy.accountNotFound(actor.id, spaceId, input.accountId, 'count');
 
     const saved = await this.db.transaction(async (tx) => {
       // Locking the account serialises counts of the same cash, so two can never both "fix" it.

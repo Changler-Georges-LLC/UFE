@@ -7,6 +7,7 @@ import { accounts, budgets, User } from '../db/schema';
 import { mergeTargets } from '../ledger/merge';
 import { instancesBetween } from '../obligations/instances';
 import { SpacesService } from '../spaces/spaces.service';
+import { RequestDb } from '../db/request-db';
 
 export interface BudgetLine {
   categoryAccountId: string;
@@ -72,86 +73,89 @@ export class BudgetsService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
+    private readonly requestDb: RequestDb,
   ) {}
 
   async month(userId: string, spaceId: string, month?: string): Promise<BudgetMonth> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
-    const m = month ?? new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()).slice(0, 7);
-    const first = addMonths(m, -ROLLOVER_MONTHS);
+    return this.requestDb.forSpace(space.kind, async () => {
+      const m = month ?? new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()).slice(0, 7);
+      const first = addMonths(m, -ROLLOVER_MONTHS);
 
-    const rows = await this.db
-      .select()
-      .from(budgets)
-      .where(and(eq(budgets.spaceId, spaceId), gte(budgets.month, `${first}-01`), lte(budgets.month, `${m}-01`)));
-    const actual = await this.actuals(spaceId, first, m);
+      const rows = await this.db
+        .select()
+        .from(budgets)
+        .where(and(eq(budgets.spaceId, spaceId), gte(budgets.month, `${first}-01`), lte(budgets.month, `${m}-01`)));
+      const actual = await this.actuals(spaceId, first, m);
 
-    // Walk the months oldest first, so each month's carry is known before the next one needs it.
-    const carry = new Map<string, bigint>();
-    const budgetIn = (month: string) => new Map(rows.filter((r) => r.month.slice(0, 7) === month).map((r) => [r.categoryAccountId, r]));
-    for (let k = first; k < m; k = addMonths(k, 1)) {
-      const set = budgetIn(k);
-      const next = new Map<string, bigint>();
-      for (const [category, row] of set) {
-        if (!row.rollover) continue;
-        const left = row.amountMinor + (carry.get(category) ?? 0n) - (actual.get(`${k}:${category}`) ?? 0n);
-        if (left > 0n) next.set(category, left);
+      // Walk the months oldest first, so each month's carry is known before the next one needs it.
+      const carry = new Map<string, bigint>();
+      const budgetIn = (month: string) => new Map(rows.filter((r) => r.month.slice(0, 7) === month).map((r) => [r.categoryAccountId, r]));
+      for (let k = first; k < m; k = addMonths(k, 1)) {
+        const set = budgetIn(k);
+        const next = new Map<string, bigint>();
+        for (const [category, row] of set) {
+          if (!row.rollover) continue;
+          const left = row.amountMinor + (carry.get(category) ?? 0n) - (actual.get(`${k}:${category}`) ?? 0n);
+          if (left > 0n) next.set(category, left);
+        }
+        carry.clear();
+        for (const [c, v] of next) carry.set(c, v);
       }
-      carry.clear();
-      for (const [c, v] of next) carry.set(c, v);
-    }
 
-    // FR-047: what the month's obligations commit, by category; a skipped instance commits nothing.
-    const instances = (await instancesBetween(this.db, spaceId, `${m}-01`, lastDay(m), new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()))).filter(
-      (i) => i.state !== 'skipped',
-    );
-    const committedBy = new Map<string, bigint>();
-    for (const i of instances) committedBy.set(i.categoryAccountId, (committedBy.get(i.categoryAccountId) ?? 0n) + BigInt(i.amountMinor));
+      // FR-047: what the month's obligations commit, by category; a skipped instance commits nothing.
+      const instances = (await instancesBetween(this.db, spaceId, `${m}-01`, lastDay(m), new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now()))).filter(
+        (i) => i.state !== 'skipped',
+      );
+      const committedBy = new Map<string, bigint>();
+      for (const i of instances) committedBy.set(i.categoryAccountId, (committedBy.get(i.categoryAccountId) ?? 0n) + BigInt(i.amountMinor));
 
-    const set = budgetIn(m);
-    const categories = new Set([...set.keys(), ...carry.keys()]);
-    const lines: BudgetLine[] = [...categories].map((category) => {
-      const row = set.get(category);
-      const budget = row?.amountMinor ?? 0n;
-      const carried = carry.get(category) ?? 0n;
-      const spent = actual.get(`${m}:${category}`) ?? 0n;
+      const set = budgetIn(m);
+      const categories = new Set([...set.keys(), ...carry.keys()]);
+      const lines: BudgetLine[] = [...categories].map((category) => {
+        const row = set.get(category);
+        const budget = row?.amountMinor ?? 0n;
+        const carried = carry.get(category) ?? 0n;
+        const spent = actual.get(`${m}:${category}`) ?? 0n;
+        return {
+          categoryAccountId: category,
+          budgetMinor: budget.toString(),
+          carriedInMinor: carried.toString(),
+          availableMinor: (budget + carried).toString(),
+          actualMinor: spent.toString(),
+          remainingMinor: (budget + carried - spent).toString(),
+          committedMinor: (committedBy.get(category) ?? 0n).toString(),
+          rollover: row?.rollover ?? false,
+        };
+      });
+      lines.sort((a, b) => (BigInt(b.availableMinor) > BigInt(a.availableMinor) ? 1 : BigInt(b.availableMinor) < BigInt(a.availableMinor) ? -1 : 0));
+
+      const unbudgeted = [...actual.entries()]
+        .filter(([key, v]) => key.startsWith(`${m}:`) && v !== 0n && !categories.has(key.slice(8)))
+        .map(([key, v]) => ({ categoryAccountId: key.slice(8), actualMinor: v.toString() }))
+        .sort((a, b) => (BigInt(b.actualMinor) > BigInt(a.actualMinor) ? 1 : -1));
+
+      const sum = (pick: (l: BudgetLine) => string) => lines.reduce((s, l) => s + BigInt(pick(l)), 0n);
+      const budgetTotal = sum((l) => l.budgetMinor);
+      const carriedTotal = sum((l) => l.carriedInMinor);
+      const committed = [...committedBy.values()].reduce((s, v) => s + v, 0n);
+      const actualTotal = sum((l) => l.actualMinor);
       return {
-        categoryAccountId: category,
-        budgetMinor: budget.toString(),
-        carriedInMinor: carried.toString(),
-        availableMinor: (budget + carried).toString(),
-        actualMinor: spent.toString(),
-        remainingMinor: (budget + carried - spent).toString(),
-        committedMinor: (committedBy.get(category) ?? 0n).toString(),
-        rollover: row?.rollover ?? false,
+        month: m,
+        lines,
+        unbudgeted,
+        totals: {
+          budgetMinor: budgetTotal.toString(),
+          carriedInMinor: carriedTotal.toString(),
+          committedMinor: committed.toString(),
+          discretionaryMinor: (budgetTotal + carriedTotal - committed).toString(),
+          actualMinor: actualTotal.toString(),
+          remainingMinor: (budgetTotal + carriedTotal - actualTotal).toString(),
+          unbudgetedMinor: unbudgeted.reduce((s, u) => s + BigInt(u.actualMinor), 0n).toString(),
+        },
+        committed: { connected: true },
       };
     });
-    lines.sort((a, b) => (BigInt(b.availableMinor) > BigInt(a.availableMinor) ? 1 : BigInt(b.availableMinor) < BigInt(a.availableMinor) ? -1 : 0));
-
-    const unbudgeted = [...actual.entries()]
-      .filter(([key, v]) => key.startsWith(`${m}:`) && v !== 0n && !categories.has(key.slice(8)))
-      .map(([key, v]) => ({ categoryAccountId: key.slice(8), actualMinor: v.toString() }))
-      .sort((a, b) => (BigInt(b.actualMinor) > BigInt(a.actualMinor) ? 1 : -1));
-
-    const sum = (pick: (l: BudgetLine) => string) => lines.reduce((s, l) => s + BigInt(pick(l)), 0n);
-    const budgetTotal = sum((l) => l.budgetMinor);
-    const carriedTotal = sum((l) => l.carriedInMinor);
-    const committed = [...committedBy.values()].reduce((s, v) => s + v, 0n);
-    const actualTotal = sum((l) => l.actualMinor);
-    return {
-      month: m,
-      lines,
-      unbudgeted,
-      totals: {
-        budgetMinor: budgetTotal.toString(),
-        carriedInMinor: carriedTotal.toString(),
-        committedMinor: committed.toString(),
-        discretionaryMinor: (budgetTotal + carriedTotal - committed).toString(),
-        actualMinor: actualTotal.toString(),
-        remainingMinor: (budgetTotal + carriedTotal - actualTotal).toString(),
-        unbudgetedMinor: unbudgeted.reduce((s, u) => s + BigInt(u.actualMinor), 0n).toString(),
-      },
-      committed: { connected: true },
-    };
   }
 
   /** Sets (or changes) one category's budget for a month. */
