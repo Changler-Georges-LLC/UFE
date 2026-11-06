@@ -5,10 +5,12 @@ import { AdvancesController } from './advances.controller';
 import { AdvancesService } from './advances.service';
 import { ContributionsController } from './contributions.controller';
 import { ContributionsService } from './contributions.service';
+import { DependentsController } from './dependents.controller';
+import { DependentsService } from './dependents.service';
 
 @Module({
   imports: [SpacesModule, LedgerModule],
-  controllers: [AdvancesController, ContributionsController],
-  providers: [AdvancesService, ContributionsService],
+  controllers: [AdvancesController, ContributionsController, DependentsController],
+  providers: [AdvancesService, ContributionsService, DependentsService],
 })
 export class HouseholdModule {}

@@ -1593,5 +1593,48 @@
         }
       }
     }
+  },
+  "dependents": {
+    "link": "Dependientes",
+    "back": "← Inicio",
+    "title": "Dependientes",
+    "lead": "Lo que de verdad cuesta cada persona a tu cargo, según las categorías de gasto que son suyas.",
+    "empty": "Todavía no has agregado dependientes.",
+    "relationships": {
+      "child": "Hijo o hija",
+      "parent": "Padre o madre",
+      "grandparent": "Abuelo o abuela",
+      "sibling": "Hermano o hermana",
+      "other_relative": "Otro familiar",
+      "other": "Otra persona"
+    },
+    "thisMonth": "Este mes",
+    "last12": "Últimos 12 meses",
+    "average": "En promedio, {amount} al mes.",
+    "noCategories": "Sin categorías asignadas: elige las que son suyas para ver lo que cuesta.",
+    "archivedTag": "Ya no a cargo",
+    "edit": "Cambiar categorías",
+    "archive": "Ya no está a cargo",
+    "unarchive": "Volver a cargo",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "form": {
+      "title": "Agregar dependiente",
+      "lead": "Solo un nombre y la relación. No hace falta cédula ni otro documento.",
+      "name": "Nombre",
+      "relationship": "Relación",
+      "categories": "Categorías que son suyas",
+      "categoriesHelp": "Una categoría solo puede ser de una persona. Crea categorías propias (por ejemplo «Colegio de Sofía») en Libro → Categorías.",
+      "noFree": "Todas las categorías ya están asignadas.",
+      "note": "Nota (opcional)",
+      "submit": "Agregar",
+      "submitting": "Guardando…",
+      "saved": "«{name}» agregado."
+    },
+    "errors": {
+      "name": "Escribe un nombre.",
+      "taken": "Esa categoría ya es de {name}.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
   }
 }
