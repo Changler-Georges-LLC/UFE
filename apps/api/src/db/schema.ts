@@ -1581,3 +1581,66 @@ export const memberReimbursements = pgTable(
 
 export type MemberAdvance = typeof memberAdvances.$inferSelect;
 export type MemberReimbursement = typeof memberReimbursements.$inferSelect;
+
+/**
+ * US-036 / FR-073: each member's contributions to the household from outside its books, as an equity
+ * account of its own — "Aportes de Ana". Household-wide: what each one has put in is not hidden.
+ */
+export const memberContributionAccounts = pgTable(
+  'member_contribution_accounts',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.spaceId, t.userId] }), uniqueIndex('member_contribution_accounts_account_key').on(t.accountId)],
+);
+
+/**
+ * US-036 / FR-073: money a member put into the household. A transfer into a household account —
+ * from the member's own shared account, or from outside the household's books — and never the
+ * household's income.
+ */
+export const memberContributions = pgTable(
+  'member_contributions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    memberUserId: uuid('member_user_id')
+      .notNull()
+      .references(() => users.id),
+    toAccountId: uuid('to_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    /** The member's own account it came from; null when it came from outside the household's books. */
+    fromAccountId: uuid('from_account_id').references(() => accounts.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    contributedOn: date('contributed_on', { mode: 'string' }).notNull(),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('member_contributions_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('member_contributions_member_idx').on(t.spaceId, t.memberUserId, t.contributedOn),
+    check('member_contributions_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+export type MemberContribution = typeof memberContributions.$inferSelect;

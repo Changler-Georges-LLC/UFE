@@ -1563,6 +1563,35 @@
       "notShared": "Pay back from an account the whole household shares.",
       "future": "The date can't be in the future.",
       "generic": "Couldn't save. Try again."
+    },
+    "contributions": {
+      "title": "Contributions in {month}",
+      "lead": "What each member put into the household. It's household money, not household income.",
+      "empty": "No one has contributed this month.",
+      "you": "You",
+      "allTime": "{amount} in all",
+      "form": {
+        "title": "Record a contribution",
+        "lead": "Money someone put into the household. It's recorded as a transfer, never as income.",
+        "member": "Who contributed",
+        "me": "Me ({email})",
+        "amount": "Amount",
+        "date": "When",
+        "to": "Into the household account",
+        "from": "From",
+        "outside": "Outside these accounts (cash, another bank…)",
+        "note": "Note (optional)",
+        "submit": "Record contribution",
+        "submitting": "Saving…",
+        "saved": "Done: {amount} contributed by {who}.",
+        "noShared": "Share an account with the whole household to receive contributions into it.",
+        "errors": {
+          "amount": "Enter an amount above zero.",
+          "notShared": "The account must be shared with the whole household.",
+          "future": "The date can't be in the future.",
+          "generic": "Couldn't save. Try again."
+        }
+      }
     }
   }
 }

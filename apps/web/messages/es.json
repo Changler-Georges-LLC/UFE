@@ -1563,6 +1563,35 @@
       "notShared": "Devuelve desde una cuenta que comparte todo el hogar.",
       "future": "La fecha no puede ser futura.",
       "generic": "No se pudo guardar. Intenta de nuevo."
+    },
+    "contributions": {
+      "title": "Aportes de {month}",
+      "lead": "Lo que cada miembro puso en el hogar. Es dinero del hogar, no ingreso del hogar.",
+      "empty": "Nadie ha aportado este mes.",
+      "you": "Tú",
+      "allTime": "{amount} en total",
+      "form": {
+        "title": "Registrar un aporte",
+        "lead": "Dinero que alguien puso en el hogar. Se registra como un traspaso, nunca como ingreso.",
+        "member": "Quién aportó",
+        "me": "Yo ({email})",
+        "amount": "Monto",
+        "date": "Cuándo",
+        "to": "A la cuenta del hogar",
+        "from": "Desde",
+        "outside": "Fuera de estas cuentas (efectivo, otro banco…)",
+        "note": "Nota (opcional)",
+        "submit": "Registrar aporte",
+        "submitting": "Guardando…",
+        "saved": "Listo: {amount} aportados por {who}.",
+        "noShared": "Comparte una cuenta con todo el hogar para recibir aportes en ella.",
+        "errors": {
+          "amount": "Escribe un monto mayor que cero.",
+          "notShared": "La cuenta debe ser compartida con todo el hogar.",
+          "future": "La fecha no puede ser futura.",
+          "generic": "No se pudo guardar. Intenta de nuevo."
+        }
+      }
     }
   }
 }

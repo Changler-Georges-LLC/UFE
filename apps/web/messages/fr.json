@@ -1563,6 +1563,35 @@
       "notShared": "Remboursez depuis un compte partagé par tout le foyer.",
       "future": "La date ne peut pas être future.",
       "generic": "Enregistrement impossible. Réessayez."
+    },
+    "contributions": {
+      "title": "Apports de {month}",
+      "lead": "Ce que chaque membre a mis dans le foyer. C’est l’argent du foyer, pas un revenu du foyer.",
+      "empty": "Personne n’a apporté ce mois-ci.",
+      "you": "Vous",
+      "allTime": "{amount} au total",
+      "form": {
+        "title": "Enregistrer un apport",
+        "lead": "De l’argent que quelqu’un a mis dans le foyer. Enregistré comme un virement, jamais comme un revenu.",
+        "member": "Qui a apporté",
+        "me": "Moi ({email})",
+        "amount": "Montant",
+        "date": "Quand",
+        "to": "Vers le compte du foyer",
+        "from": "Depuis",
+        "outside": "Hors de ces comptes (espèces, autre banque…)",
+        "note": "Note (facultatif)",
+        "submit": "Enregistrer l’apport",
+        "submitting": "Enregistrement…",
+        "saved": "C’est fait : {amount} apportés par {who}.",
+        "noShared": "Partagez un compte avec tout le foyer pour y recevoir des apports.",
+        "errors": {
+          "amount": "Saisissez un montant supérieur à zéro.",
+          "notShared": "Le compte doit être partagé avec tout le foyer.",
+          "future": "La date ne peut pas être future.",
+          "generic": "Enregistrement impossible. Réessayez."
+        }
+      }
     }
   }
 }
