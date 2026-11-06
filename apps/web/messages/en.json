@@ -1084,7 +1084,8 @@
       "recipient": "Who receives it",
       "recipientHint": "Mom in New York, my brother in Madrid…",
       "country": "Country it goes to",
-      "countryHome": "Within the country"
+      "countryHome": "Within the country",
+      "merged": "“{payee}” was already recorded by another member: it stays one bill, and your share was added."
     },
     "errors": {
       "payee": "Say who you pay.",
@@ -1111,6 +1112,18 @@
       "label": "Email me reminders",
       "saved": "Saved.",
       "error": "We couldn’t save the change."
+    },
+    "shares": {
+      "line": "Shares: {list}",
+      "edit": "Change shares",
+      "save": "Save",
+      "cancel": "Cancel",
+      "percentFor": "Percentage for {email}",
+      "errors": {
+        "percent": "Enter a valid percentage.",
+        "whole": "The shares must add up to 100%.",
+        "generic": "Couldn't save. Try again."
+      }
     }
   },
   "debts": {
@@ -1596,6 +1609,30 @@
           "future": "The date can't be in the future.",
           "generic": "Couldn't save. Try again."
         }
+      }
+    },
+    "shares": {
+      "title": "Shares owed",
+      "lead": "When the household pays a shared bill, each person's share becomes what they owe the household. It's no one's expense and not household income.",
+      "you": "You",
+      "charged": "{count} shared bills",
+      "pay": "Pay share",
+      "amount": "Amount",
+      "into": "Into the household account",
+      "submit": "Record payment",
+      "cancel": "Cancel",
+      "window": {
+        "title": "Bills recorded twice",
+        "lead": "If two members record the same bill a few days apart, it stays one bill with both shares.",
+        "days": "Days apart (0 turns it off)",
+        "save": "Save",
+        "saved": "Saved.",
+        "error": "Pick between 0 and 14 days."
+      },
+      "errors": {
+        "amount": "Enter an amount above zero.",
+        "exceeds": "You can't pay more than is owed ({amount}).",
+        "generic": "Couldn't save. Try again."
       }
     }
   },

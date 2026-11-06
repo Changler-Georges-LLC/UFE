@@ -85,9 +85,15 @@ export const spaces = pgTable(
     functionalCurrency: text('functional_currency').notNull().default('DOP'),
     /** IANA zone; due dates and period boundaries are computed in it. */
     timezone: text('timezone').notNull().default('America/Santo_Domingo'),
+    /**
+     * US-039 / FR-077: two members recording the same bill within this many days of each other record
+     * one obligation, not two. Households only; 0 turns it off.
+     */
+    sharedBillWindowDays: integer('shared_bill_window_days').notNull().default(3),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
+    check('spaces_shared_bill_window', sql`${t.sharedBillWindowDays} between 0 and 14`),
     uniqueIndex('spaces_one_personal_per_user').on(t.ownerUserId).where(sql`${t.kind} = 'personal'`),
     check('spaces_kind_known', sql`${t.kind} in ('personal', 'household', 'business')`),
     check('spaces_named_unless_personal', sql`${t.kind} = 'personal' or ${t.name} is not null`),
@@ -1701,3 +1707,103 @@ export const dependentCategories = pgTable(
 );
 
 export type Dependent = typeof dependents.$inferSelect;
+
+/**
+ * US-039 / FR-076, FR-077: who a household bill belongs to, and in what share. Recording the same bill
+ * twice adds a member here instead of a second obligation; the shares always add up to the whole.
+ */
+export const obligationShares = pgTable(
+  'obligation_shares',
+  {
+    obligationId: uuid('obligation_id')
+      .notNull()
+      .references(() => obligations.id),
+    memberUserId: uuid('member_user_id')
+      .notNull()
+      .references(() => users.id),
+    /** Basis points of the bill: 10000 is all of it. */
+    shareBps: integer('share_bps').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.obligationId, t.memberUserId] }), check('obligation_shares_bps_range', sql`${t.shareBps} between 1 and 10000`)],
+);
+
+/** US-039 / FR-076: what each member owes the household for their shares — "Luis debe al hogar". */
+export const memberReceivableAccounts = pgTable(
+  'member_receivable_accounts',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.spaceId, t.userId] }), uniqueIndex('member_receivable_accounts_account_key').on(t.accountId)],
+);
+
+/**
+ * US-039 / AC-07.6: a member's share of a shared bill the household paid, carried as a receivable —
+ * Dr what they owe the household · Cr their contribution. Household spending counts the bill once.
+ */
+export const shareCharges = pgTable(
+  'share_charges',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    obligationId: uuid('obligation_id')
+      .notNull()
+      .references(() => obligations.id),
+    dueOn: date('due_on', { mode: 'string' }).notNull(),
+    memberUserId: uuid('member_user_id')
+      .notNull()
+      .references(() => users.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('share_charges_instance_member').on(t.obligationId, t.dueOn, t.memberUserId),
+    check('share_charges_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/** US-039: a member paying their share in. Household money rises and what they owe clears; no income. */
+export const shareSettlements = pgTable(
+  'share_settlements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    memberUserId: uuid('member_user_id')
+      .notNull()
+      .references(() => users.id),
+    toAccountId: uuid('to_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    settledOn: date('settled_on', { mode: 'string' }).notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('share_settlements_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    check('share_settlements_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);

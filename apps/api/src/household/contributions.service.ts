@@ -5,10 +5,11 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
-import { accounts, journalEntries, journalLines, memberContributionAccounts, memberContributions, memberships, User, users } from '../db/schema';
+import { accounts, journalEntries, journalLines, memberContributions, memberships, User, users } from '../db/schema';
 import { AccountsService } from '../ledger/accounts.service';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { memberAccount } from './member-accounts';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -205,32 +206,8 @@ export class ContributionsService {
   }
 
   /** "Aportes de <member>": the equity a member's outside money becomes, opened the first time. */
-  private async contributionAccount(tx: Tx, space: { id: string; functionalCurrency: string }, memberUserId: string, email: string): Promise<string> {
-    const [existing] = await tx
-      .select()
-      .from(memberContributionAccounts)
-      .where(and(eq(memberContributionAccounts.spaceId, space.id), eq(memberContributionAccounts.userId, memberUserId)));
-    if (existing) return existing.accountId;
-    const [group] = await tx
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(and(eq(accounts.spaceId, space.id), eq(accounts.templateKey, 'group_equity')));
-    const [account] = await tx
-      .insert(accounts)
-      .values({
-        spaceId: space.id,
-        parentId: group?.id ?? null,
-        code: await this.accountsService.nextCode(tx, space.id, '3'),
-        type: 'equity',
-        name: `Aportes de ${email}`,
-        visibility: 'space',
-        ownerUserId: memberUserId,
-        currency: space.functionalCurrency,
-        createdAt: this.clock.now(),
-      })
-      .returning({ id: accounts.id });
-    await tx.insert(memberContributionAccounts).values({ spaceId: space.id, userId: memberUserId, accountId: account!.id, createdAt: this.clock.now() });
-    return account!.id;
+  private contributionAccount(tx: Tx, space: { id: string; functionalCurrency: string }, memberUserId: string, email: string): Promise<string> {
+    return memberAccount(tx, { accountsService: this.accountsService, now: this.clock.now() }, space, { id: memberUserId, email }, 'contribution');
   }
 
   private async views(rows: (typeof memberContributions.$inferSelect)[]): Promise<ContributionView[]> {

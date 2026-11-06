@@ -2165,3 +2165,17 @@ h2 {
 .sharing-members span {
   overflow-wrap: anywhere;
 }
+/* US-039: shares of a household bill. */
+.shares {
+  display: block;
+  margin-top: 4px;
+}
+.shares-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.shares-form .field > span:first-child {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}

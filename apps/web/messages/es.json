@@ -1084,7 +1084,8 @@
       "recipient": "A quién se la envías",
       "recipientHint": "Mamá en Nueva York, mi hermano en Madrid…",
       "country": "A qué país va",
-      "countryHome": "Dentro del país"
+      "countryHome": "Dentro del país",
+      "merged": "«{payee}» ya estaba registrada por otro miembro: quedó una sola, y se agregó tu parte."
     },
     "errors": {
       "payee": "Escribe a quién le pagas.",
@@ -1111,6 +1112,18 @@
       "label": "Avisarme por correo",
       "saved": "Guardado.",
       "error": "No pudimos guardar el cambio."
+    },
+    "shares": {
+      "line": "Partes: {list}",
+      "edit": "Cambiar partes",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "percentFor": "Porcentaje de {email}",
+      "errors": {
+        "percent": "Escribe un porcentaje válido.",
+        "whole": "Las partes deben sumar 100 %.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
     }
   },
   "debts": {
@@ -1596,6 +1609,30 @@
           "future": "La fecha no puede ser futura.",
           "generic": "No se pudo guardar. Intenta de nuevo."
         }
+      }
+    },
+    "shares": {
+      "title": "Partes por cobrar",
+      "lead": "Cuando el hogar paga una cuenta compartida, la parte de cada quien queda como lo que debe al hogar. No es un gasto de nadie ni ingreso del hogar.",
+      "you": "Tú",
+      "charged": "{count} cuentas compartidas",
+      "pay": "Pagar parte",
+      "amount": "Monto",
+      "into": "A la cuenta del hogar",
+      "submit": "Registrar pago",
+      "cancel": "Cancelar",
+      "window": {
+        "title": "Cuentas registradas dos veces",
+        "lead": "Si dos miembros registran la misma cuenta con pocos días de diferencia, queda una sola con las dos partes.",
+        "days": "Días de diferencia (0 lo apaga)",
+        "save": "Guardar",
+        "saved": "Guardado.",
+        "error": "Elige entre 0 y 14 días."
+      },
+      "errors": {
+        "amount": "Escribe un monto mayor que cero.",
+        "exceeds": "No se puede pagar más de lo que se debe ({amount}).",
+        "generic": "No se pudo guardar. Intenta de nuevo."
       }
     }
   },

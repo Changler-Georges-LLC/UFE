@@ -12,7 +12,7 @@ import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
 import { ASSET_CATEGORIES, asOfFromParam, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
 import { ACTIONS, emergencyTarget, type GoalView, linkableAccounts, openEmergencyFund } from '@/lib/goals';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
-import { comingDue, countryName, instancePath, RECORDABLE_KINDS } from '@/lib/obligations';
+import { bpsToPercentText, comingDue, countryName, instancePath, percentTextToBps, RECORDABLE_KINDS } from '@/lib/obligations';
 import { categoryGroups } from '@/lib/ledger';
 import { monthFromParam, shiftMonth, usedPercent } from '@/lib/budgets';
 import { allocate, payFromAccounts, receiptProblem, refundable, spendCategories } from '@/lib/spending';
@@ -784,5 +784,18 @@ describe('US-038 support for relatives on the page', () => {
 
   it('every recordable kind has a name in every language', () => {
     for (const locale of LOCALES) for (const k of RECORDABLE_KINDS) expect(MESSAGES[locale].obligations.kinds[k]).toBeTruthy();
+  });
+});
+
+describe('US-039 shares of a household bill on the page', () => {
+  it('shows basis points as percentages and reads them back exactly', () => {
+    expect(bpsToPercentText(6000)).toBe('60');
+    expect(bpsToPercentText(3333)).toBe('33.33');
+    expect(bpsToPercentText(5050)).toBe('50.5');
+    expect(percentTextToBps('60')).toBe(6000);
+    expect(percentTextToBps('33,33')).toBe(3333);
+    expect(percentTextToBps('0')).toBeNull();
+    expect(percentTextToBps('101')).toBeNull();
+    expect(percentTextToBps('abc')).toBeNull();
   });
 });

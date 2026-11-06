@@ -6,7 +6,8 @@ import { format, MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
-import { countryName, type ObligationsOutlook, type ObligationView } from '@/lib/obligations';
+import { bpsToPercentText, countryName, type ObligationsOutlook, type ObligationView } from '@/lib/obligations';
+import { SharesEditor } from '@/components/SharesEditor';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
@@ -140,6 +141,16 @@ export default async function CommitmentsPage() {
                             ? format(t.ended, { date: day(ob.endsOn) })
                             : ''}
                       </span>
+                      {/* US-039: a household bill shared by two or more members, and their shares. */}
+                      {ob.shares && ob.shares.length > 1 && (
+                        permissions.canPost ? (
+                          <SharesEditor spaceId={spaceId} obligationId={ob.id} shares={ob.shares} m={t.shares} />
+                        ) : (
+                          <span className="hint-text block">
+                            {format(t.shares.line, { list: ob.shares.map((s) => `${s.email} ${bpsToPercentText(s.shareBps)}%`).join(' · ') })}
+                          </span>
+                        )
+                      )}
                     </span>
                     <span className="num entry-amount">{money(ob.amountMinor)}</span>
                     {permissions.canPost && ob.cadence !== 'once' && ob.next && (

@@ -10,6 +10,7 @@ import { SpacesService } from '../spaces/spaces.service';
 import { SpendingService } from '../spending/spending.service';
 import { DebtsService } from './debts.service';
 import { DueInstance, instancesBetween, isOpen, toView } from './instances';
+import { SharesService, ShareView } from './shares.service';
 
 export interface ObligationInput {
   /** `family_support`: money sent to a relative (US-038) — the payee is who receives it. */
@@ -40,6 +41,10 @@ export interface ObligationView {
   endsOn: string | null;
   note: string | null;
   destinationCountry: string | null;
+  /** US-039: in a household, the members it belongs to and their shares. */
+  shares: ShareView[];
+  /** US-039 / FR-077: set when this request found the bill already recorded and joined it. */
+  merged?: boolean;
   /** The next instance still owed, from today on, if there is one. */
   next: DueInstance | null;
   createdAt: string;
@@ -74,6 +79,7 @@ export class ObligationsService {
     private readonly spaces: SpacesService,
     private readonly spending: SpendingService,
     private readonly debts: DebtsService,
+    private readonly shares: SharesService,
   ) {}
 
   async create(actor: User, spaceId: string, idempotencyKey: string, input: ObligationInput): Promise<ObligationView> {
@@ -95,6 +101,12 @@ export class ObligationsService {
     if (input.destinationCountry && input.kind !== 'family_support') {
       throw new AppError(HttpStatus.BAD_REQUEST, 'country_not_allowed', 'Only support sent to a relative has a destination country.');
     }
+    // US-039 / FR-077: the same bill another member already recorded joins it instead of doubling it.
+    const duplicate = await this.shares.duplicateOf(space, actor, { kind: input.kind, payee: input.payee, amountMinor: input.amountMinor, cadence, startsOn: input.startsOn }, today);
+    if (duplicate) {
+      await this.shares.join(duplicate, actor);
+      return { ...(await this.view(duplicate, today)), merged: true };
+    }
     const category = await this.category(spaceId, input.categoryAccountId, input.kind === 'family_support');
     try {
       const [row] = await this.db
@@ -115,6 +127,7 @@ export class ObligationsService {
           createdAt: this.clock.now(),
         })
         .returning();
+      await this.shares.attributeNew(this.db, space, row!, actor);
       return this.view(row!, today);
     } catch (err) {
       if (!isUniqueViolation(err)) throw err;
@@ -236,7 +249,11 @@ export class ObligationsService {
           totalMinor: input.amountMinor ?? current.amountMinor,
           lines: [{ categoryAccountId: o.categoryAccountId, weight: 1 }],
         },
-        (tx, spendId) => settleWith({ spendId })(tx),
+        async (tx, spendId) => {
+          await settleWith({ spendId })(tx);
+          // US-039 / AC-07.6: a shared bill's shares become what each member owes the household.
+          await this.shares.charge(tx, space, o, scheduledOn, paidOn, BigInt(input.amountMinor ?? current.amountMinor), actor);
+        },
       );
     } catch (err) {
       if (isUniqueViolation(err)) throw alreadySettled();
@@ -395,6 +412,7 @@ export class ObligationsService {
       endsOn: o.endsOn,
       note: o.note,
       destinationCountry: o.destinationCountry,
+      shares: (await this.shares.sharesOf([o.id])).get(o.id) ?? [],
       next: next ?? null,
       createdAt: o.createdAt.toISOString(),
     };
