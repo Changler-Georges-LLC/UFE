@@ -12,7 +12,8 @@ import { DebtsService } from './debts.service';
 import { DueInstance, instancesBetween, isOpen, toView } from './instances';
 
 export interface ObligationInput {
-  kind: 'one_off' | 'recurring_bill' | 'subscription';
+  /** `family_support`: money sent to a relative (US-038) — the payee is who receives it. */
+  kind: 'one_off' | 'recurring_bill' | 'subscription' | 'family_support';
   payee: string;
   amountMinor: string;
   /** Required for recurring kinds; a one-off is `once`. */
@@ -20,9 +21,11 @@ export interface ObligationInput {
   dayOfMonth?: number;
   /** The first due date — for a one-off, its only one. */
   startsOn: string;
-  /** The expense a payment posts to; "Otros gastos" when not chosen. */
+  /** The expense a payment posts to; family support, else "Otros gastos", when not chosen. */
   categoryAccountId?: string;
   note?: string;
+  /** US-038 / FR-079: for family support sent abroad, the ISO 3166 country it goes to. */
+  destinationCountry?: string;
 }
 
 export interface ObligationView {
@@ -36,6 +39,7 @@ export interface ObligationView {
   startsOn: string;
   endsOn: string | null;
   note: string | null;
+  destinationCountry: string | null;
   /** The next instance still owed, from today on, if there is one. */
   next: DueInstance | null;
   createdAt: string;
@@ -88,7 +92,10 @@ export class ObligationsService {
     if ((cadence === 'monthly') !== (input.dayOfMonth !== undefined)) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'day_of_month_mismatch', 'A monthly bill needs its day; other cadences take none.');
     }
-    const category = await this.category(spaceId, input.categoryAccountId);
+    if (input.destinationCountry && input.kind !== 'family_support') {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'country_not_allowed', 'Only support sent to a relative has a destination country.');
+    }
+    const category = await this.category(spaceId, input.categoryAccountId, input.kind === 'family_support');
     try {
       const [row] = await this.db
         .insert(obligations)
@@ -102,6 +109,7 @@ export class ObligationsService {
           dayOfMonth: input.dayOfMonth ?? null,
           startsOn: input.startsOn,
           note: input.note ?? null,
+          destinationCountry: input.destinationCountry ?? null,
           actorUserId: actor.id,
           idempotencyKey,
           createdAt: this.clock.now(),
@@ -353,9 +361,12 @@ export class ObligationsService {
     return row;
   }
 
-  private async category(spaceId: string, accountId?: string): Promise<string> {
+  private async category(spaceId: string, accountId?: string, support = false): Promise<string> {
     const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
-    const account = accountId ? chart.find((a) => a.id === accountId) : chart.find((a) => a.templateKey === 'other_expense');
+    const byKey = (key: string) => chart.find((a) => a.templateKey === key && !a.archivedAt);
+    // US-038: support goes to "Ayuda familiar" where the chart has it, or to dependents.
+    const fallback = (support ? (byKey('family_support') ?? byKey('dependents')) : undefined) ?? byKey('other_expense');
+    const account = accountId ? chart.find((a) => a.id === accountId) : fallback;
     if (!account) throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_found', 'Unknown account for this space.');
     if (account.type !== 'expense') {
       throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_expense', 'A bill is paid from an expense category.');
@@ -383,6 +394,7 @@ export class ObligationsService {
       startsOn: o.startsOn,
       endsOn: o.endsOn,
       note: o.note,
+      destinationCountry: o.destinationCountry,
       next: next ?? null,
       createdAt: o.createdAt.toISOString(),
     };

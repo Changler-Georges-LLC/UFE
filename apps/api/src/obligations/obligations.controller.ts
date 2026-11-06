@@ -9,7 +9,7 @@ import { DueInstance } from './instances';
 import { ObligationsOutlook, ObligationsService, ObligationView } from './obligations.service';
 
 export const ObligationSchema = z.object({
-  kind: z.enum(['one_off', 'recurring_bill', 'subscription']),
+  kind: z.enum(['one_off', 'recurring_bill', 'subscription', 'family_support']),
   payee: z.string().trim().min(1).max(120),
   amountMinor: AmountMinor,
   cadence: z.enum(['monthly', 'twice_monthly', 'biweekly', 'yearly']).optional(),
@@ -17,6 +17,13 @@ export const ObligationSchema = z.object({
   startsOn: z.iso.date(),
   categoryAccountId: z.uuid().optional(),
   note: z.string().trim().min(1).max(200).optional(),
+  /** US-038: ISO 3166 alpha-2, e.g. US, ES, PR. */
+  destinationCountry: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
 });
 export class ObligationDto extends createZodDto(ObligationSchema) {}
 

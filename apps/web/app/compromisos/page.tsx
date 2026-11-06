@@ -6,7 +6,7 @@ import { format, MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
-import type { ObligationsOutlook, ObligationView } from '@/lib/obligations';
+import { countryName, type ObligationsOutlook, type ObligationView } from '@/lib/obligations';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
@@ -129,6 +129,7 @@ export default async function CommitmentsPage() {
                       <span className="person-name">
                         {ob.payee}
                         <span className="tag">{t.kinds[ob.kind]}</span>
+                        {ob.destinationCountry && <span className="tag">{countryName(ob.destinationCountry, locale)}</span>}
                       </span>
                       <span className="hint-text">
                         {cadence(ob)}

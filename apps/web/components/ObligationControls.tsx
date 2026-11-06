@@ -6,7 +6,7 @@ import { type FormEvent, useId, useRef, useState } from 'react';
 import { format, type Messages } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
-import { type DueInstance, instancePath, RECORDABLE_KINDS, REPEATING_CADENCES } from '@/lib/obligations';
+import { COMMON_DESTINATIONS, countryName, type DueInstance, instancePath, RECORDABLE_KINDS, REPEATING_CADENCES } from '@/lib/obligations';
 import { payFromAccounts, spendCategories } from '@/lib/spending';
 
 type M = Messages['obligations'];
@@ -259,7 +259,7 @@ export function ObligationForm({
 }) {
   const router = useRouter();
   const f = m.form;
-  const ids = { kind: useId(), payee: useId(), amount: useId(), category: useId(), cadence: useId(), day: useId(), date: useId(), note: useId() };
+  const ids = { kind: useId(), payee: useId(), amount: useId(), category: useId(), cadence: useId(), day: useId(), date: useId(), note: useId(), country: useId() };
   const categories = spendCategories(accounts);
   const [kind, setKind] = useState<(typeof RECORDABLE_KINDS)[number]>('recurring_bill');
   const [payee, setPayee] = useState('');
@@ -269,6 +269,9 @@ export function ObligationForm({
   const [day, setDay] = useState(today.slice(8, 10).replace(/^0/, ''));
   const [date, setDate] = useState(today);
   const [note, setNote] = useState('');
+  // US-038: support to a relative, and where it goes ('' — within the country).
+  const [country, setCountry] = useState('');
+  const support = kind === 'family_support';
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const key = useRef<string | null>(null);
@@ -298,6 +301,7 @@ export function ObligationForm({
         ...(category ? { categoryAccountId: category } : {}),
         ...(once ? {} : { cadence, ...(cadence === 'monthly' ? { dayOfMonth: dayNumber } : {}) }),
         ...(note.trim() ? { note: note.trim() } : {}),
+        ...(support && country ? { destinationCountry: country } : {}),
       }),
     }).catch(() => null);
     setBusy(false);
@@ -319,7 +323,17 @@ export function ObligationForm({
       <div className="field">
         <label htmlFor={ids.kind}>{f.kind}</label>
         <div className="input-row">
-          <select id={ids.kind} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
+          <select
+            id={ids.kind}
+            value={kind}
+            onChange={(e) => {
+              const next = e.target.value as typeof kind;
+              setKind(next);
+              // Support goes to the family-support category, or the dependents', where the chart has one.
+              const supportCategory = categories.find((c) => c.templateKey === 'family_support') ?? categories.find((c) => c.templateKey === 'dependents');
+              if (next === 'family_support' && supportCategory) setCategory(supportCategory.id);
+            }}
+          >
             {RECORDABLE_KINDS.map((k) => (
               <option key={k} value={k}>
                 {m.kinds[k]}
@@ -329,11 +343,33 @@ export function ObligationForm({
         </div>
       </div>
       <div className="field">
-        <label htmlFor={ids.payee}>{f.payee}</label>
+        <label htmlFor={ids.payee}>{support ? f.recipient : f.payee}</label>
         <div className="input-row">
-          <input id={ids.payee} maxLength={120} autoComplete="off" value={payee} onChange={(e) => setPayee(e.target.value)} placeholder={f.payeeHint} />
+          <input
+            id={ids.payee}
+            maxLength={120}
+            autoComplete="off"
+            value={payee}
+            onChange={(e) => setPayee(e.target.value)}
+            placeholder={support ? f.recipientHint : f.payeeHint}
+          />
         </div>
       </div>
+      {support && (
+        <div className="field">
+          <label htmlFor={ids.country}>{f.country}</label>
+          <div className="input-row">
+            <select id={ids.country} value={country} onChange={(e) => setCountry(e.target.value)}>
+              <option value="">{f.countryHome}</option>
+              {COMMON_DESTINATIONS.map((c) => (
+                <option key={c} value={c}>
+                  {countryName(c, locale)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
       <div className="field-row">
         <div className="field">
           <label htmlFor={ids.amount}>
