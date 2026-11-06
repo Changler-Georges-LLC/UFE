@@ -483,7 +483,31 @@
     },
     "privateTag": "Solo tú",
     "privateNote": "Las cuentas marcadas «Solo tú» son privadas: nadie más del hogar las ve y no suman en los totales del hogar.",
-    "privateHelp": "En un hogar, esta cuenta será solo tuya: nadie más la verá —ni quien administra el hogar— y no contará en las cifras del hogar."
+    "privateHelp": "En un hogar, esta cuenta será solo tuya: nadie más la verá —ni quien administra el hogar— y no contará en las cifras del hogar.",
+    "sharing": {
+      "title": "Quién la ve",
+      "lead": "Tú decides quién del hogar ve esta cuenta y sus movimientos. Nadie más puede cambiarlo, ni quien administra el hogar.",
+      "options": {
+        "private": "Solo yo",
+        "selected": "Miembros que elijo",
+        "space": "Todo el hogar"
+      },
+      "help": {
+        "private": "Nadie más la ve ni cuenta en las cifras del hogar.",
+        "selected": "Solo quienes marques la ven. No cuenta en las cifras del hogar.",
+        "space": "Todos los miembros la ven, y cuenta en las cifras del hogar."
+      },
+      "who": "Compartir con",
+      "noMembers": "Todavía no hay otros miembros en el hogar.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Listo: así queda quién la ve.",
+      "sharedWithYou": "Te la compartieron: la ves porque su dueño lo decidió.",
+      "errors": {
+        "pick": "Marca al menos un miembro.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    }
   },
   "cashCount": {
     "title": "Contar efectivo",

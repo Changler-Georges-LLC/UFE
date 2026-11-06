@@ -7,6 +7,8 @@ import { accountName, type AccountType, type CashCountReason, type ReversalReaso
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+import { AccountSharing } from '@/components/AccountSharing';
+import type { LedgerAccount } from '@/lib/ledger';
 
 interface DrillLine {
   lineId: string;
@@ -69,10 +71,11 @@ export default async function AccountPage({
 
   const spaceId = session.activeSpaceId;
   const base = `/v1/spaces/${spaceId}/accounts/${encodeURIComponent(accountId)}/lines`;
-  const [res, detail, countsRes] = await Promise.all([
+  const [res, detail, countsRes, accountsRes] = await Promise.all([
     apiGet<DrillDown>(`${base}?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`),
     apiGet<{ space: SpaceSummary; permissions: { canManageAccounts: boolean; canPost: boolean } }>(`/v1/spaces/${spaceId}`),
     apiGet<{ counts: CashCount[] }>(`/v1/spaces/${spaceId}/accounts/${encodeURIComponent(accountId)}/cash-counts`),
+    apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
   ]);
   if (!res.ok) notFound();
   const canManage = detail.ok && detail.data.permissions.canManageAccounts;
@@ -82,6 +85,13 @@ export default async function AccountPage({
   const money = (minor: string) => formatMinor(minor, d.currency, locale);
   const dateFmt = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { dateStyle: 'medium', timeZone: 'UTC' });
   const name = accountName(d.account, m.accountNames);
+  // US-034: the owner of a household money account chooses who sees it; sharedWith is set only for them.
+  const own = accountsRes.ok ? accountsRes.data.accounts.find((x) => x.id === d.account.id) : undefined;
+  const household = detail.ok && detail.data.space.kind === 'household';
+  const canShare = household && !!own?.moneyKind && Array.isArray(own.sharedWith);
+  const membersRes = canShare ? await apiGet<{ members: { userId: string; email: string }[] }>(`/v1/spaces/${spaceId}/share-with`) : null;
+  const others = membersRes?.ok ? membersRes.data.members : [];
+  const sharedLabel = household && own?.moneyKind && !canShare ? m.moneyAccounts.sharing.sharedWithYou : null;
 
   return (
     <div className="dash">
@@ -96,7 +106,11 @@ export default async function AccountPage({
         <h1>
           {name}
           {d.account.archived && <span className="tag">{m.moneyAccounts.archivedTag}</span>}
+          {canShare && own!.visibility !== 'space' && (
+            <span className="tag tag-private">{own!.visibility === 'private' ? m.moneyAccounts.privateTag : m.moneyAccounts.sharing.options.selected}</span>
+          )}
         </h1>
+        {sharedLabel && <p className="hint-text">{sharedLabel}</p>}
       </div>
 
       <section className="card wide-card balance-card" aria-labelledby="balance-title">
@@ -119,6 +133,17 @@ export default async function AccountPage({
           )}
         </div>
       </section>
+
+      {canShare && (
+        <AccountSharing
+          spaceId={spaceId}
+          accountId={d.account.id}
+          visibility={own!.visibility ?? 'private'}
+          sharedWith={own!.sharedWith ?? []}
+          members={others}
+          m={m.moneyAccounts.sharing}
+        />
+      )}
 
       {d.account.moneyKind === 'cash' && !d.account.archived && (
         <div className="dash-grid">

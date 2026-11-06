@@ -483,7 +483,31 @@
     },
     "privateTag": "Vous seul",
     "privateNote": "Les comptes marqués « Vous seul » sont privés : personne d’autre dans le foyer ne les voit, et ils ne comptent pas dans les totaux du foyer.",
-    "privateHelp": "Dans un foyer, ce compte est à vous seul : personne d’autre ne le voit — pas même qui gère le foyer — et il ne compte pas dans les chiffres du foyer."
+    "privateHelp": "Dans un foyer, ce compte est à vous seul : personne d’autre ne le voit — pas même qui gère le foyer — et il ne compte pas dans les chiffres du foyer.",
+    "sharing": {
+      "title": "Qui le voit",
+      "lead": "Vous décidez qui, dans le foyer, voit ce compte et ses mouvements. Personne d’autre ne peut le changer, pas même qui gère le foyer.",
+      "options": {
+        "private": "Moi seul",
+        "selected": "Les membres que je choisis",
+        "space": "Tout le foyer"
+      },
+      "help": {
+        "private": "Personne d’autre ne le voit, et il ne compte pas dans les chiffres du foyer.",
+        "selected": "Seuls ceux que vous cochez le voient. Il ne compte pas dans les chiffres du foyer.",
+        "space": "Tous les membres le voient, et il compte dans les chiffres du foyer."
+      },
+      "who": "Partager avec",
+      "noMembers": "Il n’y a pas encore d’autres membres dans le foyer.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "C’est fait : voici qui le voit.",
+      "sharedWithYou": "Partagé avec vous : vous le voyez parce que son propriétaire l’a choisi.",
+      "errors": {
+        "pick": "Cochez au moins un membre.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
+    }
   },
   "cashCount": {
     "title": "Compter les espèces",

@@ -190,6 +190,13 @@
       "when": 1793942116354,
       "tag": "0026_private_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1793943378156,
+      "tag": "0027_account_sharing",
+      "breakpoints": true
     }
   ]
 }

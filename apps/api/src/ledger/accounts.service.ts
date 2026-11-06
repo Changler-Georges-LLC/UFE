@@ -1,9 +1,9 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, eq, inArray, like } from 'drizzle-orm';
+import { and, asc, eq, inArray, like, ne } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { Account, accounts, journalEntries, journalLines, MoneyKind, User } from '../db/schema';
+import { Account, accounts, accountShares, AccountVisibility, journalEntries, journalLines, memberships, MoneyKind, User, users } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
 import { initialVisibility } from './chart';
@@ -157,6 +157,67 @@ export class AccountsService {
       .where(eq(accounts.id, accountId))
       .returning();
     return updated!;
+  }
+
+  /**
+   * US-034 / FR-070: who sees one of my accounts — only me, the members I name, or the whole household.
+   * Only its owner decides; the space's owner and administrators cannot, as they cannot read it. A
+   * household figure counts an account only once it is household-wide (FR-072).
+   */
+  async setSharing(
+    actor: User,
+    spaceId: string,
+    accountId: string,
+    input: { visibility: AccountVisibility; memberIds?: string[] },
+  ): Promise<{ visibility: AccountVisibility; memberIds: string[] }> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.read');
+    if (space.kind !== 'household') {
+      throw new AppError(HttpStatus.CONFLICT, 'sharing_household_only', 'Accounts are shared between members of a household.');
+    }
+    const [account] = await this.db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.id, accountId), eq(accounts.spaceId, spaceId)));
+    if (!account) return this.privacy.accountNotFound(actor.id, spaceId, accountId, 'share');
+    if (!account.moneyKind || account.isGroup) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'not_money_account', 'Only an account where money is kept is shared.');
+    }
+    if (account.ownerUserId !== actor.id) {
+      throw new AppError(HttpStatus.FORBIDDEN, 'not_account_owner', 'Only whoever added this account decides who sees it.');
+    }
+    const memberIds = input.visibility === 'selected' ? [...new Set(input.memberIds ?? [])].filter((id) => id !== actor.id) : [];
+    if (input.visibility === 'selected') {
+      if (memberIds.length === 0) throw new AppError(HttpStatus.BAD_REQUEST, 'members_required', 'Name at least one member to share with.');
+      const found = await this.db
+        .select({ userId: memberships.userId })
+        .from(memberships)
+        .where(and(eq(memberships.spaceId, spaceId), eq(memberships.status, 'active'), inArray(memberships.userId, memberIds)));
+      const known = new Set(found.map((m) => m.userId));
+      const missing = memberIds.filter((id) => !known.has(id));
+      if (missing.length > 0) throw new AppError(HttpStatus.BAD_REQUEST, 'not_a_member', 'Share only with members of this household.', { userIds: missing });
+    }
+    await this.db.transaction(async (tx) => {
+      await tx.delete(accountShares).where(eq(accountShares.accountId, account.id));
+      if (memberIds.length > 0) {
+        await tx
+          .insert(accountShares)
+          .values(memberIds.map((userId) => ({ accountId: account.id, userId, sharedByUserId: actor.id, createdAt: this.clock.now() })));
+      }
+      await tx.update(accounts).set({ visibility: input.visibility }).where(eq(accounts.id, account.id));
+    });
+    return { visibility: input.visibility, memberIds };
+  }
+
+  /** US-034: the other members of a household one may share an account with. */
+  async shareCandidates(userId: string, spaceId: string): Promise<{ userId: string; email: string }[]> {
+    const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    if (space.kind !== 'household') return [];
+    return this.db
+      .select({ userId: users.id, email: users.email })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(and(eq(memberships.spaceId, spaceId), eq(memberships.status, 'active'), ne(memberships.userId, userId)))
+      .orderBy(asc(memberships.createdAt));
   }
 
   /** The next free code in a group: 1500, 1510, … (2500 for cards, 4910 / 5960 for categories), after the template's codes. */

@@ -2146,3 +2146,22 @@ h2 {
   background: var(--ink-2);
   color: #fff;
 }
+/* US-034: who sees an account. */
+.sharing-options {
+  display: grid;
+  gap: 8px;
+}
+.sharing-members {
+  border: 0;
+  margin: 8px 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.sharing-members legend {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.sharing-members span {
+  overflow-wrap: anywhere;
+}
