@@ -1084,7 +1084,8 @@
       "recipient": "Qui la reçoit",
       "recipientHint": "Maman à New York, mon frère à Madrid…",
       "country": "Pays de destination",
-      "countryHome": "Dans le pays"
+      "countryHome": "Dans le pays",
+      "merged": "« {payee} » était déjà enregistrée par un autre membre : elle reste une seule facture, et votre part a été ajoutée."
     },
     "errors": {
       "payee": "Indiquez qui vous payez.",
@@ -1111,6 +1112,18 @@
       "label": "M’envoyer des rappels",
       "saved": "Enregistré.",
       "error": "Nous n’avons pas pu enregistrer le changement."
+    },
+    "shares": {
+      "line": "Parts : {list}",
+      "edit": "Changer les parts",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "percentFor": "Pourcentage de {email}",
+      "errors": {
+        "percent": "Saisissez un pourcentage valide.",
+        "whole": "Les parts doivent faire 100 %.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
     }
   },
   "debts": {
@@ -1596,6 +1609,30 @@
           "future": "La date ne peut pas être future.",
           "generic": "Enregistrement impossible. Réessayez."
         }
+      }
+    },
+    "shares": {
+      "title": "Parts à recevoir",
+      "lead": "Quand le foyer paie une facture partagée, la part de chacun devient ce qu’il doit au foyer. Ce n’est la dépense de personne ni un revenu du foyer.",
+      "you": "Vous",
+      "charged": "{count} factures partagées",
+      "pay": "Payer sa part",
+      "amount": "Montant",
+      "into": "Vers le compte du foyer",
+      "submit": "Enregistrer le paiement",
+      "cancel": "Annuler",
+      "window": {
+        "title": "Factures saisies deux fois",
+        "lead": "Si deux membres saisissent la même facture à quelques jours d’écart, elle reste une seule facture avec les deux parts.",
+        "days": "Jours d’écart (0 désactive)",
+        "save": "Enregistrer",
+        "saved": "Enregistré.",
+        "error": "Choisissez entre 0 et 14 jours."
+      },
+      "errors": {
+        "amount": "Saisissez un montant supérieur à zéro.",
+        "exceeds": "Impossible de payer plus que ce qui est dû ({amount}).",
+        "generic": "Enregistrement impossible. Réessayez."
       }
     }
   },

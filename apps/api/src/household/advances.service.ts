@@ -18,6 +18,7 @@ import {
 import { AccountsService } from '../ledger/accounts.service';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { memberAccount } from './member-accounts';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -244,32 +245,8 @@ export class AdvancesService {
   }
 
   /** The member's payable account in this household, opened the first time they pay for it. */
-  private async payableAccount(tx: Tx, space: { id: string; functionalCurrency: string }, member: User): Promise<string> {
-    const [existing] = await tx
-      .select()
-      .from(memberPayableAccounts)
-      .where(and(eq(memberPayableAccounts.spaceId, space.id), eq(memberPayableAccounts.userId, member.id)));
-    if (existing) return existing.accountId;
-    const [group] = await tx
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(and(eq(accounts.spaceId, space.id), eq(accounts.templateKey, 'group_liability')));
-    const [account] = await tx
-      .insert(accounts)
-      .values({
-        spaceId: space.id,
-        parentId: group?.id ?? null,
-        code: await this.accountsService.nextCode(tx, space.id, '2'),
-        type: 'liability',
-        name: `Debemos a ${member.email}`,
-        visibility: 'space',
-        ownerUserId: member.id,
-        currency: space.functionalCurrency,
-        createdAt: this.clock.now(),
-      })
-      .returning({ id: accounts.id });
-    await tx.insert(memberPayableAccounts).values({ spaceId: space.id, userId: member.id, accountId: account!.id, createdAt: this.clock.now() });
-    return account!.id;
+  private payableAccount(tx: Tx, space: { id: string; functionalCurrency: string }, member: User): Promise<string> {
+    return memberAccount(tx, { accountsService: this.accountsService, now: this.clock.now() }, space, member, 'payable');
   }
 
   private async balanceOf(spaceId: string, memberUserId: string): Promise<MemberBalance> {

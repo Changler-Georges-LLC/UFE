@@ -307,7 +307,9 @@ export function ObligationForm({
     setBusy(false);
     if (res?.ok) {
       key.current = null;
-      setMessage({ ok: true, text: format(f.saved, { payee: payee.trim() }) });
+      // US-039: someone else had already recorded it — this request joined it rather than doubling it.
+      const merged = ((await res.json().catch(() => null)) as { obligation?: { merged?: boolean } } | null)?.obligation?.merged;
+      setMessage({ ok: true, text: format(merged ? f.merged : f.saved, { payee: payee.trim() }) });
       setPayee('');
       setAmount('');
       setNote('');

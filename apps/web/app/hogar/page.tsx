@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AdvanceForm, MemberOwed } from '@/components/AdvanceControls';
 import { ContributionForm } from '@/components/ContributionControls';
+import { type MemberShareBalance, MemberShareRow, WindowSetting } from '@/components/ShareControls';
 import { type ContributionMonth, householdMoney, type MemberBalance, ownSharedMoney } from '@/lib/household';
 import { format, MESSAGES } from '@/lib/i18n';
 import { formatMinor } from '@/lib/money';
@@ -12,7 +13,7 @@ import { spendCategories } from '@/lib/spending';
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
-  permissions: { canPost: boolean };
+  permissions: { canPost: boolean; canManageAccounts: boolean };
 }
 
 /**
@@ -30,11 +31,13 @@ export default async function HouseholdPage() {
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok || detail.data.space.kind !== 'household') redirect('/inicio');
   const { space, permissions } = detail.data;
-  const [accountsRes, membersRes, contributionsRes, othersRes] = await Promise.all([
+  const [accountsRes, membersRes, contributionsRes, othersRes, sharesRes, windowRes] = await Promise.all([
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<{ members: MemberBalance[] }>(`/v1/spaces/${spaceId}/member-advances`),
     apiGet<ContributionMonth>(`/v1/spaces/${spaceId}/contributions`),
     apiGet<{ members: { userId: string; email: string }[] }>(`/v1/spaces/${spaceId}/share-with`),
+    apiGet<{ members: MemberShareBalance[] }>(`/v1/spaces/${spaceId}/member-shares`),
+    apiGet<{ windowDays: number }>(`/v1/spaces/${spaceId}/shared-bills/settings`),
   ]);
   if (!accountsRes.ok || !membersRes.ok) redirect('/inicio');
   const accounts = accountsRes.data.accounts;
@@ -84,6 +87,30 @@ export default async function HouseholdPage() {
               )}
             </section>
           )}
+          {/* US-039 / AC-07.6: each member's shares of shared bills, carried as what they owe the household. */}
+          {sharesRes.ok && sharesRes.data.members.length > 0 && (
+            <section className="card wide-card" aria-labelledby="shares-title">
+              <h2 id="shares-title">{t.shares.title}</h2>
+              <p className="hint-text">{t.shares.lead}</p>
+              <ul className="entries">
+                {sharesRes.data.members.map((s) => (
+                  <MemberShareRow
+                    key={s.userId}
+                    spaceId={spaceId}
+                    member={s}
+                    isMe={s.userId === session.user.id}
+                    into={householdMoney(accounts).filter((a) => a.moneyKind !== 'credit_card')}
+                    currency={space.functionalCurrency}
+                    today={today}
+                    locale={locale}
+                    canPay={permissions.canPost}
+                    m={t.shares}
+                    names={m.accountNames}
+                  />
+                ))}
+              </ul>
+            </section>
+          )}
           {members.length === 0 && (
             <section className="card wide-card">
               <p className="hint-text">{t.empty}</p>
@@ -120,6 +147,7 @@ export default async function HouseholdPage() {
               m={tc}
               names={m.accountNames}
             />
+            {permissions.canManageAccounts && windowRes.ok && <WindowSetting spaceId={spaceId} windowDays={windowRes.data.windowDays} m={t.shares} />}
             <AdvanceForm
               spaceId={spaceId}
               categories={spendCategories(accounts)}

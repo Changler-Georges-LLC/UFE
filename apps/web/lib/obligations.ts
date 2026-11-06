@@ -32,6 +32,9 @@ export interface ObligationView {
   note: string | null;
   /** US-038: for support sent abroad, the ISO 3166 country it goes to. */
   destinationCountry?: string | null;
+  /** US-039: in a household, who the bill belongs to and in what share (basis points). */
+  shares?: { memberUserId: string; email: string; shareBps: number }[];
+  merged?: boolean;
   next: DueInstance | null;
   createdAt: string;
 }
@@ -98,4 +101,19 @@ export function countryName(code: string, locale: string): string {
   } catch {
     return code;
   }
+}
+
+/** Basis points as a percentage for people: 6000 → "60", 3333 → "33.33". */
+export function bpsToPercentText(bps: number): string {
+  const whole = Math.floor(bps / 100);
+  const rest = bps % 100;
+  return rest === 0 ? String(whole) : `${whole}.${String(rest).padStart(2, '0').replace(/0$/, '')}`;
+}
+
+/** A typed percentage (up to two decimals) as basis points; null when it is not one. */
+export function percentTextToBps(text: string): number | null {
+  const m = text.trim().replace(',', '.').match(/^(\d{1,3})(?:\.(\d{1,2}))?$/);
+  if (!m) return null;
+  const bps = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+  return bps >= 1 && bps <= 10000 ? bps : null;
 }
