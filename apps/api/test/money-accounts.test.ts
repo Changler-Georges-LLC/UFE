@@ -144,11 +144,13 @@ describe('US-013 record your accounts (FR-025, FR-026)', () => {
     expect(chart.owner_capital!.balanceMinor).toBe('10000000');
   });
 
-  it('accounts in a shared space are visible space-wide; personal ones are private', async () => {
+  it('US-033: money in a household is private to whoever added it; a business\'s is the business\'s; personal is private', async () => {
     const s = await setup();
     const casa = (await request('POST', '/v1/spaces', { kind: 'household', name: 'Casa' }, s.cookie)).json().space.id;
-    const shared = (await s.create({ kind: 'bank', name: 'Cuenta del hogar' }, freshKey(), casa)).json().account;
-    expect(shared.visibility).toBe('space');
+    const mine = (await s.create({ kind: 'bank', name: 'Cuenta del hogar' }, freshKey(), casa)).json().account;
+    expect(mine.visibility).toBe('private');
+    const colmado = (await request('POST', '/v1/spaces', { kind: 'business', name: 'Colmado' }, s.cookie)).json().space.id;
+    expect((await s.create({ kind: 'bank', name: 'Cuenta del negocio' }, freshKey(), colmado)).json().account.visibility).toBe('space');
     expect((await s.create({ kind: 'cash', name: 'Cartera' })).json().account.visibility).toBe('private');
   });
 

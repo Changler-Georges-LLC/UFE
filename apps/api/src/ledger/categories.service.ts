@@ -8,6 +8,7 @@ import { SpacesService } from '../spaces/spaces.service';
 import { AccountsService } from './accounts.service';
 import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
 import { dbRefusal } from './ledger.service';
+import { initialVisibility } from './chart';
 
 export type CategoryType = 'expense' | 'income';
 
@@ -53,7 +54,8 @@ export class CategoriesService {
           code: await this.accountsService.nextCode(tx, spaceId, input.type === 'income' ? '4' : '5'),
           type: input.type,
           name: input.name,
-          visibility: space.kind === 'personal' ? 'private' : 'space',
+          visibility: initialVisibility(space.kind, null),
+          ownerUserId: actor.id,
           creationKey,
           currency: space.functionalCurrency,
           createdAt: this.clock.now(),

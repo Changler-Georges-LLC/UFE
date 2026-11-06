@@ -6,6 +6,8 @@ import { Database, DB } from '../db/database';
 import { Account, accounts, journalEntries, journalLines, MoneyKind, User } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
+import { initialVisibility } from './chart';
+import { Privacy } from '../db/privacy';
 
 export interface CreateAccountInput {
   kind: MoneyKind;
@@ -26,6 +28,7 @@ export class AccountsService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
+    private readonly privacy: Privacy,
   ) {}
 
   /**
@@ -33,7 +36,9 @@ export class AccountsService {
    * gives it its opening balance, so even the first figure comes from the ledger (rule 5).
    */
   async create(actor: User, spaceId: string, creationKey: string, input: CreateAccountInput): Promise<Account> {
-    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.accounts');
+    // US-033: in a household every member who records may add their own money — it is private to them.
+    const kind = await this.spaces.kindOf(spaceId);
+    const space = await this.spaces.requirePermission(actor.id, spaceId, kind === 'household' ? 'ledger.post' : 'ledger.accounts');
 
     const [replay] = await this.db
       .select()
@@ -77,7 +82,8 @@ export class AccountsService {
             name: input.name,
             institution: input.institution ?? null,
             moneyKind: input.kind,
-            visibility: space.kind === 'personal' ? 'private' : 'space',
+            visibility: initialVisibility(space.kind, input.kind),
+            ownerUserId: actor.id,
             creationKey,
             currency,
             createdAt: now,
@@ -135,7 +141,7 @@ export class AccountsService {
       .select()
       .from(accounts)
       .where(and(eq(accounts.id, accountId), eq(accounts.spaceId, spaceId)));
-    if (!account) throw new AppError(HttpStatus.NOT_FOUND, 'account_not_found', 'No account with this id in the space.');
+    if (!account) return this.privacy.accountNotFound(actor.id, spaceId, accountId, archived ? 'archive' : 'unarchive');
     if (account.isGroup) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'account_is_group', 'A group of accounts cannot be archived.');
     }

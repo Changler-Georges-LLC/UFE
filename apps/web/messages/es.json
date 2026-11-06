@@ -480,7 +480,10 @@
       "opening": "Escribe un monto válido, con hasta dos decimales, o déjalo en blanco.",
       "currency": "Por ahora, las cuentas usan la moneda del espacio. Las cuentas en dólares llegan pronto.",
       "generic": "No pudimos guardar la cuenta. Inténtalo de nuevo."
-    }
+    },
+    "privateTag": "Solo tú",
+    "privateNote": "Las cuentas marcadas «Solo tú» son privadas: nadie más del hogar las ve y no suman en los totales del hogar.",
+    "privateHelp": "En un hogar, esta cuenta será solo tuya: nadie más la verá —ni quien administra el hogar— y no contará en las cifras del hogar."
   },
   "cashCount": {
     "title": "Contar efectivo",

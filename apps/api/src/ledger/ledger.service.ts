@@ -19,6 +19,8 @@ import {
 } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
+import { RequestDb } from '../db/request-db';
+import { Privacy } from '../db/privacy';
 
 export interface AccountView {
   id: string;
@@ -31,6 +33,8 @@ export interface AccountView {
   moneyKind: MoneyKind | null;
   institution: string | null;
   visibility: AccountVisibility;
+  /** US-033: whose account it is; a private one is shown to this member only. */
+  ownerUserId: string | null;
   archived: boolean;
   /** DEV-027: the category this one was merged into; its own lines stay as posted. */
   mergedIntoId: string | null;
@@ -159,30 +163,45 @@ export class LedgerService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
+    private readonly requestDb: RequestDb,
+    private readonly privacy: Privacy,
   ) {}
 
   async listAccounts(userId: string, spaceId: string): Promise<AccountView[]> {
-    await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
-    const rows = await this.db
-      .select({
-        account: accounts,
-        debits: sql<string>`coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'debit'), 0)::text`,
-        credits: sql<string>`coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'credit'), 0)::text`,
-      })
-      .from(accounts)
-      .leftJoin(journalLines, eq(journalLines.accountId, accounts.id))
-      .where(eq(accounts.spaceId, spaceId))
-      .groupBy(accounts.id)
-      .orderBy(asc(accounts.code));
+    const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const query = () =>
+      this.db
+        .select({
+          account: accounts,
+          debits: sql<string>`coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'debit'), 0)::text`,
+          credits: sql<string>`coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'credit'), 0)::text`,
+        })
+        .from(accounts)
+        .leftJoin(journalLines, eq(journalLines.accountId, accounts.id))
+        .where(eq(accounts.spaceId, spaceId))
+        .groupBy(accounts.id)
+        .orderBy(asc(accounts.code));
+    // Row-level security returns only what the asker may read: the space's accounts and their own
+    // private ones (US-033).
+    const rows = await query();
+    const isPrivate = (a: { visibility: string }) => space.kind !== 'personal' && a.visibility !== 'space';
+    const net = (r: { debits: string; credits: string }) => BigInt(r.debits) - BigInt(r.credits);
+    // FR-072: in a shared space every shared figure is the household's — the asker's own private
+    // entries do not move it. Their private accounts keep their own balances, and roll into nothing.
+    const shared = rows.some(({ account }) => isPrivate(account))
+      ? new Map((await this.requestDb.asHousehold(query)).map((r) => [r.account.id, net(r)]))
+      : null;
+    const own = new Map(rows.map((r) => [r.account.id, isPrivate(r.account) ? net(r) : (shared?.get(r.account.id) ?? net(r))]));
     // A group's figure is the sum of its descendants (same type, so the sides agree); the
     // drill-down of a group covers the same descendants (US-012).
-    const own = new Map(rows.map(({ account, debits, credits }) => [account.id, BigInt(debits) - BigInt(credits)]));
     const parentOf = new Map(rows.map(({ account }) => [account.id, account.parentId]));
     const rolled = new Map(own);
-    for (const [id, net] of own) {
-      let parent = parentOf.get(id);
+    for (const { account } of rows) {
+      if (isPrivate(account)) continue;
+      const value = own.get(account.id)!;
+      let parent = parentOf.get(account.id);
       while (parent) {
-        rolled.set(parent, (rolled.get(parent) ?? 0n) + net);
+        rolled.set(parent, (rolled.get(parent) ?? 0n) + value);
         parent = parentOf.get(parent);
       }
     }
@@ -199,6 +218,7 @@ export class LedgerService {
         moneyKind: account.moneyKind,
         institution: account.institution,
         visibility: account.visibility,
+        ownerUserId: account.ownerUserId,
         archived: account.archivedAt !== null,
         mergedIntoId: account.mergedIntoId,
         required: account.templateKey !== null && REQUIRED_CATEGORY_KEYS.has(account.templateKey),
@@ -219,7 +239,7 @@ export class LedgerService {
     if (replay) return this.replayOrConflict(replay, hash);
 
     this.assertBalanced(input.lines);
-    await this.assertPostable(spaceId, input.lines);
+    await this.assertPostable(actor.id, spaceId, input.lines);
 
     try {
       const entryId = await this.db.transaction(async (tx) => {
@@ -275,7 +295,7 @@ export class LedgerService {
       .select()
       .from(journalEntries)
       .where(and(eq(journalEntries.id, entryId), eq(journalEntries.spaceId, spaceId)));
-    if (!original) throw new AppError(HttpStatus.NOT_FOUND, 'entry_not_found', 'No entry with this id in the space.');
+    if (!original) return this.privacy.entryNotFound(actor.id, spaceId, entryId, 'reverse');
 
     const hash = reversalHash(entryId, input);
     const replay = await this.findByKey(spaceId, idempotencyKey);
@@ -367,7 +387,7 @@ export class LedgerService {
       { accountId: input.toAccountId, direction: 'debit', amountMinor: input.amountMinor },
       { accountId: input.fromAccountId, direction: 'credit', amountMinor: input.amountMinor },
     ];
-    await this.assertPostable(spaceId, lines);
+    await this.assertPostable(actor.id, spaceId, lines);
     const found = await this.db
       .select({ id: accounts.id, moneyKind: accounts.moneyKind })
       .from(accounts)
@@ -424,8 +444,8 @@ export class LedgerService {
       .select({ id: journalEntries.id })
       .from(journalEntries)
       .where(and(eq(journalEntries.id, entryId), eq(journalEntries.spaceId, spaceId)));
-    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'entry_not_found', 'No entry with this id in the space.');
-    return (await this.entriesByIds([row.id]))[0]!;
+    if (!row) await this.privacy.entryNotFound(userId, spaceId, entryId, 'read');
+    return (await this.entriesByIds([row!.id]))[0]!;
   }
 
   async listEntries(userId: string, spaceId: string, limit: number): Promise<EntryView[]> {
@@ -462,7 +482,7 @@ export class LedgerService {
     }
   }
 
-  private async assertPostable(spaceId: string, lines: LineInput[]): Promise<void> {
+  private async assertPostable(userId: string, spaceId: string, lines: LineInput[]): Promise<void> {
     const ids = [...new Set(lines.map((l) => l.accountId))];
     const found = await this.db
       .select()
@@ -471,12 +491,9 @@ export class LedgerService {
     const byId = new Map<string, Account>(found.map((a) => [a.id, a]));
     for (const id of ids) {
       const account = byId.get(id);
-      // An account of another space looks exactly like one that does not exist.
-      if (!account) {
-        throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_found', 'Unknown account for this space.', {
-          accountId: id,
-        });
-      }
+      // An account of another space, or private to another member, looks exactly like one that does
+      // not exist (the second is recorded, AC-07.8).
+      if (!account) return this.privacy.accountNotFound(userId, spaceId, id, 'post', HttpStatus.BAD_REQUEST);
       if (account.isGroup || account.archivedAt) {
         throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_postable', 'This account cannot receive entries.', {
           accountId: id,

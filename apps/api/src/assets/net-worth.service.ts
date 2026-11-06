@@ -6,6 +6,7 @@ import { Database, DB } from '../db/database';
 import { accounts, AccountType, AssetCategory, assets, assetValuations, journalEntries, journalLines, MoneyKind, ValuationBasis } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { AssetStanding, standingOf } from './assets.service';
+import { RequestDb } from '../db/request-db';
 
 export interface NetWorthAccount {
   id: string;
@@ -64,66 +65,69 @@ export class NetWorthService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
+    private readonly requestDb: RequestDb,
   ) {}
 
   async compute(userId: string, spaceId: string, asOf?: string): Promise<NetWorthView> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
-    const date = asOf ?? today;
-    if (date > today) throw new AppError(HttpStatus.BAD_REQUEST, 'as_of_in_future', 'Net worth is of today or a day before.');
+    return this.requestDb.forSpace(space.kind, async () => {
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
+      const date = asOf ?? today;
+      if (date > today) throw new AppError(HttpStatus.BAD_REQUEST, 'as_of_in_future', 'Net worth is of today or a day before.');
 
-    const balances = await this.db
-      .select({
-        id: accounts.id,
-        code: accounts.code,
-        type: accounts.type,
-        templateKey: accounts.templateKey,
-        name: accounts.name,
-        moneyKind: accounts.moneyKind,
-        net: sql<string>`(coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'debit'), 0) - coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'credit'), 0))::text`,
-      })
-      .from(journalLines)
-      .innerJoin(journalEntries, eq(journalEntries.id, journalLines.entryId))
-      .innerJoin(accounts, eq(accounts.id, journalLines.accountId))
-      .where(and(eq(accounts.spaceId, spaceId), inArray(accounts.type, ['asset', 'liability'] as AccountType[]), lte(journalEntries.entryDate, date)))
-      .groupBy(accounts.id)
-      .orderBy(accounts.code);
-    const side = (type: AccountType) =>
-      balances
-        .filter((b) => b.type === type)
-        .map((b) => ({ ...b, balance: type === 'asset' ? BigInt(b.net) : -BigInt(b.net) }))
-        .filter((b) => b.balance !== 0n)
-        .map(({ id, code, templateKey, name, moneyKind, balance }) => ({ id, code, templateKey, name, moneyKind, balanceMinor: balance.toString() }));
-    const ledgerAssets = side('asset');
-    const ledgerLiabilities = side('liability');
+      const balances = await this.db
+        .select({
+          id: accounts.id,
+          code: accounts.code,
+          type: accounts.type,
+          templateKey: accounts.templateKey,
+          name: accounts.name,
+          moneyKind: accounts.moneyKind,
+          net: sql<string>`(coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'debit'), 0) - coalesce(sum(${journalLines.amountMinor}) filter (where ${journalLines.direction} = 'credit'), 0))::text`,
+        })
+        .from(journalLines)
+        .innerJoin(journalEntries, eq(journalEntries.id, journalLines.entryId))
+        .innerJoin(accounts, eq(accounts.id, journalLines.accountId))
+        .where(and(eq(accounts.spaceId, spaceId), inArray(accounts.type, ['asset', 'liability'] as AccountType[]), lte(journalEntries.entryDate, date)))
+        .groupBy(accounts.id)
+        .orderBy(accounts.code);
+      const side = (type: AccountType) =>
+        balances
+          .filter((b) => b.type === type)
+          .map((b) => ({ ...b, balance: type === 'asset' ? BigInt(b.net) : -BigInt(b.net) }))
+          .filter((b) => b.balance !== 0n)
+          .map(({ id, code, templateKey, name, moneyKind, balance }) => ({ id, code, templateKey, name, moneyKind, balanceMinor: balance.toString() }));
+      const ledgerAssets = side('asset');
+      const ledgerLiabilities = side('liability');
 
-    const register = await this.registerAsOf(spaceId, date);
-    const registerTotal = register.reduce((s, a) => s + (a.amountMinor === null ? 0n : BigInt(a.amountMinor)), 0n);
-    const sum = (list: { balanceMinor: string }[]) => list.reduce((s, a) => s + BigInt(a.balanceMinor), 0n);
-    const assetsTotal = sum(ledgerAssets) + registerTotal;
-    const liabilitiesTotal = sum(ledgerLiabilities);
+      const register = await this.registerAsOf(spaceId, date);
+      const registerTotal = register.reduce((s, a) => s + (a.amountMinor === null ? 0n : BigInt(a.amountMinor)), 0n);
+      const sum = (list: { balanceMinor: string }[]) => list.reduce((s, a) => s + BigInt(a.balanceMinor), 0n);
+      const assetsTotal = sum(ledgerAssets) + registerTotal;
+      const liabilitiesTotal = sum(ledgerLiabilities);
 
-    const count = (standing: AssetStanding) => register.filter((a) => a.standing === standing).length;
-    const reasons: NetWorthView['coverage']['reasons'] = [];
-    if (count('unvalued') > 0) reasons.push('unvalued_assets');
-    if (space.kind === 'business') reasons.push('invoices_not_tracked');
-    return {
-      asOf: date,
-      netWorthMinor: (assetsTotal - liabilitiesTotal).toString(),
-      assetsMinor: assetsTotal.toString(),
-      liabilitiesMinor: liabilitiesTotal.toString(),
-      accounts: { assets: ledgerAssets, liabilities: ledgerLiabilities },
-      register: { assets: register, totalMinor: registerTotal.toString() },
-      coverage: {
-        withValue: count('valued') + count('estimated'),
-        total: register.length,
-        valued: count('valued'),
-        estimated: count('estimated'),
-        unvalued: count('unvalued'),
-        level: reasons.length > 0 ? 'partial' : 'complete',
-        reasons,
-      },
-    };
+      const count = (standing: AssetStanding) => register.filter((a) => a.standing === standing).length;
+      const reasons: NetWorthView['coverage']['reasons'] = [];
+      if (count('unvalued') > 0) reasons.push('unvalued_assets');
+      if (space.kind === 'business') reasons.push('invoices_not_tracked');
+      return {
+        asOf: date,
+        netWorthMinor: (assetsTotal - liabilitiesTotal).toString(),
+        assetsMinor: assetsTotal.toString(),
+        liabilitiesMinor: liabilitiesTotal.toString(),
+        accounts: { assets: ledgerAssets, liabilities: ledgerLiabilities },
+        register: { assets: register, totalMinor: registerTotal.toString() },
+        coverage: {
+          withValue: count('valued') + count('estimated'),
+          total: register.length,
+          valued: count('valued'),
+          estimated: count('estimated'),
+          unvalued: count('unvalued'),
+          level: reasons.length > 0 ? 'partial' : 'complete',
+          reasons,
+        },
+      };
+    });
   }
 
   /** Register assets owned on the date, each with its latest valuation by then. */

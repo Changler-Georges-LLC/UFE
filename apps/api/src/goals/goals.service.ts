@@ -250,6 +250,11 @@ export class GoalsService {
     if (!account.moneyKind || account.moneyKind === 'credit_card' || account.archivedAt) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_money', 'A goal is tied to an account where money is kept.');
     }
+    // US-033: in a shared space a goal is the household's, so its progress cannot rest on one member's
+    // private balance — that would show the balance to everyone.
+    if (account.visibility !== 'space' && (await this.spaces.kindOf(spaceId)) !== 'personal') {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'account_private', 'Share this account with the household before tying a goal to it.');
+    }
     const others = await this.db
       .select({ id: goals.id, name: goals.name })
       .from(goals)

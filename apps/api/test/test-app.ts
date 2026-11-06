@@ -10,7 +10,8 @@ import { AppModule } from '../src/app.module';
 import { configureApp, fastifyAdapter } from '../src/app';
 import { Clock } from '../src/common/clock';
 import { ENV, Env, loadEnv } from '../src/config/env';
-import { Database, DB } from '../src/db/database';
+import { Database } from '../src/db/database';
+import { DbConnector, SingleConnectionConnector } from '../src/db/request-db';
 import * as schema from '../src/db/schema';
 import { MailQueue } from '../src/mail/mail-queue';
 
@@ -68,8 +69,8 @@ export async function createTestApp(env: Partial<Env> = {}): Promise<TestApp> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ENV)
     .useValue({ ...TEST_ENV, ...env })
-    .overrideProvider(DB)
-    .useValue(db)
+    .overrideProvider(DbConnector)
+    .useValue(new SingleConnectionConnector(db))
     .overrideProvider(Clock)
     .useValue(clock)
     .overrideProvider(MailQueue)

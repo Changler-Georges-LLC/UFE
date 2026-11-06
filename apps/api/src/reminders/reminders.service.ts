@@ -6,6 +6,7 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Env, ENV } from '../config/env';
 import { Database, DB } from '../db/database';
+import { RequestDb } from '../db/request-db';
 import { dueReminders, memberships, spaces, User, users } from '../db/schema';
 import { addDays } from '../income/schedule';
 import { MailQueue } from '../mail/mail-queue';
@@ -41,6 +42,7 @@ export class RemindersService {
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
     private readonly mail: MailQueue,
+    private readonly requestDb: RequestDb,
   ) {}
 
   /** Only callers with the internal token may start a run; without a token configured, there is no such route. */
@@ -59,8 +61,6 @@ export class RemindersService {
     let emails = 0;
     let items = 0;
     for (const space of all) {
-      const candidates = await this.candidates(space.id, this.today(space.timezone));
-      if (candidates.length === 0) continue;
       const people = await this.db
         .select({ user: users })
         .from(memberships)
@@ -75,7 +75,11 @@ export class RemindersService {
           ),
         );
       for (const { user } of people) {
-        const sent = await this.tell(user, space, candidates);
+        // US-033: each digest is read as its reader, so it never names what is private to someone else.
+        const sent = await this.requestDb.asUser(user.id, async () => {
+          const candidates = await this.candidates(space.id, this.today(space.timezone));
+          return candidates.length === 0 ? 0 : this.tell(user, space, candidates);
+        });
         if (sent > 0) {
           emails++;
           items += sent;

@@ -1,13 +1,25 @@
 import type { Database } from '../db/database';
-import { accounts, SpaceKind } from '../db/schema';
+import { AccountVisibility, accounts, MoneyKind, SpaceKind } from '../db/schema';
 import { CHART_TEMPLATES } from './chart-templates';
 
 type Executor = Pick<Database, 'insert'>;
 
+/**
+ * US-033 / FR-069, FR-070: who can read a new account. A personal space is private to its owner
+ * (EDS 1.4). In a household, money is private to the member who added it until they share it —
+ * joining a household does not mean surrendering privacy (AC-07.1); categories are the household's.
+ * A business's accounts are the business's.
+ */
+export function initialVisibility(kind: SpaceKind, moneyKind: MoneyKind | null | undefined): AccountVisibility {
+  if (kind === 'personal') return 'private';
+  if (kind === 'household' && moneyKind) return 'private';
+  return 'space';
+}
+
 /** FR-021: called inside the transaction that creates a space, so no space exists without a chart. */
 export async function seedChart(
   db: Executor,
-  space: { id: string; kind: SpaceKind; functionalCurrency: string },
+  space: { id: string; kind: SpaceKind; functionalCurrency: string; ownerUserId: string },
   now: Date,
 ): Promise<void> {
   const ids = new Map<string, string>();
@@ -25,8 +37,8 @@ export async function seedChart(
         templateKey: t.key,
         isGroup: t.group ?? false,
         moneyKind: t.moneyKind ?? null,
-        // A personal space is private to its owner (EDS 1.4); shared spaces start space-wide.
-        visibility: space.kind === 'personal' ? 'private' : 'space',
+        visibility: initialVisibility(space.kind, t.moneyKind),
+        ownerUserId: space.ownerUserId,
         currency: space.functionalCurrency,
         createdAt: now,
       })

@@ -18,6 +18,7 @@ import {
 import { AccountsService } from '../ledger/accounts.service';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { initialVisibility } from '../ledger/chart';
 
 /** How the agreement began, which decides the other side of its opening entry. */
 export type AgreementOrigin =
@@ -179,7 +180,8 @@ export class InformalService {
             code: await this.accountsService.nextCode(tx, spaceId, owes ? '2' : '1'),
             type: owes ? 'liability' : 'asset',
             name: owes ? `Debo a ${input.counterparty}` : `${input.counterparty} me debe`,
-            visibility: space.kind === 'personal' ? 'private' : 'space',
+            visibility: initialVisibility(space.kind, null),
+            ownerUserId: actor.id,
             currency: space.functionalCurrency,
             createdAt: now,
           })

@@ -2140,3 +2140,9 @@ h2 {
 .entries li.is-unvalued .tag {
   white-space: nowrap;
 }
+/* US-033: a member's own account in a shared space. */
+.tag-private {
+  margin-left: 6px;
+  background: var(--ink-2);
+  color: #fff;
+}

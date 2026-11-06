@@ -480,7 +480,10 @@
       "opening": "Saisissez un montant valide avec au plus deux décimales, ou laissez vide.",
       "currency": "Pour l'instant, les comptes utilisent la devise de l'espace. Les comptes en dollars arrivent bientôt.",
       "generic": "Nous n'avons pas pu enregistrer le compte. Réessayez."
-    }
+    },
+    "privateTag": "Vous seul",
+    "privateNote": "Les comptes marqués « Vous seul » sont privés : personne d’autre dans le foyer ne les voit, et ils ne comptent pas dans les totaux du foyer.",
+    "privateHelp": "Dans un foyer, ce compte est à vous seul : personne d’autre ne le voit — pas même qui gère le foyer — et il ne compte pas dans les chiffres du foyer."
   },
   "cashCount": {
     "title": "Compter les espèces",

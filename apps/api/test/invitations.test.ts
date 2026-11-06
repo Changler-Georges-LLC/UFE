@@ -279,6 +279,7 @@ describe('what the client is told it may do', () => {
       canInvite: true,
       canPost: true,
       canManageAccounts: true,
+      canAddAccounts: true,
       assignableRoles: ['administrator', 'contributor', 'viewer', 'professional'],
     });
   });
@@ -286,7 +287,7 @@ describe('what the client is told it may do', () => {
   it('a personal space offers no invitations', async () => {
     const maria = await signedIn('maria@example.com');
     const res = await request('GET', `/v1/spaces/${await personalId(maria)}`, undefined, maria);
-    expect(res.json().permissions).toEqual({ canInvite: false, canPost: true, canManageAccounts: true, assignableRoles: [] });
+    expect(res.json().permissions).toEqual({ canInvite: false, canPost: true, canManageAccounts: true, canAddAccounts: true, assignableRoles: [] });
   });
 
   it('a viewer is offered nothing', async () => {
@@ -295,7 +296,7 @@ describe('what the client is told it may do', () => {
     const casa = await createSpace(maria, 'household', 'Casa Peralta');
     await addMember('luis@example.com', casa, 'viewer');
     const res = await request('GET', `/v1/spaces/${casa}`, undefined, luis);
-    expect(res.json().permissions).toEqual({ canInvite: false, canPost: false, canManageAccounts: false, assignableRoles: [] });
+    expect(res.json().permissions).toEqual({ canInvite: false, canPost: false, canManageAccounts: false, canAddAccounts: false, assignableRoles: [] });
   });
 });
 

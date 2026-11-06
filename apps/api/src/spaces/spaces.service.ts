@@ -6,7 +6,7 @@ import { Database, DB } from '../db/database';
 import { seedChart } from '../ledger/chart';
 import { Membership, memberships, Role, Space, SpaceKind, spaces } from '../db/schema';
 
-type Executor = Pick<Database, 'insert' | 'select'>;
+type Executor = Pick<Database, 'insert' | 'select' | 'execute'>;
 
 export interface SpaceView {
   id: string;
@@ -40,6 +40,9 @@ export class SpacesService {
       .returning();
     if (!space) throw new Error('personal space was not created');
     await db.insert(memberships).values({ spaceId: space.id, userId, role: 'owner', createdAt: now });
+    // US-033: the chart is private to its owner, and Postgres shows a private row only to its owner —
+    // so for the rest of this transaction the database answers as the person just registered.
+    await db.execute(sql`select set_config('app.user_id', ${userId}, true)`);
     await seedChart(db, space, now);
     return space;
   }
@@ -69,6 +72,13 @@ export class SpacesService {
   }
 
   /** Membership first, then the role matrix. Both refusals look the same to the caller. */
+  /** The kind of a space, for rules that differ between personal and shared books. */
+  async kindOf(spaceId: string): Promise<SpaceKind> {
+    const [row] = await this.db.select({ kind: spaces.kind }).from(spaces).where(eq(spaces.id, spaceId));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'space_not_found', 'No such space.');
+    return row.kind;
+  }
+
   async requirePermission(userId: string, spaceId: string, action: Action): Promise<SpaceView> {
     const space = await this.requireMembership(userId, spaceId);
     if (!can(space.role, action)) {

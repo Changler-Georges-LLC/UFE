@@ -14,6 +14,9 @@ export interface LedgerAccount {
   name: string | null;
   isGroup: boolean;
   moneyKind?: MoneyKind | null;
+  /** US-033: 'space' is seen by the whole space; anything else by its owner alone. */
+  visibility?: 'space' | 'selected' | 'private';
+  ownerUserId?: string | null;
   institution?: string | null;
   archived: boolean;
   /** DEV-027: set on a category merged into another. */

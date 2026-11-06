@@ -36,7 +36,7 @@ export class SpacesController {
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
   ): Promise<{
     space: SpaceView;
-    permissions: { canInvite: boolean; canPost: boolean; canManageAccounts: boolean; assignableRoles: Role[] };
+    permissions: { canInvite: boolean; canPost: boolean; canManageAccounts: boolean; canAddAccounts: boolean; assignableRoles: Role[] };
   }> {
     const space = await this.spaces.requireMembership(auth.user.id, id);
     // The client draws its controls from this; the API still enforces every action itself.
@@ -46,6 +46,8 @@ export class SpacesController {
         canInvite: can(space.role, 'space.invite') && space.kind !== 'personal',
         canPost: can(space.role, 'ledger.post'),
         canManageAccounts: can(space.role, 'ledger.accounts'),
+        // US-033: in a household anyone who records may add their own money, private to them.
+        canAddAccounts: can(space.role, 'ledger.accounts') || (space.kind === 'household' && can(space.role, 'ledger.post')),
         assignableRoles: invitableRoles(space.role, space.kind),
       },
     };

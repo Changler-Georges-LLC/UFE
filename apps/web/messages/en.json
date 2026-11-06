@@ -480,7 +480,10 @@
       "opening": "Enter a valid amount with up to two decimals, or leave it blank.",
       "currency": "For now, accounts use the space currency. Dollar accounts are coming soon.",
       "generic": "We could not save the account. Try again."
-    }
+    },
+    "privateTag": "Only you",
+    "privateNote": "Accounts marked “Only you” are private: no one else in the household sees them, and they don't add to household totals.",
+    "privateHelp": "In a household this account is yours alone: no one else sees it — not even whoever runs the household — and it doesn't count in household figures."
   },
   "cashCount": {
     "title": "Count cash",

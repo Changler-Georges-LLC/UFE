@@ -6,14 +6,14 @@ import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.serv
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
-  permissions: { canManageAccounts: boolean };
+  permissions: { canAddAccounts: boolean };
 }
 
 export default async function NewAccountPage() {
   const session = await getCurrentSession();
   if (!session?.activeSpaceId) redirect('/entrar');
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${session.activeSpaceId}`);
-  if (!detail.ok || !detail.data.permissions.canManageAccounts) redirect('/libro');
+  if (!detail.ok || !detail.data.permissions.canAddAccounts) redirect('/libro');
   const locale = await getLocale();
   const { space } = detail.data;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
@@ -22,6 +22,7 @@ export default async function NewAccountPage() {
       <NewAccountForm
         spaceId={space.id}
         currency={space.functionalCurrency}
+        privateToMe={space.kind === 'household'}
         today={today}
         locale={locale}
         m={MESSAGES[locale].moneyAccounts}
