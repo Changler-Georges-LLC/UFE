@@ -1644,3 +1644,56 @@ export const memberContributions = pgTable(
 );
 
 export type MemberContribution = typeof memberContributions.$inferSelect;
+
+/** US-037 / FR-078: how a dependent is related to the household. */
+export const DEPENDENT_RELATIONSHIPS = ['child', 'parent', 'grandparent', 'sibling', 'other_relative', 'other'] as const;
+export type DependentRelationship = (typeof DEPENDENT_RELATIONSHIPS)[number];
+
+/**
+ * US-037 / FR-078: someone whose costs the household carries — a child, a parent. A name and a
+ * relationship; never an identity document.
+ */
+export const dependents = pgTable(
+  'dependents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    relationship: text('relationship').$type<DependentRelationship>().notNull(),
+    note: text('note'),
+    archivedAt: timestamptz('archived_at'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('dependents_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('dependents_space_idx').on(t.spaceId),
+    check('dependents_name_present', sql`length(btrim(${t.name})) > 0`),
+    check('dependents_relationship_known', sql`${t.relationship} in ('child', 'parent', 'grandparent', 'sibling', 'other_relative', 'other')`),
+  ],
+);
+
+/**
+ * US-037 / FR-078: a spending category whose costs belong to a dependent. A category belongs to one
+ * dependent at most, so no cost is counted twice.
+ */
+export const dependentCategories = pgTable(
+  'dependent_categories',
+  {
+    dependentId: uuid('dependent_id')
+      .notNull()
+      .references(() => dependents.id),
+    categoryAccountId: uuid('category_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.dependentId, t.categoryAccountId] }), uniqueIndex('dependent_categories_category_key').on(t.categoryAccountId)],
+);
+
+export type Dependent = typeof dependents.$inferSelect;

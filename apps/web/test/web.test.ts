@@ -8,6 +8,7 @@ import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
+import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
 import { ASSET_CATEGORIES, asOfFromParam, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
 import { ACTIONS, emergencyTarget, type GoalView, linkableAccounts, openEmergencyFund } from '@/lib/goals';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
@@ -757,5 +758,19 @@ describe('US-036 contributions on the page', () => {
       { ...base, id: 'card', type: 'liability' as const, moneyKind: 'credit_card' as const, visibility: 'space' as const, ownerUserId: 'luis' },
     ];
     expect(ownSharedMoney(list, 'luis').map((a) => a.id)).toEqual(['mine']);
+  });
+});
+
+describe('US-037 dependents on the page', () => {
+  it('offers a category that is free, or already theirs — never one that is someone else\u2019s', () => {
+    const cats = [{ id: 'school' }, { id: 'health' }, { id: 'food' }];
+    const d = (id: string, categories: string[]) => ({ id, categories: categories.map((c) => ({ id: c, monthMinor: '0', last12Minor: '0' })) }) as never;
+    const list = [d('sofia', ['school']), d('abuela', ['health'])];
+    expect(freeCategories(cats, list).map((c) => c.id)).toEqual(['food']);
+    expect(freeCategories(cats, list, 'sofia').map((c) => c.id)).toEqual(['school', 'food']);
+  });
+
+  it('names every relationship in every language', () => {
+    for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].dependents.relationships).sort()).toEqual([...RELATIONSHIPS].sort());
   });
 });

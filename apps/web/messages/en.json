@@ -1593,5 +1593,48 @@
         }
       }
     }
+  },
+  "dependents": {
+    "link": "Dependents",
+    "back": "← Home",
+    "title": "Dependents",
+    "lead": "What each person you support really costs, from the spending categories that are theirs.",
+    "empty": "No dependents added yet.",
+    "relationships": {
+      "child": "Child",
+      "parent": "Parent",
+      "grandparent": "Grandparent",
+      "sibling": "Sibling",
+      "other_relative": "Other relative",
+      "other": "Someone else"
+    },
+    "thisMonth": "This month",
+    "last12": "Last 12 months",
+    "average": "On average, {amount} a month.",
+    "noCategories": "No categories assigned: pick the ones that are theirs to see what they cost.",
+    "archivedTag": "No longer supported",
+    "edit": "Change categories",
+    "archive": "No longer supported",
+    "unarchive": "Support again",
+    "save": "Save",
+    "cancel": "Cancel",
+    "form": {
+      "title": "Add a dependent",
+      "lead": "Just a name and the relationship. No ID or other document needed.",
+      "name": "Name",
+      "relationship": "Relationship",
+      "categories": "Categories that are theirs",
+      "categoriesHelp": "A category can belong to one person only. Create their own (e.g. “Sofía's school”) in Ledger → Categories.",
+      "noFree": "Every category is already assigned.",
+      "note": "Note (optional)",
+      "submit": "Add",
+      "submitting": "Saving…",
+      "saved": "“{name}” added."
+    },
+    "errors": {
+      "name": "Enter a name.",
+      "taken": "That category already belongs to {name}.",
+      "generic": "Couldn't save. Try again."
+    }
   }
 }

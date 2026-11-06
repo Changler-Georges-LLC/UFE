@@ -1593,5 +1593,48 @@
         }
       }
     }
+  },
+  "dependents": {
+    "link": "Personnes à charge",
+    "back": "← Accueil",
+    "title": "Personnes à charge",
+    "lead": "Ce que coûte vraiment chaque personne à votre charge, d’après les catégories de dépenses qui sont les siennes.",
+    "empty": "Aucune personne à charge pour l’instant.",
+    "relationships": {
+      "child": "Enfant",
+      "parent": "Parent",
+      "grandparent": "Grand-parent",
+      "sibling": "Frère ou sœur",
+      "other_relative": "Autre membre de la famille",
+      "other": "Autre personne"
+    },
+    "thisMonth": "Ce mois-ci",
+    "last12": "12 derniers mois",
+    "average": "En moyenne, {amount} par mois.",
+    "noCategories": "Aucune catégorie attribuée : choisissez les siennes pour voir ce qu’elle coûte.",
+    "archivedTag": "Plus à charge",
+    "edit": "Changer les catégories",
+    "archive": "Plus à charge",
+    "unarchive": "De nouveau à charge",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "form": {
+      "title": "Ajouter une personne à charge",
+      "lead": "Juste un nom et le lien. Aucune pièce d’identité n’est demandée.",
+      "name": "Nom",
+      "relationship": "Lien",
+      "categories": "Catégories qui sont les siennes",
+      "categoriesHelp": "Une catégorie n’appartient qu’à une personne. Créez les siennes (par ex. « École de Sofía ») dans Livre → Catégories.",
+      "noFree": "Toutes les catégories sont déjà attribuées.",
+      "note": "Note (facultatif)",
+      "submit": "Ajouter",
+      "submitting": "Enregistrement…",
+      "saved": "« {name} » ajouté."
+    },
+    "errors": {
+      "name": "Saisissez un nom.",
+      "taken": "Cette catégorie appartient déjà à {name}.",
+      "generic": "Enregistrement impossible. Réessayez."
+    }
   }
 }
