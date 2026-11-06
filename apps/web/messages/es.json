@@ -1633,7 +1633,8 @@
         "amount": "Escribe un monto mayor que cero.",
         "exceeds": "No se puede pagar más de lo que se debe ({amount}).",
         "generic": "No se pudo guardar. Intenta de nuevo."
-      }
+      },
+      "former": "Ya no es miembro"
     }
   },
   "dependents": {
@@ -1678,5 +1679,14 @@
       "taken": "Esa categoría ya es de {name}.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
+  },
+  "leave": {
+    "title": "Salir de este espacio",
+    "lead": "Dejarás de ver este espacio de inmediato. Lo que aportaste, pagaste o se te debe queda registrado tal cual.",
+    "button": "Salir del espacio",
+    "confirm": "Sí, salir de {space}",
+    "leaving": "Saliendo…",
+    "cancel": "Cancelar",
+    "error": "No se pudo salir. Intenta de nuevo."
   }
 }

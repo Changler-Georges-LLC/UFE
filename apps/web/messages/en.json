@@ -1633,7 +1633,8 @@
         "amount": "Enter an amount above zero.",
         "exceeds": "You can't pay more than is owed ({amount}).",
         "generic": "Couldn't save. Try again."
-      }
+      },
+      "former": "No longer a member"
     }
   },
   "dependents": {
@@ -1678,5 +1679,14 @@
       "taken": "That category already belongs to {name}.",
       "generic": "Couldn't save. Try again."
     }
+  },
+  "leave": {
+    "title": "Leave this space",
+    "lead": "You'll stop seeing this space right away. What you contributed, paid or are owed stays on record as it is.",
+    "button": "Leave the space",
+    "confirm": "Yes, leave {space}",
+    "leaving": "Leaving…",
+    "cancel": "Cancel",
+    "error": "Couldn't leave. Try again."
   }
 }

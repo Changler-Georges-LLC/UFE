@@ -1633,7 +1633,8 @@
         "amount": "Saisissez un montant supérieur à zéro.",
         "exceeds": "Impossible de payer plus que ce qui est dû ({amount}).",
         "generic": "Enregistrement impossible. Réessayez."
-      }
+      },
+      "former": "N’est plus membre"
     }
   },
   "dependents": {
@@ -1678,5 +1679,14 @@
       "taken": "Cette catégorie appartient déjà à {name}.",
       "generic": "Enregistrement impossible. Réessayez."
     }
+  },
+  "leave": {
+    "title": "Quitter cet espace",
+    "lead": "Vous ne verrez plus cet espace immédiatement. Ce que vous avez apporté, payé ou ce qui vous est dû reste enregistré tel quel.",
+    "button": "Quitter l’espace",
+    "confirm": "Oui, quitter {space}",
+    "leaving": "Départ…",
+    "cancel": "Annuler",
+    "error": "Impossible de quitter. Réessayez."
   }
 }

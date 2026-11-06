@@ -18,7 +18,7 @@ import {
 import { AccountsService } from '../ledger/accounts.service';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
-import { memberAccount } from './member-accounts';
+import { isActiveMember, memberAccount } from './member-accounts';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -39,6 +39,8 @@ export interface ReimburseInput {
 export interface MemberBalance {
   userId: string;
   email: string;
+  /** US-040: no longer a member — what the household owes them stays, and can still be paid back. */
+  former: boolean;
   /** What the household still owes this member: the balance of their payable account. */
   owedMinor: string;
   advances: { id: string; description: string; categoryAccountId: string; amountMinor: string; paidOn: string; entryId: string }[];
@@ -271,6 +273,7 @@ export class AdvancesService {
     return {
       userId: memberUserId,
       email: member?.email ?? '',
+      former: !(await isActiveMember(this.db, spaceId, memberUserId)),
       owedMinor: owed.toString(),
       advances: advances.map((a) => ({ id: a.id, description: a.description, categoryAccountId: a.categoryAccountId, amountMinor: a.amountMinor.toString(), paidOn: a.paidOn, entryId: a.entryId })),
       reimbursements: reimbursements.map((r) => ({ id: r.id, fromAccountId: r.fromAccountId, amountMinor: r.amountMinor.toString(), settledOn: r.settledOn, entryId: r.entryId })),

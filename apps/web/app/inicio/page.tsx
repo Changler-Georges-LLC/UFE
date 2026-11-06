@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { AvailablePanel } from '@/components/AvailablePanel';
 import { ComingDueCard } from '@/components/ComingDueCard';
+import { LeaveSpaceButton } from '@/components/LeaveSpaceButton';
 import { SignOutButtons } from '@/components/SignOutButtons';
 import { SpaceIcon } from '@/components/SpaceIcon';
 import { SpaceSwitcher } from '@/components/SpaceSwitcher';
@@ -139,6 +140,15 @@ export default async function SignedInHome({
               />
             )}
           </div>
+        )}
+
+        {active && active.kind !== 'personal' && active.role !== 'owner' && (
+          <LeaveSpaceButton
+            spaceId={active.id}
+            spaceName={active.name ?? ''}
+            personalSpaceId={spaces.find((s) => s.kind === 'personal')?.id ?? null}
+            m={m.leave}
+          />
         )}
 
         <section className="card" aria-labelledby="session-title">

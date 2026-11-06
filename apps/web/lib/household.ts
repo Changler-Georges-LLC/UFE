@@ -5,6 +5,8 @@ import { payFromAccounts } from '@/lib/spending';
 export interface MemberBalance {
   userId: string;
   email: string;
+  /** US-040: no longer a member; what is owed stays. */
+  former?: boolean;
   owedMinor: string;
   advances: { id: string; description: string; categoryAccountId: string; amountMinor: string; paidOn: string; entryId: string }[];
   reimbursements: { id: string; fromAccountId: string; amountMinor: string; settledOn: string; entryId: string }[];
@@ -19,7 +21,7 @@ export function householdMoney(accounts: LedgerAccount[]): LedgerAccount[] {
 export interface ContributionMonth {
   month: string;
   totalMinor: string;
-  members: { userId: string; email: string; monthMinor: string; allTimeMinor: string }[];
+  members: { userId: string; email: string; former?: boolean; monthMinor: string; allTimeMinor: string }[];
   contributions: {
     id: string;
     memberUserId: string;

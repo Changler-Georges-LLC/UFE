@@ -205,7 +205,10 @@ export function MemberOwed({
     <section className="card wide-card" aria-labelledby={`owed-${member.userId}`}>
       <div className="card-head">
         <h2 id={`owed-${member.userId}`}>{isMe ? m.toYou : format(m.toMember, { email: member.email })}</h2>
-        <span className={`tag ${owed ? 'tag-orange' : ''}`}>{owed ? m.open : m.settled}</span>
+        <span className="goal-tags">
+          {member.former && <span className="tag">{m.shares.former}</span>}
+          <span className={`tag ${owed ? 'tag-orange' : ''}`}>{owed ? m.open : m.settled}</span>
+        </span>
       </div>
       <p className="net-worth-figure num">{money(member.owedMinor)}</p>
       <p className="hint-text">{m.owedHelp}</p>

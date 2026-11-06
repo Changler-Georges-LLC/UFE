@@ -77,7 +77,10 @@ export default async function HouseholdPage() {
                   {contributions.members.map((c) => (
                     <li key={c.userId} className="entry-row">
                       <span className="entry-main">
-                        <span className="person-name">{c.userId === session.user.id ? tc.you : c.email}</span>
+                        <span className="person-name">
+                          {c.userId === session.user.id ? tc.you : c.email}
+                          {c.former && <span className="tag">{t.shares.former}</span>}
+                        </span>
                         <span className="hint-text">{format(tc.allTime, { amount: money(c.allTimeMinor) })}</span>
                       </span>
                       <span className="num entry-amount">{money(c.monthMinor)}</span>
