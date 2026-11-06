@@ -924,7 +924,7 @@ export const budgets = pgTable(
 );
 
 /** FR-049: the five kinds of obligation. US-023 records the first three; US-024 and US-026 add the others. */
-export const OBLIGATION_KINDS = ['one_off', 'recurring_bill', 'subscription', 'instalment_plan', 'informal'] as const;
+export const OBLIGATION_KINDS = ['one_off', 'recurring_bill', 'subscription', 'instalment_plan', 'informal', 'family_support'] as const;
 export type ObligationKind = (typeof OBLIGATION_KINDS)[number];
 
 /** How often an obligation falls due. `once` is a one-off bill: its single date is `startsOn`. */
@@ -957,6 +957,8 @@ export const obligations = pgTable(
     /** The last day it produces instances; null while it runs. A cancelled subscription gets one. */
     endsOn: date('ends_on', { mode: 'string' }),
     note: text('note'),
+    /** US-038 / FR-079: where support to a relative goes, as an ISO 3166 country code, when it goes abroad. */
+    destinationCountry: text('destination_country'),
     /** US-024: an instalment plan's debt; paying an instance posts a split repayment. */
     debtId: uuid('debt_id').references((): AnyPgColumn => debts.id),
     actorUserId: uuid('actor_user_id')
@@ -968,7 +970,9 @@ export const obligations = pgTable(
   (t) => [
     uniqueIndex('obligations_idempotency_key').on(t.spaceId, t.idempotencyKey),
     index('obligations_space_idx').on(t.spaceId),
-    check('obligations_kind_known', sql`${t.kind} in ('one_off', 'recurring_bill', 'subscription', 'instalment_plan', 'informal')`),
+    check('obligations_kind_known', sql`${t.kind} in ('one_off', 'recurring_bill', 'subscription', 'instalment_plan', 'informal', 'family_support')`),
+    check('obligations_country_iso', sql`${t.destinationCountry} is null or ${t.destinationCountry} ~ '^[A-Z]{2}$'`),
+    check('obligations_country_only_support', sql`${t.destinationCountry} is null or ${t.kind} = 'family_support'`),
     check('obligations_cadence_known', sql`${t.cadence} in ('once', 'monthly', 'twice_monthly', 'biweekly', 'yearly')`),
     check('obligations_once_iff_one_off', sql`(${t.kind} = 'one_off') = (${t.cadence} = 'once')`),
     check(

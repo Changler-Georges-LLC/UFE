@@ -997,7 +997,8 @@
       "recurring_bill": "Facture récurrente",
       "subscription": "Abonnement",
       "instalment_plan": "Paiement échelonné",
-      "informal": "Accord informel"
+      "informal": "Accord informel",
+      "family_support": "Aide à la famille"
     },
     "cadences": {
       "once": "Une fois",
@@ -1079,7 +1080,11 @@
         "twice_monthly": "Chaque quinzaine",
         "biweekly": "Toutes les deux semaines",
         "yearly": "Chaque année"
-      }
+      },
+      "recipient": "Qui la reçoit",
+      "recipientHint": "Maman à New York, mon frère à Madrid…",
+      "country": "Pays de destination",
+      "countryHome": "Dans le pays"
     },
     "errors": {
       "payee": "Indiquez qui vous payez.",

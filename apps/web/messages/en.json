@@ -997,7 +997,8 @@
       "recurring_bill": "Recurring bill",
       "subscription": "Subscription",
       "instalment_plan": "Instalment plan",
-      "informal": "Informal agreement"
+      "informal": "Informal agreement",
+      "family_support": "Support for relatives"
     },
     "cadences": {
       "once": "Once",
@@ -1079,7 +1080,11 @@
         "twice_monthly": "Every quincena",
         "biweekly": "Every two weeks",
         "yearly": "Every year"
-      }
+      },
+      "recipient": "Who receives it",
+      "recipientHint": "Mom in New York, my brother in Madrid…",
+      "country": "Country it goes to",
+      "countryHome": "Within the country"
     },
     "errors": {
       "payee": "Say who you pay.",

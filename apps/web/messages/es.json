@@ -997,7 +997,8 @@
       "recurring_bill": "Factura que se repite",
       "subscription": "Suscripción",
       "instalment_plan": "Plan de cuotas",
-      "informal": "Acuerdo informal"
+      "informal": "Acuerdo informal",
+      "family_support": "Ayuda a familiares"
     },
     "cadences": {
       "once": "Una vez",
@@ -1079,7 +1080,11 @@
         "twice_monthly": "Cada quincena",
         "biweekly": "Cada dos semanas",
         "yearly": "Cada año"
-      }
+      },
+      "recipient": "A quién se la envías",
+      "recipientHint": "Mamá en Nueva York, mi hermano en Madrid…",
+      "country": "A qué país va",
+      "countryHome": "Dentro del país"
     },
     "errors": {
       "payee": "Escribe a quién le pagas.",

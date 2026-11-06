@@ -12,7 +12,7 @@ import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
 import { ASSET_CATEGORIES, asOfFromParam, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
 import { ACTIONS, emergencyTarget, type GoalView, linkableAccounts, openEmergencyFund } from '@/lib/goals';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
-import { comingDue, instancePath } from '@/lib/obligations';
+import { comingDue, countryName, instancePath, RECORDABLE_KINDS } from '@/lib/obligations';
 import { categoryGroups } from '@/lib/ledger';
 import { monthFromParam, shiftMonth, usedPercent } from '@/lib/budgets';
 import { allocate, payFromAccounts, receiptProblem, refundable, spendCategories } from '@/lib/spending';
@@ -772,5 +772,17 @@ describe('US-037 dependents on the page', () => {
 
   it('names every relationship in every language', () => {
     for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].dependents.relationships).sort()).toEqual([...RELATIONSHIPS].sort());
+  });
+});
+
+describe('US-038 support for relatives on the page', () => {
+  it('names a destination country in the reader\u2019s language', () => {
+    expect(countryName('US', 'es')).toBe('Estados Unidos');
+    expect(countryName('ES', 'en')).toBe('Spain');
+    expect(countryName('PR', 'fr')).toBe('Porto Rico');
+  });
+
+  it('every recordable kind has a name in every language', () => {
+    for (const locale of LOCALES) for (const k of RECORDABLE_KINDS) expect(MESSAGES[locale].obligations.kinds[k]).toBeTruthy();
   });
 });

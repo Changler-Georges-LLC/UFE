@@ -1,4 +1,4 @@
-export type ObligationKind = 'one_off' | 'recurring_bill' | 'subscription' | 'instalment_plan' | 'informal';
+export type ObligationKind = 'one_off' | 'recurring_bill' | 'subscription' | 'instalment_plan' | 'informal' | 'family_support';
 export type ObligationCadence = 'once' | 'monthly' | 'twice_monthly' | 'biweekly' | 'yearly';
 
 export interface DueInstance {
@@ -30,6 +30,8 @@ export interface ObligationView {
   startsOn: string;
   endsOn: string | null;
   note: string | null;
+  /** US-038: for support sent abroad, the ISO 3166 country it goes to. */
+  destinationCountry?: string | null;
   next: DueInstance | null;
   createdAt: string;
 }
@@ -45,7 +47,7 @@ export interface ObligationsOutlook {
 }
 
 /** The kinds US-023 records; instalment plans and informal agreements come with their own stories. */
-export const RECORDABLE_KINDS = ['recurring_bill', 'subscription', 'one_off'] as const;
+export const RECORDABLE_KINDS = ['recurring_bill', 'subscription', 'family_support', 'one_off'] as const;
 export const REPEATING_CADENCES = ['monthly', 'twice_monthly', 'biweekly', 'yearly'] as const;
 
 /** Where an action on one instance goes; the scheduled date names it even when it was moved. */
@@ -84,4 +86,16 @@ export function comingDue(
   ].sort((x, y) => x.dueOn.localeCompare(y.dueOn) || x.label.localeCompare(y.label));
   const lapsedPeople = owedToPeople.filter((a) => a.direction === 'i_owe' && a.state === 'overdue').length;
   return { items, lapsedCount: outlook.lapsed.length + lapsedPeople };
+}
+
+/** US-038: where support is most often sent from the Dominican Republic; any other code may be typed. */
+export const COMMON_DESTINATIONS = ['US', 'ES', 'PR', 'IT', 'CA', 'HT', 'VE', 'CO', 'PA', 'MX'] as const;
+
+/** A country's name in the reader's language, from its ISO code. */
+export function countryName(code: string, locale: string): string {
+  try {
+    return new Intl.DisplayNames([locale === 'es' ? 'es-DO' : locale], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
 }
