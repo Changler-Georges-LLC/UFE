@@ -1519,5 +1519,50 @@
     "errors": {
       "date": "Pick today or an earlier date."
     }
+  },
+  "household": {
+    "link": "Paid for the household",
+    "back": "← Home",
+    "title": "Paid for the household",
+    "lead": "When someone pays a household bill with their own money, the household owes it to them. Here is what is owed to each person and when it was paid back.",
+    "empty": "No one has paid a household bill out of pocket yet.",
+    "toYou": "The household owes you",
+    "toMember": "The household owes {email}",
+    "open": "Open",
+    "settled": "Settled",
+    "owedHelp": "It's a household debt, not your expense. Paying it back is income to no one.",
+    "reimbursedFrom": "Paid back from {account}",
+    "pay": {
+      "open": "Pay back",
+      "amount": "Amount",
+      "amountHelp": "Leave it empty to pay back everything owed.",
+      "date": "Date",
+      "from": "From the household account",
+      "submit": "Record payment",
+      "working": "Saving…",
+      "cancel": "Cancel",
+      "noShared": "Share an account with the whole household to pay back from it."
+    },
+    "form": {
+      "title": "I paid a household bill",
+      "lead": "With your own money. It counts as household spending and the household owes it to you.",
+      "description": "What you paid",
+      "descriptionHint": "November electricity, groceries…",
+      "amount": "Amount",
+      "date": "When",
+      "category": "Household category",
+      "submit": "Record",
+      "submitting": "Saving…",
+      "saved": "Done: the household owes you {amount} more."
+    },
+    "errors": {
+      "description": "Say what you paid.",
+      "amount": "Enter an amount above zero.",
+      "exceeds": "You can't pay back more than is owed ({amount}).",
+      "nothingOwed": "The household no longer owes anything.",
+      "notShared": "Pay back from an account the whole household shares.",
+      "future": "The date can't be in the future.",
+      "generic": "Couldn't save. Try again."
+    }
   }
 }

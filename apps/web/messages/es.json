@@ -1519,5 +1519,50 @@
     "errors": {
       "date": "Elige una fecha de hoy o antes."
     }
+  },
+  "household": {
+    "link": "Pagos por el hogar",
+    "back": "← Inicio",
+    "title": "Pagos por el hogar",
+    "lead": "Cuando alguien paga una cuenta del hogar con su propio dinero, el hogar se lo debe. Aquí queda lo que se debe a cada quien y cuándo se devolvió.",
+    "empty": "Nadie ha pagado todavía una cuenta del hogar de su bolsillo.",
+    "toYou": "El hogar te debe",
+    "toMember": "El hogar le debe a {email}",
+    "open": "Pendiente",
+    "settled": "Al día",
+    "owedHelp": "Es una deuda del hogar, no un gasto tuyo. Devolverla no es ingreso para nadie.",
+    "reimbursedFrom": "Devuelto desde {account}",
+    "pay": {
+      "open": "Devolver",
+      "amount": "Monto",
+      "amountHelp": "Déjalo vacío para devolver todo lo que se debe.",
+      "date": "Fecha",
+      "from": "Desde la cuenta del hogar",
+      "submit": "Registrar devolución",
+      "working": "Guardando…",
+      "cancel": "Cancelar",
+      "noShared": "Comparte una cuenta con todo el hogar para devolver desde ella."
+    },
+    "form": {
+      "title": "Pagué una cuenta del hogar",
+      "lead": "Con tu propio dinero. Cuenta como gasto del hogar y el hogar te lo debe.",
+      "description": "Qué pagaste",
+      "descriptionHint": "Luz de noviembre, compra del súper…",
+      "amount": "Monto",
+      "date": "Cuándo",
+      "category": "Categoría del hogar",
+      "submit": "Registrar",
+      "submitting": "Guardando…",
+      "saved": "Listo: el hogar te debe {amount} más."
+    },
+    "errors": {
+      "description": "Escribe qué pagaste.",
+      "amount": "Escribe un monto mayor que cero.",
+      "exceeds": "No se puede devolver más de lo que se debe ({amount}).",
+      "nothingOwed": "El hogar ya no le debe nada.",
+      "notShared": "Devuelve desde una cuenta que comparte todo el hogar.",
+      "future": "La fecha no puede ser futura.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
   }
 }

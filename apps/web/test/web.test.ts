@@ -7,6 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
+import { householdMoney } from '@/lib/household';
 import { ASSET_CATEGORIES, asOfFromParam, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
 import { ACTIONS, emergencyTarget, type GoalView, linkableAccounts, openEmergencyFund } from '@/lib/goals';
 import { percentToBps, principalShare, savingsVsMinimums } from '@/lib/debts';
@@ -730,5 +731,18 @@ describe('US-032 net worth on the page', () => {
       expect(format(c, { withValue: '6', total: '9' })).toMatch(/6.*9/);
     }
     expect(format(MESSAGES.es.netWorth.coverage, { withValue: '6', total: '9' })).toBe('6 de 9 bienes con valor');
+  });
+});
+
+describe('US-035 paying members back on the page', () => {
+  it('offers only money the whole household shares to pay a member back from', () => {
+    const base = { parentId: null, code: '', templateKey: null, name: 'x', isGroup: false, archived: false, balanceMinor: '0' };
+    const list = [
+      { ...base, id: 'shared', type: 'asset' as const, moneyKind: 'bank' as const, visibility: 'space' as const },
+      { ...base, id: 'mine', type: 'asset' as const, moneyKind: 'cash' as const, visibility: 'private' as const },
+      { ...base, id: 'two', type: 'asset' as const, moneyKind: 'savings' as const, visibility: 'selected' as const },
+      { ...base, id: 'food', type: 'expense' as const, moneyKind: null, visibility: 'space' as const },
+    ];
+    expect(householdMoney(list).map((a) => a.id)).toEqual(['shared']);
   });
 });

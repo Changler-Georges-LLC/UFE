@@ -107,6 +107,11 @@ export default async function SignedInHome({
               <Link href="/patrimonio" className="btn btn-ghost">
                 {m.netWorth.link}
               </Link>
+              {active.kind === 'household' && (
+                <Link href="/hogar" className="btn btn-ghost">
+                  {m.household.link}
+                </Link>
+              )}
               {active.kind === 'personal' && (
                 <Link href="/ingresos" className="btn btn-ghost">
                   {m.income.link}

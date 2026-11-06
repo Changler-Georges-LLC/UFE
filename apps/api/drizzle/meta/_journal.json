@@ -197,6 +197,13 @@
       "when": 1793943378156,
       "tag": "0027_account_sharing",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1793944147356,
+      "tag": "0028_member_advances",
+      "breakpoints": true
     }
   ]
 }
