@@ -83,6 +83,23 @@ export interface Statements {
   };
 }
 
+/**
+ * US-056 / FR-111, AC-10.5: what changed after a close, never folded into its snapshot. A correction
+ * is a reversal in the open period of an entry from the closed month, and names that entry; an entry
+ * dated inside the month after the snapshot was taken can only have been posted while it was reopened.
+ */
+export interface ChangeView {
+  entryId: string;
+  kind: 'correction' | 'posted_while_reopened';
+  entryDate: string;
+  recordedAt: string;
+  description: string;
+  amountMinor: string;
+  reversalReason: string | null;
+  reversalNote: string | null;
+  original: { entryId: string; entryDate: string; description: string } | null;
+}
+
 export interface StatementsView {
   /** AC-10.9: a month not closed still gets its statements, labelled as such — never refused. */
   label: 'closed' | 'unclosed';
@@ -90,6 +107,8 @@ export interface StatementsView {
   /** The snapshot's hash when closed: the bytes a third party can check. */
   statementsHash: string | null;
   closedAt: string | null;
+  /** AC-10.5: beside the unchanged snapshot, every change made since it was taken. */
+  changedSinceClose: ChangeView[];
 }
 
 const monthRe = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -237,8 +256,65 @@ export class CloseService {
       .select()
       .from(periodCloses)
       .where(and(eq(periodCloses.spaceId, spaceId), eq(periodCloses.month, month), isNull(periodCloses.reopenedAt)));
-    if (closed) return { label: 'closed', statements: JSON.parse(closed.statements) as Statements, statementsHash: closed.statementsHash, closedAt: closed.closedAt.toISOString() };
-    return { label: 'unclosed', statements: await this.build(userId, spaceId, month), statementsHash: null, closedAt: null };
+    if (closed) {
+      return {
+        label: 'closed',
+        statements: JSON.parse(closed.statements) as Statements,
+        statementsHash: closed.statementsHash,
+        closedAt: closed.closedAt.toISOString(),
+        changedSinceClose: await this.changesOf(closed),
+      };
+    }
+    return { label: 'unclosed', statements: await this.build(userId, spaceId, month), statementsHash: null, closedAt: null, changedSinceClose: [] };
+  }
+
+  /** US-056: what changed since a close — in force or reopened — each change naming what it corrects. */
+  async changes(userId: string, spaceId: string, closeId: string): Promise<ChangeView[]> {
+    await this.business(userId, spaceId, 'ledger.read');
+    const [row] = await this.db.select().from(periodCloses).where(and(eq(periodCloses.id, closeId), eq(periodCloses.spaceId, spaceId)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'close_not_found', 'No close with this id in the business.');
+    return this.changesOf(row);
+  }
+
+  private async changesOf(close: PeriodClose): Promise<ChangeView[]> {
+    const rows = await this.db.execute(sql`
+      select e.id, e.entry_date::text as entry_date, e.created_at, e.description, e.reversal_reason, e.reversal_note,
+             o.id as original_id, o.entry_date::text as original_date, o.description as original_description,
+             (select coalesce(sum(l.amount_minor), 0) from journal_lines l where l.entry_id = e.id and l.direction = 'debit')::text as amount,
+             e.entry_date <= ${close.periodEnd} as inside
+        from journal_entries e
+        left join journal_entries o on o.id = e.reverses_entry_id
+       where e.space_id = ${close.spaceId} and e.created_at > ${close.closedAt}
+         and ((e.entry_date >= ${close.periodStart} and e.entry_date <= ${close.periodEnd})
+              or (o.entry_date >= ${close.periodStart} and o.entry_date <= ${close.periodEnd}))
+       order by e.created_at, e.id
+    `).then(
+      (r) =>
+        r.rows as {
+          id: string;
+          entry_date: string;
+          created_at: Date | string;
+          description: string;
+          reversal_reason: string | null;
+          reversal_note: string | null;
+          original_id: string | null;
+          original_date: string | null;
+          original_description: string | null;
+          amount: string;
+          inside: boolean;
+        }[],
+    );
+    return rows.map((r) => ({
+      entryId: r.id,
+      kind: r.inside ? 'posted_while_reopened' : 'correction',
+      entryDate: r.entry_date,
+      recordedAt: new Date(r.created_at).toISOString(),
+      description: r.description,
+      amountMinor: r.amount,
+      reversalReason: r.reversal_reason,
+      reversalNote: r.reversal_note,
+      original: r.original_id ? { entryId: r.original_id, entryDate: r.original_date!, description: r.original_description! } : null,
+    }));
   }
 
   /** The snapshot exactly as stored, for a byte-for-byte check or an export. */

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
-import { CloseChecklist, CloseService, CloseView, StatementsView } from './close.service';
+import { ChangeView, CloseChecklist, CloseService, CloseView, StatementsView } from './close.service';
 import { RolloverService, RolloverView } from './rollover.service';
 import { MonthSummary, SummaryService } from './summary.service';
 
@@ -80,6 +80,16 @@ export class PeriodsController {
     @Body() body: ReopenDto,
   ): Promise<{ close: CloseView }> {
     return { close: await this.closing.reopen(auth.user, spaceId, closeId, body.reason) };
+  }
+
+  /** US-056 / FR-111: what changed since this close, each correction naming the entry it corrects. */
+  @Get('closes/:closeId/changes')
+  async changes(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('closeId', SpaceId) closeId: string,
+  ): Promise<{ changes: ChangeView[] }> {
+    return { changes: await this.closing.changes(auth.user.id, spaceId, closeId) };
   }
 
   @Get('closes/:closeId/snapshot')

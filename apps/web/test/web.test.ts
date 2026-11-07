@@ -10,7 +10,7 @@ import { byDirection } from '@/lib/informal';
 import { ADJUSTMENT_REASONS, ITEM_KINDS, REASONS_THAT_ADD } from '@/lib/inventory';
 import { PETTY_CASH_MOVEMENT_KINDS } from '@/lib/petty-cash';
 import { TILL_STATUSES } from '@/lib/till';
-import { BLOCKER_KINDS, CARRY_GROUPS, CLOSE_CHECKS, previousMonth } from '@/lib/periods';
+import { BLOCKER_KINDS, CARRY_GROUPS, CHANGE_KINDS, CLOSE_CHECKS, previousMonth } from '@/lib/periods';
 import { RECONCILIATION_STATES, UNREADABLE_REASONS, VARIANCE_REASONS } from '@/lib/reconciliation';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
@@ -876,6 +876,8 @@ describe('US-047 stock on the page', () => {
     for (const locale of LOCALES) {
       expect(Object.keys(MESSAGES[locale].periodClose.checks).sort()).toEqual([...CLOSE_CHECKS].sort());
       expect(Object.keys(MESSAGES[locale].periodClose.blockers).sort()).toEqual([...BLOCKER_KINDS].sort());
+      // US-056: every kind of change after a close has a label.
+      expect(Object.keys(MESSAGES[locale].periodClose.changeKinds).sort()).toEqual([...CHANGE_KINDS].sort());
     }
   });
 

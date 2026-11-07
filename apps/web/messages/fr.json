@@ -2467,6 +2467,22 @@
     },
     "reopenedTitle": "Clôtures précédentes de ce mois",
     "reopenedRow": "Clôturé le {closed} · rouvert le {reopened}",
-    "ownerOnly": "Seul le propriétaire peut rouvrir un mois clôturé."
+    "ownerOnly": "Seul le propriétaire peut rouvrir un mois clôturé.",
+    "changesTitle": "Modifié depuis la clôture",
+    "changesHelp": "Les états conservés ne changent pas. Ce qui a été corrigé ensuite apparaît ici, dans la période ouverte, avec ce qu’il corrige.",
+    "changesNone": "Rien n’a changé depuis la clôture.",
+    "changeKinds": {
+      "correction": "Correction",
+      "posted_while_reopened": "Enregistré pendant la réouverture"
+    },
+    "corrects": "Corrige : {description} du {date}",
+    "reversalReasons": {
+      "duplicate": "Doublon",
+      "wrong_amount": "Mauvais montant",
+      "wrong_account": "Mauvais compte",
+      "wrong_date": "Mauvaise date",
+      "not_mine": "Pas à moi",
+      "other": "Autre"
+    }
   }
 }

@@ -2467,6 +2467,22 @@
     },
     "reopenedTitle": "Earlier closes of this month",
     "reopenedRow": "Closed on {closed} · reopened on {reopened}",
-    "ownerOnly": "Only the owner can reopen a closed month."
+    "ownerOnly": "Only the owner can reopen a closed month.",
+    "changesTitle": "Changed since the close",
+    "changesHelp": "The kept statements do not change. What was corrected afterwards shows here, in the open period, with what it corrects.",
+    "changesNone": "Nothing has changed since the close.",
+    "changeKinds": {
+      "correction": "Correction",
+      "posted_while_reopened": "Recorded while reopened"
+    },
+    "corrects": "Corrects: {description} of {date}",
+    "reversalReasons": {
+      "duplicate": "Duplicate",
+      "wrong_amount": "Wrong amount",
+      "wrong_account": "Wrong account",
+      "wrong_date": "Wrong date",
+      "not_mine": "Not mine",
+      "other": "Other"
+    }
   }
 }

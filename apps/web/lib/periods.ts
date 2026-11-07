@@ -110,10 +110,25 @@ export interface StatementLine {
   amountMinor: string;
 }
 
+/** US-056 / FR-111: a change made after a close, beside its unchanged snapshot. */
+export const CHANGE_KINDS = ['correction', 'posted_while_reopened'] as const;
+export interface ChangeView {
+  entryId: string;
+  kind: (typeof CHANGE_KINDS)[number];
+  entryDate: string;
+  recordedAt: string;
+  description: string;
+  amountMinor: string;
+  reversalReason: string | null;
+  reversalNote: string | null;
+  original: { entryId: string; entryDate: string; description: string } | null;
+}
+
 export interface StatementsView {
   label: 'closed' | 'unclosed';
   statementsHash: string | null;
   closedAt: string | null;
+  changedSinceClose: ChangeView[];
   statements: {
     month: string;
     periodEnd: string;
