@@ -307,7 +307,8 @@
     "health_contribution": "Assurance santé (SFS)",
     "pension_contribution": "Retraite (AFP)",
     "other_deductions": "Autres retenues sur salaire",
-    "sales_discounts": "Remises accordées"
+    "sales_discounts": "Remises accordées",
+    "bad_debts": "Créances irrécouvrables"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -1943,6 +1944,28 @@
         "terms": "Entre 0 et 365 jours.",
         "generic": "Enregistrement impossible. Réessayez."
       }
+    }
+  },
+  "writeOff": {
+    "open": "Passer en perte",
+    "lead": "Ce qui reste ({amount}) passe en créances irrécouvrables. La facture quitte les montants dus et reste dans l’historique avec son motif.",
+    "reason": "Motif",
+    "note": "Note (facultatif)",
+    "noteRequired": "Expliquez le motif",
+    "submit": "Passer en perte",
+    "working": "Enregistrement…",
+    "cancel": "Annuler",
+    "history": "Passée en perte le {date} : {amount} · {reason}",
+    "reasons": {
+      "customer_unreachable": "Client injoignable",
+      "customer_insolvent": "Client insolvable",
+      "disputed": "Facture contestée",
+      "too_small_to_pursue": "Trop faible pour être poursuivie",
+      "other": "Autre"
+    },
+    "errors": {
+      "note": "Écrivez le motif.",
+      "generic": "Enregistrement impossible. Réessayez."
     }
   }
 }

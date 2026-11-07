@@ -2,6 +2,7 @@ import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDP
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
+import { WRITE_OFF_REASONS } from '../db/schema';
 import type { ActiveSession } from '../auth/session.service';
 import { MonthQueryDto } from '../household/contributions.controller';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
@@ -41,6 +42,13 @@ export const PaymentSchema = z.object({
   note: Text(200).optional(),
 });
 export class PaymentDto extends createZodDto(PaymentSchema) {}
+
+export const WriteOffSchema = z.object({
+  reason: z.enum(WRITE_OFF_REASONS),
+  note: Text(200).optional(),
+  writtenOffOn: z.iso.date().optional(),
+});
+export class WriteOffDto extends createZodDto(WriteOffSchema) {}
 
 export const PromiseSchema = z.object({ promisedOn: z.iso.date().nullable() });
 export class PromiseDto extends createZodDto(PromiseSchema) {}
@@ -136,6 +144,18 @@ export class SalesController {
     @Body() body: PaymentDto,
   ): Promise<{ sale: SaleView }> {
     return { sale: await this.sales.pay(auth.user, spaceId, saleId, requireIdempotencyKey(key), body) };
+  }
+
+  /** US-045: give up on an invoice, with a reason; it leaves the open list and stays in the history. */
+  @Post('sales/:saleId/write-off')
+  @HttpCode(HttpStatus.OK)
+  async writeOff(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('saleId', Uuid) saleId: string,
+    @Body() body: WriteOffDto,
+  ): Promise<{ sale: SaleView }> {
+    return { sale: await this.sales.writeOff(auth.user, spaceId, saleId, body) };
   }
 
   /** US-043: the customer's promised payment date; null clears it. */

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { PromiseControl } from '@/components/PromiseControl';
+import { WriteOffControl } from '@/components/WriteOffControl';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
@@ -105,6 +106,7 @@ export default async function AgeingPage({ searchParams }: { searchParams: Promi
                         {permissions.canPost && a.asOf === today && (
                           <span className="expected-actions sale-pay">
                             <PromiseControl spaceId={spaceId} saleId={i.saleId} promisedOn={i.promisedOn} minDate={i.soldOn} m={t.promise} />
+                            <WriteOffControl spaceId={spaceId} saleId={i.saleId} reference={i.reference} owed={money(i.outstandingMinor)} m={m.writeOff} />
                           </span>
                         )}
                       </li>
