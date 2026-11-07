@@ -2093,5 +2093,75 @@
       "count_correction": "Corrección de conteo",
       "other": "Otro"
     }
+  },
+  "pettyCash": {
+    "link": "Caja chica",
+    "back": "← Inicio",
+    "title": "Caja chica",
+    "lead": "Un fondo fijo para gastos pequeños, registrados en los mismos libros. Repón lo gastado y cuenta la caja: cualquier diferencia se muestra, nunca se ajusta en silencio.",
+    "empty": "Todavía no hay caja chica. Crea el fondo con el monto que quieres mantener.",
+    "balance": "En la caja",
+    "float": "Fondo fijo",
+    "spent": "Gastado desde la última reposición",
+    "toRestore": "Para reponer",
+    "lastCount": "Último conteo, {date}: contado {counted}, esperado {expected}.",
+    "lastCountVariance": "Diferencia {amount} · {reason}",
+    "lastCountMatch": "Coincidió.",
+    "noCount": "Todavía no se ha contado.",
+    "countTitle": "Contar la caja",
+    "movementsTitle": "Movimientos",
+    "kinds": {
+      "float": "Fondo inicial",
+      "disbursement": "Gasto",
+      "top_up": "Reposición"
+    },
+    "fundForm": {
+      "title": "Nueva caja chica",
+      "name": "Nombre",
+      "nameDefault": "Caja chica",
+      "float": "Fondo fijo",
+      "from": "Sale de",
+      "date": "Fecha",
+      "submit": "Crear caja chica",
+      "submitting": "Guardando…",
+      "saved": "{name} creada con {amount}.",
+      "errors": {
+        "name": "Escribe un nombre.",
+        "float": "Escribe el monto del fondo.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "spendForm": {
+      "title": "Pagar de la caja chica",
+      "fund": "Caja",
+      "amount": "Monto",
+      "category": "Categoría",
+      "description": "Qué se pagó",
+      "descriptionHint": "Fundas, pasaje, café…",
+      "date": "Fecha",
+      "submit": "Registrar gasto",
+      "submitting": "Guardando…",
+      "saved": "Gasto de {amount} registrado.",
+      "errors": {
+        "amount": "Escribe un monto válido.",
+        "description": "Escribe qué se pagó.",
+        "petty_cash_short": "Solo hay {amount} en la caja. Repónla primero.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "topUp": {
+      "open": "Reponer",
+      "lead": "Repone lo gastado para volver al fondo fijo.",
+      "from": "Sale de",
+      "amount": "Monto",
+      "submit": "Reponer {amount}",
+      "working": "Guardando…",
+      "cancel": "Cancelar",
+      "errors": {
+        "amount": "Escribe un monto válido.",
+        "petty_cash_full": "La caja ya está en su fondo fijo.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    }
   }
 }

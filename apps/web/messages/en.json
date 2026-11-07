@@ -2093,5 +2093,75 @@
       "count_correction": "Count correction",
       "other": "Other"
     }
+  },
+  "pettyCash": {
+    "link": "Petty cash",
+    "back": "← Home",
+    "title": "Petty cash",
+    "lead": "A fixed float for small expenses, recorded in the same books. Top up what was spent and count the box: any difference is shown, never quietly adjusted.",
+    "empty": "No petty cash yet. Create the fund with the amount you want to keep in it.",
+    "balance": "In the box",
+    "float": "Float",
+    "spent": "Spent since the last top-up",
+    "toRestore": "To top up",
+    "lastCount": "Last count, {date}: counted {counted}, expected {expected}.",
+    "lastCountVariance": "Difference {amount} · {reason}",
+    "lastCountMatch": "It matched.",
+    "noCount": "Not counted yet.",
+    "countTitle": "Count the box",
+    "movementsTitle": "Movements",
+    "kinds": {
+      "float": "Opening float",
+      "disbursement": "Expense",
+      "top_up": "Top-up"
+    },
+    "fundForm": {
+      "title": "New petty cash",
+      "name": "Name",
+      "nameDefault": "Petty cash",
+      "float": "Float",
+      "from": "Paid in from",
+      "date": "Date",
+      "submit": "Create petty cash",
+      "submitting": "Saving…",
+      "saved": "{name} created with {amount}.",
+      "errors": {
+        "name": "Enter a name.",
+        "float": "Enter the float amount.",
+        "generic": "Could not save. Try again."
+      }
+    },
+    "spendForm": {
+      "title": "Pay from petty cash",
+      "fund": "Box",
+      "amount": "Amount",
+      "category": "Category",
+      "description": "What was paid",
+      "descriptionHint": "Bags, fare, coffee…",
+      "date": "Date",
+      "submit": "Record expense",
+      "submitting": "Saving…",
+      "saved": "Expense of {amount} recorded.",
+      "errors": {
+        "amount": "Enter a valid amount.",
+        "description": "Say what was paid.",
+        "petty_cash_short": "Only {amount} in the box. Top it up first.",
+        "generic": "Could not save. Try again."
+      }
+    },
+    "topUp": {
+      "open": "Top up",
+      "lead": "Replaces what was spent, back to the float.",
+      "from": "Paid from",
+      "amount": "Amount",
+      "submit": "Top up {amount}",
+      "working": "Saving…",
+      "cancel": "Cancel",
+      "errors": {
+        "amount": "Enter a valid amount.",
+        "petty_cash_full": "The box is already at its float.",
+        "generic": "Could not save. Try again."
+      }
+    }
   }
 }
