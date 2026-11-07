@@ -2637,5 +2637,55 @@
       "onboarding_in_progress": "You already have a setup under way.",
       "generic": "Could not continue. Try again."
     }
+  },
+  "notebook": {
+    "link": "Bring in my notebook",
+    "back": "← Home",
+    "title": "Bring in my notebook",
+    "lead": "Copy one page of your notebook at a time: date, what it was and how much. Before saving you will see each row checked; nothing is ever half saved.",
+    "account": "Where the money moved",
+    "guide": "Tip: start with the latest page and work backwards. Bringing the same page in twice duplicates nothing.",
+    "date": "Date",
+    "description": "What it was",
+    "amount": "Amount",
+    "direction": "In or out",
+    "directions": {
+      "in": "In",
+      "out": "Out"
+    },
+    "category": "Category",
+    "categoryDefault": "Other (automatic)",
+    "addRow": "Add a row",
+    "removeRow": "Remove row {n}",
+    "rowLabel": "Row {n}",
+    "review": "Check",
+    "reviewing": "Checking…",
+    "save": "Save {count} movements",
+    "saving": "Saving…",
+    "edit": "Keep editing",
+    "statuses": {
+      "new": "New",
+      "already_recorded": "Already recorded",
+      "refused": "Cannot be saved"
+    },
+    "reasons": {
+      "date_in_future": "The date is in the future.",
+      "period_locked": "That month is closed.",
+      "category_not_found": "That category does not exist.",
+      "category_mismatch": "The category does not fit money in or out.",
+      "category_missing": "Choose a category."
+    },
+    "possibleDuplicate": "Duplicate? “{description}” is already there that day for the same amount.",
+    "summary": "{new} new · {already} already recorded · {refused} with problems",
+    "blocked": "Fix the marked rows: nothing is saved while any has a problem.",
+    "saved": "Done: {written} movements saved, {already} were already there.",
+    "historyTitle": "Pages brought in",
+    "historyRow": "{date} · {written} saved, {already} already there",
+    "historyEmpty": "You have not brought in a page yet.",
+    "errors": {
+      "rows": "Complete each row: date, what it was and a valid amount.",
+      "generic": "Could not continue. Try again."
+    },
+    "onboardingHint": "Do you keep your accounts in a notebook? Bring it in here."
   }
 }

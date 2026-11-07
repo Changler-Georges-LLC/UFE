@@ -2567,3 +2567,60 @@ export const onboardingProgress = pgTable(
   ],
 );
 export type OnboardingProgress = typeof onboardingProgress.$inferSelect;
+
+export const IMPORT_SOURCES = ['notebook'] as const;
+export type ImportSource = (typeof IMPORT_SOURCES)[number];
+
+/**
+ * US-060 / FR-121, FR-123: one import, committed. It records where the rows came from, which template
+ * read them and how sure that reading was, so a mis-read can be traced back to its batch and row.
+ */
+export const importBatches = pgTable(
+  'import_batches',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    source: text('source').$type<ImportSource>().notNull(),
+    templateVersion: text('template_version').notNull(),
+    /** `typed`: a person entered each field, nothing was guessed. */
+    parseConfidence: text('parse_confidence').notNull(),
+    moneyAccountId: uuid('money_account_id').references(() => accounts.id),
+    rowCount: integer('row_count').notNull(),
+    writtenCount: integer('written_count').notNull(),
+    alreadyRecordedCount: integer('already_recorded_count').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('import_batches_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    check('import_batches_source_known', sql`${t.source} in ('notebook')`),
+    check('import_batches_counts', sql`${t.writtenCount} + ${t.alreadyRecordedCount} = ${t.rowCount}`),
+  ],
+);
+export type ImportBatch = typeof importBatches.$inferSelect;
+
+/** Each row of a committed import and what became of it: the entry it wrote, or the one it already was. */
+export const importRows = pgTable(
+  'import_rows',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    batchId: uuid('batch_id')
+      .notNull()
+      .references(() => importBatches.id),
+    rowNo: integer('row_no').notNull(),
+    rowKey: text('row_key').notNull(),
+    outcome: text('outcome').$type<'written' | 'already_recorded'>().notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+  },
+  (t) => [
+    uniqueIndex('import_rows_batch_row').on(t.batchId, t.rowNo),
+    check('import_rows_outcome_known', sql`${t.outcome} in ('written', 'already_recorded')`),
+  ],
+);

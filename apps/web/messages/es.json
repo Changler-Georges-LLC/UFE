@@ -2637,5 +2637,55 @@
       "onboarding_in_progress": "Ya tienes una configuración en curso.",
       "generic": "No se pudo continuar. Intenta de nuevo."
     }
+  },
+  "notebook": {
+    "link": "Pasar mi cuaderno",
+    "back": "← Inicio",
+    "title": "Pasar mi cuaderno",
+    "lead": "Copia una página de tu cuaderno a la vez: fecha, qué fue y cuánto. Antes de guardar verás cada fila revisada; no se guarda nada a medias.",
+    "account": "Dónde se movió el dinero",
+    "guide": "Consejo: empieza por la página más reciente y ve hacia atrás. Si pasas la misma página dos veces, no se duplica nada.",
+    "date": "Fecha",
+    "description": "Qué fue",
+    "amount": "Monto",
+    "direction": "Entró o salió",
+    "directions": {
+      "in": "Entró",
+      "out": "Salió"
+    },
+    "category": "Categoría",
+    "categoryDefault": "Otros (automático)",
+    "addRow": "Agregar fila",
+    "removeRow": "Quitar fila {n}",
+    "rowLabel": "Fila {n}",
+    "review": "Revisar",
+    "reviewing": "Revisando…",
+    "save": "Guardar {count} movimientos",
+    "saving": "Guardando…",
+    "edit": "Seguir editando",
+    "statuses": {
+      "new": "Nuevo",
+      "already_recorded": "Ya estaba registrado",
+      "refused": "No se puede guardar"
+    },
+    "reasons": {
+      "date_in_future": "La fecha es futura.",
+      "period_locked": "Ese mes está cerrado.",
+      "category_not_found": "Esa categoría no existe.",
+      "category_mismatch": "La categoría no corresponde a una entrada o salida.",
+      "category_missing": "Elige una categoría."
+    },
+    "possibleDuplicate": "¿Duplicado? Ya hay «{description}» ese día por el mismo monto.",
+    "summary": "{new} nuevos · {already} ya registrados · {refused} con problemas",
+    "blocked": "Corrige las filas marcadas: no se guarda nada mientras haya alguna con problemas.",
+    "saved": "Listo: {written} movimientos guardados, {already} ya estaban.",
+    "historyTitle": "Páginas pasadas",
+    "historyRow": "{date} · {written} guardados, {already} ya estaban",
+    "historyEmpty": "Todavía no has pasado ninguna página.",
+    "errors": {
+      "rows": "Completa cada fila: fecha, qué fue y un monto válido.",
+      "generic": "No se pudo continuar. Intenta de nuevo."
+    },
+    "onboardingHint": "¿Llevas tus cuentas en un cuaderno? Pásalo aquí."
   }
 }
