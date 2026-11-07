@@ -1868,6 +1868,10 @@ export const sales = pgTable(
     dueOn: date('due_on', { mode: 'string' }),
     /** Cash only: the money account it came into. */
     moneyAccountId: uuid('money_account_id').references(() => accounts.id),
+    /** US-043 / FR-088: when the customer says they will pay. Shown beside ageing; never changes the bucket. */
+    promisedOn: date('promised_on', { mode: 'string' }),
+    /** How many times the promise date was set or moved — a moved promise stays visible. */
+    promiseChanges: integer('promise_changes').notNull().default(0),
     totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
     state: text('state').$type<SaleState>().notNull(),
     note: text('note'),
@@ -1896,6 +1900,7 @@ export const sales = pgTable(
     check('sales_due_after_sold', sql`${t.dueOn} is null or ${t.dueOn} >= ${t.soldOn}`),
     check('sales_cash_is_paid', sql`${t.kind} = 'credit' or ${t.state} = 'paid'`),
     check('sales_reference_present', sql`length(btrim(${t.reference})) > 0`),
+    check('sales_promise_only_credit', sql`${t.promisedOn} is null or (${t.kind} = 'credit' and ${t.promisedOn} >= ${t.soldOn})`),
   ],
 );
 

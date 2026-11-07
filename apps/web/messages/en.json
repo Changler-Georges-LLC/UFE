@@ -1784,7 +1784,8 @@
         "beforeSale": "A payment can't come before the invoice.",
         "generic": "Couldn't save. Try again."
       }
-    }
+    },
+    "ageingLink": "Receivables"
   },
   "customers": {
     "back": "← Sales",
@@ -1811,6 +1812,39 @@
         "terms": "Between 0 and 365 days.",
         "generic": "Couldn't save. Try again."
       }
+    }
+  },
+  "ageing": {
+    "back": "← Sales",
+    "title": "Receivables",
+    "lead": "Who owes you and how late they are, counted from the due date. A promise to pay is shown separately: it doesn't change how late it is.",
+    "asOf": "As of {date}",
+    "date": "Date",
+    "show": "Show",
+    "buckets": {
+      "current": "Current",
+      "d1_30": "1–30 days",
+      "d31_60": "31–60 days",
+      "d61_90": "61–90 days",
+      "d90_plus": "Over 90 days"
+    },
+    "invoicesTitle": "Open invoices",
+    "empty": "No one owes you at this date.",
+    "due": "due {date}",
+    "late": "{days} days late",
+    "promised": "Promised to pay on {date}",
+    "promiseBroken": "Promised to pay on {date} and didn't",
+    "moved": "date moved {count} times",
+    "customersTitle": "By customer",
+    "lateAmount": "{amount} late",
+    "promise": {
+      "set": "Note a promise",
+      "move": "Change promise",
+      "label": "Date they promised to pay",
+      "save": "Save",
+      "clear": "Remove",
+      "cancel": "Cancel",
+      "error": "Couldn't save."
     }
   }
 }

@@ -75,9 +75,14 @@ export default async function SalesPage() {
           <section className="card wide-card" aria-labelledby="sales-list-title">
             <div className="card-head">
               <h2 id="sales-list-title">{t.listTitle}</h2>
-              <Link href="/clientes" className="btn btn-ghost btn-small">
-                {t.customersLink}
-              </Link>
+              <span className="expected-actions">
+                <Link href="/cobros" className="btn btn-ghost btn-small">
+                  {t.ageingLink}
+                </Link>
+                <Link href="/clientes" className="btn btn-ghost btn-small">
+                  {t.customersLink}
+                </Link>
+              </span>
             </div>
             {month.sales.length === 0 ? (
               <p className="hint-text">{t.empty}</p>
