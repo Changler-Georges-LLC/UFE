@@ -2273,3 +2273,28 @@ h2 {
   border-radius: 10px;
   font: inherit;
 }
+/* US-044: a supplier bill's lines. */
+.bill-line {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+.bill-line input,
+.bill-line select {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  background: var(--surface);
+}
+@media (max-width: 420px) {
+  .bill-line {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .bill-line input:first-child {
+    grid-column: 1 / -1;
+  }
+}

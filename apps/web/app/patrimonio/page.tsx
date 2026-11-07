@@ -75,7 +75,7 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
           <ul className="net-worth-reasons">
             {c.reasons.map((r) => (
               <li key={r}>
-                {r === 'unvalued_assets' ? (c.unvalued === 1 ? t.reasons.unvalued_one : format(t.reasons.unvalued_assets, { count: String(c.unvalued) })) : t.reasons.supplier_bills_not_tracked}
+                {c.unvalued === 1 ? t.reasons.unvalued_one : format(t.reasons.unvalued_assets, { count: String(c.unvalued) })}
               </li>
             ))}
           </ul>

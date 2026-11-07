@@ -8,6 +8,7 @@ import { accountName, type LedgerAccount } from '@/lib/ledger';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
 
 type M = Messages['sales']['payment'];
+// The labels are shared by an invoice's payment and a bill's (US-044 passes its own).
 
 /**
  * US-042 / FR-087: money received against an invoice, in part or in full. What is left shows before
@@ -16,6 +17,8 @@ type M = Messages['sales']['payment'];
 export function InvoicePayment({
   spaceId,
   saleId,
+  path,
+  allowDiscount = true,
   reference,
   outstandingMinor,
   money,
@@ -27,6 +30,10 @@ export function InvoicePayment({
 }: {
   spaceId: string;
   saleId: string;
+  /** The payments endpoint; an invoice's by default (US-044 passes a bill's). */
+  path?: string;
+  /** Early-settlement discounts apply to invoices (FR-094), not to paying a supplier. */
+  allowDiscount?: boolean;
   reference: string;
   outstandingMinor: string;
   money: LedgerAccount[];
@@ -62,7 +69,7 @@ export function InvoicePayment({
     if (left < 0n) return setError(format(m.errors.exceeds, { amount: fmt(owed) }));
     key.current ??= crypto.randomUUID();
     setBusy(true);
-    const res = await fetch(`/v1/spaces/${spaceId}/sales/${saleId}/payments`, {
+    const res = await fetch(path ?? `/v1/spaces/${spaceId}/sales/${saleId}/payments`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'idempotency-key': key.current },
       credentials: 'same-origin',
@@ -133,6 +140,7 @@ export function InvoicePayment({
             </select>
           </div>
         </div>
+        {allowDiscount && (
         <div className="field">
           <label htmlFor={ids.discount}>{m.discount}</label>
           <div className="input-row">
@@ -142,6 +150,7 @@ export function InvoicePayment({
             {m.discountHelp}
           </span>
         </div>
+        )}
       </div>
       <p className={`hint-text ${left < 0n ? 'budget-over' : ''}`}>{left <= 0n ? (left === 0n ? m.settles : format(m.errors.exceeds, { amount: fmt(owed) })) : format(m.leaves, { amount: fmt(left) })}</p>
       <div className="settle-actions">

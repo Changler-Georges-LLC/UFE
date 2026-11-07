@@ -158,7 +158,7 @@ describe('US-041 a cash sale and a credit sale, recorded differently', () => {
     expect((await b.sell({ kind: 'cash', moneyAccountId: b.ids.bank })).json().sale.reference).toBe('R-000001');
   });
 
-  it('available money counts open invoices due within the horizon, and says supplier bills are not yet tracked', async () => {
+  it('available money counts open invoices due within the horizon', async () => {
     const b = await business();
     const juan = await b.customer();
     await b.sell({ kind: 'credit', customerId: juan.id, dueOn: '2026-11-25' });
@@ -168,7 +168,7 @@ describe('US-041 a cash sale and a credit sale, recorded differently', () => {
     const receivables = month.components.find((c: { key: string }) => c.key === 'receivables');
     expect(receivables.amountMinor).toBe('1200000');
     expect(receivables.invoices.map((i: { reference: string }) => i.reference)).toEqual(['F-000001']);
-    expect(month.confidence).toEqual({ level: 'partial', reasons: ['supplier_bills_not_tracked'] });
+    expect(month.confidence).toEqual({ level: 'complete', reasons: [] });
   });
 
   it('belongs to a business', async () => {

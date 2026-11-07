@@ -10,6 +10,7 @@ import { DueInstance, instancesBetween, isOpen } from '../obligations/instances'
 import { SpacesService } from '../spaces/spaces.service';
 import { AccountView, LedgerService } from './ledger.service';
 import { RequestDb } from '../db/request-db';
+import { PurchasesService } from '../business/purchases.service';
 import { SalesService } from '../business/sales.service';
 
 export type Horizon = 'now' | 'month' | 'all';
@@ -45,6 +46,8 @@ export interface AvailableComponent {
   obligations?: DueInstance[];
   /** US-026: informal agreements behind `receivables` (owed to you) or `commitments` (you owe). */
   agreements?: AgreementDue[];
+  /** US-044: a business's open supplier bills behind `commitments`, due by the end of the horizon (late ones included). */
+  bills?: { id: string; reference: string | null; supplierName: string; dueOn: string; outstandingMinor: string }[];
   /** US-041: a business's open invoices behind `receivables`, due within the horizon and not yet late. */
   invoices?: { id: string; reference: string; customerName: string | null; dueOn: string; outstandingMinor: string }[];
 }
@@ -106,6 +109,7 @@ export class AvailableMoneyService {
     private readonly ledger: LedgerService,
     private readonly requestDb: RequestDb,
     private readonly sales: SalesService,
+    private readonly purchases: PurchasesService,
   ) {}
 
   async compute(userId: string, spaceId: string, horizon: Horizon): Promise<AvailableMoney> {
@@ -143,8 +147,16 @@ export class AvailableMoneyService {
           : [];
       const receivables =
         owedToMe.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n) + invoices.reduce((s, i) => s + BigInt(i.outstandingMinor), 0n);
+      // US-044: a business's supplier bills are commitments like any obligation — late ones included,
+      // because they are still owed.
+      const bills =
+        space.kind === 'business'
+          ? (await this.purchases.openBills(spaceId, horizonEnd)).map((b) => ({ id: b.id, reference: b.reference, supplierName: b.supplierName, dueOn: b.dueOn, outstandingMinor: b.outstandingMinor }))
+          : [];
       const commitments =
-        owed.reduce((s, i) => s + BigInt(i.amountMinor), 0n) + payables.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n);
+        owed.reduce((s, i) => s + BigInt(i.amountMinor), 0n) +
+        payables.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n) +
+        bills.reduce((s, b) => s + BigInt(b.outstandingMinor), 0n);
 
       const total = sum(cash) + sum(banks) + receivables - commitments - held;
       const through = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : null;
@@ -161,7 +173,7 @@ export class AvailableMoneyService {
           { key: 'cash', sign: 1, amountMinor: sum(cash).toString(), connected: true, accounts: cash.map(pick) },
           { key: 'banks', sign: 1, amountMinor: sum(banks).toString(), connected: true, accounts: banks.map(pick) },
           { key: 'receivables', sign: 1, amountMinor: receivables.toString(), connected: true, agreements: owedToMe, invoices },
-          { key: 'commitments', sign: -1, amountMinor: commitments.toString(), connected: true, obligations: owed, agreements: payables },
+          { key: 'commitments', sign: -1, amountMinor: commitments.toString(), connected: true, obligations: owed, agreements: payables, bills },
           { key: 'holds', sign: -1, amountMinor: held.toString(), connected: true, holds: activeHolds },
         ],
         excluded: [
@@ -172,8 +184,8 @@ export class AvailableMoneyService {
           { key: 'expected_income', amountMinor: expected.toString(), accounts: [] },
         ],
         coverage: { includedAccounts: cash.length + banks.length, activeHolds: activeHolds.length },
-        // A business's invoices are counted (US-041); its supplier bills arrive with US-044.
-        confidence: space.kind === 'business' ? { level: 'partial', reasons: ['supplier_bills_not_tracked'] } : { level: 'complete', reasons: [] },
+        // Invoices (US-041) and supplier bills (US-044) are both counted now.
+        confidence: { level: 'complete', reasons: [] },
       };
     });
   }

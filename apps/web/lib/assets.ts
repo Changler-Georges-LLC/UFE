@@ -79,7 +79,7 @@ export interface NetWorthView {
     estimated: number;
     unvalued: number;
     level: 'complete' | 'partial';
-    reasons: ('unvalued_assets' | 'supplier_bills_not_tracked')[];
+    reasons: 'unvalued_assets'[];
   };
 }
 

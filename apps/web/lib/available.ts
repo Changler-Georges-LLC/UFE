@@ -39,6 +39,8 @@ export interface AvailableMoney {
     obligations?: DueInstance[];
     /** US-026: people behind `receivables` (they owe you) or `commitments` (you owe them). */
     agreements?: AgreementDue[];
+  /** US-044: a business's open supplier bills behind `commitments`. */
+  bills?: { id: string; reference: string | null; supplierName: string; dueOn: string; outstandingMinor: string }[];
   /** US-041: a business's open invoices behind `receivables`. */
   invoices?: { id: string; reference: string; customerName: string | null; dueOn: string; outstandingMinor: string }[];
   }[];
