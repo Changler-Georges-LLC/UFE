@@ -34,3 +34,20 @@ export function previousMonth(month: string): string {
   const [y, m] = month.split('-').map(Number) as [number, number];
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
 }
+
+/** US-053 / FR-106, FR-107: a month on any day of it. */
+export interface MonthSummary {
+  month: string;
+  asOf: string;
+  complete: boolean;
+  daysElapsed: number;
+  daysInMonth: number;
+  incomeMinor: string;
+  spendingMinor: string;
+  earnedMinor: string;
+  savings: { movedInMinor: string; movedOutMinor: string; netMinor: string };
+  debt: { openingMinor: string; closingMinor: string; changeMinor: string; borrowedMinor: string; repaidMinor: string };
+  carry: RolloverView['carry'];
+  position: RolloverView['position'];
+  nextMonth: string;
+}
