@@ -10,7 +10,7 @@ import { byDirection } from '@/lib/informal';
 import { ADJUSTMENT_REASONS, ITEM_KINDS, REASONS_THAT_ADD } from '@/lib/inventory';
 import { PETTY_CASH_MOVEMENT_KINDS } from '@/lib/petty-cash';
 import { TILL_STATUSES } from '@/lib/till';
-import { BLOCKER_KINDS, CARRY_GROUPS, CHANGE_KINDS, CLOSE_CHECKS, MONTH_STATES, previousMonth } from '@/lib/periods';
+import { BLOCKER_KINDS, CARRY_GROUPS, CHANGE_KINDS, CLOSE_CHECKS, COMPARISON_ABSENCES, MONTH_STATES, previousMonth } from '@/lib/periods';
 import { RECONCILIATION_STATES, UNREADABLE_REASONS, VARIANCE_REASONS } from '@/lib/reconciliation';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
@@ -881,6 +881,8 @@ describe('US-047 stock on the page', () => {
       // US-057: every month state has words, and the year has twelve months in every language.
       expect(Object.keys(MESSAGES[locale].yearReview.states).sort()).toEqual([...MONTH_STATES].sort());
       expect(MESSAGES[locale].yearReview.monthNames).toHaveLength(12);
+      // US-058 / FR-114: every reason a comparison can be absent is explained.
+      expect(Object.keys(MESSAGES[locale].yearReview.comparisons.absent).sort()).toEqual([...COMPARISON_ABSENCES].sort());
     }
   });
 

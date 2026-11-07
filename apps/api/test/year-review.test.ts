@@ -161,3 +161,73 @@ describe('US-057 the year so far', () => {
     for (const word of ['score', 'rank', 'benchmark', 'percentile', 'peer', 'grade']) expect(body).not.toContain(word);
   });
 });
+
+describe('US-058 compared with before', () => {
+  it('AC-10.6: with four months of history the prior-year comparison is absent, with its reason; the prior month is there', async () => {
+    const p = await personal();
+    for (const m of ['07', '08', '09']) await p.month(`2026-${m}-15`, '4000000', '2500000');
+    await p.month('2026-10-15', '4500000', '2000000');
+    const { comparisons } = await p.review();
+    expect(comparisons.lastYear).toEqual({ available: false, reason: 'no_prior_year', months: [], excluded: [], current: null, prior: null, change: null });
+    expect(comparisons.priorPeriod).toMatchObject({
+      available: true,
+      months: [{ current: '2026-10', prior: '2026-09' }],
+      current: { incomeMinor: '4500000', spendingMinor: '2000000', earnedMinor: '2500000' },
+      prior: { incomeMinor: '4000000', spendingMinor: '2500000', earnedMinor: '1500000' },
+      change: { incomeMinor: '500000', spendingMinor: '-500000', earnedMinor: '1000000' },
+    });
+  });
+
+  it('FR-114: compares the same months last year, like for like, once last year is in the record', async () => {
+    const p = await personal();
+    await p.month('2025-09-15', '3500000', '3000000');
+    await p.month('2025-10-15', '3500000', '2500000');
+    // This year's record has a gap before September; those months are missing, not compared.
+    await p.month('2026-09-15', '4000000', '2500000');
+    await p.month('2026-10-15', '4000000', '2000000');
+    const { comparisons, coverage } = await p.review();
+    expect(coverage.missing).toEqual(['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08']);
+    expect(comparisons.lastYear).toMatchObject({
+      available: true,
+      months: [
+        { current: '2026-09', prior: '2025-09' },
+        { current: '2026-10', prior: '2025-10' },
+      ],
+      excluded: [],
+      current: { incomeMinor: '8000000', spendingMinor: '4500000', earnedMinor: '3500000' },
+      prior: { incomeMinor: '7000000', spendingMinor: '5500000', earnedMinor: '1500000' },
+      change: { incomeMinor: '1000000', spendingMinor: '-1000000', earnedMinor: '2000000' },
+    });
+  });
+
+  it('FR-116: a month whose counterpart was not recorded is left out of both sides and named', async () => {
+    const p = await personal();
+    await p.month('2025-09-15', '3500000', '3000000');
+    // October 2025 was never recorded; November 2025 was.
+    await p.month('2025-11-15', '3500000', '3000000');
+    await p.month('2026-09-15', '4000000', '2500000');
+    await p.month('2026-10-15', '9000000', '1000000');
+    const { lastYear, priorPeriod } = (await p.review()).comparisons;
+    expect(lastYear).toMatchObject({
+      available: true,
+      months: [{ current: '2026-09', prior: '2025-09' }],
+      excluded: [{ month: '2026-10', counterpart: '2025-10', reason: 'counterpart_missing' }],
+      current: { incomeMinor: '4000000' },
+      prior: { incomeMinor: '3500000' },
+    });
+    expect(priorPeriod).toMatchObject({ available: true, months: [{ current: '2026-10', prior: '2026-09' }] });
+  });
+
+  it('says why the prior month cannot be compared', async () => {
+    const p = await personal();
+    await p.month('2026-08-15', '4000000', '2500000');
+    await p.month('2026-10-15', '4000000', '2500000');
+    expect((await p.review()).comparisons.priorPeriod).toMatchObject({ available: false, reason: 'prior_month_missing' });
+    const q = await personal('luis@example.com');
+    await q.month('2026-10-15', '4000000', '2500000');
+    expect((await q.review()).comparisons.priorPeriod).toMatchObject({ available: false, reason: 'prior_month_before_record' });
+    const r = await personal('rosa@example.com');
+    expect((await r.review()).comparisons).toMatchObject({ priorPeriod: { reason: 'no_complete_month' }, lastYear: { reason: 'no_complete_month' } });
+  });
+});
+

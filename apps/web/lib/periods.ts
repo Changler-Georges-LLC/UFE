@@ -153,4 +153,18 @@ export interface YearReview {
   confidence: { level: 'complete' | 'partial'; reasons: string[] };
   totals: { incomeMinor: string; spendingMinor: string; earnedMinor: string };
   monthlyAverage: { incomeMinor: string; spendingMinor: string; earnedMinor: string } | null;
+  comparisons: { priorPeriod: Comparison; lastYear: Comparison };
+}
+
+/** US-058 / FR-114: a comparison, or why there is none. */
+export const COMPARISON_ABSENCES = ['no_complete_month', 'prior_month_missing', 'prior_month_before_record', 'no_prior_year', 'no_comparable_months'] as const;
+type Figures = { incomeMinor: string; spendingMinor: string; earnedMinor: string };
+export interface Comparison {
+  available: boolean;
+  reason: (typeof COMPARISON_ABSENCES)[number] | null;
+  months: { current: string; prior: string }[];
+  excluded: { month: string; counterpart: string; reason: 'counterpart_missing' | 'counterpart_before_record' }[];
+  current: Figures | null;
+  prior: Figures | null;
+  change: Figures | null;
 }
