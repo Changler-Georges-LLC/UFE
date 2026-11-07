@@ -2277,5 +2277,57 @@
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
     }
+  },
+  "till": {
+    "link": "Cuadre de caja",
+    "back": "← Inicio",
+    "title": "Cuadre de caja",
+    "lead": "Cuenta la caja al final del día. Lo que esperan los libros sale de las ventas y movimientos del día; cualquier faltante se ve hoy mismo, con su motivo.",
+    "date": "Día",
+    "show": "Ver",
+    "opening": "Al abrir",
+    "cashSales": "Ventas en efectivo",
+    "otherIn": "Otras entradas",
+    "out": "Salidas",
+    "differences": "Diferencias registradas",
+    "expected": "Debe haber",
+    "status": {
+      "not_counted": "Sin contar",
+      "balanced": "Cuadra",
+      "short": "Faltante",
+      "over": "Sobrante"
+    },
+    "notCountedHint": "La caja de este día todavía no se ha contado.",
+    "countsTitle": "Conteos del día",
+    "recentTitle": "Últimas dos semanas",
+    "none": "Ninguno todavía.",
+    "countRow": "Contado {counted} · esperado {expected}",
+    "varianceRow": "Diferencia {amount}",
+    "form": {
+      "title": "Contar la caja",
+      "byDenomination": "Por billetes y monedas",
+      "byTotal": "Solo el total",
+      "total": "Total contado",
+      "denomination": "{amount}",
+      "counted": "Contado",
+      "expected": "Debe haber",
+      "difference": "Diferencia",
+      "reason": "Motivo de la diferencia",
+      "reasonNone": "—",
+      "note": "Nota (opcional)",
+      "submit": "Guardar conteo",
+      "submitting": "Guardando…",
+      "saved": "Conteo guardado.",
+      "errors": {
+        "counted": "Escribe lo que contaste.",
+        "reason": "Elige un motivo para la diferencia.",
+        "denominations_mismatch": "Los billetes y monedas no suman lo contado.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "card": {
+      "title": "Cuadre de hoy",
+      "open": "Ir al cuadre"
+    }
   }
 }

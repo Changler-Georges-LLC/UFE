@@ -133,6 +133,11 @@ export default async function SignedInHome({
                   {m.reconciliation.link}
                 </Link>
               )}
+              {active.kind === 'business' && (
+                <Link href="/cuadre" className="btn btn-ghost">
+                  {m.till.link}
+                </Link>
+              )}
               {active.kind !== 'business' && (
                 <Link href="/dependientes" className="btn btn-ghost">
                   {m.dependents.link}

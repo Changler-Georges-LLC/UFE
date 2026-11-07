@@ -2321,3 +2321,13 @@ h2 {
   overflow-wrap: anywhere;
   color: var(--ink-soft, inherit);
 }
+
+/* US-051: counting the till bill by bill. */
+.till-denominations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.till-denominations .field {
+  margin: 0;
+}

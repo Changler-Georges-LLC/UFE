@@ -446,6 +446,8 @@ export const cashCounts = pgTable(
     varianceMinor: bigint('variance_minor', { mode: 'bigint' }).notNull(),
     reason: text('reason').$type<CashCountReason>(),
     note: text('note'),
+    /** US-051: how many of each bill and coin, by value in minor units, when counted that way. */
+    denominations: jsonb('denominations').$type<Record<string, number>>(),
     /** The variance entry; null exactly when the count matched. */
     entryId: uuid('entry_id').references(() => journalEntries.id),
     actorUserId: uuid('actor_user_id')

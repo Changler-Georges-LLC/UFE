@@ -2277,5 +2277,57 @@
         "generic": "Could not save. Try again."
       }
     }
+  },
+  "till": {
+    "link": "Till count",
+    "back": "← Home",
+    "title": "Till count",
+    "lead": "Count the till at the end of the day. What the books expect comes from the day’s sales and movements; any shortfall shows the same day, with its reason.",
+    "date": "Day",
+    "show": "Show",
+    "opening": "At opening",
+    "cashSales": "Cash sales",
+    "otherIn": "Other money in",
+    "out": "Money out",
+    "differences": "Differences recorded",
+    "expected": "Should hold",
+    "status": {
+      "not_counted": "Not counted",
+      "balanced": "Balanced",
+      "short": "Short",
+      "over": "Over"
+    },
+    "notCountedHint": "This day’s till has not been counted yet.",
+    "countsTitle": "Counts this day",
+    "recentTitle": "Last two weeks",
+    "none": "None yet.",
+    "countRow": "Counted {counted} · expected {expected}",
+    "varianceRow": "Difference {amount}",
+    "form": {
+      "title": "Count the till",
+      "byDenomination": "By bills and coins",
+      "byTotal": "Total only",
+      "total": "Total counted",
+      "denomination": "{amount}",
+      "counted": "Counted",
+      "expected": "Should hold",
+      "difference": "Difference",
+      "reason": "Reason for the difference",
+      "reasonNone": "—",
+      "note": "Note (optional)",
+      "submit": "Save count",
+      "submitting": "Saving…",
+      "saved": "Count saved.",
+      "errors": {
+        "counted": "Enter what you counted.",
+        "reason": "Choose a reason for the difference.",
+        "denominations_mismatch": "The bills and coins do not add up to the count.",
+        "generic": "Could not save. Try again."
+      }
+    },
+    "card": {
+      "title": "Today’s till",
+      "open": "Go to the till"
+    }
   }
 }

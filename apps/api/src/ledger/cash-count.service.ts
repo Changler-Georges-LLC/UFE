@@ -7,6 +7,7 @@ import { Database, DB } from '../db/database';
 import { accounts, CashCount, CashCountReason, cashCounts, journalEntries, journalLines, User } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { Privacy } from '../db/privacy';
+import { denominationTotal } from '@ufe/shared';
 
 export interface CashCountInput {
   accountId: string;
@@ -14,6 +15,8 @@ export interface CashCountInput {
   reason?: CashCountReason;
   note?: string;
   date?: string;
+  /** US-051: the count by bill and coin; it must add up to countedMinor. */
+  denominations?: Record<string, number>;
 }
 
 export interface CashCountView {
@@ -26,6 +29,7 @@ export interface CashCountView {
   varianceMinor: string;
   reason: CashCountReason | null;
   note: string | null;
+  denominations: Record<string, number> | null;
   entryId: string | null;
   createdAt: string;
 }
@@ -39,6 +43,7 @@ const toView = (c: CashCount): CashCountView => ({
   varianceMinor: c.varianceMinor.toString(),
   reason: c.reason,
   note: c.note,
+  denominations: c.denominations,
   entryId: c.entryId,
   createdAt: c.createdAt.toISOString(),
 });
@@ -46,7 +51,7 @@ const toView = (c: CashCount): CashCountView => ({
 function countHash(input: CashCountInput): string {
   return createHash('sha256')
     .update(
-      JSON.stringify(['cash-count', input.accountId, input.countedMinor, input.reason ?? null, input.note ?? null, input.date ?? null]),
+      JSON.stringify(['cash-count', input.accountId, input.countedMinor, input.reason ?? null, input.note ?? null, input.date ?? null, input.denominations ?? null]),
     )
     .digest('hex');
 }
@@ -82,6 +87,19 @@ export class CashCountService {
 
     const date = input.date ?? new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
     const counted = BigInt(input.countedMinor);
+    // Zero counts say nothing, so only the bills and coins actually found are kept.
+    const denominations = input.denominations ? Object.fromEntries(Object.entries(input.denominations).filter(([, n]) => n > 0)) : null;
+    if (input.denominations) {
+      const total = denominationTotal(space.functionalCurrency, input.denominations);
+      if (total === null) {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'denominations_unknown', 'Count in the bills and coins of the space currency.');
+      }
+      if (total !== counted) {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'denominations_mismatch', 'The bills and coins do not add up to the amount counted.', {
+          totalMinor: total.toString(),
+        });
+      }
+    }
 
     const [readable] = await this.db
       .select({ id: accounts.id })
@@ -161,6 +179,7 @@ export class CashCountService {
           // A matching count needs no reason, so none is kept.
           reason: variance === 0n ? null : (input.reason ?? null),
           note: input.note ?? null,
+          denominations,
           entryId,
           actorUserId: actor.id,
           idempotencyKey,

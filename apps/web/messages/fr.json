@@ -2277,5 +2277,57 @@
         "generic": "Échec de l’enregistrement. Réessayez."
       }
     }
+  },
+  "till": {
+    "link": "Comptage de caisse",
+    "back": "← Accueil",
+    "title": "Comptage de caisse",
+    "lead": "Comptez la caisse en fin de journée. Ce que les livres attendent vient des ventes et mouvements du jour ; tout manque apparaît le jour même, avec son motif.",
+    "date": "Jour",
+    "show": "Afficher",
+    "opening": "À l’ouverture",
+    "cashSales": "Ventes en espèces",
+    "otherIn": "Autres entrées",
+    "out": "Sorties",
+    "differences": "Écarts enregistrés",
+    "expected": "Doit contenir",
+    "status": {
+      "not_counted": "Non comptée",
+      "balanced": "Équilibrée",
+      "short": "Manque",
+      "over": "Excédent"
+    },
+    "notCountedHint": "La caisse de ce jour n’a pas encore été comptée.",
+    "countsTitle": "Comptages du jour",
+    "recentTitle": "Deux dernières semaines",
+    "none": "Aucun pour l’instant.",
+    "countRow": "Compté {counted} · attendu {expected}",
+    "varianceRow": "Écart {amount}",
+    "form": {
+      "title": "Compter la caisse",
+      "byDenomination": "Par billets et pièces",
+      "byTotal": "Total seulement",
+      "total": "Total compté",
+      "denomination": "{amount}",
+      "counted": "Compté",
+      "expected": "Doit contenir",
+      "difference": "Écart",
+      "reason": "Motif de l’écart",
+      "reasonNone": "—",
+      "note": "Note (facultative)",
+      "submit": "Enregistrer le comptage",
+      "submitting": "Enregistrement…",
+      "saved": "Comptage enregistré.",
+      "errors": {
+        "counted": "Saisissez ce que vous avez compté.",
+        "reason": "Choisissez un motif pour l’écart.",
+        "denominations_mismatch": "Les billets et pièces ne correspondent pas au total.",
+        "generic": "Échec de l’enregistrement. Réessayez."
+      }
+    },
+    "card": {
+      "title": "Caisse du jour",
+      "open": "Aller au comptage"
+    }
   }
 }

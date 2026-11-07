@@ -100,6 +100,8 @@ export const CashCountSchema = z.object({
   reason: z.enum(CASH_COUNT_REASONS).optional(),
   note: z.string().trim().min(1).max(300).optional(),
   date: z.iso.date().optional(),
+  /** US-051: how many of each bill and coin, keyed by value in minor units. */
+  denominations: z.record(z.string().regex(/^[1-9][0-9]{0,9}$/), z.number().int().min(0).max(100_000)).optional(),
 });
 export class CashCountDto extends createZodDto(CashCountSchema) {}
 

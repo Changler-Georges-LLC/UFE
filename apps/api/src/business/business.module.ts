@@ -6,6 +6,8 @@ import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
 import { ReconciliationController } from './reconciliation.controller';
 import { ReconciliationService } from './reconciliation.service';
+import { TillController } from './till.controller';
+import { TillService } from './till.service';
 import { PurchasesController } from './purchases.controller';
 import { PurchasesService } from './purchases.service';
 import { SalesController } from './sales.controller';
@@ -13,8 +15,8 @@ import { SalesService } from './sales.service';
 
 @Module({
   imports: [SpacesModule],
-  controllers: [SalesController, PurchasesController, ControlsController, InventoryController, ReconciliationController],
-  providers: [SalesService, PurchasesService, ControlsService, InventoryService, ReconciliationService],
+  controllers: [SalesController, PurchasesController, ControlsController, InventoryController, ReconciliationController, TillController],
+  providers: [SalesService, PurchasesService, ControlsService, InventoryService, ReconciliationService, TillService],
   exports: [SalesService, PurchasesService, ReconciliationService],
 })
 export class BusinessModule {}
