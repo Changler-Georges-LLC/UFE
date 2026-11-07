@@ -2369,3 +2369,54 @@ h2 {
   margin: 8px 0 0;
   padding: 0;
 }
+
+/* US-060: a notebook page, one row per movement, readable on a phone. */
+.notebook-rows {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.notebook-row {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+.notebook-row-refused {
+  border-color: var(--orange-ink);
+}
+.notebook-row-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+}
+.notebook-row-category {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+/* A phone's date box needs the whole width, or it cuts the year off. */
+@media (max-width: 480px) {
+  .notebook-row-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .notebook-row-top > input[type='date'] {
+    grid-column: 1 / -1;
+  }
+}
+.notebook-row input,
+.notebook-row select {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}

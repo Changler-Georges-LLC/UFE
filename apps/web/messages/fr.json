@@ -2637,5 +2637,55 @@
       "onboarding_in_progress": "Une configuration est déjà en cours.",
       "generic": "Impossible de continuer. Réessayez."
     }
+  },
+  "notebook": {
+    "link": "Reprendre mon cahier",
+    "back": "← Accueil",
+    "title": "Reprendre mon cahier",
+    "lead": "Recopiez une page de votre cahier à la fois : date, nature et montant. Avant d’enregistrer, chaque ligne est vérifiée ; rien n’est jamais enregistré à moitié.",
+    "account": "Où l’argent a bougé",
+    "guide": "Astuce : commencez par la page la plus récente et remontez. Reprendre deux fois la même page ne crée aucun doublon.",
+    "date": "Date",
+    "description": "Nature",
+    "amount": "Montant",
+    "direction": "Entrée ou sortie",
+    "directions": {
+      "in": "Entrée",
+      "out": "Sortie"
+    },
+    "category": "Catégorie",
+    "categoryDefault": "Autres (automatique)",
+    "addRow": "Ajouter une ligne",
+    "removeRow": "Retirer la ligne {n}",
+    "rowLabel": "Ligne {n}",
+    "review": "Vérifier",
+    "reviewing": "Vérification…",
+    "save": "Enregistrer {count} mouvements",
+    "saving": "Enregistrement…",
+    "edit": "Continuer à modifier",
+    "statuses": {
+      "new": "Nouveau",
+      "already_recorded": "Déjà enregistré",
+      "refused": "Ne peut pas être enregistré"
+    },
+    "reasons": {
+      "date_in_future": "La date est dans le futur.",
+      "period_locked": "Ce mois est clôturé.",
+      "category_not_found": "Cette catégorie n’existe pas.",
+      "category_mismatch": "La catégorie ne correspond pas à une entrée ou une sortie.",
+      "category_missing": "Choisissez une catégorie."
+    },
+    "possibleDuplicate": "Doublon ? « {description} » existe déjà ce jour-là pour le même montant.",
+    "summary": "{new} nouveaux · {already} déjà enregistrés · {refused} avec problèmes",
+    "blocked": "Corrigez les lignes signalées : rien n’est enregistré tant qu’une ligne pose problème.",
+    "saved": "Terminé : {written} mouvements enregistrés, {already} existaient déjà.",
+    "historyTitle": "Pages reprises",
+    "historyRow": "{date} · {written} enregistrés, {already} existaient déjà",
+    "historyEmpty": "Vous n’avez encore repris aucune page.",
+    "errors": {
+      "rows": "Complétez chaque ligne : date, nature et montant valide.",
+      "generic": "Impossible de continuer. Réessayez."
+    },
+    "onboardingHint": "Vous tenez vos comptes dans un cahier ? Reprenez-le ici."
   }
 }

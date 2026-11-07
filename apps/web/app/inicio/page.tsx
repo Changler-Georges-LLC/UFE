@@ -119,6 +119,9 @@ export default async function SignedInHome({
               <Link href="/patrimonio" className="btn btn-ghost">
                 {m.netWorth.link}
               </Link>
+              <Link href="/cuaderno" className="btn btn-ghost">
+                {m.notebook.link}
+              </Link>
               <Link href="/resumen" className="btn btn-ghost">
                 {m.monthSummary.link}
               </Link>

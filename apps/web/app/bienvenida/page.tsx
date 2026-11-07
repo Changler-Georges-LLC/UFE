@@ -96,6 +96,9 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
             </ul>
           )}
         </section>
+        <p className="hint-text">
+          <Link href="/cuaderno">{m.notebook.onboardingHint}</Link>
+        </p>
         <NewAccountForm spaceId={spaceId} currency={space.functionalCurrency} privateToMe={space.kind === 'household'} stayHere today={today} locale={locale} m={m.moneyAccounts} />
       </>
     );
