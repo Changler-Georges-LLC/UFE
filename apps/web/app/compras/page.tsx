@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { BillForm } from '@/components/BillForm';
+import type { StockView } from '@/lib/inventory';
 import { InvoicePayment } from '@/components/InvoicePayment';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
@@ -25,12 +26,13 @@ export default async function PurchasesPage() {
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
   const { space, permissions } = detail.data;
-  const [monthRes, suppliersRes, accountsRes] = await Promise.all([
+  const [monthRes, suppliersRes, accountsRes, stockRes] = await Promise.all([
     apiGet<PurchasesMonth>(`/v1/spaces/${spaceId}/bills`),
     apiGet<{ suppliers: SupplierView[] }>(`/v1/spaces/${spaceId}/suppliers`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
+    apiGet<StockView>(`/v1/spaces/${spaceId}/items`),
   ]);
-  if (!monthRes.ok || !suppliersRes.ok || !accountsRes.ok) redirect('/inicio');
+  if (!monthRes.ok || !suppliersRes.ok || !accountsRes.ok || !stockRes.ok) redirect('/inicio');
   const month = monthRes.data;
   const accounts = accountsRes.data.accounts;
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
@@ -132,6 +134,7 @@ export default async function PurchasesPage() {
               locale={locale}
               m={t}
               names={m.accountNames}
+              items={stockRes.data.items}
             />
           </div>
         )}

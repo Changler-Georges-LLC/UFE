@@ -84,6 +84,7 @@ describe('US-046 the controls are checked after every posting', () => {
       expect(c.controls, step).toEqual([
         { control: 'receivables', ledgerMinor: openReceivables.toString(), openItemsMinor: openReceivables.toString(), matches: true },
         { control: 'payables', ledgerMinor: openPayables.toString(), openItemsMinor: openPayables.toString(), matches: true },
+        { control: 'inventory', ledgerMinor: '0', openItemsMinor: '0', matches: true },
       ]);
     };
     for (let n = 1; n <= 40; n++) {

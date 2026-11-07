@@ -1759,8 +1759,12 @@
         "customer_archived": "Ese cliente ya no está activo.",
         "due_before_sale": "La factura no puede vencer antes de su fecha.",
         "date_in_future": "La fecha no puede ser futura.",
-        "generic": "No se pudo guardar. Intenta de nuevo."
-      }
+        "generic": "No se pudo guardar. Intenta de nuevo.",
+        "insufficient_stock": "No hay suficiente {name}: quedan {quantity}."
+      },
+      "pickItem": "Del inventario",
+      "pickItemNone": "Elegir artículo…",
+      "itemStock": "{name} · hay {quantity} {unit}"
     },
     "received": "Cobrado: {amount}",
     "discounted": "descuento {amount}",
@@ -1785,7 +1789,8 @@
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
     },
-    "ageingLink": "Por cobrar"
+    "ageingLink": "Por cobrar",
+    "costOfGoods": "Costo de la mercancía: {amount}"
   },
   "customers": {
     "back": "← Ventas",
@@ -1916,8 +1921,14 @@
         "supplier_archived": "Ese proveedor ya no está activo.",
         "due_before_bill": "No puede vencer antes de su fecha.",
         "date_in_future": "La fecha no puede ser futura.",
-        "generic": "No se pudo guardar. Intenta de nuevo."
-      }
+        "generic": "No se pudo guardar. Intenta de nuevo.",
+        "quantity": "Escribe la cantidad de cada artículo."
+      },
+      "pickItem": "Comprar para el inventario",
+      "pickItemNone": "Elegir artículo…",
+      "pickItemHelp": "Esa línea sube el inventario en vez de ir a un gasto.",
+      "lineQuantity": "Cantidad, línea {n}",
+      "quantityHint": "Cantidad ({unit})"
     }
   },
   "suppliers": {
@@ -1979,7 +1990,68 @@
     "error": "No se pudo revisar. Intenta de nuevo.",
     "names": {
       "receivables": "Cuentas por cobrar",
-      "payables": "Cuentas por pagar"
+      "payables": "Cuentas por pagar",
+      "inventory": "Inventario"
+    }
+  },
+  "inventory": {
+    "link": "Inventario",
+    "back": "← Inicio",
+    "title": "Inventario",
+    "lead": "Lo que tienes para vender, cuánto hay y lo que costó. Cada compra sube el inventario y cada venta registra su costo.",
+    "valueTitle": "Valor del inventario",
+    "method": "Valorado a costo promedio ponderado, con costos al {date}.",
+    "methodNone": "Valorado a costo promedio ponderado. Todavía no hay compras.",
+    "listTitle": "Artículos",
+    "billsLink": "Comprar a crédito",
+    "empty": "Agrega tu primer artículo.",
+    "service": "Servicio",
+    "archived": "Archivado",
+    "onHand": "Hay {quantity} {unit}",
+    "average": "costo promedio {amount} por {unit}",
+    "price": "precio {amount} por {unit}",
+    "purchase": {
+      "open": "Registrar compra",
+      "lead": "Compra pagada en el momento. Si es a crédito, regístrala como factura de proveedor.",
+      "quantity": "Cantidad ({unit})",
+      "cost": "Costo total",
+      "money": "Pagado desde",
+      "date": "Fecha",
+      "submit": "Registrar compra",
+      "working": "Guardando…",
+      "cancel": "Cancelar",
+      "errors": {
+        "quantity": "Escribe una cantidad válida (hasta tres decimales).",
+        "cost": "Escribe el costo total.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "form": {
+      "title": "Nuevo artículo",
+      "kind": "Tipo",
+      "kinds": {
+        "tracked": "Se cuenta",
+        "service": "Servicio"
+      },
+      "kindHelp": {
+        "tracked": "Se cuenta: cada compra sube el inventario y cada venta registra su costo.",
+        "service": "Se vende, pero no se cuenta: una entrega, una reparación."
+      },
+      "name": "Nombre",
+      "unit": "Unidad",
+      "unitHint": "unidad, libra, saco…",
+      "cost": "Costo de referencia",
+      "price": "Precio de venta",
+      "submit": "Agregar artículo",
+      "submitting": "Guardando…",
+      "saved": "{name} agregado.",
+      "errors": {
+        "name": "Escribe el nombre.",
+        "unit": "Escribe cómo se cuenta (unidad, libra…).",
+        "amount": "Escribe montos válidos.",
+        "item_name_taken": "Ya hay un artículo con ese nombre.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
     }
   }
 }

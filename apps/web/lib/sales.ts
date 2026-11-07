@@ -38,7 +38,9 @@ export interface SaleView {
   payments: { id: string; paidOn: string; amountMinor: string; discountMinor: string; moneyAccountId: string; note: string | null }[];
   /** US-045: when it was written off, for how much and why. */
   writeOff: { writtenOffOn: string; amountMinor: string; reason: WriteOffReason; note: string | null } | null;
-  lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string }[];
+  lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string; itemId: string | null }[];
+  /** US-047 / FR-096: what the tracked goods sold cost; null when none were. */
+  costOfGoodsMinor: string | null;
   createdAt: string;
 }
 
@@ -109,7 +111,7 @@ export function ageingDate(raw: string | string[] | undefined, today: string): s
 }
 
 /** US-046 / FR-091, FR-092: the two control accounts, checked after every posting. */
-export const CONTROLS = ['receivables', 'payables'] as const;
+export const CONTROLS = ['receivables', 'payables', 'inventory'] as const;
 export type Control = (typeof CONTROLS)[number];
 
 export interface ControlsView {

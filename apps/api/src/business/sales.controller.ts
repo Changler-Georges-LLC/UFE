@@ -71,6 +71,7 @@ export const SaleSchema = z.object({
         quantity: z.string().trim().max(14),
         unitPriceMinor: Price,
         revenueAccountId: z.uuid().optional(),
+        itemId: z.uuid().optional(),
       }),
     )
     .min(1)

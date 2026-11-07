@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { format, type Messages } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
+import type { ItemView } from '@/lib/inventory';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
+import { parseQuantity, quantityText } from '@/lib/sales';
 import type { SupplierView } from '@/lib/purchases';
 
 type M = Messages['purchases'];
@@ -13,6 +15,9 @@ interface Line {
   description: string;
   amount: string;
   account: string;
+  /** US-047 / RCP-21: stock bought — goes to inventory, with its quantity, instead of an expense. */
+  itemId?: string;
+  quantity?: string;
 }
 
 /** US-044 / FR-089: a supplier's bill — the expense now, a payable until it is paid. */
@@ -25,9 +30,12 @@ export function BillForm({
   locale,
   m,
   names,
+  items = [],
 }: {
   spaceId: string;
   suppliers: SupplierView[];
+  /** US-047: tracked items that can be bought on this bill. */
+  items?: ItemView[];
   categories: LedgerAccount[];
   currency: string;
   today: string;
@@ -37,7 +45,8 @@ export function BillForm({
 }) {
   const router = useRouter();
   const f = m.form;
-  const ids = { supplier: useId(), reference: useId(), date: useId(), due: useId() };
+  const ids = { supplier: useId(), reference: useId(), date: useId(), due: useId(), item: useId() };
+  const stocked = items.filter((i) => i.kind === 'tracked' && !i.archived);
   const live = suppliers.filter((s) => !s.archived);
   const firstCategory = categories.find((c) => c.templateKey === 'cost_of_sales')?.id ?? categories[0]?.id ?? '';
   const [supplier, setSupplier] = useState(live[0]?.id ?? '');
@@ -58,6 +67,7 @@ export function BillForm({
     if (!supplier) return setMessage({ ok: false, text: f.errors.supplier });
     if (lines.some((l) => !l.description.trim())) return setMessage({ ok: false, text: f.errors.description });
     if (parsed.some((a) => !a)) return setMessage({ ok: false, text: f.errors.amount });
+    if (lines.some((l) => l.itemId && parseQuantity(l.quantity ?? '') === null)) return setMessage({ ok: false, text: f.errors.quantity });
     key.current ??= crypto.randomUUID();
     setBusy(true);
     const res = await fetch(`/v1/spaces/${spaceId}/bills`, {
@@ -69,7 +79,11 @@ export function BillForm({
         billedOn: date,
         ...(due ? { dueOn: due } : {}),
         ...(reference.trim() ? { reference: reference.trim() } : {}),
-        lines: lines.map((l, i) => ({ description: l.description.trim(), amountMinor: parsed[i], expenseAccountId: l.account })),
+        lines: lines.map((l, i) =>
+          l.itemId
+            ? { description: l.description.trim(), amountMinor: parsed[i], itemId: l.itemId, quantity: quantityText(parseQuantity(l.quantity ?? '')!) }
+            : { description: l.description.trim(), amountMinor: parsed[i], expenseAccountId: l.account },
+        ),
       }),
     }).catch(() => null);
     setBusy(false);
@@ -123,19 +137,56 @@ export function BillForm({
           </span>
         </div>
       </div>
+      {stocked.length > 0 && (
+        <div className="field">
+          <label htmlFor={ids.item}>{f.pickItem}</label>
+          <div className="input-row">
+            <select
+              id={ids.item}
+              value=""
+              onChange={(e) => {
+                const item = stocked.find((x) => x.id === e.target.value);
+                if (!item) return;
+                const line = { description: item.name, amount: '', account: firstCategory, itemId: item.id, quantity: '1' };
+                const blank = lines.length === 1 && !lines[0]!.description.trim() && !lines[0]!.amount.trim();
+                setLines(blank ? [line] : [...lines, line]);
+              }}
+            >
+              <option value="">{f.pickItemNone}</option>
+              {stocked.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <span className="hint-text">{f.pickItemHelp}</span>
+        </div>
+      )}
       <fieldset className="sale-lines">
         <legend>{f.lines}</legend>
         {lines.map((l, i) => (
           <div key={i} className="bill-line">
             <input aria-label={format(f.lineDescription, { n: String(i + 1) })} placeholder={f.descriptionHint} maxLength={120} value={l.description} onChange={(e) => set(i, { description: e.target.value })} />
             <input aria-label={format(f.lineAmount, { n: String(i + 1) })} inputMode="decimal" className="num" placeholder="0.00" value={l.amount} onChange={(e) => set(i, { amount: e.target.value })} />
-            <select aria-label={format(f.lineCategory, { n: String(i + 1) })} value={l.account} onChange={(e) => set(i, { account: e.target.value })}>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {accountName(c, names)}
-                </option>
-              ))}
-            </select>
+            {l.itemId ? (
+              <input
+                aria-label={format(f.lineQuantity, { n: String(i + 1) })}
+                placeholder={format(f.quantityHint, { unit: stocked.find((x) => x.id === l.itemId)?.unit ?? '' })}
+                inputMode="decimal"
+                className="num"
+                value={l.quantity ?? ''}
+                onChange={(e) => set(i, { quantity: e.target.value })}
+              />
+            ) : (
+              <select aria-label={format(f.lineCategory, { n: String(i + 1) })} value={l.account} onChange={(e) => set(i, { account: e.target.value })}>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {accountName(c, names)}
+                  </option>
+                ))}
+              </select>
+            )}
             {lines.length > 1 && (
               <button type="button" className="btn btn-ghost btn-small" onClick={() => setLines(lines.filter((_, j) => j !== i))} aria-label={format(f.removeLine, { n: String(i + 1) })}>
                 ×

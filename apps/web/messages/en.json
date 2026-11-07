@@ -1759,8 +1759,12 @@
         "customer_archived": "That customer is no longer active.",
         "due_before_sale": "An invoice can't fall due before its date.",
         "date_in_future": "The date can't be in the future.",
-        "generic": "Couldn't save. Try again."
-      }
+        "generic": "Couldn't save. Try again.",
+        "insufficient_stock": "Not enough {name}: {quantity} left."
+      },
+      "pickItem": "From inventory",
+      "pickItemNone": "Choose an item…",
+      "itemStock": "{name} · {quantity} {unit} on hand"
     },
     "received": "Received: {amount}",
     "discounted": "discount {amount}",
@@ -1785,7 +1789,8 @@
         "generic": "Couldn't save. Try again."
       }
     },
-    "ageingLink": "Receivables"
+    "ageingLink": "Receivables",
+    "costOfGoods": "Cost of goods: {amount}"
   },
   "customers": {
     "back": "← Sales",
@@ -1916,8 +1921,14 @@
         "supplier_archived": "That supplier is no longer active.",
         "due_before_bill": "It can't fall due before its date.",
         "date_in_future": "The date can't be in the future.",
-        "generic": "Couldn't save. Try again."
-      }
+        "generic": "Couldn't save. Try again.",
+        "quantity": "Enter the quantity of each item."
+      },
+      "pickItem": "Buy for inventory",
+      "pickItemNone": "Choose an item…",
+      "pickItemHelp": "That line adds to stock instead of going to an expense.",
+      "lineQuantity": "Quantity, line {n}",
+      "quantityHint": "Quantity ({unit})"
     }
   },
   "suppliers": {
@@ -1979,7 +1990,68 @@
     "error": "Couldn't check. Try again.",
     "names": {
       "receivables": "Receivables",
-      "payables": "Payables"
+      "payables": "Payables",
+      "inventory": "Inventory"
+    }
+  },
+  "inventory": {
+    "link": "Inventory",
+    "back": "← Home",
+    "title": "Inventory",
+    "lead": "What you have to sell, how much there is and what it cost. Every purchase adds to stock and every sale records its cost.",
+    "valueTitle": "Stock value",
+    "method": "Valued at weighted average cost, with costs as of {date}.",
+    "methodNone": "Valued at weighted average cost. No purchases yet.",
+    "listTitle": "Items",
+    "billsLink": "Buy on credit",
+    "empty": "Add your first item.",
+    "service": "Service",
+    "archived": "Archived",
+    "onHand": "{quantity} {unit} on hand",
+    "average": "average cost {amount} per {unit}",
+    "price": "price {amount} per {unit}",
+    "purchase": {
+      "open": "Record purchase",
+      "lead": "Paid for on the spot. If it's on credit, record it as a supplier bill.",
+      "quantity": "Quantity ({unit})",
+      "cost": "Total cost",
+      "money": "Paid from",
+      "date": "Date",
+      "submit": "Record purchase",
+      "working": "Saving…",
+      "cancel": "Cancel",
+      "errors": {
+        "quantity": "Enter a valid quantity (up to three decimals).",
+        "cost": "Enter the total cost.",
+        "generic": "Couldn't save. Try again."
+      }
+    },
+    "form": {
+      "title": "New item",
+      "kind": "Kind",
+      "kinds": {
+        "tracked": "Stocked",
+        "service": "Service"
+      },
+      "kindHelp": {
+        "tracked": "Counted: every purchase adds to stock and every sale records its cost.",
+        "service": "Sold but not counted: a delivery, a repair."
+      },
+      "name": "Name",
+      "unit": "Unit",
+      "unitHint": "unit, pound, sack…",
+      "cost": "Reference cost",
+      "price": "Sale price",
+      "submit": "Add item",
+      "submitting": "Saving…",
+      "saved": "{name} added.",
+      "errors": {
+        "name": "Enter the name.",
+        "unit": "Enter how it's counted (unit, pound…).",
+        "amount": "Enter valid amounts.",
+        "item_name_taken": "There's already an item with that name.",
+        "generic": "Couldn't save. Try again."
+      }
     }
   }
 }

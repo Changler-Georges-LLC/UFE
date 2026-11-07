@@ -149,11 +149,12 @@ function requestHash(input: EntryInput): string {
 
 /**
  * US-046 / FR-091, FR-092: in a business, receivables and payables move only with an invoice or a
- * bill, so each always equals its open items. A hand-written line to either would break that.
+ * bill, so each always equals its open items. A hand-written line to either would break that. US-047:
+ * inventory likewise moves only with stock.
  */
-const isControlAccount = (a: Account): boolean => a.templateKey === 'receivables' || a.templateKey === 'payables';
+const isControlAccount = (a: Account): boolean => a.templateKey === 'receivables' || a.templateKey === 'payables' || a.templateKey === 'inventory';
 const controlAccountRefusal = (accountId: string) =>
-  new AppError(HttpStatus.BAD_REQUEST, 'control_account', 'Receivables and payables move only through invoices and bills.', { accountId });
+  new AppError(HttpStatus.BAD_REQUEST, 'control_account', 'Receivables, payables and inventory move only through invoices, bills and stock.', { accountId });
 
 @Injectable()
 export class LedgerService {

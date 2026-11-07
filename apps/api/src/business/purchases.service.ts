@@ -5,9 +5,11 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
-import { accounts, billPayments, BillState, journalEntries, journalLines, Supplier, SupplierBill, supplierBillLines, supplierBills, suppliers, User } from '../db/schema';
+import { accounts, billPayments, BillState, items, journalEntries, journalLines, stockMovements, Supplier, SupplierBill, supplierBillLines, supplierBills, suppliers, User } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { formatQuantity, parseQuantity } from './sales.service';
+import { lockItems } from './stock';
 
 export interface SupplierInput {
   name: string;
@@ -41,7 +43,8 @@ export interface BillInput {
   /** The supplier's terms from the bill date when not given. */
   dueOn?: string;
   note?: string;
-  lines: { description: string; amountMinor: string; expenseAccountId?: string }[];
+  /** US-047 / RCP-21: a line with an item and a quantity is stock bought, capitalised to inventory. */
+  lines: { description: string; amountMinor: string; expenseAccountId?: string; itemId?: string; quantity?: string }[];
 }
 
 export interface BillView {
@@ -56,7 +59,7 @@ export interface BillView {
   outstandingMinor: string;
   state: BillState;
   note: string | null;
-  lines: { lineNo: number; description: string; amountMinor: string; expenseAccountId: string }[];
+  lines: { lineNo: number; description: string; amountMinor: string; expenseAccountId: string; itemId: string | null; quantity: string | null }[];
   payments: { id: string; paidOn: string; amountMinor: string; moneyAccountId: string; note: string | null }[];
   createdAt: string;
 }
@@ -179,14 +182,29 @@ export class PurchasesService {
     const payables = chart.find((a) => a.templateKey === 'payables');
     if (!payables) throw new AppError(HttpStatus.CONFLICT, 'payables_missing', 'This business has no payables account.');
     const fallback = chart.find((a) => a.templateKey === 'other_expense');
+    const inventory = chart.find((a) => a.templateKey === 'inventory');
+    const itemIds = [...new Set(input.lines.flatMap((l) => (l.itemId ? [l.itemId] : [])))];
+    const itemRows = itemIds.length === 0 ? [] : await this.db.select().from(items).where(and(eq(items.spaceId, spaceId), inArray(items.id, itemIds)));
     const lines = await Promise.all(
       input.lines.map(async (l, i) => {
+        if (l.itemId) {
+          const item = itemRows.find((x) => x.id === l.itemId);
+          if (!item) throw new AppError(HttpStatus.BAD_REQUEST, 'item_not_found', 'No item with this id in the business.', { line: i + 1 });
+          if (item.kind !== 'tracked') throw new AppError(HttpStatus.BAD_REQUEST, 'item_not_tracked', 'A service-only item has no stock to buy.', { line: i + 1 });
+          if (item.archivedAt) throw new AppError(HttpStatus.BAD_REQUEST, 'item_archived', 'This item is no longer in use.', { line: i + 1 });
+          if (l.expenseAccountId) throw new AppError(HttpStatus.BAD_REQUEST, 'item_or_expense', 'Stock goes to inventory, not to an expense.', { line: i + 1 });
+          const quantityMilli = l.quantity === undefined ? null : parseQuantity(l.quantity);
+          if (quantityMilli === null) throw new AppError(HttpStatus.BAD_REQUEST, 'quantity_invalid', 'Stock bought has a quantity.', { line: i + 1 });
+          if (!inventory) throw new AppError(HttpStatus.CONFLICT, 'inventory_missing', 'This business has no inventory account.');
+          return { lineNo: i + 1, description: l.description, amountMinor: BigInt(l.amountMinor), expenseAccountId: inventory.id, itemId: item.id, quantityMilli };
+        }
+        if (l.quantity !== undefined) throw new AppError(HttpStatus.BAD_REQUEST, 'quantity_without_item', 'Only stock bought has a quantity.', { line: i + 1 });
         const account = l.expenseAccountId ? chart.find((a) => a.id === l.expenseAccountId) : fallback;
         if (!account) return this.privacy.accountNotFound(actor.id, spaceId, l.expenseAccountId ?? '', 'bill', HttpStatus.BAD_REQUEST);
         if (account.type !== 'expense' || account.isGroup || account.archivedAt) {
           throw new AppError(HttpStatus.BAD_REQUEST, 'not_expense_account', 'A bill line goes to an expense category.', { line: i + 1 });
         }
-        return { lineNo: i + 1, description: l.description, amountMinor: BigInt(l.amountMinor), expenseAccountId: account.id };
+        return { lineNo: i + 1, description: l.description, amountMinor: BigInt(l.amountMinor), expenseAccountId: account.id, itemId: null, quantityMilli: null };
       }),
     );
     const total = lines.reduce((s, l) => s + l.amountMinor, 0n);
@@ -232,6 +250,25 @@ export class PurchasesService {
           })
           .returning({ id: supplierBills.id });
         await tx.insert(supplierBillLines).values(lines.map((l) => ({ billId: bill!.id, ...l })));
+        // RCP-21: stock in at what the supplier charged for it.
+        const stocked = lines.filter((l) => l.itemId !== null);
+        if (stocked.length > 0) {
+          await lockItems(tx, [...new Set(stocked.map((l) => l.itemId!))]);
+          await tx.insert(stockMovements).values(
+            stocked.map((l) => ({
+              spaceId,
+              itemId: l.itemId!,
+              kind: 'purchase' as const,
+              movedOn: billedOn,
+              quantityMilli: l.quantityMilli!,
+              valueMinor: l.amountMinor,
+              billId: bill!.id,
+              entryId: entry!.id,
+              actorUserId: actor.id,
+              createdAt: this.clock.now(),
+            })),
+          );
+        }
         return bill!.id;
       });
       return this.get(actor.id, spaceId, id);
@@ -455,7 +492,14 @@ export class PurchasesService {
       note: r.note,
       lines: lines
         .filter((l) => l.billId === r.id)
-        .map((l) => ({ lineNo: l.lineNo, description: l.description, amountMinor: l.amountMinor.toString(), expenseAccountId: l.expenseAccountId })),
+        .map((l) => ({
+          lineNo: l.lineNo,
+          description: l.description,
+          amountMinor: l.amountMinor.toString(),
+          expenseAccountId: l.expenseAccountId,
+          itemId: l.itemId,
+          quantity: l.quantityMilli === null ? null : formatQuantity(l.quantityMilli),
+        })),
       payments: payments
         .filter((p) => p.billId === r.id)
         .map((p) => ({ id: p.id, paidOn: p.paidOn, amountMinor: p.amountMinor.toString(), moneyAccountId: p.moneyAccountId, note: p.note })),

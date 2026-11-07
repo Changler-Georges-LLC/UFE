@@ -26,7 +26,7 @@ export interface BillView {
   outstandingMinor: string;
   state: BillState;
   note: string | null;
-  lines: { lineNo: number; description: string; amountMinor: string; expenseAccountId: string }[];
+  lines: { lineNo: number; description: string; amountMinor: string; expenseAccountId: string; itemId: string | null; quantity: string | null }[];
   payments: { id: string; paidOn: string; amountMinor: string; moneyAccountId: string; note: string | null }[];
   createdAt: string;
 }

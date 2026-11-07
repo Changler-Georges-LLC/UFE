@@ -1759,8 +1759,12 @@
         "customer_archived": "Ce client n’est plus actif.",
         "due_before_sale": "Une facture ne peut pas échoir avant sa date.",
         "date_in_future": "La date ne peut pas être future.",
-        "generic": "Enregistrement impossible. Réessayez."
-      }
+        "generic": "Enregistrement impossible. Réessayez.",
+        "insufficient_stock": "Pas assez de {name} : il en reste {quantity}."
+      },
+      "pickItem": "Depuis le stock",
+      "pickItemNone": "Choisir un article…",
+      "itemStock": "{name} · {quantity} {unit} en stock"
     },
     "received": "Encaissé : {amount}",
     "discounted": "remise {amount}",
@@ -1785,7 +1789,8 @@
         "generic": "Enregistrement impossible. Réessayez."
       }
     },
-    "ageingLink": "À encaisser"
+    "ageingLink": "À encaisser",
+    "costOfGoods": "Coût des marchandises : {amount}"
   },
   "customers": {
     "back": "← Ventes",
@@ -1916,8 +1921,14 @@
         "supplier_archived": "Ce fournisseur n’est plus actif.",
         "due_before_bill": "Elle ne peut pas échoir avant sa date.",
         "date_in_future": "La date ne peut pas être future.",
-        "generic": "Enregistrement impossible. Réessayez."
-      }
+        "generic": "Enregistrement impossible. Réessayez.",
+        "quantity": "Saisissez la quantité de chaque article."
+      },
+      "pickItem": "Acheter pour le stock",
+      "pickItemNone": "Choisir un article…",
+      "pickItemHelp": "Cette ligne augmente le stock au lieu d’aller en charge.",
+      "lineQuantity": "Quantité, ligne {n}",
+      "quantityHint": "Quantité ({unit})"
     }
   },
   "suppliers": {
@@ -1979,7 +1990,68 @@
     "error": "Vérification impossible. Réessayez.",
     "names": {
       "receivables": "Créances clients",
-      "payables": "Dettes fournisseurs"
+      "payables": "Dettes fournisseurs",
+      "inventory": "Stock"
+    }
+  },
+  "inventory": {
+    "link": "Stock",
+    "back": "← Accueil",
+    "title": "Stock",
+    "lead": "Ce que vous avez à vendre, combien il y en a et ce que cela a coûté. Chaque achat augmente le stock et chaque vente enregistre son coût.",
+    "valueTitle": "Valeur du stock",
+    "method": "Évalué au coût moyen pondéré, coûts au {date}.",
+    "methodNone": "Évalué au coût moyen pondéré. Aucun achat pour l’instant.",
+    "listTitle": "Articles",
+    "billsLink": "Acheter à crédit",
+    "empty": "Ajoutez votre premier article.",
+    "service": "Service",
+    "archived": "Archivé",
+    "onHand": "{quantity} {unit} en stock",
+    "average": "coût moyen {amount} par {unit}",
+    "price": "prix {amount} par {unit}",
+    "purchase": {
+      "open": "Enregistrer un achat",
+      "lead": "Payé sur-le-champ. À crédit, enregistrez-le comme facture fournisseur.",
+      "quantity": "Quantité ({unit})",
+      "cost": "Coût total",
+      "money": "Payé depuis",
+      "date": "Date",
+      "submit": "Enregistrer l’achat",
+      "working": "Enregistrement…",
+      "cancel": "Annuler",
+      "errors": {
+        "quantity": "Saisissez une quantité valide (trois décimales au plus).",
+        "cost": "Saisissez le coût total.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
+    },
+    "form": {
+      "title": "Nouvel article",
+      "kind": "Type",
+      "kinds": {
+        "tracked": "Stocké",
+        "service": "Service"
+      },
+      "kindHelp": {
+        "tracked": "Compté : chaque achat augmente le stock et chaque vente enregistre son coût.",
+        "service": "Vendu mais pas compté : une livraison, une réparation."
+      },
+      "name": "Nom",
+      "unit": "Unité",
+      "unitHint": "unité, livre, sac…",
+      "cost": "Coût de référence",
+      "price": "Prix de vente",
+      "submit": "Ajouter l’article",
+      "submitting": "Enregistrement…",
+      "saved": "{name} ajouté.",
+      "errors": {
+        "name": "Saisissez le nom.",
+        "unit": "Indiquez comment il se compte (unité, livre…).",
+        "amount": "Saisissez des montants valides.",
+        "item_name_taken": "Un article porte déjà ce nom.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
     }
   }
 }
