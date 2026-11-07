@@ -2578,5 +2578,64 @@
         "no_comparable_months": "No month this year has its month last year recorded."
       }
     }
+  },
+  "onboarding": {
+    "title": "Let’s get started",
+    "lead": "In a few minutes you will have your real available money: what you have, less what is already committed. You can leave at any step and come back later.",
+    "progress": "Step {n} of {total}",
+    "stepNames": {
+      "path": "Who it is for",
+      "money": "Your money",
+      "income": "What comes in",
+      "commitments": "What you must pay",
+      "done": "Your available money"
+    },
+    "paths": {
+      "personal": {
+        "title": "Just me",
+        "help": "Your accounts and spending, private."
+      },
+      "household": {
+        "title": "My household",
+        "help": "The home’s finances, with the people you live with."
+      },
+      "business": {
+        "title": "My business",
+        "help": "A business’s sales, purchases and till."
+      }
+    },
+    "spaceName": "Name",
+    "spaceNameHint": {
+      "household": "For example: Pérez home",
+      "business": "For example: Corner shop"
+    },
+    "start": "Start",
+    "starting": "Setting up…",
+    "help": {
+      "money": "Add where your money is today: cash, bank, savings, cards. Enter today’s balance; every figure starts there.",
+      "income": "What you expect to receive, like your salary. It does not count in your available money until it arrives, but you will know when it is coming. You can skip this step.",
+      "commitments": "What you must pay this month: rent, power, loans, subscriptions. It comes off your available money before you spend it.",
+      "done": "This is your real available money."
+    },
+    "yourAccounts": "Your accounts",
+    "noAccounts": "No accounts with a balance yet.",
+    "yourCommitments": "Your commitments",
+    "noCommitments": "No commitments yet.",
+    "continue": "Continue",
+    "back": "Back",
+    "skip": "Skip this step",
+    "finish": "See my available money",
+    "later": "Not now",
+    "working": "One moment…",
+    "explained": "Your available money is the cash and bank money you have, plus what you are owed, less what is already committed. What you expect to receive is added when it arrives.",
+    "toHome": "Go to home",
+    "another": "Set up another space",
+    "completedTitle": "You have finished setting up",
+    "resume": "Continue setting up (step {n} of {total})",
+    "errors": {
+      "space_name_required": "Enter a name.",
+      "onboarding_in_progress": "You already have a setup under way.",
+      "generic": "Could not continue. Try again."
+    }
   }
 }

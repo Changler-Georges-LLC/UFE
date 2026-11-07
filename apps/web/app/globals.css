@@ -2331,3 +2331,41 @@ h2 {
 .till-denominations .field {
   margin: 0;
 }
+
+/* US-059: choosing who the money is for. */
+.path-choices {
+  display: grid;
+  gap: 10px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.path-choice {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+}
+.path-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.path-choice-on {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px var(--blue-soft);
+}
+.path-choice:focus-within {
+  border-color: var(--blue);
+}
+.onboarding-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}

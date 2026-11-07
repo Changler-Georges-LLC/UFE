@@ -2532,3 +2532,38 @@ export const periodCloses = pgTable(
   ],
 );
 export type PeriodClose = typeof periodCloses.$inferSelect;
+
+export const ONBOARDING_PATHS = ['personal', 'household', 'business'] as const;
+export type OnboardingPath = (typeof ONBOARDING_PATHS)[number];
+/** US-059: the steps after choosing a path, in order; `done` is the available-money figure, explained. */
+export const ONBOARDING_STEPS = ['money', 'income', 'commitments', 'done'] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+
+/**
+ * US-059 / FR-119, FR-120: where a person is in onboarding — one row each, kept on the server so
+ * leaving at any step and coming back continues from that step, on any device.
+ */
+export const onboardingProgress = pgTable(
+  'onboarding_progress',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id),
+    path: text('path').$type<OnboardingPath>().notNull(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    step: text('step').$type<OnboardingStep>().notNull(),
+    startedAt: timestamptz('started_at').notNull(),
+    updatedAt: timestamptz('updated_at').notNull(),
+    completedAt: timestamptz('completed_at'),
+    /** Left without finishing, by choice: not offered again unless asked for. */
+    dismissedAt: timestamptz('dismissed_at'),
+  },
+  (t) => [
+    check('onboarding_path_known', sql`${t.path} in ('personal', 'household', 'business')`),
+    check('onboarding_step_known', sql`${t.step} in ('money', 'income', 'commitments', 'done')`),
+    check('onboarding_done_when_completed', sql`(${t.completedAt} is null) or ${t.step} = 'done'`),
+  ],
+);
+export type OnboardingProgress = typeof onboardingProgress.$inferSelect;

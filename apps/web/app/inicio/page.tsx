@@ -11,6 +11,7 @@ import { getLocale } from '@/lib/locale.server';
 import { type AvailableMoney, horizonFromParam } from '@/lib/available';
 import type { AgreementView } from '@/lib/informal';
 import { comingDue, type ObligationsOutlook } from '@/lib/obligations';
+import { ONBOARDING_STEPS, type OnboardingView } from '@/lib/onboarding';
 import { apiGet, getCurrentSession, getSpaces, type SpaceSummary } from '@/lib/session.server';
 
 /** The signed-in landing page. FR-004: it opens on the personal space; US-006 switches it. */
@@ -21,6 +22,10 @@ export default async function SignedInHome({
 }) {
   const session = await getCurrentSession();
   if (!session) redirect('/entrar');
+  // US-059: someone with nothing recorded anywhere starts with onboarding, not an empty screen.
+  const onboardingRes = await apiGet<{ onboarding: OnboardingView }>('/v1/onboarding');
+  const onboarding = onboardingRes.ok ? onboardingRes.data.onboarding : null;
+  if (onboarding?.status === 'not_started' && onboarding.fresh) redirect('/bienvenida');
   const [spaces, locale] = await Promise.all([getSpaces(), getLocale()]);
   const m = MESSAGES[locale];
   const active = spaces.find((s) => s.isActive) ?? spaces[0];
@@ -66,6 +71,12 @@ export default async function SignedInHome({
         </div>
       </div>
 
+      {/* FR-120: onboarding left part-way is one action from where it was left. */}
+      {onboarding?.status === 'in_progress' && (
+        <div className="notice" role="status">
+          <Link href="/bienvenida">{format(m.onboarding.resume, { n: String(onboarding.stepNumber), total: String(ONBOARDING_STEPS.length) })}</Link>
+        </div>
+      )}
       {created?.name && (
         <div className="notice notice-ok" role="status">
           {format((created.kind === 'business' ? m.newBusiness : m.newHousehold).created, { name: created.name })}

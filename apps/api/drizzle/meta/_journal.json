@@ -330,6 +330,13 @@
       "when": 1794086102149,
       "tag": "0046_fiscal_year",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1794090770875,
+      "tag": "0047_onboarding",
+      "breakpoints": true
     }
   ]
 }

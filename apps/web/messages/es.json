@@ -2578,5 +2578,64 @@
         "no_comparable_months": "Ningún mes de este año tiene su mes del año pasado registrado."
       }
     }
+  },
+  "onboarding": {
+    "title": "Empecemos",
+    "lead": "En unos minutos tendrás tu dinero disponible real: lo que tienes, menos lo que ya está comprometido. Puedes dejarlo en cualquier paso y seguir después.",
+    "progress": "Paso {n} de {total}",
+    "stepNames": {
+      "path": "Para quién",
+      "money": "Tu dinero",
+      "income": "Lo que entra",
+      "commitments": "Lo que debes pagar",
+      "done": "Tu disponible"
+    },
+    "paths": {
+      "personal": {
+        "title": "Solo yo",
+        "help": "Tus cuentas y tus gastos, privados."
+      },
+      "household": {
+        "title": "Mi hogar",
+        "help": "Las finanzas de la casa, con quien vives."
+      },
+      "business": {
+        "title": "Mi negocio",
+        "help": "Ventas, compras y caja de un negocio."
+      }
+    },
+    "spaceName": "Nombre",
+    "spaceNameHint": {
+      "household": "Por ejemplo: Casa Pérez",
+      "business": "Por ejemplo: Colmado La Esquina"
+    },
+    "start": "Empezar",
+    "starting": "Preparando…",
+    "help": {
+      "money": "Agrega dónde está tu dinero hoy: efectivo, banco, ahorros, tarjetas. Escribe el saldo de hoy; cada cifra sale de ahí.",
+      "income": "Lo que esperas recibir, como tu salario. No cuenta en tu disponible hasta que llegue, pero así sabrás cuándo viene. Puedes saltar este paso.",
+      "commitments": "Lo que tienes que pagar este mes: alquiler, luz, préstamos, suscripciones. Se resta de tu disponible antes de que lo gastes.",
+      "done": "Este es tu dinero disponible real."
+    },
+    "yourAccounts": "Tus cuentas",
+    "noAccounts": "Todavía no hay cuentas con saldo.",
+    "yourCommitments": "Tus compromisos",
+    "noCommitments": "Todavía no hay compromisos.",
+    "continue": "Continuar",
+    "back": "Atrás",
+    "skip": "Saltar este paso",
+    "finish": "Ver mi disponible",
+    "later": "Ahora no",
+    "working": "Un momento…",
+    "explained": "Tu disponible es el dinero en efectivo y en el banco, más lo que te deben, menos lo que ya está comprometido. Lo que esperas recibir se suma cuando llega.",
+    "toHome": "Ir al inicio",
+    "another": "Configurar otro espacio",
+    "completedTitle": "Ya terminaste la configuración",
+    "resume": "Continuar la configuración (paso {n} de {total})",
+    "errors": {
+      "space_name_required": "Escribe un nombre.",
+      "onboarding_in_progress": "Ya tienes una configuración en curso.",
+      "generic": "No se pudo continuar. Intenta de nuevo."
+    }
   }
 }

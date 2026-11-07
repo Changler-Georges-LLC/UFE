@@ -2578,5 +2578,64 @@
         "no_comparable_months": "Aucun mois de cette année n’a son mois de l’an dernier enregistré."
       }
     }
+  },
+  "onboarding": {
+    "title": "Commençons",
+    "lead": "En quelques minutes, vous aurez votre argent réellement disponible : ce que vous avez, moins ce qui est déjà engagé. Vous pouvez vous arrêter à n’importe quelle étape et reprendre plus tard.",
+    "progress": "Étape {n} sur {total}",
+    "stepNames": {
+      "path": "Pour qui",
+      "money": "Votre argent",
+      "income": "Ce qui entre",
+      "commitments": "Ce que vous devez payer",
+      "done": "Votre disponible"
+    },
+    "paths": {
+      "personal": {
+        "title": "Moi seul",
+        "help": "Vos comptes et vos dépenses, privés."
+      },
+      "household": {
+        "title": "Mon foyer",
+        "help": "Les finances de la maison, avec ceux qui y vivent."
+      },
+      "business": {
+        "title": "Mon entreprise",
+        "help": "Ventes, achats et caisse d’une entreprise."
+      }
+    },
+    "spaceName": "Nom",
+    "spaceNameHint": {
+      "household": "Par exemple : Maison Pérez",
+      "business": "Par exemple : L’épicerie du coin"
+    },
+    "start": "Commencer",
+    "starting": "Préparation…",
+    "help": {
+      "money": "Ajoutez où se trouve votre argent aujourd’hui : espèces, banque, épargne, cartes. Indiquez le solde du jour ; chaque chiffre part de là.",
+      "income": "Ce que vous attendez, comme votre salaire. Il ne compte pas dans votre disponible avant d’arriver, mais vous saurez quand il vient. Vous pouvez passer cette étape.",
+      "commitments": "Ce que vous devez payer ce mois-ci : loyer, électricité, prêts, abonnements. C’est retiré de votre disponible avant que vous le dépensiez.",
+      "done": "Voici votre argent réellement disponible."
+    },
+    "yourAccounts": "Vos comptes",
+    "noAccounts": "Aucun compte avec un solde pour l’instant.",
+    "yourCommitments": "Vos engagements",
+    "noCommitments": "Aucun engagement pour l’instant.",
+    "continue": "Continuer",
+    "back": "Retour",
+    "skip": "Passer cette étape",
+    "finish": "Voir mon disponible",
+    "later": "Pas maintenant",
+    "working": "Un instant…",
+    "explained": "Votre disponible, c’est l’argent en espèces et en banque, plus ce qu’on vous doit, moins ce qui est déjà engagé. Ce que vous attendez s’ajoute quand il arrive.",
+    "toHome": "Aller à l’accueil",
+    "another": "Configurer un autre espace",
+    "completedTitle": "Vous avez terminé la configuration",
+    "resume": "Continuer la configuration (étape {n} sur {total})",
+    "errors": {
+      "space_name_required": "Saisissez un nom.",
+      "onboarding_in_progress": "Une configuration est déjà en cours.",
+      "generic": "Impossible de continuer. Réessayez."
+    }
   }
 }
