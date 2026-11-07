@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool, PoolClient } from 'pg';
 import { Observable } from 'rxjs';
 import type { AuthedRequest } from '../auth/session.guard';
+import { controlRefusal } from './controls';
 import type { Database } from './database';
 import * as schema from './schema';
 import type { SpaceKind } from './schema';
@@ -74,8 +75,17 @@ export class RequestDbInterceptor implements NestInterceptor {
             inner = next.handle().subscribe({
               next: (value) => subscriber.next(value),
               error: (err: unknown) => {
-                release();
-                subscriber.error(err);
+                // US-046: a refused posting that found a drifted control raises its incident first.
+                controlRefusal(err, opened.db).then(
+                  (refusal) => {
+                    release();
+                    subscriber.error(refusal ?? err);
+                  },
+                  () => {
+                    release();
+                    subscriber.error(err);
+                  },
+                );
               },
               complete: () => {
                 release();

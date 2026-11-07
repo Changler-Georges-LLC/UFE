@@ -2147,3 +2147,33 @@ export const saleWriteOffs = pgTable(
     check('sale_write_offs_other_explained', sql`${t.reason} <> 'other' or length(btrim(coalesce(${t.note}, ''))) > 0`),
   ],
 );
+
+/** US-046 / FR-091, FR-092: the two control accounts checked after every business posting. */
+export const CONTROLS = ['receivables', 'payables'] as const;
+export type Control = (typeof CONTROLS)[number];
+
+/**
+ * US-046 / AC-08.6: a control account that stopped matching its open items. While one is open, the
+ * business posts nothing; a re-check that finds the books matching again resolves it.
+ */
+export const controlIncidents = pgTable(
+  'control_incidents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    control: text('control').$type<Control>().notNull(),
+    /** What the control account held, and what its open items summed to, when it was caught. */
+    ledgerMinor: bigint('ledger_minor', { mode: 'bigint' }).notNull(),
+    openItemsMinor: bigint('open_items_minor', { mode: 'bigint' }).notNull(),
+    detectedAt: timestamptz('detected_at').notNull().defaultNow(),
+    resolvedAt: timestamptz('resolved_at'),
+    resolvedByUserId: uuid('resolved_by_user_id').references(() => users.id),
+  },
+  (t) => [
+    uniqueIndex('control_incidents_one_open').on(t.spaceId, t.control).where(sql`${t.resolvedAt} is null`),
+    check('control_incidents_control_known', sql`${t.control} in ('receivables', 'payables')`),
+  ],
+);
+export type ControlIncident = typeof controlIncidents.$inferSelect;

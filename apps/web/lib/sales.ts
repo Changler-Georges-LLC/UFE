@@ -107,3 +107,14 @@ export function ageingDate(raw: string | string[] | undefined, today: string): s
   const value = typeof raw === 'string' ? raw : '';
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && value <= today ? value : today;
 }
+
+/** US-046 / FR-091, FR-092: the two control accounts, checked after every posting. */
+export const CONTROLS = ['receivables', 'payables'] as const;
+export type Control = (typeof CONTROLS)[number];
+
+export interface ControlsView {
+  controls: { control: Control; ledgerMinor: string; openItemsMinor: string; matches: boolean }[];
+  /** While true the business posts nothing; a re-check that finds the books matching clears it. */
+  blocked: boolean;
+  incidents: { id: string; control: Control; ledgerMinor: string; openItemsMinor: string; detectedAt: string; resolvedAt: string | null }[];
+}

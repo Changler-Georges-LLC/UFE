@@ -1967,5 +1967,19 @@
       "note": "Escribe el motivo.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
+  },
+  "controls": {
+    "title": "Controles",
+    "ok": "Cuentas por cobrar y por pagar cuadran con las facturas abiertas. Se revisa después de cada registro.",
+    "blocked": "Una cuenta de control ya no cuadra con sus facturas abiertas. No se registra nada en este negocio hasta corregirlo.",
+    "drift": "{control}: el libro dice {ledger}, las facturas abiertas suman {open}.",
+    "recheck": "Revisar de nuevo",
+    "checking": "Revisando…",
+    "stillWrong": "Todavía no cuadra. Corrige la diferencia y revisa de nuevo.",
+    "error": "No se pudo revisar. Intenta de nuevo.",
+    "names": {
+      "receivables": "Cuentas por cobrar",
+      "payables": "Cuentas por pagar"
+    }
   }
 }
