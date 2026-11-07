@@ -49,7 +49,7 @@ export interface NetWorthView {
     estimated: number;
     unvalued: number;
     level: 'complete' | 'partial';
-    reasons: ('unvalued_assets' | 'invoices_not_tracked')[];
+    reasons: ('unvalued_assets' | 'supplier_bills_not_tracked')[];
   };
 }
 
@@ -109,7 +109,7 @@ export class NetWorthService {
       const count = (standing: AssetStanding) => register.filter((a) => a.standing === standing).length;
       const reasons: NetWorthView['coverage']['reasons'] = [];
       if (count('unvalued') > 0) reasons.push('unvalued_assets');
-      if (space.kind === 'business') reasons.push('invoices_not_tracked');
+      if (space.kind === 'business') reasons.push('supplier_bills_not_tracked');
       return {
         asOf: date,
         netWorthMinor: (assetsTotal - liabilitiesTotal).toString(),

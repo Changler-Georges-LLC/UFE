@@ -1807,3 +1807,123 @@ export const shareSettlements = pgTable(
     check('share_settlements_amount_positive', sql`${t.amountMinor} > 0`),
   ],
 );
+
+/**
+ * US-041 / FR-083: someone a business sells to on credit. Their history is their invoices.
+ */
+export const customers = pgTable(
+  'customers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    /** RNC (9 digits) or cédula (11), when the customer has one; digits only. */
+    taxId: text('tax_id'),
+    email: text('email'),
+    phone: text('phone'),
+    address: text('address'),
+    /** Days from an invoice's date to when it falls due, unless the invoice says otherwise. */
+    creditTermsDays: integer('credit_terms_days').notNull().default(30),
+    note: text('note'),
+    archivedAt: timestamptz('archived_at'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('customers_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('customers_space_idx').on(t.spaceId),
+    check('customers_name_present', sql`length(btrim(${t.name})) > 0`),
+    check('customers_tax_id_digits', sql`${t.taxId} is null or ${t.taxId} ~ '^([0-9]{9}|[0-9]{11})$'`),
+    check('customers_terms_range', sql`${t.creditTermsDays} between 0 and 365`),
+  ],
+);
+
+/** US-041 / FR-086: where an invoice stands. A cash sale is paid when it is made. */
+export const SALE_STATES = ['open', 'part_paid', 'paid', 'written_off', 'cancelled'] as const;
+export type SaleState = (typeof SALE_STATES)[number];
+
+/**
+ * US-041 / FR-085, FR-086: a sale. A credit sale is an invoice — revenue and a receivable, no cash; a
+ * cash sale is revenue and cash, no receivable. Revenue and cash are never confused.
+ */
+export const sales = pgTable(
+  'sales',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    kind: text('kind').$type<'cash' | 'credit'>().notNull(),
+    /** Required on credit; optional on a cash sale. */
+    customerId: uuid('customer_id').references(() => customers.id),
+    /** The invoice or receipt reference: typed (an NCF, say) or numbered by UFE. */
+    reference: text('reference').notNull(),
+    soldOn: date('sold_on', { mode: 'string' }).notNull(),
+    /** Credit only: when it falls due. */
+    dueOn: date('due_on', { mode: 'string' }),
+    /** Cash only: the money account it came into. */
+    moneyAccountId: uuid('money_account_id').references(() => accounts.id),
+    totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    state: text('state').$type<SaleState>().notNull(),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('sales_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('sales_reference_key').on(t.spaceId, t.reference),
+    index('sales_customer_idx').on(t.spaceId, t.customerId),
+    index('sales_space_sold_idx').on(t.spaceId, t.soldOn),
+    check('sales_kind_known', sql`${t.kind} in ('cash', 'credit')`),
+    check('sales_state_known', sql`${t.state} in ('open', 'part_paid', 'paid', 'written_off', 'cancelled')`),
+    check('sales_total_positive', sql`${t.totalMinor} > 0`),
+    check(
+      'sales_credit_shape',
+      sql`(${t.kind} = 'credit' and ${t.customerId} is not null and ${t.dueOn} is not null and ${t.moneyAccountId} is null) or (${t.kind} = 'cash' and ${t.dueOn} is null and ${t.moneyAccountId} is not null)`,
+    ),
+    check('sales_due_after_sold', sql`${t.dueOn} is null or ${t.dueOn} >= ${t.soldOn}`),
+    check('sales_cash_is_paid', sql`${t.kind} = 'credit' or ${t.state} = 'paid'`),
+    check('sales_reference_present', sql`length(btrim(${t.reference})) > 0`),
+  ],
+);
+
+/** US-041 / FR-086: what was sold — quantity (to the thousandth) times price, to an income account. */
+export const saleLines = pgTable(
+  'sale_lines',
+  {
+    saleId: uuid('sale_id')
+      .notNull()
+      .references(() => sales.id),
+    lineNo: integer('line_no').notNull(),
+    description: text('description').notNull(),
+    /** Thousandths of a unit: 1500 is one and a half. */
+    quantityMilli: bigint('quantity_milli', { mode: 'bigint' }).notNull(),
+    unitPriceMinor: bigint('unit_price_minor', { mode: 'bigint' }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    revenueAccountId: uuid('revenue_account_id')
+      .notNull()
+      .references(() => accounts.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.saleId, t.lineNo] }),
+    check('sale_lines_quantity_positive', sql`${t.quantityMilli} > 0`),
+    check('sale_lines_price_not_negative', sql`${t.unitPriceMinor} >= 0`),
+    check('sale_lines_amount_not_negative', sql`${t.amountMinor} >= 0`),
+    check('sale_lines_description_present', sql`length(btrim(${t.description})) > 0`),
+  ],
+);
+
+export type Customer = typeof customers.$inferSelect;
+export type Sale = typeof sales.$inferSelect;

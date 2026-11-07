@@ -1,0 +1,124 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { SaleForm } from '@/components/SaleForm';
+import { format, MESSAGES } from '@/lib/i18n';
+import type { LedgerAccount } from '@/lib/ledger';
+import { getLocale } from '@/lib/locale.server';
+import { formatMinor } from '@/lib/money';
+import type { CustomerView, SalesMonth } from '@/lib/sales';
+import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+
+interface SpaceDetail {
+  space: Omit<SpaceSummary, 'isActive'>;
+  permissions: { canPost: boolean };
+}
+
+/** US-041 / FR-085: a business's sales this month — revenue, and how much of it is money already. */
+export default async function SalesPage() {
+  const session = await getCurrentSession();
+  if (!session?.activeSpaceId) redirect('/entrar');
+  const spaceId = session.activeSpaceId;
+  const locale = await getLocale();
+  const m = MESSAGES[locale];
+  const t = m.sales;
+
+  const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
+  if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
+  const { space, permissions } = detail.data;
+  const [monthRes, customersRes, accountsRes] = await Promise.all([
+    apiGet<SalesMonth>(`/v1/spaces/${spaceId}/sales`),
+    apiGet<{ customers: CustomerView[] }>(`/v1/spaces/${spaceId}/customers`),
+    apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
+  ]);
+  if (!monthRes.ok || !customersRes.ok || !accountsRes.ok) redirect('/inicio');
+  const month = monthRes.data;
+  const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
+  const monthName = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(`${month.month}-01T00:00:00Z`),
+  );
+  const moneyAccounts = accountsRes.data.accounts.filter((a) => a.moneyKind && a.moneyKind !== 'credit_card' && !a.isGroup && !a.archived);
+
+  return (
+    <div className="dash">
+      <div className="page-head">
+        <Link href="/inicio" className="back-link">
+          {t.back}
+        </Link>
+        <h1>{t.title}</h1>
+        <p className="hint-text">{t.lead}</p>
+      </div>
+      <div className="dash-grid">
+        <div className="stack-lg">
+          {/* FR-085: revenue is not cash — the split is the point. */}
+          <section className="card wide-card" aria-labelledby="sales-month-title">
+            <h2 id="sales-month-title">{format(t.month, { month: monthName })}</h2>
+            <dl className="income-compare sales-split">
+              <div>
+                <dt>{t.revenue}</dt>
+                <dd className="num">{money(month.revenueMinor)}</dd>
+              </div>
+              <div>
+                <dt>{t.cash}</dt>
+                <dd className="num">{money(month.cashMinor)}</dd>
+              </div>
+              <div>
+                <dt>{t.credit}</dt>
+                <dd className="num">{money(month.creditMinor)}</dd>
+              </div>
+            </dl>
+            <p className="hint-text">{t.splitHelp}</p>
+          </section>
+          <section className="card wide-card" aria-labelledby="sales-list-title">
+            <div className="card-head">
+              <h2 id="sales-list-title">{t.listTitle}</h2>
+              <Link href="/clientes" className="btn btn-ghost btn-small">
+                {t.customersLink}
+              </Link>
+            </div>
+            {month.sales.length === 0 ? (
+              <p className="hint-text">{t.empty}</p>
+            ) : (
+              <ul className="entries">
+                {month.sales.map((s) => (
+                  <li key={s.id} className="entry-row">
+                    <span className="entry-main">
+                      <span className="person-name">
+                        {s.reference}
+                        <span className={`tag ${s.kind === 'credit' ? 'tag-orange' : 'tag-blue'}`}>{t.kinds[s.kind]}</span>
+                        {s.kind === 'credit' && <span className="tag">{t.states[s.state]}</span>}
+                      </span>
+                      <span className="hint-text">
+                        {day(s.soldOn)}
+                        {s.customerName && ` · ${s.customerName}`}
+                        {s.dueOn && ` · ${format(t.due, { date: day(s.dueOn) })}`}
+                        {` · ${s.lines.map((l) => l.description).join(', ')}`}
+                      </span>
+                    </span>
+                    <span className="num entry-amount">{money(s.totalMinor)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+        {permissions.canPost && (
+          <div className="stack-lg side-stack">
+            <SaleForm
+              spaceId={spaceId}
+              customers={customersRes.data.customers}
+              money={moneyAccounts}
+              currency={space.functionalCurrency}
+              today={today}
+              locale={locale}
+              m={t}
+              names={m.accountNames}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

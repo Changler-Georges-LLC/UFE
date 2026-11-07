@@ -10,6 +10,7 @@ import { DueInstance, instancesBetween, isOpen } from '../obligations/instances'
 import { SpacesService } from '../spaces/spaces.service';
 import { AccountView, LedgerService } from './ledger.service';
 import { RequestDb } from '../db/request-db';
+import { SalesService } from '../business/sales.service';
 
 export type Horizon = 'now' | 'month' | 'all';
 
@@ -44,6 +45,8 @@ export interface AvailableComponent {
   obligations?: DueInstance[];
   /** US-026: informal agreements behind `receivables` (owed to you) or `commitments` (you owe). */
   agreements?: AgreementDue[];
+  /** US-041: a business's open invoices behind `receivables`, due within the horizon and not yet late. */
+  invoices?: { id: string; reference: string; customerName: string | null; dueOn: string; outstandingMinor: string }[];
 }
 
 export interface Exclusion {
@@ -102,6 +105,7 @@ export class AvailableMoneyService {
     private readonly spaces: SpacesService,
     private readonly ledger: LedgerService,
     private readonly requestDb: RequestDb,
+    private readonly sales: SalesService,
   ) {}
 
   async compute(userId: string, spaceId: string, horizon: Horizon): Promise<AvailableMoney> {
@@ -126,11 +130,19 @@ export class AvailableMoneyService {
       const horizonEnd = horizon === 'now' ? today : horizon === 'month' ? this.endOfMonth(today) : addDays(today, 365);
       const owed = (await instancesBetween(this.db, spaceId, addDays(today, -180), horizonEnd, today)).filter(isOpen);
       // FR-057: money between people. What you owe joins the commitments; what you are owed is a
-      // receivable while its promise is still ahead. Business invoices (E08) are not tracked yet.
+      // receivable while its promise is still ahead.
       const agreements = await agreementsDue(this.db, spaceId, today, horizonEnd);
       const payables = agreements.filter((a) => a.direction === 'i_owe');
       const owedToMe = agreements.filter((a) => a.direction === 'owed_to_me');
-      const receivables = owedToMe.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n);
+      // US-041: a business's invoices count the same way — owed, due in the horizon, not yet late.
+      const invoices =
+        space.kind === 'business'
+          ? (await this.sales.openInvoices(spaceId, horizonEnd))
+              .filter((i) => i.dueOn! >= today)
+              .map((i) => ({ id: i.id, reference: i.reference, customerName: i.customerName, dueOn: i.dueOn!, outstandingMinor: i.outstandingMinor }))
+          : [];
+      const receivables =
+        owedToMe.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n) + invoices.reduce((s, i) => s + BigInt(i.outstandingMinor), 0n);
       const commitments =
         owed.reduce((s, i) => s + BigInt(i.amountMinor), 0n) + payables.reduce((s, a) => s + BigInt(a.outstandingMinor), 0n);
 
@@ -148,7 +160,7 @@ export class AvailableMoneyService {
         components: [
           { key: 'cash', sign: 1, amountMinor: sum(cash).toString(), connected: true, accounts: cash.map(pick) },
           { key: 'banks', sign: 1, amountMinor: sum(banks).toString(), connected: true, accounts: banks.map(pick) },
-          { key: 'receivables', sign: 1, amountMinor: receivables.toString(), connected: true, agreements: owedToMe },
+          { key: 'receivables', sign: 1, amountMinor: receivables.toString(), connected: true, agreements: owedToMe, invoices },
           { key: 'commitments', sign: -1, amountMinor: commitments.toString(), connected: true, obligations: owed, agreements: payables },
           { key: 'holds', sign: -1, amountMinor: held.toString(), connected: true, holds: activeHolds },
         ],
@@ -160,8 +172,8 @@ export class AvailableMoneyService {
           { key: 'expected_income', amountMinor: expected.toString(), accounts: [] },
         ],
         coverage: { includedAccounts: cash.length + banks.length, activeHolds: activeHolds.length },
-        // Only a business has invoices to collect, and those come with E08.
-        confidence: space.kind === 'business' ? { level: 'partial', reasons: ['invoices_not_tracked'] } : { level: 'complete', reasons: [] },
+        // A business's invoices are counted (US-041); its supplier bills arrive with US-044.
+        confidence: space.kind === 'business' ? { level: 'partial', reasons: ['supplier_bills_not_tracked'] } : { level: 'complete', reasons: [] },
       };
     });
   }

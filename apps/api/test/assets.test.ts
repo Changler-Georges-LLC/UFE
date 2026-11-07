@@ -309,7 +309,7 @@ describe('US-032 net worth that says how complete it is', () => {
     expect(res.statusCode).toBe(201);
     const business = res.json().space.id;
     const nw = (await request('GET', `/v1/spaces/${business}/net-worth`, undefined, s.cookie)).json();
-    expect(nw.coverage).toMatchObject({ level: 'partial', reasons: ['invoices_not_tracked'] });
+    expect(nw.coverage).toMatchObject({ level: 'partial', reasons: ['supplier_bills_not_tracked'] });
     const outsider = await signedIn('pedro@example.com');
     expect((await request('GET', `/v1/spaces/${business}/net-worth`, undefined, outsider)).statusCode).toBe(403);
   });

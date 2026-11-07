@@ -239,6 +239,13 @@
       "when": 1793949253380,
       "tag": "0033_member_departure",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794029976364,
+      "tag": "0034_sales",
+      "breakpoints": true
     }
   ]
 }
