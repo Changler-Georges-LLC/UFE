@@ -1,4 +1,4 @@
-import { LOCALES } from '@ufe/shared';
+import { DENOMINATIONS, denominationTotal, LOCALES } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
 import { parseError, postJson, sendJson } from '@/lib/api';
 import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
@@ -9,6 +9,7 @@ import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
 import { ADJUSTMENT_REASONS, ITEM_KINDS, REASONS_THAT_ADD } from '@/lib/inventory';
 import { PETTY_CASH_MOVEMENT_KINDS } from '@/lib/petty-cash';
+import { TILL_STATUSES } from '@/lib/till';
 import { RECONCILIATION_STATES, UNREADABLE_REASONS, VARIANCE_REASONS } from '@/lib/reconciliation';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
@@ -860,6 +861,12 @@ describe('US-047 stock on the page', () => {
       expect(Object.keys(r.rec.states).sort()).toEqual([...RECONCILIATION_STATES].sort());
       expect(Object.keys(r.rec.varianceReasons).sort()).toEqual([...VARIANCE_REASONS].sort());
     }
+    // US-051: every till status has a label; a count by bill and coin adds up exactly, and refuses what is not a peso.
+    for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].till.status).sort()).toEqual([...TILL_STATUSES].sort());
+    expect(DENOMINATIONS.DOP![0]).toBe(200000);
+    expect(denominationTotal('DOP', { '200000': 1, '10000': 2, '2500': 1, '1000': 2, '500': 1 })).toBe(225000n);
+    expect(denominationTotal('DOP', { '30000': 1 })).toBeNull();
+    expect(denominationTotal('XYZ', {})).toBeNull();
   });
 
   it('turns minor units back into what a person types', () => {

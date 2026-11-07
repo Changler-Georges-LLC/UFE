@@ -8,6 +8,7 @@ import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
 import type { StockView } from '@/lib/inventory';
+import type { TillDayView } from '@/lib/till';
 import type { ControlsView, CustomerView, SalesMonth } from '@/lib/sales';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
@@ -28,12 +29,13 @@ export default async function SalesPage() {
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
   const { space, permissions } = detail.data;
-  const [monthRes, customersRes, accountsRes, controlsRes, stockRes] = await Promise.all([
+  const [monthRes, customersRes, accountsRes, controlsRes, stockRes, tillRes] = await Promise.all([
     apiGet<SalesMonth>(`/v1/spaces/${spaceId}/sales`),
     apiGet<{ customers: CustomerView[] }>(`/v1/spaces/${spaceId}/customers`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<ControlsView>(`/v1/spaces/${spaceId}/controls`),
     apiGet<StockView>(`/v1/spaces/${spaceId}/items`),
+    apiGet<{ till: TillDayView }>(`/v1/spaces/${spaceId}/till`),
   ]);
   if (!monthRes.ok || !customersRes.ok || !accountsRes.ok || !controlsRes.ok || !stockRes.ok) redirect('/inicio');
   const month = monthRes.data;
@@ -69,6 +71,26 @@ export default async function SalesPage() {
         <div className="stack-lg">
           {/* US-046: a drift blocks every posting, so it comes first. */}
           {controls.blocked && controlsCard}
+          {/* US-051: today's till, beside today's sales — a shortfall is seen the day it happens. */}
+          {tillRes.ok && (
+            <section className="card wide-card" aria-labelledby="till-card-title">
+              <div className="card-head">
+                <h2 id="till-card-title">{m.till.card.title}</h2>
+                <span className={`tag ${tillRes.data.till.status === 'balanced' ? 'tag-blue' : tillRes.data.till.status === 'not_counted' ? '' : 'tag-orange'}`}>
+                  {m.till.status[tillRes.data.till.status]}
+                </span>
+              </div>
+              <p className="hint-text">
+                {m.till.expected}: <span className="num">{money(tillRes.data.till.expectedMinor)}</span>
+                {tillRes.data.till.counts.length > 0 && tillRes.data.till.counts.at(-1)!.varianceMinor !== '0' && (
+                  <span className="budget-over"> · {format(m.till.varianceRow, { amount: money(tillRes.data.till.counts.at(-1)!.varianceMinor) })}</span>
+                )}
+              </p>
+              <Link href="/cuadre" className="btn btn-ghost btn-small">
+                {m.till.card.open}
+              </Link>
+            </section>
+          )}
           {/* FR-085: revenue is not cash — the split is the point. */}
           <section className="card wide-card" aria-labelledby="sales-month-title">
             <h2 id="sales-month-title">{format(t.month, { month: monthName })}</h2>
