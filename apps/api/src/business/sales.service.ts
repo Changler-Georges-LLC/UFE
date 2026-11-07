@@ -1,0 +1,472 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
+import { Clock } from '../common/clock';
+import { AppError } from '../common/errors';
+import { Database, DB } from '../db/database';
+import { Privacy } from '../db/privacy';
+import { accounts, Customer, customers, journalEntries, journalLines, Sale, saleLines, sales, SaleState, User } from '../db/schema';
+import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
+import { SpacesService } from '../spaces/spaces.service';
+
+export interface CustomerInput {
+  name: string;
+  taxId?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  creditTermsDays?: number;
+  note?: string;
+}
+
+export interface CustomerView {
+  id: string;
+  name: string;
+  taxId: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  creditTermsDays: number;
+  note: string | null;
+  archived: boolean;
+  /** What they still owe on open invoices. */
+  openMinor: string;
+  invoiceCount: number;
+}
+
+export interface SaleLineInput {
+  description: string;
+  /** Decimal, up to three places: "2", "1.5", "0.250". */
+  quantity: string;
+  unitPriceMinor: string;
+  /** An income account; "Ventas" when not chosen. */
+  revenueAccountId?: string;
+}
+
+export interface SaleInput {
+  kind: 'cash' | 'credit';
+  customerId?: string;
+  reference?: string;
+  soldOn?: string;
+  /** Credit only; the customer's terms from the sale date when not given. */
+  dueOn?: string;
+  /** Cash only: where the money came in. */
+  moneyAccountId?: string;
+  note?: string;
+  lines: SaleLineInput[];
+}
+
+export interface SaleView {
+  id: string;
+  kind: 'cash' | 'credit';
+  customerId: string | null;
+  customerName: string | null;
+  reference: string;
+  soldOn: string;
+  dueOn: string | null;
+  moneyAccountId: string | null;
+  totalMinor: string;
+  /** What is still owed on it: the whole of a new invoice, nothing on a cash sale. */
+  outstandingMinor: string;
+  state: SaleState;
+  note: string | null;
+  lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string }[];
+  createdAt: string;
+}
+
+export interface SalesMonth {
+  month: string;
+  /** All revenue of the month, cash and credit alike. */
+  revenueMinor: string;
+  /** Revenue that came in as money. */
+  cashMinor: string;
+  /** Revenue invoiced on credit — owed, not yet money. */
+  creditMinor: string;
+  sales: SaleView[];
+}
+
+/** "1.5" → 1500 thousandths; null when it is not a positive quantity with at most three decimals. */
+export function parseQuantity(text: string): bigint | null {
+  const m = text.trim().match(/^(\d{1,9})(?:\.(\d{1,3}))?$/);
+  if (!m) return null;
+  const milli = BigInt(m[1]!) * 1000n + BigInt((m[2] ?? '').padEnd(3, '0'));
+  return milli > 0n ? milli : null;
+}
+
+/** 1500 thousandths → "1.5". */
+export function formatQuantity(milli: bigint): string {
+  const whole = milli / 1000n;
+  const rest = (milli % 1000n).toString().padStart(3, '0').replace(/0+$/, '');
+  return rest ? `${whole}.${rest}` : whole.toString();
+}
+
+/** Quantity × price, to the minor unit, rounded half up — exact, without floating point. */
+export function lineAmount(quantityMilli: bigint, unitPriceMinor: bigint): bigint {
+  return (quantityMilli * unitPriceMinor + 500n) / 1000n;
+}
+
+const hash = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+
+/**
+ * US-041 / FR-083, FR-085, FR-086. A business's sales: a credit sale is an invoice — revenue and a
+ * receivable, no cash; a cash sale is revenue and cash, no receivable — so revenue and cash are never
+ * confused. Customers carry their terms and their history.
+ */
+@Injectable()
+export class SalesService {
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly clock: Clock,
+    private readonly spaces: SpacesService,
+    private readonly privacy: Privacy,
+  ) {}
+
+  // -- Customers ----------------------------------------------------------------------------------
+
+  async createCustomer(actor: User, spaceId: string, idempotencyKey: string, input: CustomerInput): Promise<CustomerView> {
+    await this.business(actor.id, spaceId, 'ledger.post');
+    const [replay] = await this.db.select().from(customers).where(and(eq(customers.spaceId, spaceId), eq(customers.idempotencyKey, idempotencyKey)));
+    if (replay) return (await this.customerViews([replay]))[0]!;
+    try {
+      const [row] = await this.db
+        .insert(customers)
+        .values({
+          spaceId,
+          name: input.name,
+          taxId: input.taxId ?? null,
+          email: input.email ?? null,
+          phone: input.phone ?? null,
+          address: input.address ?? null,
+          creditTermsDays: input.creditTermsDays ?? 30,
+          note: input.note ?? null,
+          actorUserId: actor.id,
+          idempotencyKey,
+          createdAt: this.clock.now(),
+        })
+        .returning();
+      return (await this.customerViews([row!]))[0]!;
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+      const [winner] = await this.db.select().from(customers).where(and(eq(customers.spaceId, spaceId), eq(customers.idempotencyKey, idempotencyKey)));
+      return (await this.customerViews([winner!]))[0]!;
+    }
+  }
+
+  async editCustomer(actor: User, spaceId: string, customerId: string, input: Partial<CustomerInput> & { archived?: boolean }): Promise<CustomerView> {
+    await this.business(actor.id, spaceId, 'ledger.post');
+    const customer = await this.customer(spaceId, customerId);
+    const { archived, ...fields } = input;
+    await this.db
+      .update(customers)
+      .set({ ...fields, ...(archived === undefined ? {} : { archivedAt: archived ? (customer.archivedAt ?? this.clock.now()) : null }) })
+      .where(eq(customers.id, customer.id));
+    return (await this.customerViews([await this.customer(spaceId, customerId)]))[0]!;
+  }
+
+  async listCustomers(userId: string, spaceId: string): Promise<CustomerView[]> {
+    await this.business(userId, spaceId, 'ledger.read');
+    const rows = await this.db.select().from(customers).where(eq(customers.spaceId, spaceId)).orderBy(asc(customers.name));
+    return (await this.customerViews(rows)).sort((a, b) => Number(a.archived) - Number(b.archived));
+  }
+
+  /** FR-083: a customer with their history — every sale to them, newest first. */
+  async getCustomer(userId: string, spaceId: string, customerId: string): Promise<{ customer: CustomerView; sales: SaleView[] }> {
+    await this.business(userId, spaceId, 'ledger.read');
+    const customer = await this.customer(spaceId, customerId);
+    const rows = await this.db
+      .select()
+      .from(sales)
+      .where(and(eq(sales.spaceId, spaceId), eq(sales.customerId, customer.id)))
+      .orderBy(desc(sales.soldOn), desc(sales.createdAt));
+    return { customer: (await this.customerViews([customer]))[0]!, sales: await this.views(rows) };
+  }
+
+  // -- Sales --------------------------------------------------------------------------------------
+
+  /**
+   * AC-08.1: a credit sale posts Dr receivables · Cr revenue — cash unchanged. A cash sale posts
+   * Dr the money account · Cr revenue — no receivable.
+   */
+  async record(actor: User, spaceId: string, idempotencyKey: string, input: SaleInput): Promise<SaleView> {
+    const space = await this.business(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space.timezone);
+    const requestHash = hash(['sale', input]);
+    const [replay] = await this.db.select().from(sales).where(and(eq(sales.spaceId, spaceId), eq(sales.idempotencyKey, idempotencyKey)));
+    if (replay) {
+      if (replay.requestHash !== requestHash) {
+        throw new AppError(HttpStatus.CONFLICT, 'idempotency_key_reused', 'This idempotency key was already used for a different sale.');
+      }
+      return (await this.views([replay]))[0]!;
+    }
+    const soldOn = input.soldOn ?? today;
+    if (soldOn > today) throw new AppError(HttpStatus.BAD_REQUEST, 'date_in_future', 'A sale is made today or before.');
+
+    const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
+    const byKey = (key: string) => chart.find((a) => a.templateKey === key);
+    const lines = await Promise.all(
+      input.lines.map(async (l, i) => {
+        const quantityMilli = parseQuantity(l.quantity);
+        if (quantityMilli === null) throw new AppError(HttpStatus.BAD_REQUEST, 'quantity_invalid', 'A quantity is positive, with at most three decimals.', { line: i + 1 });
+        const revenue = l.revenueAccountId ? chart.find((a) => a.id === l.revenueAccountId) : byKey('sales');
+        if (!revenue) return this.privacy.accountNotFound(actor.id, spaceId, l.revenueAccountId ?? '', 'sell', HttpStatus.BAD_REQUEST);
+        if (revenue.type !== 'income' || revenue.isGroup || revenue.archivedAt) {
+          throw new AppError(HttpStatus.BAD_REQUEST, 'not_revenue_account', 'A sale goes to an income account.', { line: i + 1 });
+        }
+        const unitPriceMinor = BigInt(l.unitPriceMinor);
+        return { lineNo: i + 1, description: l.description, quantityMilli, unitPriceMinor, amountMinor: lineAmount(quantityMilli, unitPriceMinor), revenueAccountId: revenue.id };
+      }),
+    );
+    const total = lines.reduce((s, l) => s + l.amountMinor, 0n);
+    if (total <= 0n) throw new AppError(HttpStatus.BAD_REQUEST, 'total_not_positive', 'A sale is worth something.');
+
+    let customer: Customer | null = null;
+    if (input.customerId) customer = await this.customer(spaceId, input.customerId);
+    let debitAccountId: string;
+    let dueOn: string | null = null;
+    if (input.kind === 'credit') {
+      if (!customer) throw new AppError(HttpStatus.BAD_REQUEST, 'customer_required', 'A sale on credit is to a customer.');
+      if (customer.archivedAt) throw new AppError(HttpStatus.BAD_REQUEST, 'customer_archived', 'This customer is no longer in use.');
+      if (input.moneyAccountId) throw new AppError(HttpStatus.BAD_REQUEST, 'money_not_allowed', 'A sale on credit brings in no money yet.');
+      dueOn = input.dueOn ?? addDays(soldOn, customer.creditTermsDays);
+      if (dueOn < soldOn) throw new AppError(HttpStatus.BAD_REQUEST, 'due_before_sale', 'An invoice falls due on or after its date.');
+      const receivables = byKey('receivables');
+      if (!receivables) throw new AppError(HttpStatus.CONFLICT, 'receivables_missing', 'This business has no receivables account.');
+      debitAccountId = receivables.id;
+    } else {
+      if (input.dueOn) throw new AppError(HttpStatus.BAD_REQUEST, 'due_not_allowed', 'A cash sale is paid when it is made.');
+      if (!input.moneyAccountId) throw new AppError(HttpStatus.BAD_REQUEST, 'money_account_required', 'Say where the money came in.');
+      const money = chart.find((a) => a.id === input.moneyAccountId);
+      if (!money) return this.privacy.accountNotFound(actor.id, spaceId, input.moneyAccountId, 'sell', HttpStatus.BAD_REQUEST);
+      if (!money.moneyKind || money.moneyKind === 'credit_card' || money.archivedAt) {
+        throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_money', 'Money from a sale comes into cash or a bank account.');
+      }
+      debitAccountId = money.id;
+    }
+
+    // Revenue lines grouped by account, so the entry stays short however many items are sold.
+    const credits = new Map<string, bigint>();
+    for (const l of lines) credits.set(l.revenueAccountId, (credits.get(l.revenueAccountId) ?? 0n) + l.amountMinor);
+
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const id = await this.db.transaction(async (tx) => {
+          const reference = input.reference ?? (await this.nextReference(tx, spaceId, input.kind));
+          const [entry] = await tx
+            .insert(journalEntries)
+            .values({
+              spaceId,
+              entryDate: soldOn,
+              description: input.kind === 'credit' ? `Factura ${reference} · ${customer!.name}` : `Venta de contado ${reference}${customer ? ` · ${customer.name}` : ''}`,
+              currency: space.functionalCurrency,
+              source: 'manual',
+              idempotencyKey: `${idempotencyKey}:sale`,
+              requestHash,
+              actorUserId: actor.id,
+              createdAt: this.clock.now(),
+            })
+            .returning({ id: journalEntries.id });
+          await tx.insert(journalLines).values([
+            { entryId: entry!.id, lineNo: 1, accountId: debitAccountId, direction: 'debit', amountMinor: total },
+            ...[...credits.entries()].map(([accountId, amount], i) => ({ entryId: entry!.id, lineNo: i + 2, accountId, direction: 'credit' as const, amountMinor: amount })),
+          ]);
+          const [sale] = await tx
+            .insert(sales)
+            .values({
+              spaceId,
+              kind: input.kind,
+              customerId: customer?.id ?? null,
+              reference,
+              soldOn,
+              dueOn,
+              moneyAccountId: input.kind === 'cash' ? debitAccountId : null,
+              totalMinor: total,
+              state: input.kind === 'cash' ? 'paid' : 'open',
+              note: input.note ?? null,
+              entryId: entry!.id,
+              actorUserId: actor.id,
+              idempotencyKey,
+              requestHash,
+              createdAt: this.clock.now(),
+            })
+            .returning({ id: sales.id });
+          await tx.insert(saleLines).values(lines.map((l) => ({ saleId: sale!.id, ...l })));
+          return sale!.id;
+        });
+        return this.get(actor.id, spaceId, id);
+      } catch (err) {
+        if (isUniqueViolation(err)) {
+          const [winner] = await this.db.select().from(sales).where(and(eq(sales.spaceId, spaceId), eq(sales.idempotencyKey, idempotencyKey)));
+          if (winner) {
+            if (winner.requestHash === requestHash) return (await this.views([winner]))[0]!;
+            throw new AppError(HttpStatus.CONFLICT, 'idempotency_key_reused', 'This idempotency key was already used for a different sale.');
+          }
+          if (input.reference) throw new AppError(HttpStatus.CONFLICT, 'reference_taken', 'Another sale already has this reference.', { reference: input.reference });
+          // Two numbered at once: try the next number.
+          if (attempt < 3) continue;
+        }
+        throw dbRefusal(err) ?? err;
+      }
+    }
+  }
+
+  async get(userId: string, spaceId: string, saleId: string): Promise<SaleView> {
+    await this.business(userId, spaceId, 'ledger.read');
+    const [row] = await this.db.select().from(sales).where(and(eq(sales.id, saleId), eq(sales.spaceId, spaceId)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'sale_not_found', 'No sale with this id in the space.');
+    return (await this.views([row]))[0]!;
+  }
+
+  /** US-041: a month of sales, with revenue split into what came in as money and what is owed. */
+  async month(userId: string, spaceId: string, month?: string): Promise<SalesMonth> {
+    const space = await this.business(userId, spaceId, 'ledger.read');
+    const m = month ?? this.today(space.timezone).slice(0, 7);
+    const [y, mo] = m.split('-').map(Number) as [number, number];
+    const last = `${m}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, '0')}`;
+    const rows = await this.db
+      .select()
+      .from(sales)
+      .where(and(eq(sales.spaceId, spaceId), gte(sales.soldOn, `${m}-01`), lte(sales.soldOn, last)))
+      .orderBy(desc(sales.soldOn), desc(sales.createdAt));
+    const live = rows.filter((r) => r.state !== 'cancelled');
+    const sum = (list: Sale[]) => list.reduce((s, r) => s + r.totalMinor, 0n);
+    return {
+      month: m,
+      revenueMinor: sum(live).toString(),
+      cashMinor: sum(live.filter((r) => r.kind === 'cash')).toString(),
+      creditMinor: sum(live.filter((r) => r.kind === 'credit')).toString(),
+      sales: await this.views(rows),
+    };
+  }
+
+  /** Invoices still owed on — what available money counts as coming in (US-016). */
+  async openInvoices(spaceId: string, dueBy?: string): Promise<SaleView[]> {
+    const rows = await this.db
+      .select()
+      .from(sales)
+      .where(
+        and(
+          eq(sales.spaceId, spaceId),
+          eq(sales.kind, 'credit'),
+          inArray(sales.state, ['open', 'part_paid']),
+          ...(dueBy ? [lte(sales.dueOn, dueBy)] : []),
+        ),
+      )
+      .orderBy(asc(sales.dueOn));
+    return this.views(rows);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+
+  private async business(userId: string, spaceId: string, action: 'ledger.post' | 'ledger.read') {
+    const space = await this.spaces.requirePermission(userId, spaceId, action);
+    if (space.kind !== 'business') throw new AppError(HttpStatus.CONFLICT, 'business_only', 'Sales and customers belong to a business.');
+    return space;
+  }
+
+  private async customer(spaceId: string, id: string): Promise<Customer> {
+    const [row] = await this.db.select().from(customers).where(and(eq(customers.id, id), eq(customers.spaceId, spaceId)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'customer_not_found', 'No customer with this id in the space.');
+    return row;
+  }
+
+  /** F-000001, F-000002 … for invoices; R-000001 … for cash-sale receipts. */
+  private async nextReference(tx: Pick<Database, 'select'>, spaceId: string, kind: 'cash' | 'credit'): Promise<string> {
+    const prefix = kind === 'credit' ? 'F-' : 'R-';
+    const [row] = await tx
+      .select({ n: sql<string>`coalesce(max(substring(${sales.reference} from 3)::int), 0)::text` })
+      .from(sales)
+      .where(and(eq(sales.spaceId, spaceId), eq(sales.kind, kind), sql`${sales.reference} ~ ${`^${prefix}[0-9]{6}$`}`));
+    return `${prefix}${String(Number(row?.n ?? 0) + 1).padStart(6, '0')}`;
+  }
+
+  /** What is still owed on each invoice. Payments arrive in US-042; until then, an open invoice is owed whole. */
+  async outstanding(rows: Sale[]): Promise<Map<string, bigint>> {
+    return new Map(rows.map((r) => [r.id, r.kind === 'credit' && (r.state === 'open' || r.state === 'part_paid') ? r.totalMinor : 0n]));
+  }
+
+  private async customerViews(rows: Customer[]): Promise<CustomerView[]> {
+    if (rows.length === 0) return [];
+    const invoices = await this.db
+      .select()
+      .from(sales)
+      .where(
+        and(
+          eq(sales.kind, 'credit'),
+          inArray(
+            sales.customerId,
+            rows.map((r) => r.id),
+          ),
+        ),
+      );
+    const owed = await this.outstanding(invoices);
+    return rows.map((c) => {
+      const theirs = invoices.filter((i) => i.customerId === c.id);
+      return {
+        id: c.id,
+        name: c.name,
+        taxId: c.taxId,
+        email: c.email,
+        phone: c.phone,
+        address: c.address,
+        creditTermsDays: c.creditTermsDays,
+        note: c.note,
+        archived: c.archivedAt !== null,
+        openMinor: theirs.reduce((s, i) => s + (owed.get(i.id) ?? 0n), 0n).toString(),
+        invoiceCount: theirs.length,
+      };
+    });
+  }
+
+  private async views(rows: Sale[]): Promise<SaleView[]> {
+    if (rows.length === 0) return [];
+    const ids = rows.map((r) => r.id);
+    const [lines, people, owed] = await Promise.all([
+      this.db.select().from(saleLines).where(inArray(saleLines.saleId, ids)).orderBy(asc(saleLines.lineNo)),
+      this.db
+        .select({ id: customers.id, name: customers.name })
+        .from(customers)
+        .where(
+          inArray(
+            customers.id,
+            rows.flatMap((r) => (r.customerId ? [r.customerId] : [])).concat(['00000000-0000-0000-0000-000000000000']),
+          ),
+        ),
+      this.outstanding(rows),
+    ]);
+    return rows.map((r) => ({
+      id: r.id,
+      kind: r.kind,
+      customerId: r.customerId,
+      customerName: people.find((p) => p.id === r.customerId)?.name ?? null,
+      reference: r.reference,
+      soldOn: r.soldOn,
+      dueOn: r.dueOn,
+      moneyAccountId: r.moneyAccountId,
+      totalMinor: r.totalMinor.toString(),
+      outstandingMinor: (owed.get(r.id) ?? 0n).toString(),
+      state: r.state,
+      note: r.note,
+      lines: lines
+        .filter((l) => l.saleId === r.id)
+        .map((l) => ({
+          lineNo: l.lineNo,
+          description: l.description,
+          quantity: formatQuantity(l.quantityMilli),
+          unitPriceMinor: l.unitPriceMinor.toString(),
+          amountMinor: l.amountMinor.toString(),
+          revenueAccountId: l.revenueAccountId,
+        })),
+      createdAt: r.createdAt.toISOString(),
+    }));
+  }
+
+  private today(timezone: string): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(this.clock.now());
+  }
+}
+
+function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}

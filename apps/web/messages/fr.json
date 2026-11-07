@@ -563,7 +563,7 @@
     "period": "Période : {from} – {to}",
     "periodOpen": "À partir d'aujourd'hui, sans date de fin",
     "coverage": "{count} comptes inclus",
-    "partial": "Confiance partielle : les factures à encaisser de votre entreprise ne sont pas encore suivies.",
+    "partial": "Confiance partielle : les factures fournisseurs de votre entreprise ne sont pas encore enregistrées.",
     "excludedNote": "Non compté ici : {list}.",
     "excluded": {
       "savings": "votre épargne",
@@ -1523,7 +1523,7 @@
     "reasons": {
       "unvalued_assets": "{count} sans valeur n’ajoutent rien ; le chiffre réel est plus élevé.",
       "unvalued_one": "1 bien sans valeur n’ajoute rien ; le chiffre réel est plus élevé.",
-      "invoices_not_tracked": "Les factures à recevoir et à payer de l’entreprise ne sont pas encore enregistrées."
+      "supplier_bills_not_tracked": "Les factures fournisseurs de l’entreprise ne sont pas encore enregistrées."
     },
     "have": "Ce que vous avez",
     "owe": "Ce que vous devez",
@@ -1688,5 +1688,105 @@
     "leaving": "Départ…",
     "cancel": "Annuler",
     "error": "Impossible de quitter. Réessayez."
+  },
+  "sales": {
+    "link": "Ventes",
+    "back": "← Accueil",
+    "title": "Ventes",
+    "lead": "Une vente au comptant apporte de l’argent aujourd’hui ; une vente à crédit est une facture — un revenu maintenant, l’argent quand on vous paie.",
+    "month": "Ventes de {month}",
+    "revenue": "Revenus",
+    "cash": "Encaissé comptant",
+    "credit": "Vendu à crédit",
+    "splitHelp": "Ce qui est vendu à crédit est un revenu mais pas encore de l’argent : il reste à encaisser.",
+    "listTitle": "Ce mois-ci",
+    "customersLink": "Clients",
+    "empty": "Pas encore de ventes ce mois-ci.",
+    "due": "échéance {date}",
+    "kinds": {
+      "cash": "Comptant",
+      "credit": "Crédit"
+    },
+    "states": {
+      "open": "Ouverte",
+      "part_paid": "Payée en partie",
+      "paid": "Payée",
+      "written_off": "Irrécouvrable",
+      "cancelled": "Annulée"
+    },
+    "form": {
+      "title": "Nouvelle vente",
+      "kind": "Type de vente",
+      "kinds": {
+        "cash": "Au comptant",
+        "credit": "À crédit"
+      },
+      "help": {
+        "cash": "L’argent entre aujourd’hui en caisse ou en banque. Rien ne reste à encaisser.",
+        "credit": "Une facture est émise : un revenu maintenant, et le client le doit."
+      },
+      "customer": "Client",
+      "noCustomers": "Ajoutez d’abord un client pour vendre à crédit.",
+      "date": "Date",
+      "due": "Échéance",
+      "dueHelp": "Vide : selon les {days} jours de crédit du client.",
+      "money": "Vers",
+      "lines": "Ce qui a été vendu",
+      "descriptionHint": "Description",
+      "lineDescription": "Description, ligne {n}",
+      "lineQuantity": "Quantité, ligne {n}",
+      "linePrice": "Prix, ligne {n}",
+      "removeLine": "Retirer la ligne {n}",
+      "addLine": "+ Ajouter une ligne",
+      "total": "Total",
+      "reference": "Référence (facultatif)",
+      "referenceHint": "NCF ou votre numéro ; sinon nous la numérotons",
+      "submit": {
+        "cash": "Enregistrer la vente",
+        "credit": "Émettre la facture"
+      },
+      "submitting": "Enregistrement…",
+      "savedCash": "Vente {reference} enregistrée : {amount} encaissés.",
+      "savedCredit": "Facture {reference} émise pour {amount}.",
+      "errors": {
+        "description": "Chaque ligne a besoin d’une description.",
+        "quantity": "Saisissez une quantité valide (jusqu’à trois décimales).",
+        "price": "Saisissez un prix valide.",
+        "total": "Le total doit être supérieur à zéro.",
+        "customer": "Choisissez le client.",
+        "reference_taken": "Une autre vente a déjà cette référence.",
+        "customer_archived": "Ce client n’est plus actif.",
+        "due_before_sale": "Une facture ne peut pas échoir avant sa date.",
+        "date_in_future": "La date ne peut pas être future.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
+    }
+  },
+  "customers": {
+    "back": "← Ventes",
+    "title": "Clients",
+    "lead": "À qui vous vendez à crédit, ce que chacun vous doit, et leurs conditions.",
+    "listTitle": "Vos clients",
+    "empty": "Pas encore de clients.",
+    "archived": "Inactif",
+    "terms": "{days} jours de crédit",
+    "invoices": "{count} factures",
+    "form": {
+      "title": "Nouveau client",
+      "name": "Nom",
+      "taxId": "RNC ou cédula (facultatif)",
+      "terms": "Jours de crédit",
+      "phone": "Téléphone (facultatif)",
+      "email": "Courriel (facultatif)",
+      "submit": "Ajouter le client",
+      "submitting": "Enregistrement…",
+      "saved": "« {name} » ajouté.",
+      "errors": {
+        "name": "Saisissez le nom.",
+        "taxId": "Un RNC a 9 chiffres et une cédula 11.",
+        "terms": "Entre 0 et 365 jours.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
+    }
   }
 }

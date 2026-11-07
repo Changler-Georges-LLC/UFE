@@ -563,7 +563,7 @@
     "period": "Period: {from} – {to}",
     "periodOpen": "From today, no end date",
     "coverage": "{count} accounts included",
-    "partial": "Partial confidence: your business’s invoices to collect are not tracked yet.",
+    "partial": "Partial confidence: your business's supplier bills aren't recorded yet.",
     "excludedNote": "Not counted here: {list}.",
     "excluded": {
       "savings": "your savings",
@@ -1523,7 +1523,7 @@
     "reasons": {
       "unvalued_assets": "{count} without a value add nothing; the real number is higher.",
       "unvalued_one": "1 asset without a value adds nothing; the real number is higher.",
-      "invoices_not_tracked": "The business's receivable and payable invoices aren't recorded yet."
+      "supplier_bills_not_tracked": "The business's supplier bills aren't recorded yet."
     },
     "have": "What you have",
     "owe": "What you owe",
@@ -1688,5 +1688,105 @@
     "leaving": "Leaving…",
     "cancel": "Cancel",
     "error": "Couldn't leave. Try again."
+  },
+  "sales": {
+    "link": "Sales",
+    "back": "← Home",
+    "title": "Sales",
+    "lead": "A cash sale brings money in today; a credit sale is an invoice — revenue now, money when you're paid.",
+    "month": "Sales in {month}",
+    "revenue": "Revenue",
+    "cash": "Received in cash",
+    "credit": "Sold on credit",
+    "splitHelp": "What was sold on credit is revenue but not money yet: it's still to collect.",
+    "listTitle": "This month",
+    "customersLink": "Customers",
+    "empty": "No sales this month yet.",
+    "due": "due {date}",
+    "kinds": {
+      "cash": "Cash",
+      "credit": "Credit"
+    },
+    "states": {
+      "open": "Open",
+      "part_paid": "Part paid",
+      "paid": "Paid",
+      "written_off": "Written off",
+      "cancelled": "Cancelled"
+    },
+    "form": {
+      "title": "New sale",
+      "kind": "Kind of sale",
+      "kinds": {
+        "cash": "Cash",
+        "credit": "On credit"
+      },
+      "help": {
+        "cash": "The money comes into the till or the bank today. Nothing is left to collect.",
+        "credit": "An invoice is issued: revenue now, and the customer owes it."
+      },
+      "customer": "Customer",
+      "noCustomers": "Add a customer first to sell on credit.",
+      "date": "Date",
+      "due": "Due on",
+      "dueHelp": "Empty: by the customer's {days} days of credit.",
+      "money": "Into",
+      "lines": "What was sold",
+      "descriptionHint": "Description",
+      "lineDescription": "Description, line {n}",
+      "lineQuantity": "Quantity, line {n}",
+      "linePrice": "Price, line {n}",
+      "removeLine": "Remove line {n}",
+      "addLine": "+ Add line",
+      "total": "Total",
+      "reference": "Reference (optional)",
+      "referenceHint": "NCF or your number; otherwise we number it",
+      "submit": {
+        "cash": "Record sale",
+        "credit": "Issue invoice"
+      },
+      "submitting": "Saving…",
+      "savedCash": "Sale {reference} recorded: {amount} received.",
+      "savedCredit": "Invoice {reference} issued for {amount}.",
+      "errors": {
+        "description": "Every line needs a description.",
+        "quantity": "Enter a valid quantity (up to three decimals).",
+        "price": "Enter a valid price.",
+        "total": "The total must be above zero.",
+        "customer": "Pick the customer.",
+        "reference_taken": "Another sale already has that reference.",
+        "customer_archived": "That customer is no longer active.",
+        "due_before_sale": "An invoice can't fall due before its date.",
+        "date_in_future": "The date can't be in the future.",
+        "generic": "Couldn't save. Try again."
+      }
+    }
+  },
+  "customers": {
+    "back": "← Sales",
+    "title": "Customers",
+    "lead": "Who you sell to on credit, what each owes you, and their credit terms.",
+    "listTitle": "Your customers",
+    "empty": "No customers yet.",
+    "archived": "Inactive",
+    "terms": "{days} days' credit",
+    "invoices": "{count} invoices",
+    "form": {
+      "title": "New customer",
+      "name": "Name",
+      "taxId": "RNC or cédula (optional)",
+      "terms": "Days of credit",
+      "phone": "Phone (optional)",
+      "email": "Email (optional)",
+      "submit": "Add customer",
+      "submitting": "Saving…",
+      "saved": "“{name}” added.",
+      "errors": {
+        "name": "Enter the name.",
+        "taxId": "An RNC has 9 digits and a cédula 11.",
+        "terms": "Between 0 and 365 days.",
+        "generic": "Couldn't save. Try again."
+      }
+    }
   }
 }

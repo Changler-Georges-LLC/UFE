@@ -7,6 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
+import { cleanTaxId, lineAmount, parseQuantity, quantityText } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
 import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
 import { ASSET_CATEGORIES, asOfFromParam, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
@@ -797,5 +798,22 @@ describe('US-039 shares of a household bill on the page', () => {
     expect(percentTextToBps('0')).toBeNull();
     expect(percentTextToBps('101')).toBeNull();
     expect(percentTextToBps('abc')).toBeNull();
+  });
+});
+
+describe('US-041 sales on the page', () => {
+  it('reads quantities and computes line amounts exactly as the API does', () => {
+    expect(parseQuantity('1,5')).toBe(1500n);
+    expect(parseQuantity('0.250')).toBe(250n);
+    expect(parseQuantity('1.2345')).toBeNull();
+    expect(parseQuantity('0')).toBeNull();
+    expect(lineAmount(1500n, 33333n)).toBe(50000n);
+    expect(quantityText(250n)).toBe('0.25');
+  });
+
+  it('accepts an RNC or a cédula with their dashes', () => {
+    expect(cleanTaxId('1-31-23456-7')).toBe('131234567');
+    expect(cleanTaxId('001-1234567-8')).toBe('00112345678');
+    expect(cleanTaxId('123')).toBeNull();
   });
 });

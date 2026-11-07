@@ -80,6 +80,21 @@ export default async function AvailableDetailPage({
                     ))}
                   </ul>
                 )}
+                {c.invoices && c.invoices.length > 0 && (
+                  <ul className="accounts">
+                    {c.invoices.map((inv) => (
+                      <li key={inv.id}>
+                        <Link href="/ventas" className="account-link">
+                          <span>
+                            {inv.reference}
+                            {inv.customerName && ` · ${inv.customerName}`} <span className="hint-text">· {inv.dueOn}</span>
+                          </span>
+                          <span className="num">{fmt(inv.outstandingMinor)}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {!c.connected ? (
                   <p className="hint-text">{a.notConnected}</p>
                 ) : c.accounts ? (

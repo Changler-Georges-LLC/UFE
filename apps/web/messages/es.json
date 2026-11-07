@@ -563,7 +563,7 @@
     "period": "Período: {from} – {to}",
     "periodOpen": "Desde hoy, sin fecha final",
     "coverage": "{count} cuentas incluidas",
-    "partial": "Confianza parcial: las facturas por cobrar de tu negocio todavía no se registran.",
+    "partial": "Confianza parcial: las facturas de proveedores de tu negocio todavía no se registran.",
     "excludedNote": "No cuentan aquí: {list}.",
     "excluded": {
       "savings": "tus ahorros",
@@ -1523,7 +1523,7 @@
     "reasons": {
       "unvalued_assets": "{count} sin valor no suman nada; el número real es mayor.",
       "unvalued_one": "1 bien sin valor no suma nada; el número real es mayor.",
-      "invoices_not_tracked": "Las facturas por cobrar y por pagar del negocio aún no se registran."
+      "supplier_bills_not_tracked": "Las facturas de proveedores del negocio aún no se registran."
     },
     "have": "Lo que tienes",
     "owe": "Lo que debes",
@@ -1688,5 +1688,105 @@
     "leaving": "Saliendo…",
     "cancel": "Cancelar",
     "error": "No se pudo salir. Intenta de nuevo."
+  },
+  "sales": {
+    "link": "Ventas",
+    "back": "← Inicio",
+    "title": "Ventas",
+    "lead": "Una venta de contado trae dinero hoy; una venta a crédito es una factura: ingreso ahora, dinero cuando te paguen.",
+    "month": "Ventas de {month}",
+    "revenue": "Ingresos",
+    "cash": "Cobrado al contado",
+    "credit": "Vendido a crédito",
+    "splitHelp": "Lo vendido a crédito es ingreso pero todavía no es dinero: queda por cobrar.",
+    "listTitle": "Este mes",
+    "customersLink": "Clientes",
+    "empty": "Todavía no hay ventas este mes.",
+    "due": "vence {date}",
+    "kinds": {
+      "cash": "Contado",
+      "credit": "Crédito"
+    },
+    "states": {
+      "open": "Pendiente",
+      "part_paid": "Abonada",
+      "paid": "Pagada",
+      "written_off": "Incobrable",
+      "cancelled": "Anulada"
+    },
+    "form": {
+      "title": "Nueva venta",
+      "kind": "Tipo de venta",
+      "kinds": {
+        "cash": "De contado",
+        "credit": "A crédito"
+      },
+      "help": {
+        "cash": "El dinero entra hoy a la caja o al banco. No queda nada por cobrar.",
+        "credit": "Se emite una factura: es ingreso ahora y queda por cobrar al cliente."
+      },
+      "customer": "Cliente",
+      "noCustomers": "Agrega un cliente primero para venderle a crédito.",
+      "date": "Fecha",
+      "due": "Vence el",
+      "dueHelp": "Vacío: según los {days} días de crédito del cliente.",
+      "money": "Entra a",
+      "lines": "Qué se vendió",
+      "descriptionHint": "Descripción",
+      "lineDescription": "Descripción, línea {n}",
+      "lineQuantity": "Cantidad, línea {n}",
+      "linePrice": "Precio, línea {n}",
+      "removeLine": "Quitar línea {n}",
+      "addLine": "+ Agregar línea",
+      "total": "Total",
+      "reference": "Referencia (opcional)",
+      "referenceHint": "NCF o tu número; si no, la numeramos",
+      "submit": {
+        "cash": "Registrar venta",
+        "credit": "Emitir factura"
+      },
+      "submitting": "Guardando…",
+      "savedCash": "Venta {reference} registrada: {amount} cobrados.",
+      "savedCredit": "Factura {reference} emitida por {amount}.",
+      "errors": {
+        "description": "Cada línea necesita una descripción.",
+        "quantity": "Escribe una cantidad válida (hasta tres decimales).",
+        "price": "Escribe un precio válido.",
+        "total": "El total debe ser mayor que cero.",
+        "customer": "Elige el cliente.",
+        "reference_taken": "Ya hay una venta con esa referencia.",
+        "customer_archived": "Ese cliente ya no está activo.",
+        "due_before_sale": "La factura no puede vencer antes de su fecha.",
+        "date_in_future": "La fecha no puede ser futura.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    }
+  },
+  "customers": {
+    "back": "← Ventas",
+    "title": "Clientes",
+    "lead": "A quién le vendes a crédito, cuánto te debe cada uno y sus días de crédito.",
+    "listTitle": "Tus clientes",
+    "empty": "Todavía no tienes clientes.",
+    "archived": "Inactivo",
+    "terms": "{days} días de crédito",
+    "invoices": "{count} facturas",
+    "form": {
+      "title": "Nuevo cliente",
+      "name": "Nombre",
+      "taxId": "RNC o cédula (opcional)",
+      "terms": "Días de crédito",
+      "phone": "Teléfono (opcional)",
+      "email": "Correo (opcional)",
+      "submit": "Agregar cliente",
+      "submitting": "Guardando…",
+      "saved": "«{name}» agregado.",
+      "errors": {
+        "name": "Escribe el nombre.",
+        "taxId": "Un RNC tiene 9 dígitos y una cédula 11.",
+        "terms": "Entre 0 y 365 días.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    }
   }
 }
