@@ -1523,8 +1523,7 @@
     "noAssets": "Aucun bien enregistré à cette date ; le chiffre ne compte que vos comptes.",
     "reasons": {
       "unvalued_assets": "{count} sans valeur n’ajoutent rien ; le chiffre réel est plus élevé.",
-      "unvalued_one": "1 bien sans valeur n’ajoute rien ; le chiffre réel est plus élevé.",
-      "supplier_bills_not_tracked": "Les factures fournisseurs de l’entreprise ne sont pas encore enregistrées."
+      "unvalued_one": "1 bien sans valeur n’ajoute rien ; le chiffre réel est plus élevé."
     },
     "have": "Ce que vous avez",
     "owe": "Ce que vous devez",
@@ -1845,6 +1844,105 @@
       "clear": "Retirer",
       "cancel": "Annuler",
       "error": "Enregistrement impossible."
+    }
+  },
+  "purchases": {
+    "link": "Achats",
+    "back": "← Accueil",
+    "title": "Achats",
+    "lead": "Une facture fournisseur est une dépense maintenant et une dette jusqu’à son paiement. La payer est une étape à part.",
+    "month": "Achats de {month}",
+    "billed": "Facturé (dépense)",
+    "paid": "Payé aux fournisseurs",
+    "splitHelp": "Ce qui est facturé est une dépense même non payée ; ce qui est payé peut concerner d’autres mois.",
+    "listTitle": "Factures du mois",
+    "suppliersLink": "Fournisseurs",
+    "empty": "Pas encore de factures fournisseurs ce mois-ci.",
+    "due": "échéance {date}",
+    "left": "reste {amount}",
+    "states": {
+      "open": "Ouverte",
+      "part_paid": "Payée en partie",
+      "paid": "Payée",
+      "cancelled": "Annulée"
+    },
+    "payment": {
+      "open": "Payer",
+      "amount": "Montant payé",
+      "amountHelp": "Vide : tout ce qui reste.",
+      "date": "Date",
+      "into": "Depuis",
+      "discount": "Remise (facultatif)",
+      "discountHelp": "Non utilisée pour payer un fournisseur.",
+      "leaves": "Il restera {amount}.",
+      "settles": "Cela solde la facture.",
+      "submit": "Enregistrer le paiement",
+      "working": "Enregistrement…",
+      "cancel": "Annuler",
+      "errors": {
+        "amount": "Saisissez un montant valide.",
+        "exceeds": "Impossible de payer plus que ce qui est dû ({amount}).",
+        "beforeSale": "Un paiement ne peut pas précéder la facture.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
+    },
+    "form": {
+      "title": "Nouvelle facture fournisseur",
+      "lead": "La dépense et ce que vous devez sont enregistrés ; l’argent sort quand vous la payez.",
+      "supplier": "Fournisseur",
+      "noSuppliers": "Ajoutez d’abord un fournisseur.",
+      "date": "Date de la facture",
+      "due": "Échéance",
+      "dueHelp": "Vide : selon les {days} jours de paiement du fournisseur.",
+      "lines": "Ce que vous avez acheté",
+      "descriptionHint": "Description",
+      "lineDescription": "Description, ligne {n}",
+      "lineAmount": "Montant, ligne {n}",
+      "lineCategory": "Catégorie, ligne {n}",
+      "removeLine": "Retirer la ligne {n}",
+      "addLine": "+ Ajouter une ligne",
+      "total": "Total",
+      "reference": "Numéro ou NCF du fournisseur (facultatif)",
+      "referenceHint": "B0100000123",
+      "submit": "Enregistrer la facture",
+      "submitting": "Enregistrement…",
+      "saved": "Facture enregistrée pour {amount} : c’est une dépense, et elle est due.",
+      "errors": {
+        "supplier": "Choisissez le fournisseur.",
+        "description": "Chaque ligne a besoin d’une description.",
+        "amount": "Saisissez un montant valide sur chaque ligne.",
+        "reference_taken": "Ce fournisseur a déjà une facture avec ce numéro.",
+        "supplier_archived": "Ce fournisseur n’est plus actif.",
+        "due_before_bill": "Elle ne peut pas échoir avant sa date.",
+        "date_in_future": "La date ne peut pas être future.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
+    }
+  },
+  "suppliers": {
+    "back": "← Achats",
+    "title": "Fournisseurs",
+    "lead": "À qui vous achetez à crédit, ce que vous devez à chacun, et leurs conditions.",
+    "listTitle": "Vos fournisseurs",
+    "empty": "Pas encore de fournisseurs.",
+    "terms": "{days} jours pour payer",
+    "bills": "{count} factures",
+    "form": {
+      "title": "Nouveau fournisseur",
+      "name": "Nom",
+      "taxId": "RNC ou cédula (facultatif)",
+      "terms": "Jours pour payer",
+      "phone": "Téléphone (facultatif)",
+      "email": "Courriel (facultatif)",
+      "submit": "Ajouter le fournisseur",
+      "submitting": "Enregistrement…",
+      "saved": "« {name} » ajouté.",
+      "errors": {
+        "name": "Saisissez le nom.",
+        "taxId": "Un RNC a 9 chiffres et une cédula 11.",
+        "terms": "Entre 0 et 365 jours.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
     }
   }
 }

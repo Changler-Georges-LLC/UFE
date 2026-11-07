@@ -1523,8 +1523,7 @@
     "noAssets": "No assets recorded at this date; the number is your accounts alone.",
     "reasons": {
       "unvalued_assets": "{count} without a value add nothing; the real number is higher.",
-      "unvalued_one": "1 asset without a value adds nothing; the real number is higher.",
-      "supplier_bills_not_tracked": "The business's supplier bills aren't recorded yet."
+      "unvalued_one": "1 asset without a value adds nothing; the real number is higher."
     },
     "have": "What you have",
     "owe": "What you owe",
@@ -1845,6 +1844,105 @@
       "clear": "Remove",
       "cancel": "Cancel",
       "error": "Couldn't save."
+    }
+  },
+  "purchases": {
+    "link": "Purchases",
+    "back": "← Home",
+    "title": "Purchases",
+    "lead": "A supplier bill is an expense now and a debt until you pay it. Paying it is a separate step.",
+    "month": "Purchases in {month}",
+    "billed": "Billed (expense)",
+    "paid": "Paid to suppliers",
+    "splitHelp": "What was billed is an expense even if unpaid; what was paid may be for other months' bills.",
+    "listTitle": "This month's bills",
+    "suppliersLink": "Suppliers",
+    "empty": "No supplier bills this month yet.",
+    "due": "due {date}",
+    "left": "{amount} left",
+    "states": {
+      "open": "Open",
+      "part_paid": "Part paid",
+      "paid": "Paid",
+      "cancelled": "Cancelled"
+    },
+    "payment": {
+      "open": "Pay",
+      "amount": "Amount paid",
+      "amountHelp": "Empty: everything left.",
+      "date": "Date",
+      "into": "From",
+      "discount": "Discount (optional)",
+      "discountHelp": "Not used when paying a supplier.",
+      "leaves": "{amount} will remain open.",
+      "settles": "This settles the bill.",
+      "submit": "Record payment",
+      "working": "Saving…",
+      "cancel": "Cancel",
+      "errors": {
+        "amount": "Enter a valid amount.",
+        "exceeds": "You can't pay more than is owed ({amount}).",
+        "beforeSale": "A payment can't come before the bill.",
+        "generic": "Couldn't save. Try again."
+      }
+    },
+    "form": {
+      "title": "New supplier bill",
+      "lead": "The expense and what you owe are recorded; the money leaves when you pay it.",
+      "supplier": "Supplier",
+      "noSuppliers": "Add a supplier first.",
+      "date": "Bill date",
+      "due": "Due on",
+      "dueHelp": "Empty: by the supplier's {days} days to pay.",
+      "lines": "What you bought",
+      "descriptionHint": "Description",
+      "lineDescription": "Description, line {n}",
+      "lineAmount": "Amount, line {n}",
+      "lineCategory": "Category, line {n}",
+      "removeLine": "Remove line {n}",
+      "addLine": "+ Add line",
+      "total": "Total",
+      "reference": "Supplier's number or NCF (optional)",
+      "referenceHint": "B0100000123",
+      "submit": "Record bill",
+      "submitting": "Saving…",
+      "saved": "Bill recorded for {amount}: it's an expense, and it's owed.",
+      "errors": {
+        "supplier": "Pick the supplier.",
+        "description": "Every line needs a description.",
+        "amount": "Enter a valid amount on every line.",
+        "reference_taken": "That supplier already has a bill with that number.",
+        "supplier_archived": "That supplier is no longer active.",
+        "due_before_bill": "It can't fall due before its date.",
+        "date_in_future": "The date can't be in the future.",
+        "generic": "Couldn't save. Try again."
+      }
+    }
+  },
+  "suppliers": {
+    "back": "← Purchases",
+    "title": "Suppliers",
+    "lead": "Who you buy from on credit, what you owe each, and their payment terms.",
+    "listTitle": "Your suppliers",
+    "empty": "No suppliers yet.",
+    "terms": "{days} days to pay",
+    "bills": "{count} bills",
+    "form": {
+      "title": "New supplier",
+      "name": "Name",
+      "taxId": "RNC or cédula (optional)",
+      "terms": "Days to pay",
+      "phone": "Phone (optional)",
+      "email": "Email (optional)",
+      "submit": "Add supplier",
+      "submitting": "Saving…",
+      "saved": "“{name}” added.",
+      "errors": {
+        "name": "Enter the name.",
+        "taxId": "An RNC has 9 digits and a cédula 11.",
+        "terms": "Between 0 and 365 days.",
+        "generic": "Couldn't save. Try again."
+      }
     }
   }
 }

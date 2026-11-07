@@ -260,6 +260,13 @@
       "when": 1794031811005,
       "tag": "0036_invoice_promises",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794034783094,
+      "tag": "0037_supplier_bills",
+      "breakpoints": true
     }
   ]
 }

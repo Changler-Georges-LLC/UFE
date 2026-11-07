@@ -5,8 +5,19 @@ import { type FormEvent, useId, useRef, useState } from 'react';
 import { format, type Messages } from '@/lib/i18n';
 import { cleanTaxId } from '@/lib/sales';
 
-/** US-041 / FR-083: a customer — name, tax ID if they have one, contact, and credit terms. */
-export function CustomerForm({ spaceId, m }: { spaceId: string; m: Messages['customers']['form'] }) {
+/**
+ * US-041 / FR-083, US-044 / FR-084: a customer or a supplier — name, tax ID if they have one, contact,
+ * and the days of credit between them.
+ */
+export function CustomerForm({
+  spaceId,
+  m,
+  kind = 'customer',
+}: {
+  spaceId: string;
+  m: Messages['customers']['form'];
+  kind?: 'customer' | 'supplier';
+}) {
   const router = useRouter();
   const ids = { name: useId(), taxId: useId(), phone: useId(), email: useId(), terms: useId() };
   const [name, setName] = useState('');
@@ -28,13 +39,13 @@ export function CustomerForm({ spaceId, m }: { spaceId: string; m: Messages['cus
     if (!Number.isInteger(days) || days < 0 || days > 365) return setMessage({ ok: false, text: m.errors.terms });
     key.current ??= crypto.randomUUID();
     setBusy(true);
-    const res = await fetch(`/v1/spaces/${spaceId}/customers`, {
+    const res = await fetch(`/v1/spaces/${spaceId}/${kind === 'customer' ? 'customers' : 'suppliers'}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'idempotency-key': key.current },
       credentials: 'same-origin',
       body: JSON.stringify({
         name: name.trim(),
-        creditTermsDays: days,
+        [kind === 'customer' ? 'creditTermsDays' : 'paymentTermsDays']: days,
         ...(tax ? { taxId: tax } : {}),
         ...(phone.trim() ? { phone: phone.trim() } : {}),
         ...(email.trim() ? { email: email.trim() } : {}),

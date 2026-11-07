@@ -1974,3 +1974,138 @@ export const salePayments = pgTable(
     check('sale_payments_discount_not_negative', sql`${t.discountMinor} >= 0`),
   ],
 );
+
+/** US-044 / FR-084: someone a business buys from on credit. Their history is their bills. */
+export const suppliers = pgTable(
+  'suppliers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    taxId: text('tax_id'),
+    email: text('email'),
+    phone: text('phone'),
+    address: text('address'),
+    /** Days from a bill's date to when it falls due, unless the bill says otherwise. */
+    paymentTermsDays: integer('payment_terms_days').notNull().default(30),
+    note: text('note'),
+    archivedAt: timestamptz('archived_at'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('suppliers_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('suppliers_space_idx').on(t.spaceId),
+    check('suppliers_name_present', sql`length(btrim(${t.name})) > 0`),
+    check('suppliers_tax_id_digits', sql`${t.taxId} is null or ${t.taxId} ~ '^([0-9]{9}|[0-9]{11})$'`),
+    check('suppliers_terms_range', sql`${t.paymentTermsDays} between 0 and 365`),
+  ],
+);
+
+/** US-044 / FR-089: where a supplier bill stands. */
+export const BILL_STATES = ['open', 'part_paid', 'paid', 'cancelled'] as const;
+export type BillState = (typeof BILL_STATES)[number];
+
+/**
+ * US-044 / FR-089, AC-08.4: a supplier's bill. It posts the expense and a payable with no cash
+ * effect; paying it is a separate operation that reduces both cash and the payable.
+ */
+export const supplierBills = pgTable(
+  'supplier_bills',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    supplierId: uuid('supplier_id')
+      .notNull()
+      .references(() => suppliers.id),
+    /** The supplier's own number for it — an NCF, say. */
+    reference: text('reference'),
+    billedOn: date('billed_on', { mode: 'string' }).notNull(),
+    dueOn: date('due_on', { mode: 'string' }).notNull(),
+    totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    state: text('state').$type<BillState>().notNull().default('open'),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('supplier_bills_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('supplier_bills_reference_key').on(t.supplierId, t.reference).where(sql`${t.reference} is not null`),
+    index('supplier_bills_space_due_idx').on(t.spaceId, t.dueOn),
+    check('supplier_bills_total_positive', sql`${t.totalMinor} > 0`),
+    check('supplier_bills_state_known', sql`${t.state} in ('open', 'part_paid', 'paid', 'cancelled')`),
+    check('supplier_bills_due_after_billed', sql`${t.dueOn} >= ${t.billedOn}`),
+  ],
+);
+
+/** US-044: what a bill was for — each line to an expense category. */
+export const supplierBillLines = pgTable(
+  'supplier_bill_lines',
+  {
+    billId: uuid('bill_id')
+      .notNull()
+      .references(() => supplierBills.id),
+    lineNo: integer('line_no').notNull(),
+    description: text('description').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    expenseAccountId: uuid('expense_account_id')
+      .notNull()
+      .references(() => accounts.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.billId, t.lineNo] }),
+    check('supplier_bill_lines_amount_positive', sql`${t.amountMinor} > 0`),
+    check('supplier_bill_lines_description_present', sql`length(btrim(${t.description})) > 0`),
+  ],
+);
+
+/** US-044 / FR-089: paying a supplier bill, in part or in full — Dr payables · Cr money. */
+export const billPayments = pgTable(
+  'bill_payments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    billId: uuid('bill_id')
+      .notNull()
+      .references(() => supplierBills.id),
+    paidOn: date('paid_on', { mode: 'string' }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    moneyAccountId: uuid('money_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('bill_payments_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('bill_payments_bill_idx').on(t.billId),
+    check('bill_payments_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+export type Supplier = typeof suppliers.$inferSelect;
+export type SupplierBill = typeof supplierBills.$inferSelect;

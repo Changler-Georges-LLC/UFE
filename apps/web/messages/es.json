@@ -1523,8 +1523,7 @@
     "noAssets": "No hay bienes registrados a esta fecha; el número es solo tus cuentas.",
     "reasons": {
       "unvalued_assets": "{count} sin valor no suman nada; el número real es mayor.",
-      "unvalued_one": "1 bien sin valor no suma nada; el número real es mayor.",
-      "supplier_bills_not_tracked": "Las facturas de proveedores del negocio aún no se registran."
+      "unvalued_one": "1 bien sin valor no suma nada; el número real es mayor."
     },
     "have": "Lo que tienes",
     "owe": "Lo que debes",
@@ -1845,6 +1844,105 @@
       "clear": "Quitar",
       "cancel": "Cancelar",
       "error": "No se pudo guardar."
+    }
+  },
+  "purchases": {
+    "link": "Compras",
+    "back": "← Inicio",
+    "title": "Compras",
+    "lead": "Una factura de proveedor es gasto ahora y una deuda hasta que la pagas. Pagarla es un paso aparte.",
+    "month": "Compras de {month}",
+    "billed": "Facturado (gasto)",
+    "paid": "Pagado a proveedores",
+    "splitHelp": "Lo facturado es gasto aunque no lo hayas pagado; lo pagado puede ser de facturas de otros meses.",
+    "listTitle": "Facturas del mes",
+    "suppliersLink": "Proveedores",
+    "empty": "Todavía no hay facturas de proveedores este mes.",
+    "due": "vence {date}",
+    "left": "queda {amount}",
+    "states": {
+      "open": "Pendiente",
+      "part_paid": "Abonada",
+      "paid": "Pagada",
+      "cancelled": "Anulada"
+    },
+    "payment": {
+      "open": "Pagar",
+      "amount": "Monto pagado",
+      "amountHelp": "Vacío: todo lo que queda.",
+      "date": "Fecha",
+      "into": "Desde",
+      "discount": "Descuento (opcional)",
+      "discountHelp": "No se usa al pagar a un proveedor.",
+      "leaves": "Quedará pendiente {amount}.",
+      "settles": "Con esto la factura queda pagada.",
+      "submit": "Registrar pago",
+      "working": "Guardando…",
+      "cancel": "Cancelar",
+      "errors": {
+        "amount": "Escribe un monto válido.",
+        "exceeds": "No se puede pagar más de lo que se debe ({amount}).",
+        "beforeSale": "El pago no puede ser antes de la factura.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "form": {
+      "title": "Nueva factura de proveedor",
+      "lead": "Se registra el gasto y lo que debes; el dinero sale cuando la pagues.",
+      "supplier": "Proveedor",
+      "noSuppliers": "Agrega un proveedor primero.",
+      "date": "Fecha de la factura",
+      "due": "Vence el",
+      "dueHelp": "Vacío: según los {days} días de pago del proveedor.",
+      "lines": "Qué compraste",
+      "descriptionHint": "Descripción",
+      "lineDescription": "Descripción, línea {n}",
+      "lineAmount": "Monto, línea {n}",
+      "lineCategory": "Categoría, línea {n}",
+      "removeLine": "Quitar línea {n}",
+      "addLine": "+ Agregar línea",
+      "total": "Total",
+      "reference": "Número o NCF del proveedor (opcional)",
+      "referenceHint": "B0100000123",
+      "submit": "Registrar factura",
+      "submitting": "Guardando…",
+      "saved": "Factura registrada por {amount}: es gasto y queda por pagar.",
+      "errors": {
+        "supplier": "Elige el proveedor.",
+        "description": "Cada línea necesita una descripción.",
+        "amount": "Escribe un monto válido en cada línea.",
+        "reference_taken": "Ese proveedor ya tiene una factura con ese número.",
+        "supplier_archived": "Ese proveedor ya no está activo.",
+        "due_before_bill": "No puede vencer antes de su fecha.",
+        "date_in_future": "La fecha no puede ser futura.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    }
+  },
+  "suppliers": {
+    "back": "← Compras",
+    "title": "Proveedores",
+    "lead": "A quién le compras a crédito, cuánto le debes y sus días de pago.",
+    "listTitle": "Tus proveedores",
+    "empty": "Todavía no tienes proveedores.",
+    "terms": "{days} días para pagar",
+    "bills": "{count} facturas",
+    "form": {
+      "title": "Nuevo proveedor",
+      "name": "Nombre",
+      "taxId": "RNC o cédula (opcional)",
+      "terms": "Días para pagar",
+      "phone": "Teléfono (opcional)",
+      "email": "Correo (opcional)",
+      "submit": "Agregar proveedor",
+      "submitting": "Guardando…",
+      "saved": "«{name}» agregado.",
+      "errors": {
+        "name": "Escribe el nombre.",
+        "taxId": "Un RNC tiene 9 dígitos y una cédula 11.",
+        "terms": "Entre 0 y 365 días.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
     }
   }
 }

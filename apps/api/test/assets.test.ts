@@ -303,13 +303,13 @@ describe('US-032 net worth that says how complete it is', () => {
     expect((await s.dispose(car.id, { disposedOn: '2026-11-20' })).json().error.code).toBe('disposed_in_future');
   });
 
-  it('a business figure is partial until invoices are tracked', async () => {
+  it('a business figure is complete now that invoices and supplier bills are tracked', async () => {
     const s = await setup();
     const res = await request('POST', '/v1/spaces', { kind: 'business', name: 'Colmado' }, s.cookie, freshKey());
     expect(res.statusCode).toBe(201);
     const business = res.json().space.id;
     const nw = (await request('GET', `/v1/spaces/${business}/net-worth`, undefined, s.cookie)).json();
-    expect(nw.coverage).toMatchObject({ level: 'partial', reasons: ['supplier_bills_not_tracked'] });
+    expect(nw.coverage).toMatchObject({ level: 'complete', reasons: [] });
     const outsider = await signedIn('pedro@example.com');
     expect((await request('GET', `/v1/spaces/${business}/net-worth`, undefined, outsider)).statusCode).toBe(403);
   });
