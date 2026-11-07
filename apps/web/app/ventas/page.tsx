@@ -102,6 +102,13 @@ export default async function SalesPage() {
                         {s.dueOn && ` · ${format(t.due, { date: day(s.dueOn) })}`}
                         {` · ${s.lines.map((l) => l.description).join(', ')}`}
                       </span>
+                      {/* US-045 / AC-08.7: a written-off invoice stays in the history, with its reason. */}
+                      {s.writeOff && (
+                        <span className="hint-text block budget-over">
+                          {format(m.writeOff.history, { date: day(s.writeOff.writtenOffOn), amount: money(s.writeOff.amountMinor), reason: m.writeOff.reasons[s.writeOff.reason] })}
+                          {s.writeOff.note && ` · ${s.writeOff.note}`}
+                        </span>
+                      )}
                       {/* US-042 / FR-087: what is left on an invoice after what was received. */}
                       {s.kind === 'credit' && s.payments.length > 0 && (
                         <span className="hint-text block">

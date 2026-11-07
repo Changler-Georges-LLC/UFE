@@ -307,7 +307,8 @@
     "health_contribution": "Health insurance (SFS)",
     "pension_contribution": "Pension (AFP)",
     "other_deductions": "Other payroll deductions",
-    "sales_discounts": "Discounts granted"
+    "sales_discounts": "Discounts granted",
+    "bad_debts": "Bad debts"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -1943,6 +1944,28 @@
         "terms": "Between 0 and 365 days.",
         "generic": "Couldn't save. Try again."
       }
+    }
+  },
+  "writeOff": {
+    "open": "Write off",
+    "lead": "What's left ({amount}) goes to bad debts. The invoice leaves what's owed and stays in the history with its reason.",
+    "reason": "Reason",
+    "note": "Note (optional)",
+    "noteRequired": "Explain the reason",
+    "submit": "Write off",
+    "working": "Saving…",
+    "cancel": "Cancel",
+    "history": "Written off on {date}: {amount} · {reason}",
+    "reasons": {
+      "customer_unreachable": "Customer can't be reached",
+      "customer_insolvent": "Customer can't pay",
+      "disputed": "Invoice disputed",
+      "too_small_to_pursue": "Too small to pursue",
+      "other": "Other"
+    },
+    "errors": {
+      "note": "Write the reason.",
+      "generic": "Couldn't save. Try again."
     }
   }
 }

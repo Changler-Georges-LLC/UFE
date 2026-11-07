@@ -2109,3 +2109,41 @@ export const billPayments = pgTable(
 
 export type Supplier = typeof suppliers.$inferSelect;
 export type SupplierBill = typeof supplierBills.$inferSelect;
+
+/** US-045 / FR-090: why an invoice was written off. */
+export const WRITE_OFF_REASONS = ['customer_unreachable', 'customer_insolvent', 'disputed', 'too_small_to_pursue', 'other'] as const;
+export type WriteOffReason = (typeof WRITE_OFF_REASONS)[number];
+
+/**
+ * US-045 / FR-090, AC-08.7: an invoice given up on. What it still owed goes to a bad-debt expense; the
+ * invoice leaves the open list and stays in the history with its reason. Never changed or removed.
+ */
+export const saleWriteOffs = pgTable(
+  'sale_write_offs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    saleId: uuid('sale_id')
+      .notNull()
+      .references(() => sales.id),
+    writtenOffOn: date('written_off_on', { mode: 'string' }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    reason: text('reason').$type<WriteOffReason>().notNull(),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('sale_write_offs_sale_key').on(t.saleId),
+    check('sale_write_offs_amount_positive', sql`${t.amountMinor} > 0`),
+    check('sale_write_offs_reason_known', sql`${t.reason} in ('customer_unreachable', 'customer_insolvent', 'disputed', 'too_small_to_pursue', 'other')`),
+    check('sale_write_offs_other_explained', sql`${t.reason} <> 'other' or length(btrim(coalesce(${t.note}, ''))) > 0`),
+  ],
+);

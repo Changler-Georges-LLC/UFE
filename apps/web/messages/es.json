@@ -307,7 +307,8 @@
     "health_contribution": "Seguro de salud (SFS)",
     "pension_contribution": "Pensión (AFP)",
     "other_deductions": "Otros descuentos de nómina",
-    "sales_discounts": "Descuentos concedidos"
+    "sales_discounts": "Descuentos concedidos",
+    "bad_debts": "Cuentas incobrables"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -1943,6 +1944,28 @@
         "terms": "Entre 0 y 365 días.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
+    }
+  },
+  "writeOff": {
+    "open": "Dar por incobrable",
+    "lead": "Lo que queda ({amount}) pasará a cuentas incobrables. La factura sale de lo pendiente y queda en el historial con el motivo.",
+    "reason": "Motivo",
+    "note": "Nota (opcional)",
+    "noteRequired": "Explica el motivo",
+    "submit": "Dar por incobrable",
+    "working": "Guardando…",
+    "cancel": "Cancelar",
+    "history": "Incobrable desde el {date}: {amount} · {reason}",
+    "reasons": {
+      "customer_unreachable": "No se localiza al cliente",
+      "customer_insolvent": "El cliente no puede pagar",
+      "disputed": "Factura en disputa",
+      "too_small_to_pursue": "Muy poco para seguir cobrando",
+      "other": "Otro"
+    },
+    "errors": {
+      "note": "Escribe el motivo.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
     }
   }
 }

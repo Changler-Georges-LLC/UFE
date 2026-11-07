@@ -13,6 +13,10 @@ export interface CustomerView {
   invoiceCount: number;
 }
 
+/** US-045 / FR-090: why an invoice is given up on. */
+export const WRITE_OFF_REASONS = ['customer_unreachable', 'customer_insolvent', 'disputed', 'too_small_to_pursue', 'other'] as const;
+export type WriteOffReason = (typeof WRITE_OFF_REASONS)[number];
+
 export type SaleState = 'open' | 'part_paid' | 'paid' | 'written_off' | 'cancelled';
 
 export interface SaleView {
@@ -32,6 +36,8 @@ export interface SaleView {
   note: string | null;
   /** US-042: money received against it, each with any early-settlement discount. */
   payments: { id: string; paidOn: string; amountMinor: string; discountMinor: string; moneyAccountId: string; note: string | null }[];
+  /** US-045: when it was written off, for how much and why. */
+  writeOff: { writtenOffOn: string; amountMinor: string; reason: WriteOffReason; note: string | null } | null;
   lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string }[];
   createdAt: string;
 }

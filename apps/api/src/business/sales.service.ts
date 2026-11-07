@@ -5,7 +5,7 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
-import { accounts, Customer, customers, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, User } from '../db/schema';
+import { accounts, Customer, customers, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, saleWriteOffs, User, WriteOffReason } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 
@@ -75,6 +75,8 @@ export interface SaleView {
   note: string | null;
   /** US-042: money received against it, and any early-settlement discount, each its own amount. */
   payments: { id: string; paidOn: string; amountMinor: string; discountMinor: string; moneyAccountId: string; note: string | null }[];
+  /** US-045 / AC-08.7: when it was written off, for how much, and why — kept in the history. */
+  writeOff: { writtenOffOn: string; amountMinor: string; reason: WriteOffReason; note: string | null } | null;
   lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string }[];
   createdAt: string;
 }
@@ -490,8 +492,24 @@ export class SalesService {
     const rows = await this.db
       .select()
       .from(sales)
-      .where(and(eq(sales.spaceId, spaceId), eq(sales.kind, 'credit'), lte(sales.soldOn, date), inArray(sales.state, ['open', 'part_paid', 'paid'])))
+      .where(and(eq(sales.spaceId, spaceId), eq(sales.kind, 'credit'), lte(sales.soldOn, date), inArray(sales.state, ['open', 'part_paid', 'paid', 'written_off'])))
       .orderBy(asc(sales.dueOn), asc(sales.reference));
+    // US-045: a written-off invoice was still owed until the day it was written off.
+    const writtenOff = new Map(
+      (
+        rows.length === 0
+          ? []
+          : await this.db
+              .select({ saleId: saleWriteOffs.saleId, on: saleWriteOffs.writtenOffOn })
+              .from(saleWriteOffs)
+              .where(
+                inArray(
+                  saleWriteOffs.saleId,
+                  rows.map((r) => r.id),
+                ),
+              )
+      ).map((w) => [w.saleId, w.on]),
+    );
     const paid =
       rows.length === 0
         ? []
@@ -519,6 +537,8 @@ export class SalesService {
     );
     const invoices: AgeingRow[] = [];
     for (const r of rows) {
+      const off = writtenOff.get(r.id);
+      if (off && off <= date) continue;
       const owed = r.totalMinor - (settled.get(r.id) ?? 0n);
       if (owed <= 0n) continue;
       const daysPastDue = daysBetween(r.dueOn!, date);
@@ -556,6 +576,72 @@ export class SalesService {
       return a.customerName.localeCompare(b.customerName);
     });
     return { asOf: date, totals: totalsOf(invoices), customers: byCustomer, invoices };
+  }
+
+  /**
+   * US-045 / FR-090, AC-08.7: give up on an invoice, with a reason. What it still owed posts
+   * Dr "Cuentas incobrables" · Cr receivables; it leaves every open list and stays in the history
+   * with its reason. "Other" needs a note.
+   */
+  async writeOff(actor: User, spaceId: string, saleId: string, input: { reason: WriteOffReason; note?: string; writtenOffOn?: string }): Promise<SaleView> {
+    const space = await this.business(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space.timezone);
+    const [sale] = await this.db.select().from(sales).where(and(eq(sales.id, saleId), eq(sales.spaceId, spaceId)));
+    if (!sale) throw new AppError(HttpStatus.NOT_FOUND, 'sale_not_found', 'No sale with this id in the space.');
+    if (sale.kind !== 'credit') throw new AppError(HttpStatus.CONFLICT, 'not_an_invoice', 'A cash sale was paid when it was made.');
+    if (input.reason === 'other' && !input.note?.trim()) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'note_required', 'Say why, when the reason is "other".');
+    }
+    const on = input.writtenOffOn ?? today;
+    if (on > today) throw new AppError(HttpStatus.BAD_REQUEST, 'date_in_future', 'A write-off is dated today or before.');
+    if (on < sale.soldOn) throw new AppError(HttpStatus.BAD_REQUEST, 'before_sale', 'An invoice is written off after it was issued.');
+    const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
+    const receivables = chart.find((a) => a.templateKey === 'receivables')!;
+    const badDebts = chart.find((a) => a.templateKey === 'bad_debts');
+    if (!badDebts) throw new AppError(HttpStatus.CONFLICT, 'bad_debts_missing', 'This business has no bad-debts account.');
+    try {
+      await this.db.transaction(async (tx) => {
+        const [locked] = await tx.select().from(sales).where(eq(sales.id, sale.id)).for('update');
+        if (locked!.state !== 'open' && locked!.state !== 'part_paid') {
+          throw new AppError(HttpStatus.CONFLICT, 'invoice_closed', 'Nothing is owed on this invoice any more.', { state: locked!.state });
+        }
+        const owed = (await this.outstanding([locked!], tx)).get(sale.id) ?? 0n;
+        const [customer] = await tx.select({ name: customers.name }).from(customers).where(eq(customers.id, sale.customerId!));
+        const [entry] = await tx
+          .insert(journalEntries)
+          .values({
+            spaceId,
+            entryDate: on,
+            description: `Incobrable: factura ${sale.reference} · ${customer?.name ?? ''}`,
+            currency: space.functionalCurrency,
+            source: 'manual',
+            idempotencyKey: `write-off:${sale.id}`,
+            requestHash: createHash('sha256').update(`${sale.id}:${owed}`).digest('hex'),
+            actorUserId: actor.id,
+            createdAt: this.clock.now(),
+          })
+          .returning({ id: journalEntries.id });
+        await tx.insert(journalLines).values([
+          { entryId: entry!.id, lineNo: 1, accountId: badDebts.id, direction: 'debit', amountMinor: owed },
+          { entryId: entry!.id, lineNo: 2, accountId: receivables.id, direction: 'credit', amountMinor: owed },
+        ]);
+        await tx.insert(saleWriteOffs).values({
+          spaceId,
+          saleId: sale.id,
+          writtenOffOn: on,
+          amountMinor: owed,
+          reason: input.reason,
+          note: input.note?.trim() || null,
+          entryId: entry!.id,
+          actorUserId: actor.id,
+          createdAt: this.clock.now(),
+        });
+        await tx.update(sales).set({ state: 'written_off' }).where(eq(sales.id, sale.id));
+      });
+    } catch (err) {
+      throw dbRefusal(err) ?? err;
+    }
+    return this.get(actor.id, spaceId, sale.id);
   }
 
   async get(userId: string, spaceId: string, saleId: string): Promise<SaleView> {
@@ -687,7 +773,7 @@ export class SalesService {
   private async views(rows: Sale[]): Promise<SaleView[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.id);
-    const [lines, people, owed, payments] = await Promise.all([
+    const [lines, people, owed, payments, writeOffs] = await Promise.all([
       this.db.select().from(saleLines).where(inArray(saleLines.saleId, ids)).orderBy(asc(saleLines.lineNo)),
       this.db
         .select({ id: customers.id, name: customers.name })
@@ -700,6 +786,7 @@ export class SalesService {
         ),
       this.outstanding(rows),
       this.db.select().from(salePayments).where(inArray(salePayments.saleId, ids)).orderBy(asc(salePayments.paidOn), asc(salePayments.createdAt)),
+      this.db.select().from(saleWriteOffs).where(inArray(saleWriteOffs.saleId, ids)),
     ]);
     return rows.map((r) => ({
       id: r.id,
@@ -716,6 +803,10 @@ export class SalesService {
       promiseChanges: r.promiseChanges,
       state: r.state,
       note: r.note,
+      writeOff: (() => {
+        const w = writeOffs.find((x) => x.saleId === r.id);
+        return w ? { writtenOffOn: w.writtenOffOn, amountMinor: w.amountMinor.toString(), reason: w.reason, note: w.note } : null;
+      })(),
       payments: payments
         .filter((p) => p.saleId === r.id)
         .map((p) => ({ id: p.id, paidOn: p.paidOn, amountMinor: p.amountMinor.toString(), discountMinor: p.discountMinor.toString(), moneyAccountId: p.moneyAccountId, note: p.note })),
