@@ -10,6 +10,7 @@ import { byDirection } from '@/lib/informal';
 import { ADJUSTMENT_REASONS, ITEM_KINDS, REASONS_THAT_ADD } from '@/lib/inventory';
 import { PETTY_CASH_MOVEMENT_KINDS } from '@/lib/petty-cash';
 import { TILL_STATUSES } from '@/lib/till';
+import { neighbours, ONBOARDING_PATHS, ONBOARDING_STEPS } from '@/lib/onboarding';
 import { BLOCKER_KINDS, CARRY_GROUPS, CHANGE_KINDS, CLOSE_CHECKS, COMPARISON_ABSENCES, MONTH_STATES, previousMonth } from '@/lib/periods';
 import { RECONCILIATION_STATES, UNREADABLE_REASONS, VARIANCE_REASONS } from '@/lib/reconciliation';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
@@ -872,6 +873,10 @@ describe('US-047 stock on the page', () => {
     for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].rollover.groups).sort()).toEqual([...CARRY_GROUPS].sort());
     expect(previousMonth('2026-01')).toBe('2025-12');
     expect(previousMonth('2026-11')).toBe('2026-10');
+    // US-059: steps move one at a time, and the path is chosen only once.
+    expect(neighbours('money')).toEqual({ next: 'income', back: null });
+    expect(neighbours('commitments')).toEqual({ next: 'done', back: 'income' });
+    expect(neighbours('done')).toEqual({ next: null, back: 'commitments' });
     // US-054 / AC-10.2: every check and every blocker has words in every language.
     for (const locale of LOCALES) {
       expect(Object.keys(MESSAGES[locale].periodClose.checks).sort()).toEqual([...CLOSE_CHECKS].sort());
@@ -883,6 +888,9 @@ describe('US-047 stock on the page', () => {
       expect(MESSAGES[locale].yearReview.monthNames).toHaveLength(12);
       // US-058 / FR-114: every reason a comparison can be absent is explained.
       expect(Object.keys(MESSAGES[locale].yearReview.comparisons.absent).sort()).toEqual([...COMPARISON_ABSENCES].sort());
+      // US-059: every path and step of onboarding has words.
+      expect(Object.keys(MESSAGES[locale].onboarding.paths).sort()).toEqual([...ONBOARDING_PATHS].sort());
+      expect(Object.keys(MESSAGES[locale].onboarding.stepNames).sort()).toEqual([...ONBOARDING_STEPS].sort());
     }
   });
 

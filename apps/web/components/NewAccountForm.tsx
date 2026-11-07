@@ -13,6 +13,7 @@ export function NewAccountForm({
   spaceId,
   currency,
   privateToMe = false,
+  stayHere = false,
   today,
   locale,
   m,
@@ -21,6 +22,8 @@ export function NewAccountForm({
   currency: string;
   /** US-033: in a household the new account is the member's own, unseen by the rest. */
   privateToMe?: boolean;
+  /** US-059: in onboarding, stay on the page and clear the form for the next account. */
+  stayHere?: boolean;
   today: string;
   locale: Locale;
   m: Messages['moneyAccounts'];
@@ -63,6 +66,14 @@ export function NewAccountForm({
     setSubmitting(false);
     if (res?.ok) {
       const { account } = (await res.json()) as { account: { id: string } };
+      if (stayHere) {
+        // A fresh key, or the next account would replay this one.
+        key.current = null;
+        setName('');
+        setInstitution('');
+        setOpening('');
+        return router.refresh();
+      }
       router.push(`/libro/cuentas/${account.id}`);
       router.refresh();
       return;
