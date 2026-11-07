@@ -2329,5 +2329,32 @@
       "title": "Today’s till",
       "open": "Go to the till"
     }
+  },
+  "rollover": {
+    "link": "What carries into next month",
+    "back": "← Home",
+    "title": "What carries into next month",
+    "lead": "What the month opened with, what moved, and what you carry into the next. Every figure comes from your records; one month’s close is exactly the next month’s opening.",
+    "previous": "← {month}",
+    "next": "{month} →",
+    "running": "The month is still running: figures up to today, {date}.",
+    "complete": "Complete month, {start} to {end}.",
+    "position": "Your position",
+    "positionHelp": "What you have and are owed, less what you owe.",
+    "opening": "At opening",
+    "closing": "At close",
+    "carried": "Carried into {month}",
+    "resultLabel": "Earned less spent in the month:",
+    "groupsTitle": "By kind",
+    "accountsTitle": "By account",
+    "movement": "Movement",
+    "groups": {
+      "money": "Money",
+      "owed_to_you": "Owed to you",
+      "stock": "Stock",
+      "cards": "Cards",
+      "owed_by_you": "You owe",
+      "equity": "Equity"
+    }
   }
 }

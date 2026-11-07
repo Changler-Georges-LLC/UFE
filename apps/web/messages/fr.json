@@ -2329,5 +2329,32 @@
       "title": "Caisse du jour",
       "open": "Aller au comptage"
     }
+  },
+  "rollover": {
+    "link": "Ce qui passe au mois suivant",
+    "back": "← Accueil",
+    "title": "Ce qui passe au mois suivant",
+    "lead": "Ce avec quoi le mois a ouvert, ce qui a bougé et ce que vous reportez au suivant. Chaque chiffre vient de vos écritures ; la clôture d’un mois est exactement l’ouverture du suivant.",
+    "previous": "← {month}",
+    "next": "{month} →",
+    "running": "Le mois est en cours : chiffres jusqu’à aujourd’hui, {date}.",
+    "complete": "Mois complet, du {start} au {end}.",
+    "position": "Votre position",
+    "positionHelp": "Ce que vous avez et ce qu’on vous doit, moins ce que vous devez.",
+    "opening": "À l’ouverture",
+    "closing": "À la clôture",
+    "carried": "Reporté sur {month}",
+    "resultLabel": "Gagné moins dépensé dans le mois :",
+    "groupsTitle": "Par nature",
+    "accountsTitle": "Par compte",
+    "movement": "Mouvement",
+    "groups": {
+      "money": "Argent",
+      "owed_to_you": "On vous doit",
+      "stock": "Stock",
+      "cards": "Cartes",
+      "owed_by_you": "Vous devez",
+      "equity": "Capitaux propres"
+    }
   }
 }
