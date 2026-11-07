@@ -152,8 +152,8 @@ function requestHash(input: EntryInput): string {
  * bill, so each always equals its open items. A hand-written line to either would break that. US-047:
  * inventory likewise moves only with stock.
  */
-const isControlAccount = (a: Account): boolean => a.templateKey === 'receivables' || a.templateKey === 'payables' || a.templateKey === 'inventory';
-const controlAccountRefusal = (accountId: string) =>
+export const isControlAccount = (a: Account): boolean => a.templateKey === 'receivables' || a.templateKey === 'payables' || a.templateKey === 'inventory';
+export const controlAccountRefusal = (accountId: string) =>
   new AppError(HttpStatus.BAD_REQUEST, 'control_account', 'Receivables, payables and inventory move only through invoices, bills and stock.', { accountId });
 
 @Injectable()

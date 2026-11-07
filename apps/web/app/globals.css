@@ -2298,3 +2298,26 @@ h2 {
     grid-column: 1 / -1;
   }
 }
+
+/* US-050: a pasted bank statement, and the rows it could not read. */
+.input-row textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: var(--ink);
+  padding: 12px 14px;
+  min-height: 120px;
+  resize: vertical;
+}
+.statement-raw {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft, inherit);
+}

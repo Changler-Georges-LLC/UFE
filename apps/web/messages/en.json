@@ -2163,5 +2163,119 @@
         "generic": "Could not save. Try again."
       }
     }
+  },
+  "reconciliation": {
+    "link": "Reconciliation",
+    "back": "← Home",
+    "title": "Bank reconciliation",
+    "lead": "Import the bank statement and confirm each movement. Nothing is recorded without your confirmation, and any difference with the bank stays in view.",
+    "account": "Account",
+    "noAccounts": "Create a bank account first.",
+    "import": {
+      "title": "Import a statement",
+      "help": "A CSV file from the bank, with date, description and amount (or debit and credit). Importing the same file twice duplicates nothing.",
+      "file": "File",
+      "paste": "Or paste it here",
+      "submit": "Import",
+      "submitting": "Reading…",
+      "result": "{fresh} new · {already} already recorded · {unreadable} unreadable",
+      "errors": {
+        "empty": "Choose a file or paste its contents.",
+        "statement_header_unknown": "Could not find the date, description and amount columns.",
+        "statement_empty": "The file is empty.",
+        "statement_too_long": "The file is too long; import it a month at a time.",
+        "generic": "Could not import. Try again."
+      }
+    },
+    "last": "Last import: {name}, {date}",
+    "lastPasted": "Last import, {date}",
+    "unreadableTitle": "Rows that could not be read",
+    "unreadableLine": "Line {line}: {reason}",
+    "reasons": {
+      "date": "unreadable date",
+      "amount": "unreadable amount",
+      "columns": "missing columns"
+    },
+    "manual": {
+      "open": "Enter by hand",
+      "direction": "Movement",
+      "directions": {
+        "in": "In",
+        "out": "Out"
+      },
+      "date": "Date",
+      "description": "Description",
+      "amount": "Amount",
+      "submit": "Add movement",
+      "working": "Saving…",
+      "cancel": "Cancel",
+      "errors": {
+        "amount": "Enter a valid amount.",
+        "description": "Enter the description.",
+        "generic": "Could not save. Try again."
+      }
+    },
+    "lines": {
+      "title": "To confirm",
+      "empty": "Nothing to confirm.",
+      "proposal": "Looks like: {description} ({date})",
+      "match": "Confirm match",
+      "record": "Record",
+      "recordAs": "Against",
+      "recordSubmit": "Record movement",
+      "working": "Saving…",
+      "cancel": "Cancel",
+      "doneTitle": "Confirmed",
+      "matched": "Matches the books",
+      "recorded": "Recorded from the bank",
+      "unmatch": "Undo",
+      "errors": {
+        "statement_line_confirmed": "This movement is already confirmed.",
+        "entry_already_matched": "That entry already matches another movement.",
+        "match_amount_differs": "The entry has a different amount.",
+        "control_account": "Receivables, payables and inventory move only through invoices, bills and stock.",
+        "generic": "Could not save. Try again."
+      }
+    },
+    "rec": {
+      "title": "Reconciliations",
+      "empty": "No reconciliations yet.",
+      "formTitle": "Reconcile a period",
+      "start": "From",
+      "end": "To",
+      "closing": "Closing balance per the bank",
+      "submit": "Reconcile",
+      "submitting": "Calculating…",
+      "row": "{start} – {end}",
+      "statement": "Bank",
+      "computed": "Books",
+      "variance": "Difference",
+      "unmatched": "{count} unconfirmed movements in the period",
+      "states": {
+        "balanced": "Balanced",
+        "unresolved": "Unresolved",
+        "carried": "Carried with a reason"
+      },
+      "blocksClose": "An unresolved difference will block the month close.",
+      "recheck": "Check again",
+      "carry": "Carry with a reason",
+      "reason": "Reason",
+      "note": "Note",
+      "carrySubmit": "Save reason",
+      "cancel": "Cancel",
+      "varianceReasons": {
+        "in_transit": "In transit",
+        "bank_error": "Bank error",
+        "under_review": "Under review",
+        "other": "Other"
+      },
+      "errors": {
+        "closing": "Enter the statement closing balance.",
+        "reconciliation_exists": "A reconciliation already ends on that date; check it again.",
+        "note_required": "Add a note when the reason is “Other”.",
+        "period_invalid": "The period must start before it ends.",
+        "generic": "Could not save. Try again."
+      }
+    }
   }
 }

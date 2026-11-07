@@ -302,6 +302,13 @@
       "when": 1794059238212,
       "tag": "0042_petty_cash",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1794060432126,
+      "tag": "0043_statement_import",
+      "breakpoints": true
     }
   ]
 }

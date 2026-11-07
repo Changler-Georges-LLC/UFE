@@ -9,6 +9,7 @@ import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
 import { ADJUSTMENT_REASONS, ITEM_KINDS, REASONS_THAT_ADD } from '@/lib/inventory';
 import { PETTY_CASH_MOVEMENT_KINDS } from '@/lib/petty-cash';
+import { RECONCILIATION_STATES, UNREADABLE_REASONS, VARIANCE_REASONS } from '@/lib/reconciliation';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
 import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
@@ -852,6 +853,13 @@ describe('US-047 stock on the page', () => {
     expect(REASONS_THAT_ADD.every((r) => ADJUSTMENT_REASONS.includes(r))).toBe(true);
     // US-049: every petty-cash movement has a label.
     for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].pettyCash.kinds).sort()).toEqual([...PETTY_CASH_MOVEMENT_KINDS].sort());
+    // US-050: every unreadable reason, reconciliation state and variance reason has a label.
+    for (const locale of LOCALES) {
+      const r = MESSAGES[locale].reconciliation;
+      expect(Object.keys(r.reasons).sort()).toEqual([...UNREADABLE_REASONS].sort());
+      expect(Object.keys(r.rec.states).sort()).toEqual([...RECONCILIATION_STATES].sort());
+      expect(Object.keys(r.rec.varianceReasons).sort()).toEqual([...VARIANCE_REASONS].sort());
+    }
   });
 
   it('turns minor units back into what a person types', () => {
