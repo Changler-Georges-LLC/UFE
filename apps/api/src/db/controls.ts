@@ -6,6 +6,8 @@ import type { Database } from './database';
 /** Raised at commit by `ufe_check_controls` (migration 0039). */
 const CONTROL_DRIFT = 'UF012';
 const CONTROLS_BLOCKED = 'UF013';
+/** Raised by `ufe_refuse_locked_entry` (migration 0045) for an entry dated in a closed period. */
+const PERIOD_LOCKED = 'UF014';
 
 const logger = new Logger('Controls');
 
@@ -21,6 +23,12 @@ function pgError(err: unknown): { code?: string; detail?: string } | undefined {
  */
 export async function controlRefusal(err: unknown, db: Database): Promise<AppError | null> {
   const e = pgError(err);
+  // US-054 / AC-10.3: whichever service posted it, an entry into a closed period gets one typed refusal.
+  if (e?.code === PERIOD_LOCKED) {
+    return new AppError(HttpStatus.CONFLICT, 'period_locked', 'That date falls in a closed period; post a correction in the open period instead.', {
+      lockedThrough: e.detail ?? null,
+    });
+  }
   if (e?.code === CONTROLS_BLOCKED) {
     return new AppError(HttpStatus.CONFLICT, 'controls_blocked', 'A control check failed; nothing posts until it is resolved.');
   }

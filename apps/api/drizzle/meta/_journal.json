@@ -316,6 +316,13 @@
       "when": 1794061326936,
       "tag": "0044_till_denominations",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1794063653115,
+      "tag": "0045_period_close",
+      "breakpoints": true
     }
   ]
 }
