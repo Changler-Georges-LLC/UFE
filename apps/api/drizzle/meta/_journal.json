@@ -232,6 +232,13 @@
       "when": 1793948043536,
       "tag": "0032_shared_bills",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1793949253380,
+      "tag": "0033_member_departure",
+      "breakpoints": true
     }
   ]
 }

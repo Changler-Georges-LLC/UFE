@@ -12,6 +12,7 @@ type M = Messages['household']['shares'];
 export interface MemberShareBalance {
   userId: string;
   email: string;
+  former?: boolean;
   owedMinor: string;
   charges: { obligationId: string; payee: string; dueOn: string; amountMinor: string }[];
   settlements: { id: string; toAccountId: string; amountMinor: string; settledOn: string }[];
@@ -80,7 +81,10 @@ export function MemberShareRow({
     <li className="expected-row">
       <div className="expected-line">
         <span className="entry-main">
-          <span className="person-name">{isMe ? m.you : member.email}</span>
+          <span className="person-name">
+            {isMe ? m.you : member.email}
+            {member.former && <span className="tag">{m.former}</span>}
+          </span>
           <span className="hint-text">{format(m.charged, { count: String(member.charges.length) })}</span>
         </span>
         <span className="num entry-amount">{money(member.owedMinor)}</span>

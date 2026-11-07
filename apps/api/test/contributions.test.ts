@@ -88,8 +88,8 @@ describe('US-036 contributions from several members, never the household\u2019s 
     const m = await h.month(h.luis);
     expect(m).toMatchObject({ month: '2026-11', totalMinor: '2500000' });
     expect(m.members).toEqual([
-      { userId: h.anaId, email: 'ana@example.com', monthMinor: '1500000', allTimeMinor: '1500000' },
-      { userId: h.luisId, email: 'luis@example.com', monthMinor: '1000000', allTimeMinor: '1000000' },
+      { userId: h.anaId, email: 'ana@example.com', former: false, monthMinor: '1500000', allTimeMinor: '1500000' },
+      { userId: h.luisId, email: 'luis@example.com', former: false, monthMinor: '1000000', allTimeMinor: '1000000' },
     ]);
     expect(m.contributions).toHaveLength(2);
   });

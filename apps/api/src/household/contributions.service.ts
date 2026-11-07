@@ -40,7 +40,8 @@ export interface ContributionMonth {
   month: string;
   /** Everything members put in during the month — none of it the household's income. */
   totalMinor: string;
-  members: { userId: string; email: string; monthMinor: string; allTimeMinor: string }[];
+  /** `former`: no longer a member (US-040) — what they put in stays theirs on record. */
+  members: { userId: string; email: string; former: boolean; monthMinor: string; allTimeMinor: string }[];
   contributions: ContributionView[];
 }
 
@@ -183,10 +184,19 @@ export class ContributionsService {
     const views = await this.views(inMonth);
     const emails = new Map((await this.views(all)).map((v) => [v.memberUserId, v.email]));
     const sum = (rows: { amountMinor: bigint }[]) => rows.reduce((s, r) => s + r.amountMinor, 0n);
+    const active = new Set(
+      (
+        await this.db
+          .select({ userId: memberships.userId })
+          .from(memberships)
+          .where(and(eq(memberships.spaceId, spaceId), eq(memberships.status, 'active')))
+      ).map((r) => r.userId),
+    );
     const members = [...emails.entries()]
       .map(([id, email]) => ({
         userId: id,
         email,
+        former: !active.has(id),
         monthMinor: sum(inMonth.filter((r) => r.memberUserId === id)).toString(),
         allTimeMinor: sum(all.filter((r) => r.memberUserId === id)).toString(),
       }))

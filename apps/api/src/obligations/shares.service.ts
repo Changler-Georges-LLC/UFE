@@ -20,7 +20,7 @@ import {
   User,
   users,
 } from '../db/schema';
-import { memberAccount } from '../household/member-accounts';
+import { isActiveMember, memberAccount } from '../household/member-accounts';
 import { AccountsService } from '../ledger/accounts.service';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
@@ -37,6 +37,8 @@ export interface ShareView {
 export interface MemberShareBalance {
   userId: string;
   email: string;
+  /** US-040: no longer a member — what they owe stays, and can still be settled. */
+  former: boolean;
   /** What the member still owes the household for their shares: their receivable's balance. */
   owedMinor: string;
   charges: { obligationId: string; payee: string; dueOn: string; amountMinor: string }[];
@@ -331,6 +333,7 @@ export class SharesService {
     return {
       userId: memberUserId,
       email: member?.email ?? '',
+      former: !(await isActiveMember(this.db, spaceId, memberUserId)),
       owedMinor: owed.toString(),
       charges: charges.map((c) => ({ ...c, amountMinor: c.amountMinor.toString() })),
       settlements: settlements.map((s) => ({ id: s.id, toAccountId: s.toAccountId, amountMinor: s.amountMinor.toString(), settledOn: s.settledOn })),

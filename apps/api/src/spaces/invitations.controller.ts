@@ -46,6 +46,13 @@ export class InvitationsController {
     await this.invitations.revoke(auth.user.id, spaceId, invitationId);
   }
 
+  /** POST /v1/spaces/:id/leave — US-040: leave a household or business; history stays. */
+  @Post('leave')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async leave(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string): Promise<void> {
+    await this.invitations.leave(auth.user, spaceId);
+  }
+
   /** DELETE /v1/spaces/:id/members/:userId — FR-010: access ends on the next request. */
   @Delete('members/:userId')
   @HttpCode(HttpStatus.NO_CONTENT)

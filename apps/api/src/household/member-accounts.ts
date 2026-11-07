@@ -1,6 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '../db/database';
-import { accounts, memberContributionAccounts, memberPayableAccounts, memberReceivableAccounts } from '../db/schema';
+import { accounts, memberContributionAccounts, memberPayableAccounts, memberReceivableAccounts, memberships } from '../db/schema';
 import type { AccountsService } from '../ledger/accounts.service';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
@@ -52,4 +52,13 @@ export async function memberAccount(
     .returning({ id: accounts.id });
   await tx.insert(k.table).values({ spaceId: space.id, userId: member.id, accountId: account!.id, createdAt: deps.now });
   return account!.id;
+}
+
+/** US-040: whether someone is still a member of the space — a former member's history stays listed. */
+export async function isActiveMember(db: Pick<Database, 'select'>, spaceId: string, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: memberships.id })
+    .from(memberships)
+    .where(and(eq(memberships.spaceId, spaceId), eq(memberships.userId, userId), eq(memberships.status, 'active')));
+  return row !== undefined;
 }

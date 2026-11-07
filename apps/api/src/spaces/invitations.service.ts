@@ -10,6 +10,7 @@ import { Database, DB } from '../db/database';
 import { Invitation, invitations, memberships, Role, User, users } from '../db/schema';
 import { MailQueue } from '../mail/mail-queue';
 import { SpacesService } from './spaces.service';
+import { onDeparture } from '../household/departure';
 
 type InvitableRole = 'administrator' | 'contributor' | 'viewer' | 'professional';
 
@@ -39,6 +40,8 @@ const toView = (i: Invitation): InvitationView => ({
   expiresAt: i.expiresAt.toISOString(),
   createdAt: i.createdAt.toISOString(),
 });
+
+type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 @Injectable()
 export class InvitationsService {
@@ -189,21 +192,40 @@ export class InvitationsService {
         throw new AppError(HttpStatus.FORBIDDEN, 'role_not_removable', 'You cannot remove a member with this role.');
       }
 
-      const now = this.clock.now();
-      await tx
-        .update(memberships)
-        .set({ status: 'removed', removedAt: now, removedByUserId: actor.id })
-        .where(eq(memberships.id, target.id));
-      await tx
-        .update(invitations)
-        .set({ status: 'revoked', respondedAt: now })
-        .where(
-          and(
-            eq(invitations.spaceId, spaceId),
-            eq(invitations.invitedByUserId, targetUserId),
-            eq(invitations.status, 'pending'),
-          ),
-        );
+      await this.depart(tx, spaceId, target.id, targetUserId, actor.id);
     });
+  }
+
+  /**
+   * US-040: a member leaves on their own. Their access ends on their next request, exactly as when
+   * removed; what they did stays theirs. The owner hands the space over first; a personal space is
+   * not left.
+   */
+  async leave(actor: User, spaceId: string): Promise<void> {
+    const space = await this.spaces.requireMembership(actor.id, spaceId);
+    if (space.kind === 'personal') throw new AppError(HttpStatus.BAD_REQUEST, 'cannot_leave_personal', 'Your personal space is yours to keep.');
+    if (space.role === 'owner') {
+      throw new AppError(HttpStatus.FORBIDDEN, 'owner_cannot_leave', 'The owner of a space cannot leave it.');
+    }
+    await this.db.transaction(async (tx) => {
+      const [me] = await tx
+        .select()
+        .from(memberships)
+        .where(and(eq(memberships.spaceId, spaceId), eq(memberships.userId, actor.id), eq(memberships.status, 'active')))
+        .for('update');
+      if (!me) throw new AppError(HttpStatus.NOT_FOUND, 'member_not_found', 'You are not a member of this space.');
+      await this.depart(tx, spaceId, me.id, actor.id, actor.id);
+    });
+  }
+
+  /** Ends a membership — marked, never deleted — and what depends on it (US-040). */
+  private async depart(tx: Tx, spaceId: string, membershipId: string, userId: string, byUserId: string): Promise<void> {
+    const now = this.clock.now();
+    await tx.update(memberships).set({ status: 'removed', removedAt: now, removedByUserId: byUserId }).where(eq(memberships.id, membershipId));
+    await tx
+      .update(invitations)
+      .set({ status: 'revoked', respondedAt: now })
+      .where(and(eq(invitations.spaceId, spaceId), eq(invitations.invitedByUserId, userId), eq(invitations.status, 'pending')));
+    await onDeparture(tx, spaceId, userId);
   }
 }
