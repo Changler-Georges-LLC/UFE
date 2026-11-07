@@ -306,7 +306,8 @@
     "income_tax": "Income tax (ISR)",
     "health_contribution": "Health insurance (SFS)",
     "pension_contribution": "Pension (AFP)",
-    "other_deductions": "Other payroll deductions"
+    "other_deductions": "Other payroll deductions",
+    "sales_discounts": "Discounts granted"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -1758,6 +1759,29 @@
         "customer_archived": "That customer is no longer active.",
         "due_before_sale": "An invoice can't fall due before its date.",
         "date_in_future": "The date can't be in the future.",
+        "generic": "Couldn't save. Try again."
+      }
+    },
+    "received": "Received: {amount}",
+    "discounted": "discount {amount}",
+    "left": "{amount} left",
+    "payment": {
+      "open": "Record payment",
+      "amount": "Amount received",
+      "amountHelp": "Empty: everything left.",
+      "date": "Date",
+      "into": "Into",
+      "discount": "Early-payment discount (optional)",
+      "discountHelp": "Recorded on its own, never taken off silently.",
+      "leaves": "{amount} will remain open.",
+      "settles": "This settles the invoice.",
+      "submit": "Record payment",
+      "working": "Saving…",
+      "cancel": "Cancel",
+      "errors": {
+        "amount": "Enter a valid amount.",
+        "exceeds": "You can't receive more than is owed ({amount}).",
+        "beforeSale": "A payment can't come before the invoice.",
         "generic": "Couldn't save. Try again."
       }
     }

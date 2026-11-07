@@ -78,6 +78,8 @@ const business: TemplateAccount[] = [
   { key: 'owner_drawings', code: '3200', type: 'equity', parent: 'group_equity' },
   { key: 'sales', code: '4100', type: 'income', parent: 'group_income' },
   { key: 'cost_of_sales', code: '5100', type: 'expense', parent: 'group_expense' },
+  // US-042 / FR-094: an early-settlement discount, its own line — never netted silently into a payment.
+  { key: 'sales_discounts', code: '5150', type: 'expense', parent: 'group_expense' },
   { key: 'rent', code: '5200', type: 'expense', parent: 'group_expense' },
   { key: 'utilities', code: '5300', type: 'expense', parent: 'group_expense' },
   { key: 'wages', code: '5400', type: 'expense', parent: 'group_expense' },

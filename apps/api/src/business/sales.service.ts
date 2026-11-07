@@ -5,7 +5,7 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
-import { accounts, Customer, customers, journalEntries, journalLines, Sale, saleLines, sales, SaleState, User } from '../db/schema';
+import { accounts, Customer, customers, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, User } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 
@@ -70,8 +70,20 @@ export interface SaleView {
   outstandingMinor: string;
   state: SaleState;
   note: string | null;
+  /** US-042: money received against it, and any early-settlement discount, each its own amount. */
+  payments: { id: string; paidOn: string; amountMinor: string; discountMinor: string; moneyAccountId: string; note: string | null }[];
   lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string }[];
   createdAt: string;
+}
+
+export interface PaymentInput {
+  /** What came in; everything still owed (less any discount) when absent. */
+  amountMinor?: string;
+  /** FR-094: an early-settlement discount granted with this payment — its own line. */
+  discountMinor?: string;
+  moneyAccountId: string;
+  paidOn?: string;
+  note?: string;
 }
 
 export interface SalesMonth {
@@ -309,6 +321,98 @@ export class SalesService {
     }
   }
 
+  /**
+   * US-042 / FR-087, AC-08.2: money received against an invoice — Dr money · Cr receivables. It leaves
+   * the invoice open with the exact remainder, or paid when nothing is left. An early-settlement
+   * discount is its own line, Dr "Descuentos concedidos" (FR-094). Never more than is owed.
+   */
+  async pay(actor: User, spaceId: string, saleId: string, idempotencyKey: string, input: PaymentInput): Promise<SaleView> {
+    const space = await this.business(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space.timezone);
+    const requestHash = hash(['payment', saleId, input]);
+    const [replay] = await this.db.select().from(salePayments).where(and(eq(salePayments.spaceId, spaceId), eq(salePayments.idempotencyKey, idempotencyKey)));
+    if (replay) {
+      if (replay.requestHash !== requestHash) {
+        throw new AppError(HttpStatus.CONFLICT, 'idempotency_key_reused', 'This idempotency key was already used for a different payment.');
+      }
+      return this.get(actor.id, spaceId, replay.saleId);
+    }
+    const [sale] = await this.db.select().from(sales).where(and(eq(sales.id, saleId), eq(sales.spaceId, spaceId)));
+    if (!sale) throw new AppError(HttpStatus.NOT_FOUND, 'sale_not_found', 'No sale with this id in the space.');
+    if (sale.kind !== 'credit') throw new AppError(HttpStatus.CONFLICT, 'not_an_invoice', 'A cash sale was paid when it was made.');
+    const paidOn = input.paidOn ?? today;
+    if (paidOn > today) throw new AppError(HttpStatus.BAD_REQUEST, 'date_in_future', 'A payment is received today or before.');
+    if (paidOn < sale.soldOn) throw new AppError(HttpStatus.BAD_REQUEST, 'paid_before_sale', 'A payment comes after the invoice.');
+    const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
+    const money = chart.find((a) => a.id === input.moneyAccountId);
+    if (!money) return this.privacy.accountNotFound(actor.id, spaceId, input.moneyAccountId, 'collect', HttpStatus.BAD_REQUEST);
+    if (!money.moneyKind || money.moneyKind === 'credit_card' || money.archivedAt) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_money', 'A payment comes into cash or a bank account.');
+    }
+    const receivables = chart.find((a) => a.templateKey === 'receivables')!;
+    const discounts = chart.find((a) => a.templateKey === 'sales_discounts');
+    const discount = BigInt(input.discountMinor ?? '0');
+    if (discount > 0n && !discounts) throw new AppError(HttpStatus.CONFLICT, 'discounts_missing', 'This business has no discounts account.');
+
+    try {
+      await this.db.transaction(async (tx) => {
+        // Locking the invoice serialises its payments, so two can never both take the last of it.
+        const [locked] = await tx.select().from(sales).where(eq(sales.id, sale.id)).for('update');
+        if (locked!.state !== 'open' && locked!.state !== 'part_paid') {
+          throw new AppError(HttpStatus.CONFLICT, 'invoice_closed', 'Nothing is owed on this invoice any more.', { state: locked!.state });
+        }
+        const owed = (await this.outstanding([locked!], tx)).get(sale.id) ?? 0n;
+        const amount = input.amountMinor ? BigInt(input.amountMinor) : owed - discount;
+        if (amount <= 0n) throw new AppError(HttpStatus.BAD_REQUEST, 'amount_not_positive', 'A payment brings in some money.');
+        if (amount + discount > owed) {
+          throw new AppError(HttpStatus.BAD_REQUEST, 'exceeds_owed', 'More than is owed cannot be received.', { owedMinor: owed.toString() });
+        }
+        const [customer] = await tx.select({ name: customers.name }).from(customers).where(eq(customers.id, sale.customerId!));
+        const [entry] = await tx
+          .insert(journalEntries)
+          .values({
+            spaceId,
+            entryDate: paidOn,
+            description: `Cobro factura ${sale.reference} · ${customer?.name ?? ''}`,
+            currency: space.functionalCurrency,
+            source: 'manual',
+            idempotencyKey: `${idempotencyKey}:payment`,
+            requestHash,
+            actorUserId: actor.id,
+            createdAt: this.clock.now(),
+          })
+          .returning({ id: journalEntries.id });
+        await tx.insert(journalLines).values([
+          { entryId: entry!.id, lineNo: 1, accountId: money.id, direction: 'debit', amountMinor: amount },
+          ...(discount > 0n ? [{ entryId: entry!.id, lineNo: 2, accountId: discounts!.id, direction: 'debit' as const, amountMinor: discount }] : []),
+          { entryId: entry!.id, lineNo: discount > 0n ? 3 : 2, accountId: receivables.id, direction: 'credit', amountMinor: amount + discount },
+        ]);
+        await tx.insert(salePayments).values({
+          spaceId,
+          saleId: sale.id,
+          paidOn,
+          amountMinor: amount,
+          discountMinor: discount,
+          moneyAccountId: money.id,
+          note: input.note ?? null,
+          entryId: entry!.id,
+          actorUserId: actor.id,
+          idempotencyKey,
+          requestHash,
+          createdAt: this.clock.now(),
+        });
+        await tx.update(sales).set({ state: amount + discount === owed ? 'paid' : 'part_paid' }).where(eq(sales.id, sale.id));
+      });
+    } catch (err) {
+      if (isUniqueViolation(err)) {
+        const [winner] = await this.db.select().from(salePayments).where(and(eq(salePayments.spaceId, spaceId), eq(salePayments.idempotencyKey, idempotencyKey)));
+        if (winner?.requestHash === requestHash) return this.get(actor.id, spaceId, winner.saleId);
+      }
+      throw dbRefusal(err) ?? err;
+    }
+    return this.get(actor.id, spaceId, sale.id);
+  }
+
   async get(userId: string, spaceId: string, saleId: string): Promise<SaleView> {
     await this.business(userId, spaceId, 'ledger.read');
     const [row] = await this.db.select().from(sales).where(and(eq(sales.id, saleId), eq(sales.spaceId, spaceId)));
@@ -379,9 +483,27 @@ export class SalesService {
     return `${prefix}${String(Number(row?.n ?? 0) + 1).padStart(6, '0')}`;
   }
 
-  /** What is still owed on each invoice. Payments arrive in US-042; until then, an open invoice is owed whole. */
-  async outstanding(rows: Sale[]): Promise<Map<string, bigint>> {
-    return new Map(rows.map((r) => [r.id, r.kind === 'credit' && (r.state === 'open' || r.state === 'part_paid') ? r.totalMinor : 0n]));
+  /** What is still owed on each invoice: its total less what was paid and discounted (US-042). */
+  async outstanding(rows: Sale[], db: Pick<Database, 'select'> = this.db): Promise<Map<string, bigint>> {
+    const open = rows.filter((r) => r.kind === 'credit' && (r.state === 'open' || r.state === 'part_paid'));
+    const paid =
+      open.length === 0
+        ? []
+        : await db
+            .select({
+              saleId: salePayments.saleId,
+              total: sql<string>`(sum(${salePayments.amountMinor}) + sum(${salePayments.discountMinor}))::text`,
+            })
+            .from(salePayments)
+            .where(
+              inArray(
+                salePayments.saleId,
+                open.map((r) => r.id),
+              ),
+            )
+            .groupBy(salePayments.saleId);
+    const settled = new Map(paid.map((p) => [p.saleId, BigInt(p.total)]));
+    return new Map(rows.map((r) => [r.id, open.includes(r) ? r.totalMinor - (settled.get(r.id) ?? 0n) : 0n]));
   }
 
   private async customerViews(rows: Customer[]): Promise<CustomerView[]> {
@@ -420,7 +542,7 @@ export class SalesService {
   private async views(rows: Sale[]): Promise<SaleView[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.id);
-    const [lines, people, owed] = await Promise.all([
+    const [lines, people, owed, payments] = await Promise.all([
       this.db.select().from(saleLines).where(inArray(saleLines.saleId, ids)).orderBy(asc(saleLines.lineNo)),
       this.db
         .select({ id: customers.id, name: customers.name })
@@ -432,6 +554,7 @@ export class SalesService {
           ),
         ),
       this.outstanding(rows),
+      this.db.select().from(salePayments).where(inArray(salePayments.saleId, ids)).orderBy(asc(salePayments.paidOn), asc(salePayments.createdAt)),
     ]);
     return rows.map((r) => ({
       id: r.id,
@@ -446,6 +569,9 @@ export class SalesService {
       outstandingMinor: (owed.get(r.id) ?? 0n).toString(),
       state: r.state,
       note: r.note,
+      payments: payments
+        .filter((p) => p.saleId === r.id)
+        .map((p) => ({ id: p.id, paidOn: p.paidOn, amountMinor: p.amountMinor.toString(), discountMinor: p.discountMinor.toString(), moneyAccountId: p.moneyAccountId, note: p.note })),
       lines: lines
         .filter((l) => l.saleId === r.id)
         .map((l) => ({

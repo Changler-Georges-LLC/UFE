@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { InvoicePayment } from '@/components/InvoicePayment';
 import { SaleForm } from '@/components/SaleForm';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
@@ -83,7 +84,7 @@ export default async function SalesPage() {
             ) : (
               <ul className="entries">
                 {month.sales.map((s) => (
-                  <li key={s.id} className="entry-row">
+                  <li key={s.id} className="entry-row sale-row">
                     <span className="entry-main">
                       <span className="person-name">
                         {s.reference}
@@ -96,8 +97,35 @@ export default async function SalesPage() {
                         {s.dueOn && ` · ${format(t.due, { date: day(s.dueOn) })}`}
                         {` · ${s.lines.map((l) => l.description).join(', ')}`}
                       </span>
+                      {/* US-042 / FR-087: what is left on an invoice after what was received. */}
+                      {s.kind === 'credit' && s.payments.length > 0 && (
+                        <span className="hint-text block">
+                          {format(t.received, { amount: money(String(s.payments.reduce((sum, p) => sum + BigInt(p.amountMinor), 0n))) })}
+                          {s.payments.some((p) => p.discountMinor !== '0') &&
+                            ` · ${format(t.discounted, { amount: money(String(s.payments.reduce((sum, p) => sum + BigInt(p.discountMinor), 0n))) })}`}
+                        </span>
+                      )}
                     </span>
-                    <span className="num entry-amount">{money(s.totalMinor)}</span>
+                    <span className="num entry-amount">
+                      {money(s.totalMinor)}
+                      {s.outstandingMinor !== '0' && s.outstandingMinor !== s.totalMinor && <span className="hint-text block">{format(t.left, { amount: money(s.outstandingMinor) })}</span>}
+                    </span>
+                    {permissions.canPost && s.outstandingMinor !== '0' && (
+                      <span className="expected-actions sale-pay">
+                        <InvoicePayment
+                          spaceId={spaceId}
+                          saleId={s.id}
+                          reference={s.reference}
+                          outstandingMinor={s.outstandingMinor}
+                          money={moneyAccounts}
+                          currency={space.functionalCurrency}
+                          today={today}
+                          locale={locale}
+                          m={t.payment}
+                          names={m.accountNames}
+                        />
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -2227,3 +2227,13 @@ h2 {
 .sales-split {
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }
+/* US-042: paying an invoice from its row. */
+.sale-row {
+  flex-wrap: wrap;
+}
+.sale-row .sale-pay {
+  flex-basis: 100%;
+}
+.sale-row .settle-form {
+  flex-basis: 100%;
+}
