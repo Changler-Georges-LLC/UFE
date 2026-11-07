@@ -98,6 +98,9 @@ export interface CloseChecklist {
   checks: { key: (typeof CLOSE_CHECKS)[number]; ok: boolean; blockers: Blocker[] }[];
   canClose: boolean;
   close: CloseView | null;
+  /** US-055: earlier closes of the month, reopened with a reason; their snapshots unchanged. */
+  reopened: CloseView[];
+  permissions: { close: boolean; reopen: boolean };
 }
 
 export interface StatementLine {

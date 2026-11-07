@@ -2450,6 +2450,23 @@
     "result": "Result for the month",
     "total": "Total",
     "historyTitle": "Closed months",
-    "historyEmpty": "You have not closed a month yet."
+    "historyEmpty": "You have not closed a month yet.",
+    "reopen": {
+      "open": "Reopen the month",
+      "lead": "Reopening lets you record in {month} again. The statements kept at the close do not change: they stay in the history exactly as they were.",
+      "reason": "Reason",
+      "reasonHint": "For example: an October invoice that arrived late",
+      "submit": "Reopen",
+      "working": "Reopening…",
+      "cancel": "Cancel",
+      "errors": {
+        "reason": "Explain why (at least 10 characters).",
+        "later_month_closed": "A later month is closed; reopen it first.",
+        "generic": "Could not reopen. Try again."
+      }
+    },
+    "reopenedTitle": "Earlier closes of this month",
+    "reopenedRow": "Closed on {closed} · reopened on {reopened}",
+    "ownerOnly": "Only the owner can reopen a closed month."
   }
 }

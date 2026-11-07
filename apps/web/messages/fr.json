@@ -2450,6 +2450,23 @@
     "result": "Résultat du mois",
     "total": "Total",
     "historyTitle": "Mois clôturés",
-    "historyEmpty": "Vous n’avez encore clôturé aucun mois."
+    "historyEmpty": "Vous n’avez encore clôturé aucun mois.",
+    "reopen": {
+      "open": "Rouvrir le mois",
+      "lead": "Rouvrir permet d’enregistrer à nouveau dans {month}. Les états conservés à la clôture ne changent pas : ils restent dans l’historique tels quels.",
+      "reason": "Motif",
+      "reasonHint": "Par exemple : une facture d’octobre arrivée en retard",
+      "submit": "Rouvrir",
+      "working": "Réouverture…",
+      "cancel": "Annuler",
+      "errors": {
+        "reason": "Expliquez le motif (au moins 10 caractères).",
+        "later_month_closed": "Un mois ultérieur est clôturé ; rouvrez-le d’abord.",
+        "generic": "Échec de la réouverture. Réessayez."
+      }
+    },
+    "reopenedTitle": "Clôtures précédentes de ce mois",
+    "reopenedRow": "Clôturé le {closed} · rouvert le {reopened}",
+    "ownerOnly": "Seul le propriétaire peut rouvrir un mois clôturé."
   }
 }
