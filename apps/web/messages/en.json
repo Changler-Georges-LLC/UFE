@@ -2356,5 +2356,33 @@
       "owed_by_you": "You owe",
       "equity": "Equity"
     }
+  },
+  "monthSummary": {
+    "link": "Month summary",
+    "back": "← Home",
+    "title": "Month summary",
+    "lead": "Your month in one view, on any day: what came in, what you spent, what you set aside and how what you owe changed.",
+    "previous": "← {month}",
+    "next": "{month} →",
+    "running": "Day {day} of {days}: figures up to today.",
+    "complete": "Complete month.",
+    "income": "Income",
+    "spending": "Spending",
+    "earned": "Earned less spent",
+    "savingsTitle": "Set aside to save",
+    "savingsHelp": "It was already your money: setting it aside is not earning it, so it does not add to what you earned.",
+    "savingsIn": "Set aside",
+    "savingsOut": "Taken out",
+    "savingsNet": "Net set aside",
+    "debtTitle": "What you owe",
+    "debtOpening": "At opening",
+    "debtClosing": "Now",
+    "debtBorrowed": "New (loans, cards, bills)",
+    "debtRepaid": "Repaid",
+    "debtUp": "Your debt went up {amount}.",
+    "debtDown": "Your debt went down {amount}.",
+    "debtSame": "Your debt did not change.",
+    "carryTitle": "What carries into next month",
+    "carryLink": "See by account"
   }
 }

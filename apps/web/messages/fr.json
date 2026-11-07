@@ -2356,5 +2356,33 @@
       "owed_by_you": "Vous devez",
       "equity": "Capitaux propres"
     }
+  },
+  "monthSummary": {
+    "link": "Résumé du mois",
+    "back": "← Accueil",
+    "title": "Résumé du mois",
+    "lead": "Votre mois en une vue, n’importe quel jour : ce qui est entré, ce que vous avez dépensé, ce que vous avez mis de côté et l’évolution de ce que vous devez.",
+    "previous": "← {month}",
+    "next": "{month} →",
+    "running": "Jour {day} sur {days} : chiffres jusqu’à aujourd’hui.",
+    "complete": "Mois complet.",
+    "income": "Revenus",
+    "spending": "Dépenses",
+    "earned": "Gagné moins dépensé",
+    "savingsTitle": "Mis de côté",
+    "savingsHelp": "C’était déjà votre argent : le mettre de côté n’est pas le gagner, il ne s’ajoute donc pas à ce que vous avez gagné.",
+    "savingsIn": "Mis de côté",
+    "savingsOut": "Retiré",
+    "savingsNet": "Net mis de côté",
+    "debtTitle": "Ce que vous devez",
+    "debtOpening": "À l’ouverture",
+    "debtClosing": "Maintenant",
+    "debtBorrowed": "Nouveau (prêts, cartes, factures)",
+    "debtRepaid": "Remboursé",
+    "debtUp": "Votre dette a augmenté de {amount}.",
+    "debtDown": "Votre dette a baissé de {amount}.",
+    "debtSame": "Votre dette n’a pas changé.",
+    "carryTitle": "Ce qui passe au mois suivant",
+    "carryLink": "Voir par compte"
   }
 }
