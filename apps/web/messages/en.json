@@ -2483,6 +2483,27 @@
       "wrong_date": "Wrong date",
       "not_mine": "Not mine",
       "other": "Other"
+    },
+    "export": {
+      "link": "Download the close record",
+      "title": "Close of {month} — {business}",
+      "lead": "Record of the month close. The statements are the ones kept at the close; later changes appear separately, never inside them.",
+      "business": "Business",
+      "period": "Period",
+      "closedAt": "Closed",
+      "status": "Status",
+      "statusClosed": "Closed and in force",
+      "statusReopened": "Reopened on {date}: {reason}",
+      "currency": "Currency",
+      "fingerprint": "SHA-256 fingerprint of the statements",
+      "generated": "Document generated",
+      "code": "Code",
+      "account": "Account",
+      "amount": "Amount",
+      "date": "Date",
+      "change": "Change",
+      "verifyTitle": "Verification",
+      "verifyHelp": "This is the exact text of the statements kept at the close. Its SHA-256 fingerprint must equal the one stated above: any change, however small, would alter it."
     }
   },
   "yearReview": {
