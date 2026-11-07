@@ -10,6 +10,7 @@ import { byDirection } from '@/lib/informal';
 import { ADJUSTMENT_REASONS, ITEM_KINDS, REASONS_THAT_ADD } from '@/lib/inventory';
 import { PETTY_CASH_MOVEMENT_KINDS } from '@/lib/petty-cash';
 import { TILL_STATUSES } from '@/lib/till';
+import { CARRY_GROUPS, previousMonth } from '@/lib/periods';
 import { RECONCILIATION_STATES, UNREADABLE_REASONS, VARIANCE_REASONS } from '@/lib/reconciliation';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
@@ -867,6 +868,10 @@ describe('US-047 stock on the page', () => {
     expect(denominationTotal('DOP', { '200000': 1, '10000': 2, '2500': 1, '1000': 2, '500': 1 })).toBe(225000n);
     expect(denominationTotal('DOP', { '30000': 1 })).toBeNull();
     expect(denominationTotal('XYZ', {})).toBeNull();
+    // US-052: every carry group has a label, and the month before January is last December.
+    for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].rollover.groups).sort()).toEqual([...CARRY_GROUPS].sort());
+    expect(previousMonth('2026-01')).toBe('2025-12');
+    expect(previousMonth('2026-11')).toBe('2026-10');
   });
 
   it('turns minor units back into what a person types', () => {

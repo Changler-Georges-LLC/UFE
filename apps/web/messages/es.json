@@ -2329,5 +2329,32 @@
       "title": "Cuadre de hoy",
       "open": "Ir al cuadre"
     }
+  },
+  "rollover": {
+    "link": "Lo que pasa al mes siguiente",
+    "back": "← Inicio",
+    "title": "Lo que pasa al mes siguiente",
+    "lead": "Con qué abriste el mes, qué se movió y qué llevas al próximo. Cada cifra sale de tus registros; el cierre de un mes es exactamente la apertura del siguiente.",
+    "previous": "← {month}",
+    "next": "{month} →",
+    "running": "El mes sigue en curso: cifras hasta hoy, {date}.",
+    "complete": "Mes completo, del {start} al {end}.",
+    "position": "Tu posición",
+    "positionHelp": "Lo que tienes y te deben, menos lo que debes.",
+    "opening": "Al abrir",
+    "closing": "Al cerrar",
+    "carried": "Pasa a {month}",
+    "resultLabel": "Ganado menos gastado en el mes:",
+    "groupsTitle": "Por tipo",
+    "accountsTitle": "Por cuenta",
+    "movement": "Movimiento",
+    "groups": {
+      "money": "Dinero",
+      "owed_to_you": "Te deben",
+      "stock": "Inventario",
+      "cards": "Tarjetas",
+      "owed_by_you": "Debes",
+      "equity": "Capital"
+    }
   }
 }
