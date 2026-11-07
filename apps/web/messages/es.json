@@ -2484,5 +2484,57 @@
       "not_mine": "No es mío",
       "other": "Otro"
     }
+  },
+  "yearReview": {
+    "link": "El año hasta hoy",
+    "back": "← Inicio",
+    "title": "El año hasta hoy",
+    "lead": "Cómo va el año, del primer día del año fiscal hasta hoy. Solo con tus registros: sin puntajes ni comparaciones con otras personas.",
+    "period": "Del {start} al {end}",
+    "unavailable": "El resumen del año aparece cuando tengas tu primer mes completo registrado.",
+    "coverage": "Cubre {count} de {total} meses completos.",
+    "missing": "Sin registros: {months}. No se cuentan como cero; quedan fuera de los totales y del promedio.",
+    "beforeRecord": "Tus registros empiezan el {date}: {months} no tienen datos.",
+    "confidence": {
+      "complete": "Cifras completas.",
+      "partial": "Cifras parciales."
+    },
+    "totals": "Año hasta hoy",
+    "income": "Ingresos",
+    "spending": "Gastos",
+    "earned": "Ganado menos gastado",
+    "average": "Promedio por mes registrado",
+    "monthsTitle": "Mes a mes",
+    "states": {
+      "recorded": "Registrado",
+      "missing": "Sin registros",
+      "before_record": "Antes de tus registros",
+      "in_progress": "En curso"
+    },
+    "fiscal": {
+      "label": "El año fiscal empieza en",
+      "save": "Guardar",
+      "saved": "Guardado.",
+      "help": "En República Dominicana el año fiscal puede cerrar el 31 de marzo, 30 de junio, 30 de septiembre o 31 de diciembre.",
+      "errors": {
+        "forbidden": "Solo el dueño o un administrador puede cambiarlo.",
+        "generic": "No se pudo guardar."
+      }
+    },
+    "monthNames": [
+      "enero",
+      "febrero",
+      "marzo",
+      "abril",
+      "mayo",
+      "junio",
+      "julio",
+      "agosto",
+      "septiembre",
+      "octubre",
+      "noviembre",
+      "diciembre"
+    ],
+    "monthRange": "de {from} a {to}"
   }
 }

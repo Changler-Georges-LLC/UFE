@@ -111,6 +111,9 @@ export default async function SignedInHome({
               <Link href="/resumen" className="btn btn-ghost">
                 {m.monthSummary.link}
               </Link>
+              <Link href="/ano" className="btn btn-ghost">
+                {m.yearReview.link}
+              </Link>
               <Link href="/traspaso" className="btn btn-ghost">
                 {m.rollover.link}
               </Link>

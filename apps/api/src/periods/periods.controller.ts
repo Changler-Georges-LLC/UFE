@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
@@ -7,6 +7,7 @@ import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { ChangeView, CloseChecklist, CloseService, CloseView, StatementsView } from './close.service';
 import { RolloverService, RolloverView } from './rollover.service';
 import { MonthSummary, SummaryService } from './summary.service';
+import { YearReview, YearReviewService } from './year-review.service';
 
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const MonthQuery = z.object({ month: Month.optional() });
@@ -15,6 +16,10 @@ const CloseSchema = z.object({ month: Month });
 class CloseDto extends createZodDto(CloseSchema) {}
 const ReopenSchema = z.object({ reason: z.string().trim().min(10).max(500) });
 class ReopenDto extends createZodDto(ReopenSchema) {}
+const AsOfQuery = z.object({ asOf: z.iso.date().optional() });
+class AsOfQueryDto extends createZodDto(AsOfQuery) {}
+const FiscalYearSchema = z.object({ startMonth: z.number().int().min(1).max(12) });
+class FiscalYearDto extends createZodDto(FiscalYearSchema) {}
 const RequiredMonth = z.object({ month: Month });
 class RequiredMonthDto extends createZodDto(RequiredMonth) {}
 
@@ -27,7 +32,19 @@ export class PeriodsController {
     private readonly rollover: RolloverService,
     private readonly summaries: SummaryService,
     private readonly closing: CloseService,
+    private readonly years: YearReviewService,
   ) {}
+
+  /** US-057 / FR-113: GET /v1/spaces/:id/periods/year?asOf= — the fiscal year so far. */
+  @Get('year')
+  async year(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Query() q: AsOfQueryDto): Promise<{ review: YearReview }> {
+    return { review: await this.years.review(auth.user.id, spaceId, q.asOf) };
+  }
+
+  @Put('fiscal-year')
+  async fiscalYear(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Body() body: FiscalYearDto): Promise<{ fiscalYearStartMonth: number }> {
+    return this.years.setFiscalYear(auth.user.id, spaceId, body.startMonth);
+  }
 
   /** US-052 / FR-105: GET /v1/spaces/:id/periods/rollover?month=YYYY-MM — the current month by default. */
   @Get('rollover')

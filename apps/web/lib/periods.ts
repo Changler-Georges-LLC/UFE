@@ -141,3 +141,16 @@ export interface StatementsView {
     incomeStatement: { income: StatementLine[]; expenses: StatementLine[]; incomeMinor: string; expensesMinor: string; resultMinor: string };
   };
 }
+
+/** US-057 / FR-113, FR-115–FR-117: the fiscal year so far. */
+export const MONTH_STATES = ['recorded', 'missing', 'before_record', 'in_progress'] as const;
+export interface YearReview {
+  period: { fiscalYearStart: string; asOf: string; fiscalYearStartMonth: number };
+  available: boolean;
+  unavailableReason: 'no_complete_month' | null;
+  months: { month: string; state: (typeof MONTH_STATES)[number]; incomeMinor: string | null; spendingMinor: string | null; earnedMinor: string | null }[];
+  coverage: { completeMonths: number; monthsInPeriod: number; missing: string[]; beforeRecord: string[]; recordStartsOn: string | null };
+  confidence: { level: 'complete' | 'partial'; reasons: string[] };
+  totals: { incomeMinor: string; spendingMinor: string; earnedMinor: string };
+  monthlyAverage: { incomeMinor: string; spendingMinor: string; earnedMinor: string } | null;
+}
