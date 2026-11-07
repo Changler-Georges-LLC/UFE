@@ -306,7 +306,8 @@
     "income_tax": "Impuesto sobre la renta (ISR)",
     "health_contribution": "Seguro de salud (SFS)",
     "pension_contribution": "Pensión (AFP)",
-    "other_deductions": "Otros descuentos de nómina"
+    "other_deductions": "Otros descuentos de nómina",
+    "sales_discounts": "Descuentos concedidos"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -1758,6 +1759,29 @@
         "customer_archived": "Ese cliente ya no está activo.",
         "due_before_sale": "La factura no puede vencer antes de su fecha.",
         "date_in_future": "La fecha no puede ser futura.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "received": "Cobrado: {amount}",
+    "discounted": "descuento {amount}",
+    "left": "queda {amount}",
+    "payment": {
+      "open": "Registrar cobro",
+      "amount": "Monto recibido",
+      "amountHelp": "Vacío: todo lo que queda.",
+      "date": "Fecha",
+      "into": "Entra a",
+      "discount": "Descuento por pronto pago (opcional)",
+      "discountHelp": "Se registra aparte; no se resta en silencio.",
+      "leaves": "Quedará pendiente {amount}.",
+      "settles": "Con esto la factura queda pagada.",
+      "submit": "Registrar cobro",
+      "working": "Guardando…",
+      "cancel": "Cancelar",
+      "errors": {
+        "amount": "Escribe un monto válido.",
+        "exceeds": "No se puede cobrar más de lo que se debe ({amount}).",
+        "beforeSale": "El cobro no puede ser antes de la factura.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
     }

@@ -28,6 +28,8 @@ export interface SaleView {
   outstandingMinor: string;
   state: SaleState;
   note: string | null;
+  /** US-042: money received against it, each with any early-settlement discount. */
+  payments: { id: string; paidOn: string; amountMinor: string; discountMinor: string; moneyAccountId: string; note: string | null }[];
   lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string }[];
   createdAt: string;
 }

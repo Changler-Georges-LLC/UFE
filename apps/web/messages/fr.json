@@ -306,7 +306,8 @@
     "income_tax": "Impôt sur le revenu (ISR)",
     "health_contribution": "Assurance santé (SFS)",
     "pension_contribution": "Retraite (AFP)",
-    "other_deductions": "Autres retenues sur salaire"
+    "other_deductions": "Autres retenues sur salaire",
+    "sales_discounts": "Remises accordées"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -1758,6 +1759,29 @@
         "customer_archived": "Ce client n’est plus actif.",
         "due_before_sale": "Une facture ne peut pas échoir avant sa date.",
         "date_in_future": "La date ne peut pas être future.",
+        "generic": "Enregistrement impossible. Réessayez."
+      }
+    },
+    "received": "Encaissé : {amount}",
+    "discounted": "remise {amount}",
+    "left": "reste {amount}",
+    "payment": {
+      "open": "Enregistrer un encaissement",
+      "amount": "Montant reçu",
+      "amountHelp": "Vide : tout ce qui reste.",
+      "date": "Date",
+      "into": "Vers",
+      "discount": "Escompte pour paiement anticipé (facultatif)",
+      "discountHelp": "Enregistré à part, jamais déduit en silence.",
+      "leaves": "Il restera {amount}.",
+      "settles": "Cela solde la facture.",
+      "submit": "Enregistrer l’encaissement",
+      "working": "Enregistrement…",
+      "cancel": "Annuler",
+      "errors": {
+        "amount": "Saisissez un montant valide.",
+        "exceeds": "Impossible d’encaisser plus que ce qui est dû ({amount}).",
+        "beforeSale": "Un encaissement ne peut pas précéder la facture.",
         "generic": "Enregistrement impossible. Réessayez."
       }
     }

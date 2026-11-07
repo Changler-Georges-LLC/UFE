@@ -1927,3 +1927,45 @@ export const saleLines = pgTable(
 
 export type Customer = typeof customers.$inferSelect;
 export type Sale = typeof sales.$inferSelect;
+
+/**
+ * US-042 / FR-087, FR-094: money received against an invoice. It reduces the receivable and raises
+ * cash, leaving the invoice open with an exact remainder; an early-settlement discount is its own
+ * amount, never netted silently into what was paid.
+ */
+export const salePayments = pgTable(
+  'sale_payments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    saleId: uuid('sale_id')
+      .notNull()
+      .references(() => sales.id),
+    paidOn: date('paid_on', { mode: 'string' }).notNull(),
+    /** What came in as money. */
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    /** An early-settlement discount granted with it; zero when none. */
+    discountMinor: bigint('discount_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    moneyAccountId: uuid('money_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('sale_payments_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('sale_payments_sale_idx').on(t.saleId),
+    check('sale_payments_amount_positive', sql`${t.amountMinor} > 0`),
+    check('sale_payments_discount_not_negative', sql`${t.discountMinor} >= 0`),
+  ],
+);

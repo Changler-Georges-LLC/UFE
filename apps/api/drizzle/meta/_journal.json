@@ -246,6 +246,13 @@
       "when": 1794029976364,
       "tag": "0034_sales",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794030970777,
+      "tag": "0035_sale_payments",
+      "breakpoints": true
     }
   ]
 }

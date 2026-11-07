@@ -33,6 +33,15 @@ export class CustomerEditDto extends createZodDto(CustomerEditSchema) {}
 /** Zero is a fine unit price for a free item; the sale as a whole must be worth something. */
 const Price = z.string().regex(/^(0|[1-9][0-9]{0,15})$/);
 
+export const PaymentSchema = z.object({
+  amountMinor: z.string().regex(/^[1-9][0-9]{0,15}$/).optional(),
+  discountMinor: z.string().regex(/^(0|[1-9][0-9]{0,15})$/).optional(),
+  moneyAccountId: z.uuid(),
+  paidOn: z.iso.date().optional(),
+  note: Text(200).optional(),
+});
+export class PaymentDto extends createZodDto(PaymentSchema) {}
+
 export const SaleSchema = z.object({
   kind: z.enum(['cash', 'credit']),
   customerId: z.uuid().optional(),
@@ -108,6 +117,19 @@ export class SalesController {
     @Body() body: SaleDto,
   ): Promise<{ sale: SaleView }> {
     return { sale: await this.sales.record(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  /** US-042: money received against an invoice, in part or in full. */
+  @Post('sales/:saleId/payments')
+  @HttpCode(HttpStatus.CREATED)
+  async pay(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('saleId', Uuid) saleId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: PaymentDto,
+  ): Promise<{ sale: SaleView }> {
+    return { sale: await this.sales.pay(auth.user, spaceId, saleId, requireIdempotencyKey(key), body) };
   }
 
   @Get('sales/:saleId')
