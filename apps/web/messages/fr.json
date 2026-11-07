@@ -2093,5 +2093,75 @@
       "count_correction": "Correction de comptage",
       "other": "Autre"
     }
+  },
+  "pettyCash": {
+    "link": "Petite caisse",
+    "back": "← Accueil",
+    "title": "Petite caisse",
+    "lead": "Un fonds fixe pour les petites dépenses, enregistrées dans les mêmes livres. Réapprovisionnez ce qui a été dépensé et comptez la caisse : tout écart est affiché, jamais ajusté en silence.",
+    "empty": "Pas encore de petite caisse. Créez le fonds avec le montant à garder.",
+    "balance": "Dans la caisse",
+    "float": "Fonds fixe",
+    "spent": "Dépensé depuis le dernier réapprovisionnement",
+    "toRestore": "À réapprovisionner",
+    "lastCount": "Dernier comptage, {date} : compté {counted}, attendu {expected}.",
+    "lastCountVariance": "Écart {amount} · {reason}",
+    "lastCountMatch": "Il correspondait.",
+    "noCount": "Pas encore compté.",
+    "countTitle": "Compter la caisse",
+    "movementsTitle": "Mouvements",
+    "kinds": {
+      "float": "Fonds initial",
+      "disbursement": "Dépense",
+      "top_up": "Réapprovisionnement"
+    },
+    "fundForm": {
+      "title": "Nouvelle petite caisse",
+      "name": "Nom",
+      "nameDefault": "Petite caisse",
+      "float": "Fonds fixe",
+      "from": "Provenant de",
+      "date": "Date",
+      "submit": "Créer la petite caisse",
+      "submitting": "Enregistrement…",
+      "saved": "{name} créée avec {amount}.",
+      "errors": {
+        "name": "Saisissez un nom.",
+        "float": "Saisissez le montant du fonds.",
+        "generic": "Échec de l’enregistrement. Réessayez."
+      }
+    },
+    "spendForm": {
+      "title": "Payer avec la petite caisse",
+      "fund": "Caisse",
+      "amount": "Montant",
+      "category": "Catégorie",
+      "description": "Ce qui a été payé",
+      "descriptionHint": "Sacs, transport, café…",
+      "date": "Date",
+      "submit": "Enregistrer la dépense",
+      "submitting": "Enregistrement…",
+      "saved": "Dépense de {amount} enregistrée.",
+      "errors": {
+        "amount": "Saisissez un montant valide.",
+        "description": "Indiquez ce qui a été payé.",
+        "petty_cash_short": "Il n’y a que {amount} dans la caisse. Réapprovisionnez-la d’abord.",
+        "generic": "Échec de l’enregistrement. Réessayez."
+      }
+    },
+    "topUp": {
+      "open": "Réapprovisionner",
+      "lead": "Remplace ce qui a été dépensé, jusqu’au fonds fixe.",
+      "from": "Provenant de",
+      "amount": "Montant",
+      "submit": "Réapprovisionner {amount}",
+      "working": "Enregistrement…",
+      "cancel": "Annuler",
+      "errors": {
+        "amount": "Saisissez un montant valide.",
+        "petty_cash_full": "La caisse est déjà à son fonds fixe.",
+        "generic": "Échec de l’enregistrement. Réessayez."
+      }
+    }
   }
 }

@@ -2282,3 +2282,77 @@ export const stockMovements = pgTable(
   ],
 );
 export type StockMovement = typeof stockMovements.$inferSelect;
+
+/**
+ * US-049 / FR-099: a petty-cash fund — a cash account of the business with a float it is kept at.
+ * Small expenses are paid from it and recorded in the same books; a top-up brings it back to the float,
+ * and a physical count (US-015) reconciles it.
+ */
+export const pettyCashFunds = pgTable(
+  'petty_cash_funds',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    /** The amount the fund is kept at; a top-up restores it. */
+    floatMinor: bigint('float_minor', { mode: 'bigint' }).notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('petty_cash_funds_account_key').on(t.accountId),
+    uniqueIndex('petty_cash_funds_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    check('petty_cash_funds_float_positive', sql`${t.floatMinor} > 0`),
+  ],
+);
+export type PettyCashFund = typeof pettyCashFunds.$inferSelect;
+
+export const PETTY_CASH_MOVEMENT_KINDS = ['float', 'disbursement', 'top_up'] as const;
+export type PettyCashMovementKind = (typeof PETTY_CASH_MOVEMENT_KINDS)[number];
+
+/** US-049: the float paid in, each small expense paid out, each top-up — every one with its entry. */
+export const pettyCashMovements = pgTable(
+  'petty_cash_movements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    fundId: uuid('fund_id')
+      .notNull()
+      .references(() => pettyCashFunds.id),
+    kind: text('kind').$type<PettyCashMovementKind>().notNull(),
+    movedOn: date('moved_on', { mode: 'string' }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    /** Where the money came from (float, top-up) or what it was spent on (disbursement). */
+    counterAccountId: uuid('counter_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    description: text('description'),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('petty_cash_movements_fund_idx').on(t.fundId, t.movedOn),
+    uniqueIndex('petty_cash_movements_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    check('petty_cash_movements_kind_known', sql`${t.kind} in ('float', 'disbursement', 'top_up')`),
+    check('petty_cash_movements_amount_positive', sql`${t.amountMinor} > 0`),
+    check('petty_cash_movements_disbursement_described', sql`${t.kind} <> 'disbursement' or length(btrim(coalesce(${t.description}, ''))) > 0`),
+  ],
+);
+export type PettyCashMovement = typeof pettyCashMovements.$inferSelect;
