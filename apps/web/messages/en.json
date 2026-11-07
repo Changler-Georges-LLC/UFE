@@ -2535,6 +2535,27 @@
       "November",
       "December"
     ],
-    "monthRange": "{from} to {to}"
+    "monthRange": "{from} to {to}",
+    "comparisons": {
+      "priorTitle": "Compared with the month before",
+      "lastYearTitle": "Compared with the same period last year",
+      "compared": "Compares {current} with {prior}.",
+      "comparedMany": "Compares {count} months with the same months last year.",
+      "excluded": "Not compared: {month}, because {counterpart} {why}.",
+      "why": {
+        "counterpart_missing": "has no records",
+        "counterpart_before_record": "is before your records"
+      },
+      "now": "Now",
+      "before": "Before",
+      "change": "Change",
+      "absent": {
+        "no_complete_month": "There is no complete month to compare yet.",
+        "prior_month_missing": "The month before has no records, so it is not compared.",
+        "prior_month_before_record": "The month before is before your records.",
+        "no_prior_year": "No comparison with last year: your records start this year.",
+        "no_comparable_months": "No month this year has its month last year recorded."
+      }
+    }
   }
 }

@@ -2535,6 +2535,27 @@
       "noviembre",
       "diciembre"
     ],
-    "monthRange": "de {from} a {to}"
+    "monthRange": "de {from} a {to}",
+    "comparisons": {
+      "priorTitle": "Comparado con el mes anterior",
+      "lastYearTitle": "Comparado con el mismo período del año pasado",
+      "compared": "Compara {current} con {prior}.",
+      "comparedMany": "Compara {count} meses con los mismos meses del año pasado.",
+      "excluded": "Sin comparar: {month}, porque {counterpart} {why}.",
+      "why": {
+        "counterpart_missing": "no tiene registros",
+        "counterpart_before_record": "es anterior a tus registros"
+      },
+      "now": "Ahora",
+      "before": "Antes",
+      "change": "Cambio",
+      "absent": {
+        "no_complete_month": "Todavía no hay un mes completo para comparar.",
+        "prior_month_missing": "El mes anterior no tiene registros, así que no se compara.",
+        "prior_month_before_record": "El mes anterior es antes de tus registros.",
+        "no_prior_year": "No hay comparación con el año pasado: tus registros empiezan este año.",
+        "no_comparable_months": "Ningún mes de este año tiene su mes del año pasado registrado."
+      }
+    }
   }
 }

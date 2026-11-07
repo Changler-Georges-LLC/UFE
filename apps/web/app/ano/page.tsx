@@ -4,7 +4,7 @@ import { FiscalYearForm } from '@/components/FiscalYearForm';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
-import type { YearReview } from '@/lib/periods';
+import type { Comparison, YearReview } from '@/lib/periods';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 /** US-057 / FR-113, FR-115–FR-118: the fiscal year so far — its coverage named, its gaps never counted as zero, no score. */
@@ -34,6 +34,48 @@ export default async function YearPage() {
     months.length >= 3 && months.every((mo, i) => i === 0 || next(months[i - 1]!) === mo)
       ? format(t.monthRange, { from: monthName(months[0]!), to: monthName(months.at(-1)!) })
       : new Intl.ListFormat(tag, { type: 'conjunction' }).format(months.map(monthName));
+
+  const c = t.comparisons;
+  // FR-114: a comparison only where both sides are in the record; otherwise the reason, never a made-up zero.
+  const comparison = (id: string, title: string, cmp: Comparison, single: boolean) => (
+    <section className="card wide-card" aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      {!cmp.available || !cmp.current || !cmp.prior || !cmp.change ? (
+        <p className="hint-text">{c.absent[cmp.reason!]}</p>
+      ) : (
+        <>
+          <p className="hint-text">
+            {single
+              ? format(c.compared, { current: monthName(cmp.months[0]!.current), prior: monthName(cmp.months[0]!.prior) })
+              : format(c.comparedMany, { count: String(cmp.months.length) })}
+          </p>
+          <ul className="entries">
+            {(['incomeMinor', 'spendingMinor', 'earnedMinor'] as const).map((k) => (
+              <li key={k} className="entry-row">
+                <span className="entry-main">
+                  <span className="person-name">{k === 'incomeMinor' ? t.income : k === 'spendingMinor' ? t.spending : t.earned}</span>
+                  <span className="hint-text">
+                    {c.now} {money(cmp.current![k])} · {c.before} {money(cmp.prior![k])}
+                  </span>
+                </span>
+                <span className="num entry-amount">
+                  <span className="hint-text block">{c.change}</span>
+                  {/* An increase is marked as one, so a change never reads as a balance. */}
+                  {`${BigInt(cmp.change![k]) > 0n ? '+' : ''}${money(cmp.change![k])}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {/* FR-116: a gap degrades the comparison visibly — the left-out months are named. */}
+      {cmp.excluded.map((x) => (
+        <p key={x.month} className="hint-text budget-over">
+          {format(c.excluded, { month: monthName(x.month), counterpart: monthName(x.counterpart), why: c.why[x.reason] })}
+        </p>
+      ))}
+    </section>
+  );
 
   return (
     <div className="dash">
@@ -78,6 +120,8 @@ export default async function YearPage() {
               </p>
             )}
           </section>
+          {comparison('prior-title', c.priorTitle, r.comparisons.priorPeriod, true)}
+          {comparison('last-year-title', c.lastYearTitle, r.comparisons.lastYear, false)}
           <section className="card wide-card" aria-labelledby="months-title">
             <h2 id="months-title">{t.monthsTitle}</h2>
             <ul className="entries">
