@@ -2384,5 +2384,72 @@
     "debtSame": "Tu deuda no cambió.",
     "carryTitle": "Lo que pasa al mes siguiente",
     "carryLink": "Ver por cuenta"
+  },
+  "periodClose": {
+    "link": "Cierre del mes",
+    "back": "← Inicio",
+    "title": "Cierre del mes",
+    "lead": "Cerrar un mes fija sus cifras: los estados quedan guardados tal como están y ya no se puede registrar nada en ese mes. Primero, cada pendiente queda a la vista.",
+    "previous": "← {month}",
+    "next": "{month} →",
+    "checksTitle": "Antes de cerrar",
+    "checks": {
+      "drafts": "Sin borradores",
+      "reconciled": "Cuentas conciliadas",
+      "variances": "Diferencias resueltas",
+      "controls": "Cuentas de control al día",
+      "statements": "Estados financieros"
+    },
+    "checkHelp": {
+      "drafts": "En UFE nada queda a medias: cada registro entra completo o no entra.",
+      "statements": "Se generan y guardan al cerrar."
+    },
+    "blockers": {
+      "month_not_ended": "{month} todavía no ha terminado.",
+      "previous_month_open": "Primero cierra {month}.",
+      "month_already_closed": "{month} ya está cerrado.",
+      "account_not_reconciled": "{account}: falta conciliar con el estado de cuenta del mes.",
+      "cash_not_counted": "{account}: falta contar el efectivo en el mes.",
+      "variance_unresolved": "Conciliación al {date}: diferencia de {amount} sin resolver.",
+      "control_mismatch": "{control}: el libro no coincide con las partidas abiertas.",
+      "control_incident": "{control}: hay una alerta de control abierta."
+    },
+    "fix": {
+      "account_not_reconciled": "Conciliar",
+      "cash_not_counted": "Contar",
+      "variance_unresolved": "Resolver",
+      "control_mismatch": "Revisar",
+      "control_incident": "Revisar"
+    },
+    "controlNames": {
+      "receivables": "Cuentas por cobrar",
+      "payables": "Cuentas por pagar",
+      "inventory": "Inventario"
+    },
+    "ok": "Listo",
+    "close": "Cerrar {month}",
+    "closing": "Cerrando…",
+    "confirm": "Al cerrar, {month} queda fijo: no se podrá registrar nada con esa fecha.",
+    "errors": {
+      "close_blocked": "Todavía hay pendientes.",
+      "generic": "No se pudo cerrar. Intenta de nuevo."
+    },
+    "closedOn": "Cerrado el {date}.",
+    "closedTag": "Cerrado",
+    "fingerprint": "Huella de los estados:",
+    "unclosed": "Sin cerrar: estas cifras todavía pueden cambiar.",
+    "closedLabel": "Cerrado: estas cifras son las guardadas al cerrar.",
+    "balanceSheet": "Balance general al {date}",
+    "incomeStatement": "Estado de resultados de {month}",
+    "assets": "Activos",
+    "liabilities": "Pasivos",
+    "equity": "Capital",
+    "retained": "Resultados acumulados",
+    "income": "Ingresos",
+    "expenses": "Gastos",
+    "result": "Resultado del mes",
+    "total": "Total",
+    "historyTitle": "Meses cerrados",
+    "historyEmpty": "Todavía no has cerrado ningún mes."
   }
 }

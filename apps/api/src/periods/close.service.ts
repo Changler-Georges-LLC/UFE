@@ -1,0 +1,331 @@
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
+import { Clock } from '../common/clock';
+import { AppError } from '../common/errors';
+import { Database, DB } from '../db/database';
+import { PeriodClose, periodCloses, User } from '../db/schema';
+import { isUniqueViolation } from '../ledger/ledger.service';
+import { SpacesService } from '../spaces/spaces.service';
+import { RolloverService } from './rollover.service';
+
+export type CheckKey = 'drafts' | 'reconciled' | 'variances' | 'controls' | 'statements';
+
+/** AC-10.2: each blocker is named, with what it is about, so the owner knows where to go. */
+export type Blocker =
+  | { kind: 'month_not_ended'; month: string }
+  | { kind: 'previous_month_open'; month: string }
+  | { kind: 'month_already_closed'; month: string }
+  | { kind: 'account_not_reconciled'; accountId: string; accountName: string | null; templateKey: string | null }
+  | { kind: 'cash_not_counted'; accountId: string; accountName: string | null; templateKey: string | null }
+  | { kind: 'variance_unresolved'; reconciliationId: string; accountId: string; periodEnd: string; varianceMinor: string }
+  | { kind: 'control_mismatch'; control: string; ledgerMinor: string; openItemsMinor: string }
+  | { kind: 'control_incident'; control: string };
+
+export interface CloseCheck {
+  key: CheckKey;
+  ok: boolean;
+  blockers: Blocker[];
+}
+
+export interface CloseView {
+  id: string;
+  month: string;
+  periodStart: string;
+  periodEnd: string;
+  statementsHash: string;
+  closedAt: string;
+  closedByUserId: string;
+  reopenedAt: string | null;
+  reopenReason: string | null;
+}
+
+export interface CloseChecklist {
+  month: string;
+  periodStart: string;
+  periodEnd: string;
+  /** Blockers about the month itself — not ended, out of order, already closed. */
+  sequence: Blocker[];
+  checks: CloseCheck[];
+  canClose: boolean;
+  close: CloseView | null;
+}
+
+export interface StatementLine {
+  code: string;
+  name: string | null;
+  templateKey: string | null;
+  amountMinor: string;
+}
+
+export interface Statements {
+  space: { id: string; name: string | null; functionalCurrency: string };
+  month: string;
+  periodStart: string;
+  periodEnd: string;
+  balanceSheet: {
+    assets: StatementLine[];
+    liabilities: StatementLine[];
+    equity: StatementLine[];
+    totals: { assetsMinor: string; liabilitiesMinor: string; equityMinor: string; retainedMinor: string };
+  };
+  incomeStatement: {
+    income: StatementLine[];
+    expenses: StatementLine[];
+    incomeMinor: string;
+    expensesMinor: string;
+    resultMinor: string;
+  };
+}
+
+export interface StatementsView {
+  /** AC-10.9: a month not closed still gets its statements, labelled as such — never refused. */
+  label: 'closed' | 'unclosed';
+  statements: Statements;
+  /** The snapshot's hash when closed: the bytes a third party can check. */
+  statementsHash: string | null;
+  closedAt: string | null;
+}
+
+const monthRe = /^\d{4}-(0[1-9]|1[0-2])$/;
+const lastDay = (month: string) => {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+};
+const nextOf = (month: string) => {
+  const [y, m] = month.split('-').map(Number) as [number, number];
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+};
+const closeView = (c: PeriodClose): CloseView => ({
+  id: c.id,
+  month: c.month,
+  periodStart: c.periodStart,
+  periodEnd: c.periodEnd,
+  statementsHash: c.statementsHash,
+  closedAt: c.closedAt.toISOString(),
+  closedByUserId: c.closedByUserId,
+  reopenedAt: c.reopenedAt?.toISOString() ?? null,
+  reopenReason: c.reopenReason,
+});
+const hashOf = (text: string) => createHash('sha256').update(text).digest('hex');
+
+/**
+ * US-054 / FR-108, FR-109, AC-10.2, AC-10.3, AC-10.9: closing a business month. The checklist names
+ * every blocker; a close snapshots the statements as canonical JSON with their hash and locks every
+ * day through the month's end, so no entry can post into it (the database refuses, UF014).
+ */
+@Injectable()
+export class CloseService {
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly clock: Clock,
+    private readonly spaces: SpacesService,
+    private readonly rollover: RolloverService,
+  ) {}
+
+  async closes(userId: string, spaceId: string): Promise<CloseView[]> {
+    await this.business(userId, spaceId, 'ledger.read');
+    const rows = await this.db.select().from(periodCloses).where(eq(periodCloses.spaceId, spaceId)).orderBy(desc(periodCloses.month), desc(periodCloses.closedAt));
+    return rows.map(closeView);
+  }
+
+  async checklist(userId: string, spaceId: string, month?: string): Promise<CloseChecklist> {
+    const space = await this.business(userId, spaceId, 'ledger.read');
+    const today = this.today(space.timezone);
+    const m = month ?? this.lastCompleteMonth(today);
+    if (!monthRe.test(m)) throw new AppError(HttpStatus.BAD_REQUEST, 'month_invalid', 'A month is written YYYY-MM.');
+    const start = `${m}-01`;
+    const end = lastDay(m);
+
+    const open = await this.openCloses(spaceId);
+    const existing = open.find((c) => c.month === m) ?? null;
+    const latest = open[0] ?? null;
+    const sequence: Blocker[] = [];
+    if (end >= today) sequence.push({ kind: 'month_not_ended', month: m });
+    if (existing) sequence.push({ kind: 'month_already_closed', month: m });
+    else if (latest && m < latest.month) sequence.push({ kind: 'month_already_closed', month: m });
+    else if (latest && m > nextOf(latest.month)) sequence.push({ kind: 'previous_month_open', month: nextOf(latest.month) });
+
+    const checks = await this.checks(spaceId, start, end);
+    return {
+      month: m,
+      periodStart: start,
+      periodEnd: end,
+      sequence,
+      checks,
+      canClose: sequence.length === 0 && checks.every((c) => c.ok),
+      close: existing ? closeView(existing) : null,
+    };
+  }
+
+  async close(actor: User, spaceId: string, idempotencyKey: string, month: string): Promise<CloseView> {
+    await this.business(actor.id, spaceId, 'ledger.post');
+    const [replay] = await this.db.select().from(periodCloses).where(and(eq(periodCloses.spaceId, spaceId), eq(periodCloses.idempotencyKey, idempotencyKey)));
+    if (replay) return closeView(replay);
+    const list = await this.checklist(actor.id, spaceId, month);
+    if (!list.canClose) {
+      throw new AppError(HttpStatus.CONFLICT, 'close_blocked', 'The month cannot close yet; each blocker is named.', {
+        blockers: [...list.sequence, ...list.checks.flatMap((c) => c.blockers)],
+      });
+    }
+    const statements = JSON.stringify(await this.build(actor.id, spaceId, list.month));
+    try {
+      const [row] = await this.db
+        .insert(periodCloses)
+        .values({
+          spaceId,
+          month: list.month,
+          periodStart: list.periodStart,
+          periodEnd: list.periodEnd,
+          statements,
+          statementsHash: hashOf(statements),
+          closedByUserId: actor.id,
+          closedAt: this.clock.now(),
+          idempotencyKey,
+        })
+        .returning();
+      return closeView(row!);
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+      const [winner] = await this.db.select().from(periodCloses).where(and(eq(periodCloses.spaceId, spaceId), eq(periodCloses.idempotencyKey, idempotencyKey)));
+      if (winner) return closeView(winner);
+      throw new AppError(HttpStatus.CONFLICT, 'month_already_closed', 'This month is already closed.');
+    }
+  }
+
+  /** The closed snapshot, byte for byte; or, for a month not closed, the statements as they stand now. */
+  async statements(userId: string, spaceId: string, month: string): Promise<StatementsView> {
+    await this.business(userId, spaceId, 'ledger.read');
+    if (!monthRe.test(month)) throw new AppError(HttpStatus.BAD_REQUEST, 'month_invalid', 'A month is written YYYY-MM.');
+    const [closed] = await this.db
+      .select()
+      .from(periodCloses)
+      .where(and(eq(periodCloses.spaceId, spaceId), eq(periodCloses.month, month), isNull(periodCloses.reopenedAt)));
+    if (closed) return { label: 'closed', statements: JSON.parse(closed.statements) as Statements, statementsHash: closed.statementsHash, closedAt: closed.closedAt.toISOString() };
+    return { label: 'unclosed', statements: await this.build(userId, spaceId, month), statementsHash: null, closedAt: null };
+  }
+
+  /** The snapshot exactly as stored, for a byte-for-byte check or an export. */
+  async snapshot(userId: string, spaceId: string, closeId: string): Promise<{ statements: string; statementsHash: string }> {
+    await this.business(userId, spaceId, 'ledger.read');
+    const [row] = await this.db.select().from(periodCloses).where(and(eq(periodCloses.id, closeId), eq(periodCloses.spaceId, spaceId)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'close_not_found', 'No close with this id in the business.');
+    return { statements: row.statements, statementsHash: row.statementsHash };
+  }
+
+  private async checks(spaceId: string, start: string, end: string): Promise<CloseCheck[]> {
+    // FR-108: every money account that moved by the month's end has been reconciled for it —
+    // a bank or savings account against its statement, cash by a count.
+    const accounts = await this.db.execute(sql`
+      select a.id, a.name, a.template_key, a.money_kind,
+             exists (select 1 from journal_lines l join journal_entries e on e.id = l.entry_id
+                      where l.account_id = a.id and e.entry_date <= ${end}) as active,
+             exists (select 1 from reconciliations r
+                      where r.account_id = a.id and r.period_end >= ${start} and r.period_end <= ${end}) as reconciled,
+             exists (select 1 from cash_counts c
+                      where c.account_id = a.id and c.count_date >= ${start} and c.count_date <= ${end}) as counted
+        from accounts a
+       where a.space_id = ${spaceId} and a.is_group = false and a.archived_at is null
+         and a.money_kind in ('bank', 'savings', 'cash')
+       order by a.code
+    `).then((r) => r.rows as { id: string; name: string | null; template_key: string | null; money_kind: string; active: boolean; reconciled: boolean; counted: boolean }[]);
+    const reconciled: Blocker[] = accounts
+      .filter((a) => a.active && (a.money_kind === 'cash' ? !a.counted : !a.reconciled))
+      .map((a) => ({ kind: a.money_kind === 'cash' ? 'cash_not_counted' : 'account_not_reconciled', accountId: a.id, accountName: a.name, templateKey: a.template_key }) as Blocker);
+
+    // FR-103 / AC-09.5: a reconciliation whose variance is neither resolved nor carried with a reason.
+    const unresolved = await this.db.execute(sql`
+      select id, account_id, period_end::text, variance_minor::text from reconciliations
+       where space_id = ${spaceId} and state = 'unresolved' and period_end <= ${end}
+       order by period_end
+    `).then((r) => r.rows as { id: string; account_id: string; period_end: string; variance_minor: string }[]);
+    const variances: Blocker[] = unresolved.map((r) => ({ kind: 'variance_unresolved', reconciliationId: r.id, accountId: r.account_id, periodEnd: r.period_end, varianceMinor: r.variance_minor }));
+
+    // US-046: the control accounts agree with their open items, and no incident is still open.
+    const figures = await this.db.execute(sql`select control, ledger_minor::text, open_items_minor::text from ufe_control_figures(${spaceId}::uuid)`).then(
+      (r) => r.rows as { control: string; ledger_minor: string; open_items_minor: string }[],
+    );
+    const incidents = await this.db.execute(sql`select control from control_incidents where space_id = ${spaceId} and resolved_at is null`).then((r) => r.rows as { control: string }[]);
+    const controls: Blocker[] = [
+      ...figures.filter((f) => f.ledger_minor !== f.open_items_minor).map((f) => ({ kind: 'control_mismatch', control: f.control, ledgerMinor: f.ledger_minor, openItemsMinor: f.open_items_minor }) as Blocker),
+      ...incidents.map((i) => ({ kind: 'control_incident', control: i.control }) as Blocker),
+    ];
+
+    return [
+      // UFE has no draft entries: every entry posts whole or not at all. The check stays, so the list is the spec's.
+      { key: 'drafts', ok: true, blockers: [] },
+      { key: 'reconciled', ok: reconciled.length === 0, blockers: reconciled },
+      { key: 'variances', ok: variances.length === 0, blockers: variances },
+      { key: 'controls', ok: controls.length === 0, blockers: controls },
+      // Produced by the close itself, and snapshotted with it.
+      { key: 'statements', ok: true, blockers: [] },
+    ];
+  }
+
+  /** The balance sheet at the month's end and the month's income statement, every figure from entries. */
+  private async build(userId: string, spaceId: string, month: string): Promise<Statements> {
+    const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const r = await this.rollover.rollover(userId, spaceId, month);
+    const pl = await this.db.execute(sql`
+      select a.code, a.name, a.template_key, a.type,
+             coalesce(sum(case when l.direction = 'debit' then l.amount_minor else -l.amount_minor end), 0)::text as net
+        from accounts a
+        join journal_lines l on l.account_id = a.id
+        join journal_entries e on e.id = l.entry_id
+       where a.space_id = ${spaceId} and a.type in ('income', 'expense')
+         and e.entry_date >= ${`${month}-01`} and e.entry_date <= ${r.closingOn}
+       group by a.id
+      having sum(case when l.direction = 'debit' then l.amount_minor else -l.amount_minor end) <> 0
+       order by a.code
+    `).then((x) => x.rows as { code: string; name: string | null; template_key: string | null; type: string; net: string }[]);
+    const line = (a: { code: string; name: string | null; templateKey: string | null }, amount: bigint): StatementLine => ({ code: a.code, name: a.name, templateKey: a.templateKey, amountMinor: amount.toString() });
+    const income = pl.filter((a) => a.type === 'income').map((a) => line({ code: a.code, name: a.name, templateKey: a.template_key }, -BigInt(a.net)));
+    const expenses = pl.filter((a) => a.type === 'expense').map((a) => line({ code: a.code, name: a.name, templateKey: a.template_key }, BigInt(a.net)));
+    const sum = (xs: StatementLine[]) => xs.reduce((s, x) => s + BigInt(x.amountMinor), 0n);
+    const closing = r.accounts.filter((a) => a.closingMinor !== '0');
+    const assets = closing.filter((a) => a.type === 'asset').map((a) => line(a, BigInt(a.closingMinor)));
+    const liabilities = closing.filter((a) => a.type === 'liability').map((a) => line(a, BigInt(a.closingMinor)));
+    const equity = closing.filter((a) => a.type === 'equity').map((a) => line(a, BigInt(a.closingMinor)));
+    const incomeMinor = sum(income);
+    const expensesMinor = sum(expenses);
+    return {
+      space: { id: space.id, name: space.name, functionalCurrency: space.functionalCurrency },
+      month,
+      periodStart: `${month}-01`,
+      // The last day counted: the month's end once it is over, today while it still runs.
+      periodEnd: r.closingOn,
+      balanceSheet: {
+        assets,
+        liabilities,
+        equity,
+        totals: {
+          assetsMinor: sum(assets).toString(),
+          liabilitiesMinor: sum(liabilities).toString(),
+          equityMinor: sum(equity).toString(),
+          // What all income less spending to date adds to the owner's side, so the sheet balances.
+          retainedMinor: (sum(assets) - sum(liabilities) - sum(equity)).toString(),
+        },
+      },
+      incomeStatement: { income, expenses, incomeMinor: incomeMinor.toString(), expensesMinor: expensesMinor.toString(), resultMinor: (incomeMinor - expensesMinor).toString() },
+    };
+  }
+
+  private async openCloses(spaceId: string): Promise<PeriodClose[]> {
+    return this.db.select().from(periodCloses).where(and(eq(periodCloses.spaceId, spaceId), isNull(periodCloses.reopenedAt))).orderBy(desc(periodCloses.month));
+  }
+
+  private lastCompleteMonth(today: string): string {
+    const [y, m] = today.slice(0, 7).split('-').map(Number) as [number, number];
+    return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+  }
+
+  private async business(userId: string, spaceId: string, action: 'ledger.post' | 'ledger.read') {
+    const space = await this.spaces.requirePermission(userId, spaceId, action);
+    if (space.kind !== 'business') throw new AppError(HttpStatus.CONFLICT, 'business_only', 'Closing a period belongs to a business.');
+    return space;
+  }
+
+  private today(timezone: string): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(this.clock.now());
+  }
+}

@@ -2384,5 +2384,72 @@
     "debtSame": "Votre dette n’a pas changé.",
     "carryTitle": "Ce qui passe au mois suivant",
     "carryLink": "Voir par compte"
+  },
+  "periodClose": {
+    "link": "Clôture du mois",
+    "back": "← Accueil",
+    "title": "Clôture du mois",
+    "lead": "Clôturer un mois fige ses chiffres : les états sont conservés tels quels et plus rien ne peut être enregistré dans ce mois. D’abord, chaque point ouvert est affiché.",
+    "previous": "← {month}",
+    "next": "{month} →",
+    "checksTitle": "Avant de clôturer",
+    "checks": {
+      "drafts": "Aucun brouillon",
+      "reconciled": "Comptes rapprochés",
+      "variances": "Écarts résolus",
+      "controls": "Comptes de contrôle en accord",
+      "statements": "États financiers"
+    },
+    "checkHelp": {
+      "drafts": "Rien n’est laissé à moitié dans UFE : chaque écriture entre entière ou pas du tout.",
+      "statements": "Produits et conservés à la clôture."
+    },
+    "blockers": {
+      "month_not_ended": "{month} n’est pas encore terminé.",
+      "previous_month_open": "Clôturez d’abord {month}.",
+      "month_already_closed": "{month} est déjà clôturé.",
+      "account_not_reconciled": "{account} : pas encore rapproché du relevé du mois.",
+      "cash_not_counted": "{account} : espèces pas encore comptées dans le mois.",
+      "variance_unresolved": "Rapprochement au {date} : un écart de {amount} n’est pas résolu.",
+      "control_mismatch": "{control} : les livres ne correspondent pas aux pièces ouvertes.",
+      "control_incident": "{control} : une alerte de contrôle est ouverte."
+    },
+    "fix": {
+      "account_not_reconciled": "Rapprocher",
+      "cash_not_counted": "Compter",
+      "variance_unresolved": "Résoudre",
+      "control_mismatch": "Examiner",
+      "control_incident": "Examiner"
+    },
+    "controlNames": {
+      "receivables": "Clients",
+      "payables": "Fournisseurs",
+      "inventory": "Stock"
+    },
+    "ok": "Fait",
+    "close": "Clôturer {month}",
+    "closing": "Clôture…",
+    "confirm": "Une fois clôturé, {month} est figé : plus rien ne pourra être enregistré à cette date.",
+    "errors": {
+      "close_blocked": "Il reste des points ouverts.",
+      "generic": "Échec de la clôture. Réessayez."
+    },
+    "closedOn": "Clôturé le {date}.",
+    "closedTag": "Clôturé",
+    "fingerprint": "Empreinte des états :",
+    "unclosed": "Non clôturé : ces chiffres peuvent encore changer.",
+    "closedLabel": "Clôturé : ce sont les chiffres conservés à la clôture.",
+    "balanceSheet": "Bilan au {date}",
+    "incomeStatement": "Compte de résultat de {month}",
+    "assets": "Actifs",
+    "liabilities": "Passifs",
+    "equity": "Capitaux propres",
+    "retained": "Résultats cumulés",
+    "income": "Produits",
+    "expenses": "Charges",
+    "result": "Résultat du mois",
+    "total": "Total",
+    "historyTitle": "Mois clôturés",
+    "historyEmpty": "Vous n’avez encore clôturé aucun mois."
   }
 }

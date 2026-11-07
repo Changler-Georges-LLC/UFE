@@ -2384,5 +2384,72 @@
     "debtSame": "Your debt did not change.",
     "carryTitle": "What carries into next month",
     "carryLink": "See by account"
+  },
+  "periodClose": {
+    "link": "Month close",
+    "back": "← Home",
+    "title": "Month close",
+    "lead": "Closing a month fixes its figures: the statements are kept exactly as they are and nothing more can be recorded in that month. First, every open item is shown.",
+    "previous": "← {month}",
+    "next": "{month} →",
+    "checksTitle": "Before closing",
+    "checks": {
+      "drafts": "No drafts",
+      "reconciled": "Accounts reconciled",
+      "variances": "Differences resolved",
+      "controls": "Control accounts agree",
+      "statements": "Financial statements"
+    },
+    "checkHelp": {
+      "drafts": "Nothing in UFE is left half-done: every record goes in whole or not at all.",
+      "statements": "Produced and kept when you close."
+    },
+    "blockers": {
+      "month_not_ended": "{month} has not ended yet.",
+      "previous_month_open": "Close {month} first.",
+      "month_already_closed": "{month} is already closed.",
+      "account_not_reconciled": "{account}: not yet reconciled to the month’s statement.",
+      "cash_not_counted": "{account}: cash not yet counted in the month.",
+      "variance_unresolved": "Reconciliation to {date}: a difference of {amount} is unresolved.",
+      "control_mismatch": "{control}: the books do not match the open items.",
+      "control_incident": "{control}: a control alert is open."
+    },
+    "fix": {
+      "account_not_reconciled": "Reconcile",
+      "cash_not_counted": "Count",
+      "variance_unresolved": "Resolve",
+      "control_mismatch": "Review",
+      "control_incident": "Review"
+    },
+    "controlNames": {
+      "receivables": "Receivables",
+      "payables": "Payables",
+      "inventory": "Inventory"
+    },
+    "ok": "Done",
+    "close": "Close {month}",
+    "closing": "Closing…",
+    "confirm": "Once closed, {month} is fixed: nothing more can be recorded with that date.",
+    "errors": {
+      "close_blocked": "There are still open items.",
+      "generic": "Could not close. Try again."
+    },
+    "closedOn": "Closed on {date}.",
+    "closedTag": "Closed",
+    "fingerprint": "Statements fingerprint:",
+    "unclosed": "Not closed: these figures can still change.",
+    "closedLabel": "Closed: these are the figures kept at the close.",
+    "balanceSheet": "Balance sheet at {date}",
+    "incomeStatement": "Income statement for {month}",
+    "assets": "Assets",
+    "liabilities": "Liabilities",
+    "equity": "Equity",
+    "retained": "Retained earnings",
+    "income": "Income",
+    "expenses": "Expenses",
+    "result": "Result for the month",
+    "total": "Total",
+    "historyTitle": "Closed months",
+    "historyEmpty": "You have not closed a month yet."
   }
 }

@@ -2491,3 +2491,41 @@ export const reconciliations = pgTable(
   ],
 );
 export type Reconciliation = typeof reconciliations.$inferSelect;
+
+/**
+ * US-054 / FR-108, FR-109: a closed month. Its statements are a snapshot — canonical JSON with its
+ * hash, never rewritten — and every day through its end is locked: no entry may post into it. A
+ * reopen (US-055) marks the close reopened and keeps the snapshot exactly as it was.
+ */
+export const periodCloses = pgTable(
+  'period_closes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** YYYY-MM. */
+    month: text('month').notNull(),
+    periodStart: date('period_start', { mode: 'string' }).notNull(),
+    periodEnd: date('period_end', { mode: 'string' }).notNull(),
+    statements: text('statements').notNull(),
+    statementsHash: text('statements_hash').notNull(),
+    closedByUserId: uuid('closed_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    closedAt: timestamptz('closed_at').notNull(),
+    reopenedAt: timestamptz('reopened_at'),
+    reopenedByUserId: uuid('reopened_by_user_id').references(() => users.id),
+    reopenReason: text('reopen_reason'),
+    idempotencyKey: text('idempotency_key').notNull(),
+  },
+  (t) => [
+    uniqueIndex('period_closes_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    // A month is closed once at a time; a reopened close stays as history.
+    uniqueIndex('period_closes_one_open').on(t.spaceId, t.month).where(sql`${t.reopenedAt} is null`),
+    check('period_closes_month_format', sql`${t.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('period_closes_period_order', sql`${t.periodStart} <= ${t.periodEnd}`),
+    check('period_closes_reopen_reasoned', sql`(${t.reopenedAt} is null) = (${t.reopenReason} is null)`),
+  ],
+);
+export type PeriodClose = typeof periodCloses.$inferSelect;

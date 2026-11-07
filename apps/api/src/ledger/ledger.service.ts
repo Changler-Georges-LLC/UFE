@@ -99,6 +99,7 @@ const DB_REFUSALS: Record<string, { status: HttpStatus; code: string; message: s
   UF008: { status: HttpStatus.BAD_REQUEST, code: 'payslip_mismatch', message: 'The deductions do not add up to the payslip.' },
   UF009: { status: HttpStatus.BAD_REQUEST, code: 'split_mismatch', message: 'The parts do not sum to the total.' },
   UF010: { status: HttpStatus.BAD_REQUEST, code: 'split_mismatch', message: 'The refund lines do not sum to the refund.' },
+  UF014: { status: HttpStatus.CONFLICT, code: 'period_locked', message: 'That date falls in a closed period; post a correction in the open period instead.' },
   UF011: {
     status: HttpStatus.CONFLICT,
     code: 'category_has_entries',
@@ -114,7 +115,12 @@ const isOneReversalViolation = (err: unknown): boolean => {
 export function dbRefusal(err: unknown): AppError | null {
   const code = (err as { code?: string; cause?: { code?: string } })?.code ?? (err as { cause?: { code?: string } })?.cause?.code;
   const refusal = code ? DB_REFUSALS[code] : undefined;
-  return refusal ? new AppError(refusal.status, refusal.code, refusal.message) : null;
+  if (!refusal) return null;
+  if (code === 'UF014') {
+    const e = err as { detail?: string; cause?: { detail?: string } };
+    return new AppError(refusal.status, refusal.code, refusal.message, { lockedThrough: e.detail ?? e.cause?.detail ?? null });
+  }
+  return new AppError(refusal.status, refusal.code, refusal.message);
 }
 
 function transferHash(input: TransferInput): string {

@@ -144,6 +144,11 @@ export default async function SignedInHome({
                   {m.till.link}
                 </Link>
               )}
+              {active.kind === 'business' && (
+                <Link href="/cierre" className="btn btn-ghost">
+                  {m.periodClose.link}
+                </Link>
+              )}
               {active.kind !== 'business' && (
                 <Link href="/dependientes" className="btn btn-ghost">
                   {m.dependents.link}

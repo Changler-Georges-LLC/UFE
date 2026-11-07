@@ -51,3 +51,75 @@ export interface MonthSummary {
   position: RolloverView['position'];
   nextMonth: string;
 }
+
+/** US-054 / FR-108: what a close checks, and how each blocker is named. */
+export const CLOSE_CHECKS = ['drafts', 'reconciled', 'variances', 'controls', 'statements'] as const;
+export const BLOCKER_KINDS = [
+  'month_not_ended',
+  'previous_month_open',
+  'month_already_closed',
+  'account_not_reconciled',
+  'cash_not_counted',
+  'variance_unresolved',
+  'control_mismatch',
+  'control_incident',
+] as const;
+export type BlockerKind = (typeof BLOCKER_KINDS)[number];
+
+export interface Blocker {
+  kind: BlockerKind;
+  month?: string;
+  accountId?: string;
+  accountName?: string | null;
+  templateKey?: string | null;
+  reconciliationId?: string;
+  periodEnd?: string;
+  varianceMinor?: string;
+  control?: string;
+}
+
+export interface CloseView {
+  id: string;
+  month: string;
+  periodStart: string;
+  periodEnd: string;
+  statementsHash: string;
+  closedAt: string;
+  closedByUserId: string;
+  reopenedAt: string | null;
+  reopenReason: string | null;
+}
+
+export interface CloseChecklist {
+  month: string;
+  periodStart: string;
+  periodEnd: string;
+  sequence: Blocker[];
+  checks: { key: (typeof CLOSE_CHECKS)[number]; ok: boolean; blockers: Blocker[] }[];
+  canClose: boolean;
+  close: CloseView | null;
+}
+
+export interface StatementLine {
+  code: string;
+  name: string | null;
+  templateKey: string | null;
+  amountMinor: string;
+}
+
+export interface StatementsView {
+  label: 'closed' | 'unclosed';
+  statementsHash: string | null;
+  closedAt: string | null;
+  statements: {
+    month: string;
+    periodEnd: string;
+    balanceSheet: {
+      assets: StatementLine[];
+      liabilities: StatementLine[];
+      equity: StatementLine[];
+      totals: { assetsMinor: string; liabilitiesMinor: string; equityMinor: string; retainedMinor: string };
+    };
+    incomeStatement: { income: StatementLine[]; expenses: StatementLine[]; incomeMinor: string; expensesMinor: string; resultMinor: string };
+  };
+}
