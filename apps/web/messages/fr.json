@@ -2163,5 +2163,119 @@
         "generic": "Échec de l’enregistrement. Réessayez."
       }
     }
+  },
+  "reconciliation": {
+    "link": "Rapprochement",
+    "back": "← Accueil",
+    "title": "Rapprochement bancaire",
+    "lead": "Importez le relevé et confirmez chaque mouvement. Rien n’est enregistré sans votre confirmation, et tout écart avec la banque reste visible.",
+    "account": "Compte",
+    "noAccounts": "Créez d’abord un compte bancaire.",
+    "import": {
+      "title": "Importer un relevé",
+      "help": "Un fichier CSV de la banque, avec date, libellé et montant (ou débit et crédit). Importer deux fois le même fichier ne crée aucun doublon.",
+      "file": "Fichier",
+      "paste": "Ou collez-le ici",
+      "submit": "Importer",
+      "submitting": "Lecture…",
+      "result": "{fresh} nouveaux · {already} déjà enregistrés · {unreadable} illisibles",
+      "errors": {
+        "empty": "Choisissez un fichier ou collez son contenu.",
+        "statement_header_unknown": "Colonnes date, libellé et montant introuvables.",
+        "statement_empty": "Le fichier est vide.",
+        "statement_too_long": "Le fichier est trop long ; importez-le un mois à la fois.",
+        "generic": "Échec de l’import. Réessayez."
+      }
+    },
+    "last": "Dernier import : {name}, {date}",
+    "lastPasted": "Dernier import, {date}",
+    "unreadableTitle": "Lignes illisibles",
+    "unreadableLine": "Ligne {line} : {reason}",
+    "reasons": {
+      "date": "date illisible",
+      "amount": "montant illisible",
+      "columns": "colonnes manquantes"
+    },
+    "manual": {
+      "open": "Saisir à la main",
+      "direction": "Mouvement",
+      "directions": {
+        "in": "Entrée",
+        "out": "Sortie"
+      },
+      "date": "Date",
+      "description": "Libellé",
+      "amount": "Montant",
+      "submit": "Ajouter le mouvement",
+      "working": "Enregistrement…",
+      "cancel": "Annuler",
+      "errors": {
+        "amount": "Saisissez un montant valide.",
+        "description": "Saisissez le libellé.",
+        "generic": "Échec de l’enregistrement. Réessayez."
+      }
+    },
+    "lines": {
+      "title": "À confirmer",
+      "empty": "Rien à confirmer.",
+      "proposal": "Ressemble à : {description} ({date})",
+      "match": "Confirmer le rapprochement",
+      "record": "Enregistrer",
+      "recordAs": "En contrepartie",
+      "recordSubmit": "Enregistrer le mouvement",
+      "working": "Enregistrement…",
+      "cancel": "Annuler",
+      "doneTitle": "Confirmés",
+      "matched": "Correspond aux livres",
+      "recorded": "Enregistré depuis la banque",
+      "unmatch": "Annuler le lien",
+      "errors": {
+        "statement_line_confirmed": "Ce mouvement est déjà confirmé.",
+        "entry_already_matched": "Cette écriture correspond déjà à un autre mouvement.",
+        "match_amount_differs": "L’écriture a un autre montant.",
+        "control_account": "Clients, fournisseurs et stock ne bougent que par factures et stock.",
+        "generic": "Échec de l’enregistrement. Réessayez."
+      }
+    },
+    "rec": {
+      "title": "Rapprochements",
+      "empty": "Pas encore de rapprochement.",
+      "formTitle": "Rapprocher une période",
+      "start": "Du",
+      "end": "Au",
+      "closing": "Solde final selon la banque",
+      "submit": "Rapprocher",
+      "submitting": "Calcul…",
+      "row": "{start} – {end}",
+      "statement": "Banque",
+      "computed": "Livres",
+      "variance": "Écart",
+      "unmatched": "{count} mouvements non confirmés sur la période",
+      "states": {
+        "balanced": "Équilibré",
+        "unresolved": "Non résolu",
+        "carried": "Reporté avec motif"
+      },
+      "blocksClose": "Un écart non résolu bloquera la clôture du mois.",
+      "recheck": "Vérifier à nouveau",
+      "carry": "Reporter avec motif",
+      "reason": "Motif",
+      "note": "Note",
+      "carrySubmit": "Enregistrer le motif",
+      "cancel": "Annuler",
+      "varianceReasons": {
+        "in_transit": "En transit",
+        "bank_error": "Erreur de la banque",
+        "under_review": "En cours d’examen",
+        "other": "Autre"
+      },
+      "errors": {
+        "closing": "Saisissez le solde final du relevé.",
+        "reconciliation_exists": "Un rapprochement se termine déjà à cette date ; vérifiez-le à nouveau.",
+        "note_required": "Ajoutez une note quand le motif est « Autre ».",
+        "period_invalid": "La période doit commencer avant de finir.",
+        "generic": "Échec de l’enregistrement. Réessayez."
+      }
+    }
   }
 }

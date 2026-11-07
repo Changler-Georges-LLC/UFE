@@ -2356,3 +2356,136 @@ export const pettyCashMovements = pgTable(
   ],
 );
 export type PettyCashMovement = typeof pettyCashMovements.$inferSelect;
+
+/**
+ * US-050 / FR-100, FR-104: one upload of a bank statement. It posts nothing; it records what was read,
+ * and names every row it could not read so the owner can enter it by hand.
+ */
+export const statementImports = pgTable(
+  'statement_imports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    fileName: text('file_name'),
+    fileHash: text('file_hash').notNull(),
+    readableCount: integer('readable_count').notNull(),
+    newCount: integer('new_count').notNull(),
+    alreadyRecordedCount: integer('already_recorded_count').notNull(),
+    /** FR-104: each row that could not be read, by line, with why and what it said. */
+    unreadable: jsonb('unreadable').$type<{ line: number; reason: string; raw: string }[]>().notNull(),
+    periodStart: date('period_start', { mode: 'string' }),
+    periodEnd: date('period_end', { mode: 'string' }),
+    /** The bank's own closing balance, when the file prints a running balance. */
+    closingBalanceMinor: bigint('closing_balance_minor', { mode: 'bigint' }),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('statement_imports_account_idx').on(t.accountId, t.createdAt)],
+);
+export type StatementImport = typeof statementImports.$inferSelect;
+
+export const STATEMENT_LINE_STATES = ['unmatched', 'matched', 'recorded'] as const;
+export type StatementLineState = (typeof STATEMENT_LINE_STATES)[number];
+
+/**
+ * US-050 / FR-100, FR-101: a movement the bank says happened. Unmatched until the owner confirms it —
+ * matched to an entry already in the books, or recorded as a new one. The row key makes a re-import a
+ * no-op that reports the row as already recorded.
+ */
+export const statementLines = pgTable(
+  'statement_lines',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    /** The import that first brought it; null when entered by hand for an unreadable row. */
+    importId: uuid('import_id').references(() => statementImports.id),
+    rowKey: text('row_key').notNull(),
+    lineNo: integer('line_no'),
+    postedOn: date('posted_on', { mode: 'string' }).notNull(),
+    description: text('description').notNull(),
+    reference: text('reference'),
+    /** Signed, as the account sees it: money in is positive. */
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    state: text('state').$type<StatementLineState>().notNull().default('unmatched'),
+    /** The entry it was matched to, or the one recorded for it. */
+    entryId: uuid('entry_id').references(() => journalEntries.id),
+    confirmedByUserId: uuid('confirmed_by_user_id').references(() => users.id),
+    confirmedAt: timestamptz('confirmed_at'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('statement_lines_row_key').on(t.accountId, t.rowKey),
+    // One bank movement per entry: an entry is never matched twice.
+    uniqueIndex('statement_lines_one_per_entry').on(t.entryId).where(sql`${t.entryId} is not null`),
+    index('statement_lines_account_idx').on(t.accountId, t.postedOn),
+    check('statement_lines_state_known', sql`${t.state} in ('unmatched', 'matched', 'recorded')`),
+    check('statement_lines_amount_nonzero', sql`${t.amountMinor} <> 0`),
+    check('statement_lines_entry_iff_confirmed', sql`(${t.state} = 'unmatched') = (${t.entryId} is null)`),
+  ],
+);
+export type StatementLine = typeof statementLines.$inferSelect;
+
+export const RECONCILIATION_STATES = ['balanced', 'unresolved', 'carried'] as const;
+export type ReconciliationState = (typeof RECONCILIATION_STATES)[number];
+export const VARIANCE_REASONS = ['in_transit', 'bank_error', 'under_review', 'other'] as const;
+export type VarianceReason = (typeof VARIANCE_REASONS)[number];
+
+/**
+ * US-050 / FR-102 (FR-036): the bank's closing balance against the books' for a period. A variance is
+ * either resolved — the books brought to agree, then rechecked — or carried with a reason; until then
+ * it is unresolved, which blocks the business close (FR-103, E10).
+ */
+export const reconciliations = pgTable(
+  'reconciliations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    periodStart: date('period_start', { mode: 'string' }).notNull(),
+    periodEnd: date('period_end', { mode: 'string' }).notNull(),
+    statementClosingMinor: bigint('statement_closing_minor', { mode: 'bigint' }).notNull(),
+    computedMinor: bigint('computed_minor', { mode: 'bigint' }).notNull(),
+    varianceMinor: bigint('variance_minor', { mode: 'bigint' }).notNull(),
+    state: text('state').$type<ReconciliationState>().notNull(),
+    varianceReason: text('variance_reason').$type<VarianceReason>(),
+    note: text('note'),
+    checkedAt: timestamptz('checked_at').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('reconciliations_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('reconciliations_period_key').on(t.accountId, t.periodEnd),
+    check('reconciliations_period_order', sql`${t.periodStart} <= ${t.periodEnd}`),
+    check('reconciliations_variance_is_difference', sql`${t.varianceMinor} = ${t.statementClosingMinor} - ${t.computedMinor}`),
+    check('reconciliations_state_known', sql`${t.state} in ('balanced', 'unresolved', 'carried')`),
+    check(
+      'reconciliations_state_matches_variance',
+      sql`(${t.state} = 'balanced') = (${t.varianceMinor} = 0) and (${t.state} = 'carried') = (${t.varianceReason} is not null)`,
+    ),
+    check('reconciliations_reason_known', sql`${t.varianceReason} is null or ${t.varianceReason} in ('in_transit', 'bank_error', 'under_review', 'other')`),
+  ],
+);
+export type Reconciliation = typeof reconciliations.$inferSelect;

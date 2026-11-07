@@ -128,6 +128,11 @@ export default async function SignedInHome({
                   {m.pettyCash.link}
                 </Link>
               )}
+              {active.kind === 'business' && (
+                <Link href="/conciliacion" className="btn btn-ghost">
+                  {m.reconciliation.link}
+                </Link>
+              )}
               {active.kind !== 'business' && (
                 <Link href="/dependientes" className="btn btn-ghost">
                   {m.dependents.link}

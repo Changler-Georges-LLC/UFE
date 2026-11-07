@@ -2163,5 +2163,119 @@
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
     }
+  },
+  "reconciliation": {
+    "link": "Conciliación",
+    "back": "← Inicio",
+    "title": "Conciliación bancaria",
+    "lead": "Importa el estado de cuenta y confirma cada movimiento. Nada se registra sin tu confirmación, y cualquier diferencia con el banco queda a la vista.",
+    "account": "Cuenta",
+    "noAccounts": "Primero crea una cuenta de banco.",
+    "import": {
+      "title": "Importar estado de cuenta",
+      "help": "Un archivo CSV del banco, con fecha, descripción y monto (o débito y crédito). Importar el mismo archivo dos veces no duplica nada.",
+      "file": "Archivo",
+      "paste": "O pégalo aquí",
+      "submit": "Importar",
+      "submitting": "Leyendo…",
+      "result": "{fresh} nuevos · {already} ya registrados · {unreadable} ilegibles",
+      "errors": {
+        "empty": "Elige un archivo o pega el contenido.",
+        "statement_header_unknown": "No encontramos las columnas de fecha, descripción y monto.",
+        "statement_empty": "El archivo está vacío.",
+        "statement_too_long": "El archivo es muy largo; impórtalo un mes a la vez.",
+        "generic": "No se pudo importar. Intenta de nuevo."
+      }
+    },
+    "last": "Última importación: {name}, {date}",
+    "lastPasted": "Última importación, {date}",
+    "unreadableTitle": "Filas que no se pudieron leer",
+    "unreadableLine": "Línea {line}: {reason}",
+    "reasons": {
+      "date": "fecha ilegible",
+      "amount": "monto ilegible",
+      "columns": "faltan columnas"
+    },
+    "manual": {
+      "open": "Registrar a mano",
+      "direction": "Movimiento",
+      "directions": {
+        "in": "Entrada",
+        "out": "Salida"
+      },
+      "date": "Fecha",
+      "description": "Descripción",
+      "amount": "Monto",
+      "submit": "Agregar movimiento",
+      "working": "Guardando…",
+      "cancel": "Cancelar",
+      "errors": {
+        "amount": "Escribe un monto válido.",
+        "description": "Escribe la descripción.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "lines": {
+      "title": "Por confirmar",
+      "empty": "No hay movimientos por confirmar.",
+      "proposal": "Parece ser: {description} ({date})",
+      "match": "Confirmar coincidencia",
+      "record": "Registrar",
+      "recordAs": "Contra",
+      "recordSubmit": "Registrar movimiento",
+      "working": "Guardando…",
+      "cancel": "Cancelar",
+      "doneTitle": "Confirmados",
+      "matched": "Coincide con el libro",
+      "recorded": "Registrado desde el banco",
+      "unmatch": "Deshacer",
+      "errors": {
+        "statement_line_confirmed": "Este movimiento ya fue confirmado.",
+        "entry_already_matched": "Ese asiento ya coincide con otro movimiento.",
+        "match_amount_differs": "El asiento no tiene el mismo monto.",
+        "control_account": "Las cuentas por cobrar, por pagar e inventario se mueven solo con facturas y stock.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "rec": {
+      "title": "Conciliaciones",
+      "empty": "Todavía no hay conciliaciones.",
+      "formTitle": "Conciliar un periodo",
+      "start": "Desde",
+      "end": "Hasta",
+      "closing": "Saldo final según el banco",
+      "submit": "Conciliar",
+      "submitting": "Calculando…",
+      "row": "{start} – {end}",
+      "statement": "Banco",
+      "computed": "Libros",
+      "variance": "Diferencia",
+      "unmatched": "{count} movimientos sin confirmar en el periodo",
+      "states": {
+        "balanced": "Cuadra",
+        "unresolved": "Sin resolver",
+        "carried": "Llevada con motivo"
+      },
+      "blocksClose": "Una diferencia sin resolver impedirá el cierre del mes.",
+      "recheck": "Revisar de nuevo",
+      "carry": "Llevar con motivo",
+      "reason": "Motivo",
+      "note": "Nota",
+      "carrySubmit": "Guardar motivo",
+      "cancel": "Cancelar",
+      "varianceReasons": {
+        "in_transit": "En tránsito",
+        "bank_error": "Error del banco",
+        "under_review": "En revisión",
+        "other": "Otro"
+      },
+      "errors": {
+        "closing": "Escribe el saldo final del estado de cuenta.",
+        "reconciliation_exists": "Ya hay una conciliación que termina en esa fecha; revísala de nuevo.",
+        "note_required": "Escribe una nota cuando el motivo es «Otro».",
+        "period_invalid": "El periodo empieza antes de terminar.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    }
   }
 }
