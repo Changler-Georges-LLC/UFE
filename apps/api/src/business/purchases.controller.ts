@@ -36,7 +36,7 @@ export const BillSchema = z.object({
   dueOn: z.iso.date().optional(),
   note: Text(200).optional(),
   lines: z
-    .array(z.object({ description: Text(120), amountMinor: AmountMinor, expenseAccountId: z.uuid().optional() }))
+    .array(z.object({ description: Text(120), amountMinor: AmountMinor, expenseAccountId: z.uuid().optional(), itemId: z.uuid().optional(), quantity: z.string().trim().max(14).optional() }))
     .min(1)
     .max(100),
 });

@@ -51,3 +51,10 @@ export function formatMinor(minor: string, currency: string, locale: Locale): st
     maximumFractionDigits: exponent,
   }).format(decimalString as unknown as number);
 }
+
+/** Minor units back into what a person would type — "80.00", or "80,00" in French — for a prefilled input. */
+export function minorToInput(minor: string, locale: Locale, currency = 'DOP'): string {
+  const exponent = exponentOf(currency);
+  const digits = minor.replace('-', '').padStart(exponent + 1, '0');
+  return `${digits.slice(0, -exponent)}${decimalSeparator(locale)}${digits.slice(-exponent)}`;
+}

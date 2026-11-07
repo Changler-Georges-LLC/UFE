@@ -1851,6 +1851,45 @@ export type SaleState = (typeof SALE_STATES)[number];
  * US-041 / FR-085, FR-086: a sale. A credit sale is an invoice — revenue and a receivable, no cash; a
  * cash sale is revenue and cash, no receivable. Revenue and cash are never confused.
  */
+/** US-047 / FR-095: a tracked item has stock; a service-only one is sold but never counted. */
+export const ITEM_KINDS = ['tracked', 'service'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+
+/** US-047 / FR-095: something a business buys or sells — with a unit, a cost and a sale price. */
+export const items = pgTable(
+  'items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    /** How it is counted: unidad, libra, caja, galón… */
+    unit: text('unit').notNull(),
+    kind: text('kind').$type<ItemKind>().notNull(),
+    /** The owner's reference cost per unit. Stock is valued from what was actually paid (FR-098). */
+    costMinor: bigint('cost_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    /** The usual sale price per unit; a sale may charge another. */
+    priceMinor: bigint('price_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    archivedAt: timestamptz('archived_at'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('items_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('items_name_key').on(t.spaceId, sql`lower(${t.name})`),
+    check('items_kind_known', sql`${t.kind} in ('tracked', 'service')`),
+    check('items_cost_not_negative', sql`${t.costMinor} >= 0`),
+    check('items_price_not_negative', sql`${t.priceMinor} >= 0`),
+    check('items_name_present', sql`length(btrim(${t.name})) > 0`),
+    check('items_unit_present', sql`length(btrim(${t.unit})) > 0`),
+  ],
+);
+export type Item = typeof items.$inferSelect;
+
 export const sales = pgTable(
   'sales',
   {
@@ -1878,6 +1917,8 @@ export const sales = pgTable(
     entryId: uuid('entry_id')
       .notNull()
       .references(() => journalEntries.id),
+    /** US-047 / FR-096: the cost of the tracked goods sold — the second entry of the same operation. */
+    cogsEntryId: uuid('cogs_entry_id').references(() => journalEntries.id),
     actorUserId: uuid('actor_user_id')
       .notNull()
       .references(() => users.id),
@@ -1920,6 +1961,8 @@ export const saleLines = pgTable(
     revenueAccountId: uuid('revenue_account_id')
       .notNull()
       .references(() => accounts.id),
+    /** US-047: the item sold, when it is one; a tracked item leaves stock at its average cost. */
+    itemId: uuid('item_id').references(() => items.id),
   },
   (t) => [
     primaryKey({ columns: [t.saleId, t.lineNo] }),
@@ -2065,9 +2108,13 @@ export const supplierBillLines = pgTable(
     expenseAccountId: uuid('expense_account_id')
       .notNull()
       .references(() => accounts.id),
+    /** US-047 / RCP-21: a line that is stock bought — capitalised to inventory, not expensed. */
+    itemId: uuid('item_id').references(() => items.id),
+    quantityMilli: bigint('quantity_milli', { mode: 'bigint' }),
   },
   (t) => [
     primaryKey({ columns: [t.billId, t.lineNo] }),
+    check('supplier_bill_lines_item_quantity', sql`(${t.itemId} is null) = (${t.quantityMilli} is null) and (${t.quantityMilli} is null or ${t.quantityMilli} > 0)`),
     check('supplier_bill_lines_amount_positive', sql`${t.amountMinor} > 0`),
     check('supplier_bill_lines_description_present', sql`length(btrim(${t.description})) > 0`),
   ],
@@ -2149,7 +2196,7 @@ export const saleWriteOffs = pgTable(
 );
 
 /** US-046 / FR-091, FR-092: the two control accounts checked after every business posting. */
-export const CONTROLS = ['receivables', 'payables'] as const;
+export const CONTROLS = ['receivables', 'payables', 'inventory'] as const;
 export type Control = (typeof CONTROLS)[number];
 
 /**
@@ -2173,7 +2220,56 @@ export const controlIncidents = pgTable(
   },
   (t) => [
     uniqueIndex('control_incidents_one_open').on(t.spaceId, t.control).where(sql`${t.resolvedAt} is null`),
-    check('control_incidents_control_known', sql`${t.control} in ('receivables', 'payables')`),
+    check('control_incidents_control_known', sql`${t.control} in ('receivables', 'payables', 'inventory')`),
   ],
 );
 export type ControlIncident = typeof controlIncidents.$inferSelect;
+
+/** US-047 (and US-048 adjustments): every change of stock, quantity and value together (FR-096, FR-097). */
+export const STOCK_MOVEMENT_KINDS = ['purchase', 'sale'] as const;
+export type StockMovementKind = (typeof STOCK_MOVEMENT_KINDS)[number];
+
+/**
+ * US-047 / FR-096: stock in and out, each with its quantity and its value at cost. What is on hand,
+ * and what it is worth, is the sum of these — never a figure kept apart (weighted average, FR-098).
+ */
+export const stockMovements = pgTable(
+  'stock_movements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id),
+    kind: text('kind').$type<StockMovementKind>().notNull(),
+    movedOn: date('moved_on', { mode: 'string' }).notNull(),
+    /** Thousandths of a unit; positive in, negative out. */
+    quantityMilli: bigint('quantity_milli', { mode: 'bigint' }).notNull(),
+    /** At cost; the same sign as the quantity. */
+    valueMinor: bigint('value_minor', { mode: 'bigint' }).notNull(),
+    saleId: uuid('sale_id').references(() => sales.id),
+    billId: uuid('bill_id').references(() => supplierBills.id),
+    /** A cash purchase is its own operation, so it carries its own key. */
+    idempotencyKey: text('idempotency_key'),
+    requestHash: text('request_hash'),
+    note: text('note'),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('stock_movements_item_idx').on(t.itemId, t.movedOn),
+    uniqueIndex('stock_movements_idempotency_key').on(t.spaceId, t.idempotencyKey).where(sql`${t.idempotencyKey} is not null`),
+    check('stock_movements_kind_known', sql`${t.kind} in ('purchase', 'sale')`),
+    check('stock_movements_quantity_nonzero', sql`${t.quantityMilli} <> 0`),
+    check('stock_movements_purchase_in', sql`${t.kind} <> 'purchase' or (${t.quantityMilli} > 0 and ${t.valueMinor} > 0)`),
+    check('stock_movements_sale_out', sql`${t.kind} <> 'sale' or (${t.quantityMilli} < 0 and ${t.valueMinor} <= 0 and ${t.saleId} is not null)`),
+  ],
+);
+export type StockMovement = typeof stockMovements.$inferSelect;

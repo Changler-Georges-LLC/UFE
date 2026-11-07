@@ -5,9 +5,10 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
-import { accounts, Customer, customers, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, saleWriteOffs, User, WriteOffReason } from '../db/schema';
+import { accounts, Customer, customers, Item, items, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, saleWriteOffs, stockMovements, User, WriteOffReason } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { costOut, lockItems, onHand } from './stock';
 
 export interface CustomerInput {
   name: string;
@@ -41,6 +42,8 @@ export interface SaleLineInput {
   unitPriceMinor: string;
   /** An income account; "Ventas" when not chosen. */
   revenueAccountId?: string;
+  /** US-047: the item sold; a tracked one leaves stock at its average cost. */
+  itemId?: string;
 }
 
 export interface SaleInput {
@@ -77,7 +80,9 @@ export interface SaleView {
   payments: { id: string; paidOn: string; amountMinor: string; discountMinor: string; moneyAccountId: string; note: string | null }[];
   /** US-045 / AC-08.7: when it was written off, for how much, and why — kept in the history. */
   writeOff: { writtenOffOn: string; amountMinor: string; reason: WriteOffReason; note: string | null } | null;
-  lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string }[];
+  lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string; itemId: string | null }[];
+  /** US-047 / FR-096: what the tracked goods sold cost, posted as its own entry; null when none were. */
+  costOfGoodsMinor: string | null;
   createdAt: string;
 }
 
@@ -149,9 +154,11 @@ export function parseQuantity(text: string): bigint | null {
 
 /** 1500 thousandths → "1.5". */
 export function formatQuantity(milli: bigint): string {
-  const whole = milli / 1000n;
-  const rest = (milli % 1000n).toString().padStart(3, '0').replace(/0+$/, '');
-  return rest ? `${whole}.${rest}` : whole.toString();
+  const sign = milli < 0n ? '-' : '';
+  const abs = milli < 0n ? -milli : milli;
+  const whole = abs / 1000n;
+  const rest = (abs % 1000n).toString().padStart(3, '0').replace(/0+$/, '');
+  return sign + (rest ? `${whole}.${rest}` : whole.toString());
 }
 
 /** Quantity × price, to the minor unit, rounded half up — exact, without floating point. */
@@ -257,6 +264,8 @@ export class SalesService {
 
     const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
     const byKey = (key: string) => chart.find((a) => a.templateKey === key);
+    const itemIds = [...new Set(input.lines.flatMap((l) => (l.itemId ? [l.itemId] : [])))];
+    const itemRows = itemIds.length === 0 ? [] : await this.db.select().from(items).where(and(eq(items.spaceId, spaceId), inArray(items.id, itemIds)));
     const lines = await Promise.all(
       input.lines.map(async (l, i) => {
         const quantityMilli = parseQuantity(l.quantity);
@@ -267,9 +276,32 @@ export class SalesService {
           throw new AppError(HttpStatus.BAD_REQUEST, 'not_revenue_account', 'A sale goes to an income account.', { line: i + 1 });
         }
         const unitPriceMinor = BigInt(l.unitPriceMinor);
-        return { lineNo: i + 1, description: l.description, quantityMilli, unitPriceMinor, amountMinor: lineAmount(quantityMilli, unitPriceMinor), revenueAccountId: revenue.id };
+        let item: Item | null = null;
+        if (l.itemId) {
+          item = itemRows.find((x) => x.id === l.itemId) ?? null;
+          if (!item) throw new AppError(HttpStatus.BAD_REQUEST, 'item_not_found', 'No item with this id in the business.', { line: i + 1 });
+          if (item.archivedAt) throw new AppError(HttpStatus.BAD_REQUEST, 'item_archived', 'This item is no longer in use.', { line: i + 1 });
+        }
+        return {
+          lineNo: i + 1,
+          description: l.description,
+          quantityMilli,
+          unitPriceMinor,
+          amountMinor: lineAmount(quantityMilli, unitPriceMinor),
+          revenueAccountId: revenue.id,
+          itemId: item?.id ?? null,
+          tracked: item?.kind === 'tracked',
+        };
       }),
     );
+    // FR-096: what leaves stock, per tracked item.
+    const out = new Map<string, bigint>();
+    for (const l of lines) if (l.tracked) out.set(l.itemId!, (out.get(l.itemId!) ?? 0n) + l.quantityMilli);
+    const costOfSales = byKey('cost_of_sales');
+    const inventory = byKey('inventory');
+    if (out.size > 0 && (!costOfSales || !inventory)) {
+      throw new AppError(HttpStatus.CONFLICT, 'inventory_missing', 'This business has no inventory or cost-of-sales account.');
+    }
     const total = lines.reduce((s, l) => s + l.amountMinor, 0n);
     if (total <= 0n) throw new AppError(HttpStatus.BAD_REQUEST, 'total_not_positive', 'A sale is worth something.');
 
@@ -343,7 +375,8 @@ export class SalesService {
               createdAt: this.clock.now(),
             })
             .returning({ id: sales.id });
-          await tx.insert(saleLines).values(lines.map((l) => ({ saleId: sale!.id, ...l })));
+          await tx.insert(saleLines).values(lines.map(({ tracked: _, ...l }) => ({ saleId: sale!.id, ...l })));
+          if (out.size > 0) await this.costOfGoods(tx, { spaceId, space, actor, idempotencyKey, requestHash, soldOn, reference, saleId: sale!.id, saleEntryId: entry!.id, out, costOfSales: costOfSales!.id, inventory: inventory!.id, names: itemRows });
           return sale!.id;
         });
         return this.get(actor.id, spaceId, id);
@@ -361,6 +394,85 @@ export class SalesService {
         throw dbRefusal(err) ?? err;
       }
     }
+  }
+
+  /**
+   * US-047 / FR-096, RCP-22: the second entry of a sale of tracked goods — Dr cost of sales ·
+   * Cr inventory at weighted average cost — with the stock leaving as movements linked to the sale.
+   * Stock never goes below zero.
+   */
+  private async costOfGoods(
+    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
+    c: {
+      spaceId: string;
+      space: { functionalCurrency: string };
+      actor: User;
+      idempotencyKey: string;
+      requestHash: string;
+      soldOn: string;
+      reference: string;
+      saleId: string;
+      saleEntryId: string;
+      out: Map<string, bigint>;
+      costOfSales: string;
+      inventory: string;
+      names: Item[];
+    },
+  ): Promise<void> {
+    const ids = [...c.out.keys()];
+    await lockItems(tx, ids);
+    const stock = await onHand(tx, ids);
+    const costs = new Map<string, bigint>();
+    for (const [itemId, quantityMilli] of c.out) {
+      const have = stock.get(itemId)!;
+      if (quantityMilli > have.quantityMilli) {
+        const item = c.names.find((x) => x.id === itemId)!;
+        throw new AppError(HttpStatus.CONFLICT, 'insufficient_stock', 'There is not that much of this item in stock.', {
+          itemId,
+          name: item.name,
+          onHand: formatQuantity(have.quantityMilli),
+        });
+      }
+      costs.set(itemId, costOut(have, quantityMilli));
+    }
+    const total = [...costs.values()].reduce((s, v) => s + v, 0n);
+    let entryId = c.saleEntryId;
+    if (total > 0n) {
+      const [entry] = await tx
+        .insert(journalEntries)
+        .values({
+          spaceId: c.spaceId,
+          entryDate: c.soldOn,
+          description: `Costo de venta ${c.reference}`,
+          currency: c.space.functionalCurrency,
+          source: 'manual',
+          idempotencyKey: `${c.idempotencyKey}:cogs`,
+          requestHash: c.requestHash,
+          actorUserId: c.actor.id,
+          createdAt: this.clock.now(),
+        })
+        .returning({ id: journalEntries.id });
+      entryId = entry!.id;
+      await tx.insert(journalLines).values([
+        { entryId, lineNo: 1, accountId: c.costOfSales, direction: 'debit', amountMinor: total },
+        { entryId, lineNo: 2, accountId: c.inventory, direction: 'credit', amountMinor: total },
+      ]);
+      await tx.update(sales).set({ cogsEntryId: entryId }).where(eq(sales.id, c.saleId));
+    }
+    await tx.insert(stockMovements).values(
+      [...c.out].map(([itemId, quantityMilli]) => ({
+        spaceId: c.spaceId,
+        itemId,
+        kind: 'sale' as const,
+        movedOn: c.soldOn,
+        quantityMilli: -quantityMilli,
+        valueMinor: -costs.get(itemId)!,
+        saleId: c.saleId,
+        entryId,
+        actorUserId: c.actor.id,
+        createdAt: this.clock.now(),
+      })),
+    );
   }
 
   /**
@@ -773,7 +885,7 @@ export class SalesService {
   private async views(rows: Sale[]): Promise<SaleView[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.id);
-    const [lines, people, owed, payments, writeOffs] = await Promise.all([
+    const [lines, people, owed, payments, writeOffs, movements] = await Promise.all([
       this.db.select().from(saleLines).where(inArray(saleLines.saleId, ids)).orderBy(asc(saleLines.lineNo)),
       this.db
         .select({ id: customers.id, name: customers.name })
@@ -787,7 +899,10 @@ export class SalesService {
       this.outstanding(rows),
       this.db.select().from(salePayments).where(inArray(salePayments.saleId, ids)).orderBy(asc(salePayments.paidOn), asc(salePayments.createdAt)),
       this.db.select().from(saleWriteOffs).where(inArray(saleWriteOffs.saleId, ids)),
+      this.db.select({ saleId: stockMovements.saleId, valueMinor: stockMovements.valueMinor }).from(stockMovements).where(inArray(stockMovements.saleId, ids)),
     ]);
+    const cogs = new Map<string, bigint>();
+    for (const m of movements) cogs.set(m.saleId!, (cogs.get(m.saleId!) ?? 0n) - m.valueMinor);
     return rows.map((r) => ({
       id: r.id,
       kind: r.kind,
@@ -819,7 +934,9 @@ export class SalesService {
           unitPriceMinor: l.unitPriceMinor.toString(),
           amountMinor: l.amountMinor.toString(),
           revenueAccountId: l.revenueAccountId,
+          itemId: l.itemId,
         })),
+      costOfGoodsMinor: cogs.has(r.id) ? cogs.get(r.id)!.toString() : null,
       createdAt: r.createdAt.toISOString(),
     }));
   }

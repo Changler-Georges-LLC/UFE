@@ -7,6 +7,7 @@ import { format, MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
+import type { StockView } from '@/lib/inventory';
 import type { ControlsView, CustomerView, SalesMonth } from '@/lib/sales';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
@@ -27,13 +28,14 @@ export default async function SalesPage() {
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
   const { space, permissions } = detail.data;
-  const [monthRes, customersRes, accountsRes, controlsRes] = await Promise.all([
+  const [monthRes, customersRes, accountsRes, controlsRes, stockRes] = await Promise.all([
     apiGet<SalesMonth>(`/v1/spaces/${spaceId}/sales`),
     apiGet<{ customers: CustomerView[] }>(`/v1/spaces/${spaceId}/customers`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<ControlsView>(`/v1/spaces/${spaceId}/controls`),
+    apiGet<StockView>(`/v1/spaces/${spaceId}/items`),
   ]);
-  if (!monthRes.ok || !customersRes.ok || !accountsRes.ok || !controlsRes.ok) redirect('/inicio');
+  if (!monthRes.ok || !customersRes.ok || !accountsRes.ok || !controlsRes.ok || !stockRes.ok) redirect('/inicio');
   const month = monthRes.data;
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
   const day = (iso: string) =>
@@ -116,6 +118,8 @@ export default async function SalesPage() {
                         {s.dueOn && ` · ${format(t.due, { date: day(s.dueOn) })}`}
                         {` · ${s.lines.map((l) => l.description).join(', ')}`}
                       </span>
+                      {/* US-047 / FR-096: the cost of the goods sold, its own entry. */}
+                      {s.costOfGoodsMinor && <span className="hint-text block">{format(t.costOfGoods, { amount: money(s.costOfGoodsMinor) })}</span>}
                       {/* US-045 / AC-08.7: a written-off invoice stays in the history, with its reason. */}
                       {s.writeOff && (
                         <span className="hint-text block budget-over">
@@ -170,6 +174,7 @@ export default async function SalesPage() {
               locale={locale}
               m={t}
               names={m.accountNames}
+              items={stockRes.data.items}
             />
           </div>
         )}

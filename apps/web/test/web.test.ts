@@ -7,6 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
+import { ITEM_KINDS } from '@/lib/inventory';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
 import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
@@ -28,7 +29,7 @@ import {
   tabFromParam,
   yearFromParam,
 } from '@/lib/income';
-import { formatMinor, parseAmountToMinor } from '@/lib/money';
+import { formatMinor, minorToInput, parseAmountToMinor } from '@/lib/money';
 import { accountName, canBeReversed, checkBalance, describeMovement, entryTotalMinor, CASH_COUNT_REASONS, cashVariance, MONEY_KINDS, movementLines, transferAccounts } from '@/lib/ledger';
 
 function keys(value: unknown, prefix = ''): string[] {
@@ -839,5 +840,16 @@ describe('US-045 write-offs on the page', () => {
 describe('US-046 controls on the page', () => {
   it('names both control accounts in every language', () => {
     for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].controls.names).sort()).toEqual([...CONTROLS].sort());
+  });
+});
+
+describe('US-047 stock on the page', () => {
+  it('names both item kinds in every language', () => {
+    for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].inventory.form.kinds).sort()).toEqual([...ITEM_KINDS].sort());
+  });
+
+  it('turns minor units back into what a person types', () => {
+    expect(minorToInput('80000', 'es')).toBe('800.00');
+    expect(minorToInput('5', 'fr')).toBe('0,05');
   });
 });

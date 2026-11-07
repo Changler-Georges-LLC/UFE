@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { format, type Messages } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
-import { formatMinor, parseAmountToMinor } from '@/lib/money';
+import type { ItemView } from '@/lib/inventory';
+import { formatMinor, minorToInput, parseAmountToMinor } from '@/lib/money';
 import { type CustomerView, lineAmount, parseQuantity, quantityText } from '@/lib/sales';
 
 type M = Messages['sales'];
@@ -13,6 +14,8 @@ interface Line {
   description: string;
   quantity: string;
   price: string;
+  /** US-047: the item sold, when picked from the inventory. */
+  itemId?: string;
 }
 
 /**
@@ -28,9 +31,12 @@ export function SaleForm({
   locale,
   m,
   names,
+  items = [],
 }: {
   spaceId: string;
   customers: CustomerView[];
+  /** US-047: what can be picked from the inventory; a tracked item's cost leaves stock with the sale. */
+  items?: ItemView[];
   /** Where cash from a sale can come in: cash and bank accounts. */
   money: LedgerAccount[];
   currency: string;
@@ -41,7 +47,8 @@ export function SaleForm({
 }) {
   const router = useRouter();
   const f = m.form;
-  const ids = { kind: useId(), customer: useId(), money: useId(), date: useId(), due: useId(), reference: useId() };
+  const ids = { kind: useId(), customer: useId(), money: useId(), date: useId(), due: useId(), reference: useId(), item: useId() };
+  const pickable = items.filter((i) => !i.archived);
   const live = customers.filter((c) => !c.archived);
   const [kind, setKind] = useState<'cash' | 'credit'>('cash');
   const [customer, setCustomer] = useState(live[0]?.id ?? '');
@@ -82,7 +89,7 @@ export function SaleForm({
         soldOn: date,
         ...(kind === 'credit' ? { customerId: customer, ...(due ? { dueOn: due } : {}) } : { moneyAccountId: moneyAccount }),
         ...(reference.trim() ? { reference: reference.trim() } : {}),
-        lines: lines.map((l, i) => ({ description: l.description.trim(), quantity: quantityText(parsed[i]!.q!), unitPriceMinor: parsed[i]!.p! })),
+        lines: lines.map((l, i) => ({ description: l.description.trim(), quantity: quantityText(parsed[i]!.q!), unitPriceMinor: parsed[i]!.p!, ...(l.itemId ? { itemId: l.itemId } : {}) })),
       }),
     }).catch(() => null);
     setBusy(false);
@@ -95,7 +102,11 @@ export function SaleForm({
       setDue('');
       return router.refresh();
     }
-    const code = ((await res?.json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code;
+    const error = ((await res?.json().catch(() => null)) as { error?: { code?: string; details?: { name?: string; onHand?: string } } } | null)?.error;
+    if (error?.code === 'insufficient_stock') {
+      return setMessage({ ok: false, text: format(f.errors.insufficient_stock, { name: error.details?.name ?? '', quantity: error.details?.onHand ?? '0' }) });
+    }
+    const code = error?.code;
     setMessage({ ok: false, text: (code && f.errors[code as keyof typeof f.errors]) || f.errors.generic });
   }
 
@@ -162,6 +173,31 @@ export function SaleForm({
           </div>
         )}
       </div>
+      {pickable.length > 0 && (
+        <div className="field">
+          <label htmlFor={ids.item}>{f.pickItem}</label>
+          <div className="input-row">
+            <select
+              id={ids.item}
+              value=""
+              onChange={(e) => {
+                const item = pickable.find((x) => x.id === e.target.value);
+                if (!item) return;
+                const line = { description: item.name, quantity: '1', price: item.priceMinor === '0' ? '' : minorToInput(item.priceMinor, locale, currency), itemId: item.id };
+                const blank = lines.length === 1 && !lines[0]!.description.trim() && !lines[0]!.price.trim();
+                setLines(blank ? [line] : [...lines, line]);
+              }}
+            >
+              <option value="">{f.pickItemNone}</option>
+              {pickable.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.kind === 'tracked' ? format(f.itemStock, { name: x.name, quantity: x.onHandQuantity ?? '0', unit: x.unit }) : x.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
       <fieldset className="sale-lines">
         <legend>{f.lines}</legend>
         {lines.map((l, i) => (
