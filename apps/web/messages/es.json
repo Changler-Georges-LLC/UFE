@@ -308,7 +308,8 @@
     "pension_contribution": "Pensión (AFP)",
     "other_deductions": "Otros descuentos de nómina",
     "sales_discounts": "Descuentos concedidos",
-    "bad_debts": "Cuentas incobrables"
+    "bad_debts": "Cuentas incobrables",
+    "inventory_shrinkage": "Mermas de inventario"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -2052,6 +2053,45 @@
         "item_name_taken": "Ya hay un artículo con ese nombre.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
+    },
+    "shrinkage": "Mermas registradas: {amount}",
+    "adjust": {
+      "open": "Ajustar",
+      "lead": "Cuando lo contado no coincide con los libros. La cantidad y el valor cambian juntos, y el motivo queda registrado.",
+      "direction": "Qué pasó",
+      "directions": {
+        "down": "Falta",
+        "up": "Sobra"
+      },
+      "quantity": "Cantidad ({unit})",
+      "reason": "Motivo",
+      "note": "Nota",
+      "noteHint": "Opcional, salvo «Otro»",
+      "date": "Fecha",
+      "submit": "Guardar ajuste",
+      "working": "Guardando…",
+      "cancel": "Cancelar",
+      "errors": {
+        "quantity": "Escribe una cantidad válida (hasta tres decimales).",
+        "insufficient_stock": "Solo hay {quantity} {unit}.",
+        "reason_only_removes": "Solo una corrección de conteo puede sumar inventario.",
+        "note_required": "Escribe una nota cuando el motivo es «Otro».",
+        "no_cost_basis": "No hay costo para valorar esto. Regístralo como compra.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "adjustments": {
+      "title": "Ajustes recientes",
+      "line": "{date} · {quantity} {unit} · {reason}"
+    },
+    "reasons": {
+      "damaged": "Dañado",
+      "expired": "Vencido",
+      "theft": "Robo",
+      "lost": "Perdido",
+      "own_use": "Consumo propio",
+      "count_correction": "Corrección de conteo",
+      "other": "Otro"
     }
   }
 }

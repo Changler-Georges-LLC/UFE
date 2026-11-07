@@ -2226,8 +2226,12 @@ export const controlIncidents = pgTable(
 export type ControlIncident = typeof controlIncidents.$inferSelect;
 
 /** US-047 (and US-048 adjustments): every change of stock, quantity and value together (FR-096, FR-097). */
-export const STOCK_MOVEMENT_KINDS = ['purchase', 'sale'] as const;
+export const STOCK_MOVEMENT_KINDS = ['purchase', 'sale', 'adjustment'] as const;
 export type StockMovementKind = (typeof STOCK_MOVEMENT_KINDS)[number];
+
+/** US-048 / FR-097: why stock was adjusted. Only a count correction (or "other") can add stock. */
+export const ADJUSTMENT_REASONS = ['damaged', 'expired', 'theft', 'lost', 'own_use', 'count_correction', 'other'] as const;
+export type AdjustmentReason = (typeof ADJUSTMENT_REASONS)[number];
 
 /**
  * US-047 / FR-096: stock in and out, each with its quantity and its value at cost. What is on hand,
@@ -2254,6 +2258,8 @@ export const stockMovements = pgTable(
     /** A cash purchase is its own operation, so it carries its own key. */
     idempotencyKey: text('idempotency_key'),
     requestHash: text('request_hash'),
+    /** US-048: an adjustment always says why; nothing else carries one. */
+    reason: text('reason').$type<AdjustmentReason>(),
     note: text('note'),
     entryId: uuid('entry_id')
       .notNull()
@@ -2266,10 +2272,13 @@ export const stockMovements = pgTable(
   (t) => [
     index('stock_movements_item_idx').on(t.itemId, t.movedOn),
     uniqueIndex('stock_movements_idempotency_key').on(t.spaceId, t.idempotencyKey).where(sql`${t.idempotencyKey} is not null`),
-    check('stock_movements_kind_known', sql`${t.kind} in ('purchase', 'sale')`),
+    check('stock_movements_kind_known', sql`${t.kind} in ('purchase', 'sale', 'adjustment')`),
     check('stock_movements_quantity_nonzero', sql`${t.quantityMilli} <> 0`),
     check('stock_movements_purchase_in', sql`${t.kind} <> 'purchase' or (${t.quantityMilli} > 0 and ${t.valueMinor} > 0)`),
     check('stock_movements_sale_out', sql`${t.kind} <> 'sale' or (${t.quantityMilli} < 0 and ${t.valueMinor} <= 0 and ${t.saleId} is not null)`),
+    check('stock_movements_reason_known', sql`${t.reason} is null or ${t.reason} in ('damaged', 'expired', 'theft', 'lost', 'own_use', 'count_correction', 'other')`),
+    check('stock_movements_adjustment_reason', sql`(${t.kind} = 'adjustment') = (${t.reason} is not null)`),
+    check('stock_movements_adjustment_value', sql`${t.kind} <> 'adjustment' or (${t.quantityMilli} > 0 and ${t.valueMinor} > 0) or (${t.quantityMilli} < 0 and ${t.valueMinor} < 0)`),
   ],
 );
 export type StockMovement = typeof stockMovements.$inferSelect;

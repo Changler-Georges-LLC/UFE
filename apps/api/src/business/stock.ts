@@ -47,6 +47,15 @@ export function costOut(stock: OnHand, quantityMilli: bigint): bigint {
   return (2n * stock.valueMinor * quantityMilli + stock.quantityMilli) / (2n * stock.quantityMilli);
 }
 
+/**
+ * US-048: stock found on a count goes back in at the current average, rounded half up — its value
+ * neither raises nor lowers the cost of what is already there.
+ */
+export function valueAtAverage(stock: OnHand, quantityMilli: bigint): bigint {
+  if (stock.quantityMilli <= 0n) return 0n;
+  return (2n * stock.valueMinor * quantityMilli + stock.quantityMilli) / (2n * stock.quantityMilli);
+}
+
 /** Per unit, rounded half up; zero when nothing is on hand. */
 export function averageUnitCost(stock: OnHand): bigint {
   if (stock.quantityMilli <= 0n) return 0n;

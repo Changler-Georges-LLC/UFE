@@ -23,4 +23,23 @@ export interface StockView {
   costsAsOf: string | null;
   valueMinor: string;
   items: ItemView[];
+  /** US-048: the latest adjustments, with their reasons. */
+  adjustments: AdjustmentView[];
+}
+
+/** US-048 / FR-097: why stock was adjusted. Only a count correction (or "other") can add stock. */
+export const ADJUSTMENT_REASONS = ['damaged', 'expired', 'theft', 'lost', 'own_use', 'count_correction', 'other'] as const;
+export type AdjustmentReason = (typeof ADJUSTMENT_REASONS)[number];
+export const REASONS_THAT_ADD: readonly AdjustmentReason[] = ['count_correction', 'other'];
+
+export interface AdjustmentView {
+  id: string;
+  itemId: string;
+  itemName: string;
+  unit: string;
+  movedOn: string;
+  quantity: string;
+  valueMinor: string;
+  reason: AdjustmentReason;
+  note: string | null;
 }

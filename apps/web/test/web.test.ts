@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
-import { ITEM_KINDS } from '@/lib/inventory';
+import { ADJUSTMENT_REASONS, ITEM_KINDS, REASONS_THAT_ADD } from '@/lib/inventory';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
 import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
@@ -846,6 +846,9 @@ describe('US-046 controls on the page', () => {
 describe('US-047 stock on the page', () => {
   it('names both item kinds in every language', () => {
     for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].inventory.form.kinds).sort()).toEqual([...ITEM_KINDS].sort());
+    // US-048: every reason has a label, and only reasons that exist can add stock.
+    for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].inventory.reasons).sort()).toEqual([...ADJUSTMENT_REASONS].sort());
+    expect(REASONS_THAT_ADD.every((r) => ADJUSTMENT_REASONS.includes(r))).toBe(true);
   });
 
   it('turns minor units back into what a person types', () => {

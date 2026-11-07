@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ItemForm } from '@/components/ItemForm';
+import { StockAdjustmentControl } from '@/components/StockAdjustmentControl';
 import { StockPurchaseControl } from '@/components/StockPurchaseControl';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { StockView } from '@/lib/inventory';
@@ -35,6 +36,7 @@ export default async function InventoryPage() {
   const day = (iso: string) =>
     new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
+  const shrinkage = accountsRes.data.accounts.find((a) => a.templateKey === 'inventory_shrinkage');
   const moneyAccounts = accountsRes.data.accounts.filter((a) => a.moneyKind && a.moneyKind !== 'credit_card' && !a.isGroup && !a.archived);
 
   return (
@@ -53,6 +55,8 @@ export default async function InventoryPage() {
             <h2 id="stock-value-title">{t.valueTitle}</h2>
             <p className="big-figure num">{money(stock.valueMinor)}</p>
             <p className="hint-text">{stock.costsAsOf ? format(t.method, { date: day(stock.costsAsOf) }) : t.methodNone}</p>
+            {/* US-048: shrinkage is visible, never absorbed into the cost of what was sold. */}
+            {shrinkage && shrinkage.balanceMinor !== '0' && <p className="hint-text budget-over">{format(t.shrinkage, { amount: money(shrinkage.balanceMinor) })}</p>}
           </section>
           <section className="card wide-card" aria-labelledby="items-title">
             <div className="card-head">
@@ -95,6 +99,7 @@ export default async function InventoryPage() {
                           m={t.purchase}
                           names={m.accountNames}
                         />
+                        <StockAdjustmentControl spaceId={spaceId} item={i} today={today} m={t.adjust} reasons={t.reasons} />
                       </span>
                     )}
                   </li>
@@ -102,6 +107,25 @@ export default async function InventoryPage() {
               </ul>
             )}
           </section>
+          {stock.adjustments.length > 0 && (
+            <section className="card wide-card" aria-labelledby="adjustments-title">
+              <h2 id="adjustments-title">{t.adjustments.title}</h2>
+              <ul className="entries">
+                {stock.adjustments.map((a) => (
+                  <li key={a.id} className="entry-row">
+                    <span className="entry-main">
+                      <span className="person-name">{a.itemName}</span>
+                      <span className="hint-text">
+                        {format(t.adjustments.line, { date: day(a.movedOn), quantity: a.quantity, unit: a.unit, reason: t.reasons[a.reason] })}
+                        {a.note && ` · ${a.note}`}
+                      </span>
+                    </span>
+                    <span className="num entry-amount">{money(a.valueMinor)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
         {permissions.canPost && (
           <div className="stack-lg side-stack">
