@@ -2483,6 +2483,27 @@
       "wrong_date": "Fecha equivocada",
       "not_mine": "No es mío",
       "other": "Otro"
+    },
+    "export": {
+      "link": "Descargar el registro del cierre",
+      "title": "Cierre de {month} — {business}",
+      "lead": "Registro del cierre mensual. Los estados son los guardados al cerrar; los cambios posteriores aparecen aparte, nunca dentro de ellos.",
+      "business": "Negocio",
+      "period": "Período",
+      "closedAt": "Cerrado",
+      "status": "Estado",
+      "statusClosed": "Cerrado y vigente",
+      "statusReopened": "Reabierto el {date}: {reason}",
+      "currency": "Moneda",
+      "fingerprint": "Huella SHA-256 de los estados",
+      "generated": "Documento generado",
+      "code": "Código",
+      "account": "Cuenta",
+      "amount": "Monto",
+      "date": "Fecha",
+      "change": "Cambio",
+      "verifyTitle": "Comprobación",
+      "verifyHelp": "Este es el texto exacto de los estados guardados al cerrar. Su huella SHA-256 debe ser igual a la indicada arriba: cualquier cambio, por pequeño que sea, la cambiaría."
     }
   },
   "yearReview": {

@@ -2483,6 +2483,27 @@
       "wrong_date": "Mauvaise date",
       "not_mine": "Pas à moi",
       "other": "Autre"
+    },
+    "export": {
+      "link": "Télécharger le registre de clôture",
+      "title": "Clôture de {month} — {business}",
+      "lead": "Registre de la clôture mensuelle. Les états sont ceux conservés à la clôture ; les modifications ultérieures apparaissent à part, jamais à l’intérieur.",
+      "business": "Entreprise",
+      "period": "Période",
+      "closedAt": "Clôturé",
+      "status": "Statut",
+      "statusClosed": "Clôturé et en vigueur",
+      "statusReopened": "Rouvert le {date} : {reason}",
+      "currency": "Devise",
+      "fingerprint": "Empreinte SHA-256 des états",
+      "generated": "Document généré",
+      "code": "Code",
+      "account": "Compte",
+      "amount": "Montant",
+      "date": "Date",
+      "change": "Modification",
+      "verifyTitle": "Vérification",
+      "verifyHelp": "Voici le texte exact des états conservés à la clôture. Son empreinte SHA-256 doit être égale à celle indiquée plus haut : toute modification, même minime, la changerait."
     }
   },
   "yearReview": {

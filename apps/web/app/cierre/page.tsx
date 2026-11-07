@@ -156,6 +156,10 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
                   {t.fingerprint}
                   <code className="statement-raw">{list.close.statementsHash}</code>
                 </p>
+                {/* FR-112: the close record as a file of its own, readable without UFE. */}
+                <a href={`/cierre/exportar/${list.close.id}`} className="btn btn-ghost btn-small" download>
+                  {t.export.link}
+                </a>
                 {list.permissions.reopen ? (
                   <ReopenMonthForm spaceId={spaceId} closeId={list.close.id} lead={format(t.reopen.lead, { month: monthName(list.month) })} m={t.reopen} />
                 ) : (
