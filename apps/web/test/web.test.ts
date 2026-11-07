@@ -7,7 +7,7 @@ import { isValidEmail, isValidPassword, isValidSpaceName } from '@/lib/validatio
 import { verifyOutcome } from '@/lib/verify-outcome';
 import { safeNext } from '@/lib/redirect';
 import { byDirection } from '@/lib/informal';
-import { cleanTaxId, lineAmount, parseQuantity, quantityText } from '@/lib/sales';
+import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
 import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
 import { ASSET_CATEGORIES, asOfFromParam, parseValuationToMinor, VALUATION_BASES } from '@/lib/assets';
@@ -815,5 +815,17 @@ describe('US-041 sales on the page', () => {
     expect(cleanTaxId('1-31-23456-7')).toBe('131234567');
     expect(cleanTaxId('001-1234567-8')).toBe('00112345678');
     expect(cleanTaxId('123')).toBeNull();
+  });
+});
+
+describe('US-043 ageing on the page', () => {
+  it('takes a real past date from the URL, otherwise today', () => {
+    expect(ageingDate('2026-03-20', '2026-11-14')).toBe('2026-03-20');
+    expect(ageingDate('2026-12-01', '2026-11-14')).toBe('2026-11-14');
+    expect(ageingDate('ayer', '2026-11-14')).toBe('2026-11-14');
+  });
+
+  it('names every bucket in every language', () => {
+    for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].ageing.buckets).sort()).toEqual([...AGEING_BUCKETS].sort());
   });
 });

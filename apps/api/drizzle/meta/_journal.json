@@ -253,6 +253,13 @@
       "when": 1794030970777,
       "tag": "0035_sale_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794031811005,
+      "tag": "0036_invoice_promises",
+      "breakpoints": true
     }
   ]
 }

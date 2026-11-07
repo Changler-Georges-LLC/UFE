@@ -1,11 +1,11 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { MonthQueryDto } from '../household/contributions.controller';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
-import { CustomerView, SalesMonth, SalesService, SaleView } from './sales.service';
+import { Ageing, CustomerView, SalesMonth, SalesService, SaleView } from './sales.service';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
 /** Digits only: an RNC has 9, a cédula 11; dashes and spaces are dropped. */
@@ -41,6 +41,12 @@ export const PaymentSchema = z.object({
   note: Text(200).optional(),
 });
 export class PaymentDto extends createZodDto(PaymentSchema) {}
+
+export const PromiseSchema = z.object({ promisedOn: z.iso.date().nullable() });
+export class PromiseDto extends createZodDto(PromiseSchema) {}
+
+export const AsOfSchema = z.object({ asOf: z.iso.date().optional() });
+export class AsOfDto extends createZodDto(AsOfSchema) {}
 
 export const SaleSchema = z.object({
   kind: z.enum(['cash', 'credit']),
@@ -130,6 +136,23 @@ export class SalesController {
     @Body() body: PaymentDto,
   ): Promise<{ sale: SaleView }> {
     return { sale: await this.sales.pay(auth.user, spaceId, saleId, requireIdempotencyKey(key), body) };
+  }
+
+  /** US-043: the customer's promised payment date; null clears it. */
+  @Put('sales/:saleId/promise')
+  async promise(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('saleId', Uuid) saleId: string,
+    @Body() body: PromiseDto,
+  ): Promise<{ sale: SaleView }> {
+    return { sale: await this.sales.promise(auth.user, spaceId, saleId, body.promisedOn) };
+  }
+
+  /** US-043 / FR-088: receivables by how late they are, as of a date (today when absent). */
+  @Get('receivables/ageing')
+  async ageing(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Query() query: AsOfDto): Promise<Ageing> {
+    return this.sales.ageing(auth.user.id, spaceId, query.asOf);
   }
 
   @Get('sales/:saleId')

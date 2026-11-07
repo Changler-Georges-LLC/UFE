@@ -2237,3 +2237,39 @@ h2 {
 .sale-row .settle-form {
   flex-basis: 100%;
 }
+/* US-043: receivables by how late they are. */
+.ageing-buckets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.ageing-buckets > div {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ground);
+}
+.ageing-buckets dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ageing-buckets dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+.ageing-buckets .is-d61_90,
+.ageing-buckets .is-d90_plus {
+  background: var(--orange-soft);
+}
+.promise-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.promise-control input {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+}

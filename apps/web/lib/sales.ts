@@ -26,6 +26,8 @@ export interface SaleView {
   moneyAccountId: string | null;
   totalMinor: string;
   outstandingMinor: string;
+  promisedOn: string | null;
+  promiseChanges: number;
   state: SaleState;
   note: string | null;
   /** US-042: money received against it, each with any early-settlement discount. */
@@ -66,4 +68,36 @@ export function quantityText(milli: bigint): string {
 export function cleanTaxId(text: string): string | null {
   const digits = text.replace(/[\s-]/g, '');
   return /^([0-9]{9}|[0-9]{11})$/.test(digits) ? digits : null;
+}
+
+/** US-043 / FR-088: how far past its due date an invoice is. */
+export const AGEING_BUCKETS = ['current', 'd1_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
+export type AgeingBucket = (typeof AGEING_BUCKETS)[number];
+
+export interface AgeingRow {
+  saleId: string;
+  reference: string;
+  customerId: string;
+  customerName: string;
+  soldOn: string;
+  dueOn: string;
+  daysPastDue: number;
+  bucket: AgeingBucket;
+  outstandingMinor: string;
+  promisedOn: string | null;
+  promiseChanges: number;
+  promiseBroken: boolean;
+}
+
+export interface Ageing {
+  asOf: string;
+  totals: Record<AgeingBucket, string> & { all: string };
+  customers: { customerId: string; customerName: string; totals: Record<AgeingBucket, string> & { all: string } }[];
+  invoices: AgeingRow[];
+}
+
+/** The date in `?fecha=`, when it is a real day not after today; otherwise today. */
+export function ageingDate(raw: string | string[] | undefined, today: string): string {
+  const value = typeof raw === 'string' ? raw : '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && value <= today ? value : today;
 }

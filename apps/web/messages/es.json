@@ -1784,7 +1784,8 @@
         "beforeSale": "El cobro no puede ser antes de la factura.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
-    }
+    },
+    "ageingLink": "Por cobrar"
   },
   "customers": {
     "back": "← Ventas",
@@ -1811,6 +1812,39 @@
         "terms": "Entre 0 y 365 días.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
+    }
+  },
+  "ageing": {
+    "back": "← Ventas",
+    "title": "Por cobrar",
+    "lead": "Quién te debe y cuánto se ha atrasado, contado desde la fecha de vencimiento. Una promesa de pago se muestra aparte: no cambia el atraso.",
+    "asOf": "Al {date}",
+    "date": "Fecha",
+    "show": "Ver",
+    "buckets": {
+      "current": "Al día",
+      "d1_30": "1–30 días",
+      "d31_60": "31–60 días",
+      "d61_90": "61–90 días",
+      "d90_plus": "Más de 90 días"
+    },
+    "invoicesTitle": "Facturas pendientes",
+    "empty": "Nadie te debe a esta fecha.",
+    "due": "vence {date}",
+    "late": "{days} días de atraso",
+    "promised": "Prometió pagar el {date}",
+    "promiseBroken": "Prometió pagar el {date} y no lo hizo",
+    "moved": "cambió la fecha {count} veces",
+    "customersTitle": "Por cliente",
+    "lateAmount": "{amount} atrasado",
+    "promise": {
+      "set": "Anotar promesa",
+      "move": "Cambiar promesa",
+      "label": "Fecha en que prometió pagar",
+      "save": "Guardar",
+      "clear": "Quitar",
+      "cancel": "Cancelar",
+      "error": "No se pudo guardar."
     }
   }
 }

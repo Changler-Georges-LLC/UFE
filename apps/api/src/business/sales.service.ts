@@ -68,6 +68,9 @@ export interface SaleView {
   totalMinor: string;
   /** What is still owed on it: the whole of a new invoice, nothing on a cash sale. */
   outstandingMinor: string;
+  /** US-043: when the customer says they will pay, and how often that promise has moved. */
+  promisedOn: string | null;
+  promiseChanges: number;
   state: SaleState;
   note: string | null;
   /** US-042: money received against it, and any early-settlement discount, each its own amount. */
@@ -84,6 +87,43 @@ export interface PaymentInput {
   moneyAccountId: string;
   paidOn?: string;
   note?: string;
+}
+
+/** US-043 / FR-088: how far past its due date an invoice is. */
+export const AGEING_BUCKETS = ['current', 'd1_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
+export type AgeingBucket = (typeof AGEING_BUCKETS)[number];
+
+/** The bucket for an invoice so many days past due — never moved by a promise date. */
+export function bucketFor(daysPastDue: number): AgeingBucket {
+  if (daysPastDue <= 0) return 'current';
+  if (daysPastDue <= 30) return 'd1_30';
+  if (daysPastDue <= 60) return 'd31_60';
+  if (daysPastDue <= 90) return 'd61_90';
+  return 'd90_plus';
+}
+
+export interface AgeingRow {
+  saleId: string;
+  reference: string;
+  customerId: string;
+  customerName: string;
+  soldOn: string;
+  dueOn: string;
+  daysPastDue: number;
+  bucket: AgeingBucket;
+  outstandingMinor: string;
+  /** AC-08.3: shown separately — a promise never improves the bucket. */
+  promisedOn: string | null;
+  promiseChanges: number;
+  /** The promised date has come and gone with money still owed. */
+  promiseBroken: boolean;
+}
+
+export interface Ageing {
+  asOf: string;
+  totals: Record<AgeingBucket, string> & { all: string };
+  customers: { customerId: string; customerName: string; totals: Record<AgeingBucket, string> & { all: string } }[];
+  invoices: AgeingRow[];
 }
 
 export interface SalesMonth {
@@ -413,6 +453,111 @@ export class SalesService {
     return this.get(actor.id, spaceId, sale.id);
   }
 
+  /**
+   * US-043: the customer's word on when they will pay. Setting or moving it is counted, so a promise
+   * moved three times reads as such; clearing it (null) is allowed. It never changes the ageing bucket.
+   */
+  async promise(actor: User, spaceId: string, saleId: string, promisedOn: string | null): Promise<SaleView> {
+    await this.business(actor.id, spaceId, 'ledger.post');
+    const [sale] = await this.db.select().from(sales).where(and(eq(sales.id, saleId), eq(sales.spaceId, spaceId)));
+    if (!sale) throw new AppError(HttpStatus.NOT_FOUND, 'sale_not_found', 'No sale with this id in the space.');
+    if (sale.kind !== 'credit') throw new AppError(HttpStatus.CONFLICT, 'not_an_invoice', 'A cash sale was paid when it was made.');
+    if (sale.state !== 'open' && sale.state !== 'part_paid') {
+      throw new AppError(HttpStatus.CONFLICT, 'invoice_closed', 'Nothing is owed on this invoice any more.', { state: sale.state });
+    }
+    if (promisedOn !== null && promisedOn < sale.soldOn) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'promise_before_sale', 'A promise to pay comes after the invoice.');
+    }
+    if (promisedOn !== sale.promisedOn) {
+      await this.db
+        .update(sales)
+        .set({ promisedOn, promiseChanges: promisedOn === null ? sale.promiseChanges : sale.promiseChanges + 1 })
+        .where(eq(sales.id, sale.id));
+    }
+    return this.get(actor.id, spaceId, sale.id);
+  }
+
+  /**
+   * US-043 / FR-088, AC-08.3: who owes what, by how late — every invoice issued by `asOf` and still
+   * owed on it (payments after it do not count), bucketed by days past its due date: current, 1–30,
+   * 31–60, 61–90, 90+. A promise date is shown beside it and never moves it to a kinder bucket.
+   */
+  async ageing(userId: string, spaceId: string, asOf?: string): Promise<Ageing> {
+    const space = await this.business(userId, spaceId, 'ledger.read');
+    const today = this.today(space.timezone);
+    const date = asOf ?? today;
+    if (date > today) throw new AppError(HttpStatus.BAD_REQUEST, 'as_of_in_future', 'Ageing is of today or a day before.');
+    const rows = await this.db
+      .select()
+      .from(sales)
+      .where(and(eq(sales.spaceId, spaceId), eq(sales.kind, 'credit'), lte(sales.soldOn, date), inArray(sales.state, ['open', 'part_paid', 'paid'])))
+      .orderBy(asc(sales.dueOn), asc(sales.reference));
+    const paid =
+      rows.length === 0
+        ? []
+        : await this.db
+            .select({ saleId: salePayments.saleId, total: sql<string>`(sum(${salePayments.amountMinor}) + sum(${salePayments.discountMinor}))::text` })
+            .from(salePayments)
+            .where(
+              and(
+                inArray(
+                  salePayments.saleId,
+                  rows.map((r) => r.id),
+                ),
+                lte(salePayments.paidOn, date),
+              ),
+            )
+            .groupBy(salePayments.saleId);
+    const settled = new Map(paid.map((p) => [p.saleId, BigInt(p.total)]));
+    const names = new Map(
+      (
+        await this.db
+          .select({ id: customers.id, name: customers.name })
+          .from(customers)
+          .where(eq(customers.spaceId, spaceId))
+      ).map((c) => [c.id, c.name]),
+    );
+    const invoices: AgeingRow[] = [];
+    for (const r of rows) {
+      const owed = r.totalMinor - (settled.get(r.id) ?? 0n);
+      if (owed <= 0n) continue;
+      const daysPastDue = daysBetween(r.dueOn!, date);
+      invoices.push({
+        saleId: r.id,
+        reference: r.reference,
+        customerId: r.customerId!,
+        customerName: names.get(r.customerId!) ?? '',
+        soldOn: r.soldOn,
+        dueOn: r.dueOn!,
+        daysPastDue,
+        bucket: bucketFor(daysPastDue),
+        outstandingMinor: owed.toString(),
+        promisedOn: r.promisedOn,
+        promiseChanges: r.promiseChanges,
+        promiseBroken: r.promisedOn !== null && r.promisedOn < date,
+      });
+    }
+    const totalsOf = (list: AgeingRow[]) => {
+      const t = Object.fromEntries(AGEING_BUCKETS.map((b) => [b, 0n])) as Record<AgeingBucket, bigint>;
+      for (const i of list) t[i.bucket] += BigInt(i.outstandingMinor);
+      const all = Object.values(t).reduce((s, v) => s + v, 0n);
+      return { ...(Object.fromEntries(Object.entries(t).map(([k, v]) => [k, v.toString()])) as Record<AgeingBucket, string>), all: all.toString() };
+    };
+    const byCustomer = [...new Set(invoices.map((i) => i.customerId))].map((id) => {
+      const theirs = invoices.filter((i) => i.customerId === id);
+      return { customerId: id, customerName: theirs[0]!.customerName, totals: totalsOf(theirs) };
+    });
+    // The latest-paying customers first: most in the oldest bucket, then most owed.
+    const weight = (t: Record<AgeingBucket, string>) => AGEING_BUCKETS.map((b) => BigInt(t[b])).reverse();
+    byCustomer.sort((a, b) => {
+      const wa = weight(a.totals);
+      const wb = weight(b.totals);
+      for (let i = 0; i < wa.length; i++) if (wa[i] !== wb[i]) return wa[i]! > wb[i]! ? -1 : 1;
+      return a.customerName.localeCompare(b.customerName);
+    });
+    return { asOf: date, totals: totalsOf(invoices), customers: byCustomer, invoices };
+  }
+
   async get(userId: string, spaceId: string, saleId: string): Promise<SaleView> {
     await this.business(userId, spaceId, 'ledger.read');
     const [row] = await this.db.select().from(sales).where(and(eq(sales.id, saleId), eq(sales.spaceId, spaceId)));
@@ -567,6 +712,8 @@ export class SalesService {
       moneyAccountId: r.moneyAccountId,
       totalMinor: r.totalMinor.toString(),
       outstandingMinor: (owed.get(r.id) ?? 0n).toString(),
+      promisedOn: r.promisedOn,
+      promiseChanges: r.promiseChanges,
       state: r.state,
       note: r.note,
       payments: payments
@@ -589,6 +736,11 @@ export class SalesService {
   private today(timezone: string): string {
     return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(this.clock.now());
   }
+}
+
+/** Whole days from `from` to `to` (positive when `to` is later). */
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
 
 function addDays(date: string, days: number): string {

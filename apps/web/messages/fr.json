@@ -1784,7 +1784,8 @@
         "beforeSale": "Un encaissement ne peut pas précéder la facture.",
         "generic": "Enregistrement impossible. Réessayez."
       }
-    }
+    },
+    "ageingLink": "À encaisser"
   },
   "customers": {
     "back": "← Ventes",
@@ -1811,6 +1812,39 @@
         "terms": "Entre 0 et 365 jours.",
         "generic": "Enregistrement impossible. Réessayez."
       }
+    }
+  },
+  "ageing": {
+    "back": "← Ventes",
+    "title": "À encaisser",
+    "lead": "Qui vous doit et avec quel retard, compté depuis l’échéance. Une promesse de paiement est montrée à part : elle ne change pas le retard.",
+    "asOf": "Au {date}",
+    "date": "Date",
+    "show": "Afficher",
+    "buckets": {
+      "current": "À jour",
+      "d1_30": "1–30 jours",
+      "d31_60": "31–60 jours",
+      "d61_90": "61–90 jours",
+      "d90_plus": "Plus de 90 jours"
+    },
+    "invoicesTitle": "Factures ouvertes",
+    "empty": "Personne ne vous doit à cette date.",
+    "due": "échéance {date}",
+    "late": "{days} jours de retard",
+    "promised": "A promis de payer le {date}",
+    "promiseBroken": "A promis de payer le {date} et ne l’a pas fait",
+    "moved": "date changée {count} fois",
+    "customersTitle": "Par client",
+    "lateAmount": "{amount} en retard",
+    "promise": {
+      "set": "Noter une promesse",
+      "move": "Changer la promesse",
+      "label": "Date promise de paiement",
+      "save": "Enregistrer",
+      "clear": "Retirer",
+      "cancel": "Annuler",
+      "error": "Enregistrement impossible."
     }
   }
 }
