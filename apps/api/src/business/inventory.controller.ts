@@ -3,7 +3,7 @@ import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
-import { ITEM_KINDS } from '../db/schema';
+import { ADJUSTMENT_REASONS, ITEM_KINDS } from '../db/schema';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { InventoryService, ItemView, MovementView, StockView } from './inventory.service';
 
@@ -32,6 +32,15 @@ export const StockPurchaseSchema = z.object({
   note: Text(200).optional(),
 });
 export class StockPurchaseDto extends createZodDto(StockPurchaseSchema) {}
+
+export const StockAdjustmentSchema = z.object({
+  direction: z.enum(['down', 'up']),
+  quantity: z.string().trim().max(14),
+  reason: z.enum(ADJUSTMENT_REASONS),
+  adjustedOn: z.iso.date().optional(),
+  note: Text(200).optional(),
+});
+export class StockAdjustmentDto extends createZodDto(StockAdjustmentSchema) {}
 
 const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
@@ -87,5 +96,18 @@ export class InventoryController {
     @Body() body: StockPurchaseDto,
   ): Promise<{ item: ItemView }> {
     return { item: await this.inventory.purchase(auth.user, spaceId, itemId, requireIdempotencyKey(key), body) };
+  }
+
+  /** US-048 / FR-097: stock adjusted with a mandatory reason; quantity and value move together. */
+  @Post(':itemId/adjustments')
+  @HttpCode(HttpStatus.CREATED)
+  async adjust(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('itemId', Uuid) itemId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: StockAdjustmentDto,
+  ): Promise<{ item: ItemView }> {
+    return { item: await this.inventory.adjust(auth.user, spaceId, itemId, requireIdempotencyKey(key), body) };
   }
 }

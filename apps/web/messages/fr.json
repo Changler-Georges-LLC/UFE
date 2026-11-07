@@ -308,7 +308,8 @@
     "pension_contribution": "Retraite (AFP)",
     "other_deductions": "Autres retenues sur salaire",
     "sales_discounts": "Remises accordées",
-    "bad_debts": "Créances irrécouvrables"
+    "bad_debts": "Créances irrécouvrables",
+    "inventory_shrinkage": "Démarque d’inventaire"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -2052,6 +2053,45 @@
         "item_name_taken": "Un article porte déjà ce nom.",
         "generic": "Enregistrement impossible. Réessayez."
       }
+    },
+    "shrinkage": "Démarque enregistrée : {amount}",
+    "adjust": {
+      "open": "Ajuster",
+      "lead": "Quand le comptage ne correspond pas aux livres. La quantité et la valeur changent ensemble, et le motif est enregistré.",
+      "direction": "Ce qui s’est passé",
+      "directions": {
+        "down": "Manque",
+        "up": "Surplus"
+      },
+      "quantity": "Quantité ({unit})",
+      "reason": "Motif",
+      "note": "Note",
+      "noteHint": "Facultative, sauf « Autre »",
+      "date": "Date",
+      "submit": "Enregistrer l’ajustement",
+      "working": "Enregistrement…",
+      "cancel": "Annuler",
+      "errors": {
+        "quantity": "Saisissez une quantité valide (trois décimales au plus).",
+        "insufficient_stock": "Il n’y a que {quantity} {unit}.",
+        "reason_only_removes": "Seule une correction de comptage peut ajouter du stock.",
+        "note_required": "Ajoutez une note quand le motif est « Autre ».",
+        "no_cost_basis": "Aucun coût pour valoriser ceci. Enregistrez-le comme achat.",
+        "generic": "Échec de l’enregistrement. Réessayez."
+      }
+    },
+    "adjustments": {
+      "title": "Ajustements récents",
+      "line": "{date} · {quantity} {unit} · {reason}"
+    },
+    "reasons": {
+      "damaged": "Endommagé",
+      "expired": "Périmé",
+      "theft": "Vol",
+      "lost": "Perdu",
+      "own_use": "Usage personnel",
+      "count_correction": "Correction de comptage",
+      "other": "Autre"
     }
   }
 }

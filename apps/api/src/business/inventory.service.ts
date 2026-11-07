@@ -5,11 +5,11 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
-import { accounts, Item, ItemKind, items, journalEntries, journalLines, sales, StockMovementKind, stockMovements, supplierBills, User } from '../db/schema';
+import { accounts, AdjustmentReason, Item, ItemKind, items, journalEntries, journalLines, sales, StockMovementKind, stockMovements, supplierBills, User } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { formatQuantity, parseQuantity } from './sales.service';
-import { averageUnitCost, COSTING_METHOD, lockItems, onHand } from './stock';
+import { averageUnitCost, costOut, COSTING_METHOD, lockItems, onHand, valueAtAverage } from './stock';
 
 export interface ItemInput {
   name: string;
@@ -27,6 +27,18 @@ export interface StockPurchaseInput {
   purchasedOn?: string;
   note?: string;
 }
+
+export interface StockAdjustmentInput {
+  /** Stock is short (down) or a count found more than the books (up). */
+  direction: 'down' | 'up';
+  quantity: string;
+  reason: AdjustmentReason;
+  adjustedOn?: string;
+  note?: string;
+}
+
+/** Only a recount can find stock; theft, damage and the rest only ever take it away. */
+const REASONS_THAT_ADD: ReadonlySet<AdjustmentReason> = new Set(['count_correction', 'other']);
 
 export interface ItemView {
   id: string;
@@ -50,6 +62,20 @@ export interface StockView {
   costsAsOf: string | null;
   valueMinor: string;
   items: ItemView[];
+  /** US-048: the latest adjustments, with their reasons — shrinkage in plain sight. */
+  adjustments: AdjustmentView[];
+}
+
+export interface AdjustmentView {
+  id: string;
+  itemId: string;
+  itemName: string;
+  unit: string;
+  movedOn: string;
+  quantity: string;
+  valueMinor: string;
+  reason: AdjustmentReason;
+  note: string | null;
 }
 
 export interface MovementView {
@@ -60,6 +86,8 @@ export interface MovementView {
   valueMinor: string;
   /** The sale or bill it came with, by reference; a cash purchase has none. */
   reference: string | null;
+  /** US-048: an adjustment's reason; null on a purchase or a sale. */
+  reason: AdjustmentReason | null;
   note: string | null;
 }
 
@@ -82,12 +110,30 @@ export class InventoryService {
     await this.business(userId, spaceId, 'ledger.read');
     const rows = await this.db.select().from(items).where(eq(items.spaceId, spaceId)).orderBy(asc(items.name));
     const views = await this.views(rows);
+    const adjustments = await this.db
+      .select({ movement: stockMovements, name: items.name, unit: items.unit })
+      .from(stockMovements)
+      .innerJoin(items, eq(items.id, stockMovements.itemId))
+      .where(and(eq(stockMovements.spaceId, spaceId), eq(stockMovements.kind, 'adjustment')))
+      .orderBy(desc(stockMovements.movedOn), desc(stockMovements.createdAt))
+      .limit(10);
     const tracked = views.filter((v) => v.kind === 'tracked' && v.valueMinor !== null && BigInt(v.valueMinor) !== 0n);
     return {
       method: COSTING_METHOD,
       costsAsOf: tracked.map((v) => v.lastPurchasedOn).filter((d): d is string => d !== null).sort().at(-1) ?? null,
       valueMinor: views.reduce((s, v) => s + BigInt(v.valueMinor ?? '0'), 0n).toString(),
       items: views,
+      adjustments: adjustments.map(({ movement: m, name, unit }) => ({
+        id: m.id,
+        itemId: m.itemId,
+        itemName: name,
+        unit,
+        movedOn: m.movedOn,
+        quantity: formatQuantity(m.quantityMilli),
+        valueMinor: m.valueMinor.toString(),
+        reason: m.reason!,
+        note: m.note,
+      })),
     };
   }
 
@@ -110,6 +156,7 @@ export class InventoryService {
         quantity: formatQuantity(m.quantityMilli),
         valueMinor: m.valueMinor.toString(),
         reference: saleRef ?? billRef ?? null,
+        reason: m.reason,
         note: m.note,
       })),
     };
@@ -241,6 +288,102 @@ export class InventoryService {
       });
     } catch (err) {
       if (isUniqueViolation(err)) return this.purchase(actor, spaceId, itemId, idempotencyKey, input);
+      throw dbRefusal(err) ?? err;
+    }
+    return (await this.views([item]))[0]!;
+  }
+
+  /**
+   * US-048 / FR-097, RCP-23: stock adjusted with a reason — quantity and value move together.
+   * Down: Dr inventory shrinkage · Cr inventory, at weighted average. Up (a recount): the reverse, at
+   * the current average. The reason is kept on the movement, so shrinkage is visible, never absorbed.
+   */
+  async adjust(actor: User, spaceId: string, itemId: string, idempotencyKey: string, input: StockAdjustmentInput): Promise<ItemView> {
+    const space = await this.business(actor.id, spaceId, 'ledger.post');
+    const requestHash = hash(['stock-adjustment', itemId, input]);
+    const [replay] = await this.db
+      .select()
+      .from(stockMovements)
+      .where(and(eq(stockMovements.spaceId, spaceId), eq(stockMovements.idempotencyKey, idempotencyKey)));
+    if (replay) {
+      if (replay.requestHash !== requestHash) {
+        throw new AppError(HttpStatus.CONFLICT, 'idempotency_key_reused', 'This idempotency key was already used for a different adjustment.');
+      }
+      return (await this.views([await this.find(spaceId, replay.itemId)]))[0]!;
+    }
+    const item = await this.find(spaceId, itemId);
+    if (item.kind !== 'tracked') throw new AppError(HttpStatus.CONFLICT, 'item_not_tracked', 'A service-only item has no stock to adjust.');
+    if (item.archivedAt) throw new AppError(HttpStatus.CONFLICT, 'item_archived', 'This item is no longer in use.');
+    const quantityMilli = parseQuantity(input.quantity);
+    if (quantityMilli === null) throw new AppError(HttpStatus.BAD_REQUEST, 'quantity_invalid', 'A quantity is positive, with at most three decimals.');
+    if (input.direction === 'up' && !REASONS_THAT_ADD.has(input.reason)) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'reason_only_removes', 'Only a count correction can add stock.');
+    }
+    if (input.reason === 'other' && !input.note?.trim()) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'note_required', 'Say why, when the reason is "other".');
+    }
+    const today = this.today(space.timezone);
+    const adjustedOn = input.adjustedOn ?? today;
+    if (adjustedOn > today) throw new AppError(HttpStatus.BAD_REQUEST, 'date_in_future', 'An adjustment is dated today or before.');
+    const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
+    const inventory = chart.find((a) => a.templateKey === 'inventory');
+    const shrinkage = chart.find((a) => a.templateKey === 'inventory_shrinkage');
+    if (!inventory || !shrinkage) throw new AppError(HttpStatus.CONFLICT, 'inventory_missing', 'This business has no inventory or shrinkage account.');
+
+    try {
+      await this.db.transaction(async (tx) => {
+        await lockItems(tx, [item.id]);
+        const stock = (await onHand(tx, [item.id])).get(item.id)!;
+        if (input.direction === 'down' && quantityMilli > stock.quantityMilli) {
+          throw new AppError(HttpStatus.CONFLICT, 'insufficient_stock', 'There is not that much on hand to adjust.', {
+            itemId: item.id,
+            name: item.name,
+            onHand: formatQuantity(stock.quantityMilli),
+          });
+        }
+        // Found stock goes in at the average; with nothing on hand there is no cost to use — buy it instead.
+        const value = input.direction === 'down' ? costOut(stock, quantityMilli) : valueAtAverage(stock, quantityMilli);
+        if (value <= 0n) {
+          throw new AppError(HttpStatus.CONFLICT, 'no_cost_basis', 'There is no cost to value this adjustment at; record a purchase instead.');
+        }
+        const down = input.direction === 'down';
+        const [entry] = await tx
+          .insert(journalEntries)
+          .values({
+            spaceId,
+            entryDate: adjustedOn,
+            description: `Ajuste de inventario: ${item.name}`,
+            currency: space.functionalCurrency,
+            source: 'manual',
+            idempotencyKey: `${idempotencyKey}:stock-adjustment`,
+            requestHash,
+            actorUserId: actor.id,
+            createdAt: this.clock.now(),
+          })
+          .returning({ id: journalEntries.id });
+        await tx.insert(journalLines).values([
+          { entryId: entry!.id, lineNo: 1, accountId: down ? shrinkage.id : inventory.id, direction: 'debit', amountMinor: value },
+          { entryId: entry!.id, lineNo: 2, accountId: down ? inventory.id : shrinkage.id, direction: 'credit', amountMinor: value },
+        ]);
+        await tx.insert(stockMovements).values({
+          spaceId,
+          itemId: item.id,
+          kind: 'adjustment',
+          movedOn: adjustedOn,
+          quantityMilli: down ? -quantityMilli : quantityMilli,
+          valueMinor: down ? -value : value,
+          idempotencyKey,
+          requestHash,
+          reason: input.reason,
+          note: input.note?.trim() || null,
+          entryId: entry!.id,
+          actorUserId: actor.id,
+          createdAt: this.clock.now(),
+        });
+      });
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      if (isUniqueViolation(err)) return this.adjust(actor, spaceId, itemId, idempotencyKey, input);
       throw dbRefusal(err) ?? err;
     }
     return (await this.views([item]))[0]!;

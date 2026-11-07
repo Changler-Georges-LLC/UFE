@@ -82,6 +82,8 @@ const business: TemplateAccount[] = [
   { key: 'sales_discounts', code: '5150', type: 'expense', parent: 'group_expense' },
   // US-045 / FR-090: what a written-off invoice still owed — an honest expense, not a vanished receivable.
   { key: 'bad_debts', code: '5160', type: 'expense', parent: 'group_expense' },
+  // US-048 / RCP-23: stock lost, damaged or stolen — shrinkage made visible, not absorbed into cost of sales.
+  { key: 'inventory_shrinkage', code: '5170', type: 'expense', parent: 'group_expense' },
   { key: 'rent', code: '5200', type: 'expense', parent: 'group_expense' },
   { key: 'utilities', code: '5300', type: 'expense', parent: 'group_expense' },
   { key: 'wages', code: '5400', type: 'expense', parent: 'group_expense' },

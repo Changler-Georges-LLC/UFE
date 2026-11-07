@@ -308,7 +308,8 @@
     "pension_contribution": "Pension (AFP)",
     "other_deductions": "Other payroll deductions",
     "sales_discounts": "Discounts granted",
-    "bad_debts": "Bad debts"
+    "bad_debts": "Bad debts",
+    "inventory_shrinkage": "Inventory shrinkage"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -2052,6 +2053,45 @@
         "item_name_taken": "There's already an item with that name.",
         "generic": "Couldn't save. Try again."
       }
+    },
+    "shrinkage": "Shrinkage recorded: {amount}",
+    "adjust": {
+      "open": "Adjust",
+      "lead": "When the count does not match the books. Quantity and value change together, and the reason is recorded.",
+      "direction": "What happened",
+      "directions": {
+        "down": "Short",
+        "up": "Over"
+      },
+      "quantity": "Quantity ({unit})",
+      "reason": "Reason",
+      "note": "Note",
+      "noteHint": "Optional, except “Other”",
+      "date": "Date",
+      "submit": "Save adjustment",
+      "working": "Saving…",
+      "cancel": "Cancel",
+      "errors": {
+        "quantity": "Enter a valid quantity (up to three decimals).",
+        "insufficient_stock": "Only {quantity} {unit} on hand.",
+        "reason_only_removes": "Only a count correction can add stock.",
+        "note_required": "Add a note when the reason is “Other”.",
+        "no_cost_basis": "There is no cost to value this at. Record it as a purchase.",
+        "generic": "Could not save. Try again."
+      }
+    },
+    "adjustments": {
+      "title": "Recent adjustments",
+      "line": "{date} · {quantity} {unit} · {reason}"
+    },
+    "reasons": {
+      "damaged": "Damaged",
+      "expired": "Expired",
+      "theft": "Theft",
+      "lost": "Lost",
+      "own_use": "Own use",
+      "count_correction": "Count correction",
+      "other": "Other"
     }
   }
 }
