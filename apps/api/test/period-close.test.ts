@@ -283,3 +283,67 @@ describe('US-055 reopening a closed month', () => {
   });
 });
 
+describe('US-056 what changed after the close', () => {
+  it('AC-10.5: a correction after close is a reversal in the open period; the locked statements stay as they were and the correction is listed', async () => {
+    const b = await october();
+    const rent = await b.post('entries', {
+      date: '2026-10-25',
+      description: 'Alquiler de octubre',
+      lines: [
+        { accountId: b.ids.rent, direction: 'debit', amountMinor: '1500000' },
+        { accountId: b.ids.bank, direction: 'credit', amountMinor: '1500000' },
+      ],
+    });
+    await b.post('reconciliations', { accountId: b.ids.bank, periodStart: '2026-10-01', periodEnd: '2026-10-31', statementClosingMinor: '18500000' });
+    await b.post('cash-counts', { accountId: b.ids.cash_register, countedMinor: '80000', date: '2026-10-31' });
+    const closed = (await b.close()).json().close;
+    const before = (await request('GET', `/v1/spaces/${b.id}/periods/closes/${closed.id}/snapshot`, undefined, b.cookie)).json();
+    expect((await request('GET', `/v1/spaces/${b.id}/periods/statements?month=2026-10`, undefined, b.cookie)).json().changedSinceClose).toEqual([]);
+    t.clock.advance(60_000);
+
+    // The rent was recorded twice by mistake: it cannot be undone in October, so it is reversed in November.
+    const inOctober = await request('POST', `/v1/spaces/${b.id}/entries/${rent.entry.id}/reversal`, { reason: 'duplicate', date: '2026-10-31' }, b.cookie, freshKey());
+    expect(inOctober.json().error.code).toBe('period_locked');
+    const reversal = await request('POST', `/v1/spaces/${b.id}/entries/${rent.entry.id}/reversal`, { reason: 'duplicate', note: 'Registrado dos veces' }, b.cookie, freshKey());
+    expect(reversal.statusCode).toBe(201);
+    expect(reversal.json().entry.date).toBe('2026-11-14');
+
+    const view = (await request('GET', `/v1/spaces/${b.id}/periods/statements?month=2026-10`, undefined, b.cookie)).json();
+    expect(view).toMatchObject({ label: 'closed', statementsHash: closed.statementsHash });
+    expect(view.statements.incomeStatement.expensesMinor).toBe('1500000');
+    expect(view.changedSinceClose).toEqual([
+      expect.objectContaining({
+        entryId: reversal.json().entry.id,
+        kind: 'correction',
+        entryDate: '2026-11-14',
+        amountMinor: '1500000',
+        reversalReason: 'duplicate',
+        reversalNote: 'Registrado dos veces',
+        original: { entryId: rent.entry.id, entryDate: '2026-10-25', description: 'Alquiler de octubre' },
+      }),
+    ]);
+    // The locked version is byte for byte what it was.
+    expect((await request('GET', `/v1/spaces/${b.id}/periods/closes/${closed.id}/snapshot`, undefined, b.cookie)).json()).toEqual(before);
+    // An ordinary November entry is not a change to October.
+    await b.post('transfers', { fromAccountId: b.ids.bank, toAccountId: b.ids.cash_register, amountMinor: '100', date: '2026-11-14' });
+    expect((await request('GET', `/v1/spaces/${b.id}/periods/closes/${closed.id}/changes`, undefined, b.cookie)).json().changes).toHaveLength(1);
+  });
+
+  it('lists what was posted into the month while it was reopened, against the close it reopened', async () => {
+    const b = await closedOctober();
+    await b.reopen('Faltó registrar una compra de octubre');
+    t.clock.advance(60_000);
+    const late = await b.post('entries', {
+      date: '2026-10-30',
+      description: 'Compra de octubre registrada tarde',
+      lines: [
+        { accountId: b.ids.other_expense, direction: 'debit', amountMinor: '25000' },
+        { accountId: b.ids.cash_register, direction: 'credit', amountMinor: '25000' },
+      ],
+    });
+    const changes = (await request('GET', `/v1/spaces/${b.id}/periods/closes/${b.closed.id}/changes`, undefined, b.cookie)).json().changes;
+    expect(changes).toEqual([expect.objectContaining({ entryId: late.entry.id, kind: 'posted_while_reopened', entryDate: '2026-10-30', original: null })]);
+    expect((await request('GET', `/v1/spaces/${b.id}/periods/closes/00000000-0000-4000-8000-000000000000/changes`, undefined, b.cookie)).statusCode).toBe(404);
+  });
+});
+

@@ -2467,6 +2467,22 @@
     },
     "reopenedTitle": "Cierres anteriores de este mes",
     "reopenedRow": "Cerrado el {closed} · reabierto el {reopened}",
-    "ownerOnly": "Solo el dueño puede reabrir un mes cerrado."
+    "ownerOnly": "Solo el dueño puede reabrir un mes cerrado.",
+    "changesTitle": "Cambios desde el cierre",
+    "changesHelp": "Los estados guardados no cambian. Lo que se corrigió después aparece aquí, en el mes abierto, con lo que corrige.",
+    "changesNone": "Nada ha cambiado desde el cierre.",
+    "changeKinds": {
+      "correction": "Corrección",
+      "posted_while_reopened": "Registrado con el mes reabierto"
+    },
+    "corrects": "Corrige: {description} del {date}",
+    "reversalReasons": {
+      "duplicate": "Duplicado",
+      "wrong_amount": "Monto equivocado",
+      "wrong_account": "Cuenta equivocada",
+      "wrong_date": "Fecha equivocada",
+      "not_mine": "No es mío",
+      "other": "Otro"
+    }
   }
 }

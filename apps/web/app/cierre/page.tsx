@@ -6,7 +6,7 @@ import { format, MESSAGES } from '@/lib/i18n';
 import { accountName } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
-import { type Blocker, type CloseChecklist, type CloseView, previousMonth, type StatementLine, type StatementsView } from '@/lib/periods';
+import { type Blocker, type ChangeView, type CloseChecklist, type CloseView, previousMonth, type StatementLine, type StatementsView } from '@/lib/periods';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
@@ -39,6 +39,14 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
     apiGet<{ closes: CloseView[] }>(`/v1/spaces/${spaceId}/periods/closes`),
   ]);
   if (!statementsRes.ok || !closesRes.ok) redirect('/inicio');
+  // US-056: what changed after each earlier close of the month, listed under it.
+  const reopenedChanges = await Promise.all(
+    list.reopened.map(async (c) => {
+      const res = await apiGet<{ changes: ChangeView[] }>(`/v1/spaces/${spaceId}/periods/closes/${c.id}/changes`);
+      return [c.id, res.ok ? res.data.changes : []] as const;
+    }),
+  );
+  const changesOf = new Map(reopenedChanges);
   const view = statementsRes.data;
   const st = view.statements;
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
@@ -78,6 +86,24 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
         return null;
     }
   };
+  const changeList = (changes: ChangeView[]) => (
+    <ul className="entries">
+      {changes.map((c) => (
+        <li key={c.entryId} className="entry-row">
+          <span className="entry-main">
+            <span className="person-name">{c.description}</span>
+            <span className="hint-text">
+              {day(c.entryDate)} · {t.changeKinds[c.kind]}
+              {c.reversalReason && ` · ${t.reversalReasons[c.reversalReason as keyof typeof t.reversalReasons] ?? c.reversalReason}`}
+              {c.reversalNote && ` · ${c.reversalNote}`}
+            </span>
+            {c.original && <span className="hint-text block">{format(t.corrects, { description: c.original.description, date: day(c.original.entryDate) })}</span>}
+          </span>
+          <span className="num entry-amount">{money(c.amountMinor)}</span>
+        </li>
+      ))}
+    </ul>
+  );
   const lines = (items: StatementLine[]) =>
     items.map((l) => (
       <li key={l.code} className="entry-row">
@@ -191,6 +217,7 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
                         <span className="person-name">{format(t.reopenedRow, { closed: day(c.closedAt), reopened: day(c.reopenedAt!) })}</span>
                         <span className="hint-text">{c.reopenReason}</span>
                         <code className="statement-raw">{c.statementsHash}</code>
+                        {(changesOf.get(c.id) ?? []).length > 0 && changeList(changesOf.get(c.id)!)}
                       </span>
                     </li>
                   ))}
@@ -198,6 +225,14 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
               </>
             )}
           </section>
+          {/* US-056 / AC-10.5: corrections sit beside the locked statements, never inside them. */}
+          {view.label === 'closed' && (
+            <section className="card wide-card" aria-labelledby="changes-title">
+              <h2 id="changes-title">{t.changesTitle}</h2>
+              <p className="hint-text">{t.changesHelp}</p>
+              {view.changedSinceClose.length === 0 ? <p className="hint-text">{t.changesNone}</p> : changeList(view.changedSinceClose)}
+            </section>
+          )}
           {/* AC-10.9: statements for any month — kept at the close, or labelled as not closed. */}
           <section className="card wide-card" aria-labelledby="bs-title">
             <h2 id="bs-title">{format(t.balanceSheet, { date: day(st.periodEnd) })}</h2>
