@@ -2484,5 +2484,57 @@
       "not_mine": "Not mine",
       "other": "Other"
     }
+  },
+  "yearReview": {
+    "link": "The year so far",
+    "back": "← Home",
+    "title": "The year so far",
+    "lead": "How the year is going, from the first day of the fiscal year to today. Your own records only: no scores and no comparison with other people.",
+    "period": "From {start} to {end}",
+    "unavailable": "The year review appears once you have your first complete month recorded.",
+    "coverage": "Covers {count} of {total} complete months.",
+    "missing": "No records: {months}. They are not counted as zero; they stay out of the totals and the average.",
+    "beforeRecord": "Your records start on {date}: {months} have no data.",
+    "confidence": {
+      "complete": "Complete figures.",
+      "partial": "Partial figures."
+    },
+    "totals": "Year to date",
+    "income": "Income",
+    "spending": "Spending",
+    "earned": "Earned less spent",
+    "average": "Average per recorded month",
+    "monthsTitle": "Month by month",
+    "states": {
+      "recorded": "Recorded",
+      "missing": "No records",
+      "before_record": "Before your records",
+      "in_progress": "In progress"
+    },
+    "fiscal": {
+      "label": "The fiscal year starts in",
+      "save": "Save",
+      "saved": "Saved.",
+      "help": "In the Dominican Republic a fiscal year may end on 31 March, 30 June, 30 September or 31 December.",
+      "errors": {
+        "forbidden": "Only the owner or an administrator can change it.",
+        "generic": "Could not save."
+      }
+    },
+    "monthNames": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "monthRange": "{from} to {to}"
   }
 }

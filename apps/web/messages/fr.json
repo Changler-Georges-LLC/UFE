@@ -2484,5 +2484,57 @@
       "not_mine": "Pas à moi",
       "other": "Autre"
     }
+  },
+  "yearReview": {
+    "link": "L’année à ce jour",
+    "back": "← Accueil",
+    "title": "L’année à ce jour",
+    "lead": "Comment se passe l’année, du premier jour de l’exercice à aujourd’hui. Vos seules écritures : ni note, ni comparaison avec d’autres personnes.",
+    "period": "Du {start} au {end}",
+    "unavailable": "La revue de l’année apparaît dès votre premier mois complet enregistré.",
+    "coverage": "Couvre {count} mois complets sur {total}.",
+    "missing": "Sans écritures : {months}. Ils ne comptent pas pour zéro ; ils restent hors des totaux et de la moyenne.",
+    "beforeRecord": "Vos écritures commencent le {date} : {months} n’ont pas de données.",
+    "confidence": {
+      "complete": "Chiffres complets.",
+      "partial": "Chiffres partiels."
+    },
+    "totals": "Année à ce jour",
+    "income": "Revenus",
+    "spending": "Dépenses",
+    "earned": "Gagné moins dépensé",
+    "average": "Moyenne par mois enregistré",
+    "monthsTitle": "Mois par mois",
+    "states": {
+      "recorded": "Enregistré",
+      "missing": "Sans écritures",
+      "before_record": "Avant vos écritures",
+      "in_progress": "En cours"
+    },
+    "fiscal": {
+      "label": "L’exercice commence en",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "help": "En République dominicaine, l’exercice peut se clôturer le 31 mars, le 30 juin, le 30 septembre ou le 31 décembre.",
+      "errors": {
+        "forbidden": "Seul le propriétaire ou un administrateur peut le modifier.",
+        "generic": "Échec de l’enregistrement."
+      }
+    },
+    "monthNames": [
+      "janvier",
+      "février",
+      "mars",
+      "avril",
+      "mai",
+      "juin",
+      "juillet",
+      "août",
+      "septembre",
+      "octobre",
+      "novembre",
+      "décembre"
+    ],
+    "monthRange": "de {from} à {to}"
   }
 }

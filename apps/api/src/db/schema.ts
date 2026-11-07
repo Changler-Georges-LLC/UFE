@@ -90,10 +90,13 @@ export const spaces = pgTable(
      * one obligation, not two. Households only; 0 turns it off.
      */
     sharedBillWindowDays: integer('shared_bill_window_days').notNull().default(3),
+    /** US-057 / FR-113: the month the fiscal year starts; January unless the business closes its year at another quarter end. */
+    fiscalYearStartMonth: integer('fiscal_year_start_month').notNull().default(1),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
     check('spaces_shared_bill_window', sql`${t.sharedBillWindowDays} between 0 and 14`),
+    check('spaces_fiscal_year_start', sql`${t.fiscalYearStartMonth} between 1 and 12`),
     uniqueIndex('spaces_one_personal_per_user').on(t.ownerUserId).where(sql`${t.kind} = 'personal'`),
     check('spaces_kind_known', sql`${t.kind} in ('personal', 'household', 'business')`),
     check('spaces_named_unless_personal', sql`${t.kind} = 'personal' or ${t.name} is not null`),
