@@ -13,6 +13,8 @@ const MonthQuery = z.object({ month: Month.optional() });
 class MonthQueryDto extends createZodDto(MonthQuery) {}
 const CloseSchema = z.object({ month: Month });
 class CloseDto extends createZodDto(CloseSchema) {}
+const ReopenSchema = z.object({ reason: z.string().trim().min(10).max(500) });
+class ReopenDto extends createZodDto(ReopenSchema) {}
 const RequiredMonth = z.object({ month: Month });
 class RequiredMonthDto extends createZodDto(RequiredMonth) {}
 
@@ -66,6 +68,18 @@ export class PeriodsController {
   @Get('statements')
   async statements(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Query() q: RequiredMonthDto): Promise<StatementsView> {
     return this.closing.statements(auth.user.id, spaceId, q.month);
+  }
+
+  /** US-055 / FR-110: owner only, with a reason; the original snapshot stays as it was. */
+  @Post('closes/:closeId/reopen')
+  @HttpCode(HttpStatus.OK)
+  async reopen(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('closeId', SpaceId) closeId: string,
+    @Body() body: ReopenDto,
+  ): Promise<{ close: CloseView }> {
+    return { close: await this.closing.reopen(auth.user, spaceId, closeId, body.reason) };
   }
 
   @Get('closes/:closeId/snapshot')

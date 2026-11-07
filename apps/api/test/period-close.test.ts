@@ -195,3 +195,91 @@ describe('US-054 closing a month', () => {
     expect((await request('GET', `/v1/spaces/${p.id}/periods/close?month=2026-10`, undefined, p.cookie)).json().error.code).toBe('business_only');
   });
 });
+
+async function join(ownerCookie: string, spaceId: string, email: string, role: string): Promise<string> {
+  const memberCookie = await signedIn(email);
+  await request('POST', `/v1/spaces/${spaceId}/invitations`, { email, role }, ownerCookie);
+  const job = t.mail.jobs.at(-1);
+  if (job?.kind !== 'space-invitation') throw new Error('no invitation email');
+  const res = await request('POST', '/v1/invitations/accept', { token: new URL(job.acceptUrl).searchParams.get('token') }, memberCookie);
+  if (res.statusCode !== 200) throw new Error(`accept failed: ${res.body}`);
+  return memberCookie;
+}
+
+async function closedOctober() {
+  const b = await october();
+  await b.post('reconciliations', { accountId: b.ids.bank, periodStart: '2026-10-01', periodEnd: '2026-10-31', statementClosingMinor: '20000000' });
+  await b.post('cash-counts', { accountId: b.ids.cash_register, countedMinor: '80000', date: '2026-10-31' });
+  const closed = (await b.close()).json().close;
+  const snapshot = async (id = closed.id) => (await request('GET', `/v1/spaces/${b.id}/periods/closes/${id}/snapshot`, undefined, b.cookie)).json();
+  const reopen = (reason: string, cookie = b.cookie, id = closed.id) => request('POST', `/v1/spaces/${b.id}/periods/closes/${id}/reopen`, { reason }, cookie, freshKey());
+  return { ...b, closed, snapshot, reopen };
+}
+
+describe('US-055 reopening a closed month', () => {
+  it('AC-10.4: reopened with a reason, the original statements stay byte-identical in the snapshot', async () => {
+    const b = await closedOctober();
+    const before = await b.snapshot();
+
+    expect((await b.reopen('corto')).statusCode).toBe(400);
+    const reopened = await b.reopen('Factura de octubre registrada tarde');
+    expect(reopened.statusCode).toBe(200);
+    expect(reopened.json().close).toMatchObject({ id: b.closed.id, reopenReason: 'Factura de octubre registrada tarde', statementsHash: b.closed.statementsHash });
+    expect(reopened.json().close.reopenedAt).not.toBeNull();
+    expect(await b.snapshot()).toEqual(before);
+
+    // The month is open again: the late entry goes in, and closing again takes a new snapshot of its own.
+    await b.post('entries', {
+      date: '2026-10-28',
+      description: 'Alquiler de octubre',
+      lines: [
+        { accountId: b.ids.rent, direction: 'debit', amountMinor: '1500000' },
+        { accountId: b.ids.bank, direction: 'credit', amountMinor: '1500000' },
+      ],
+    });
+    const list = await b.checklist();
+    expect(list).toMatchObject({ close: null, reopened: [expect.objectContaining({ id: b.closed.id, reopenReason: 'Factura de octubre registrada tarde' })] });
+    // The bank moved after its reconciliation: the carried difference must be dealt with before closing again.
+    const rec = (await request('GET', `/v1/spaces/${b.id}/reconciliations?accountId=${b.ids.bank}`, undefined, b.cookie)).json().reconciliations[0];
+    // Saved as balanced, but October changed since: the checklist compares again and names it.
+    expect(rec.state).toBe('balanced');
+    expect((await b.close()).json().error).toMatchObject({ code: 'close_blocked', details: { blockers: [expect.objectContaining({ kind: 'variance_unresolved', reconciliationId: rec.id, varianceMinor: '1500000' })] } });
+    expect((await b.post(`reconciliations/${rec.id}/recheck`, {})).reconciliation.state).toBe('unresolved');
+    await b.post(`reconciliations/${rec.id}/carry`, { reason: 'under_review' });
+    const again = (await b.close()).json().close;
+    expect(again.id).not.toBe(b.closed.id);
+    expect(again.statementsHash).not.toBe(b.closed.statementsHash);
+    expect(await b.snapshot()).toEqual(before);
+    expect((await request('GET', `/v1/spaces/${b.id}/periods/closes`, undefined, b.cookie)).json().closes).toHaveLength(2);
+    expect((await request('GET', `/v1/spaces/${b.id}/periods/statements?month=2026-10`, undefined, b.cookie)).json().statementsHash).toBe(again.statementsHash);
+  });
+
+  it('FR-110: only the owner reopens, only the latest close, and only once', async () => {
+    const b = await closedOctober();
+    const admin = await join(b.cookie, b.id, 'admin@example.com', 'administrator');
+    const contributor = await join(b.cookie, b.id, 'caja@example.com', 'contributor');
+    expect((await b.reopen('Quiero cambiar algo de octubre', admin)).statusCode).toBe(403);
+    expect((await b.reopen('Quiero cambiar algo de octubre', contributor)).statusCode).toBe(403);
+    // Closing is for the owner and administrators, not for someone who records sales.
+    expect((await request('POST', `/v1/spaces/${b.id}/periods/closes`, { month: '2026-10' }, contributor, freshKey())).statusCode).toBe(403);
+    const asAdmin = (await request('GET', `/v1/spaces/${b.id}/periods/close?month=2026-10`, undefined, admin)).json().checklist;
+    expect(asAdmin.permissions).toEqual({ close: true, reopen: false });
+    expect((await b.checklist()).permissions).toEqual({ close: true, reopen: true });
+
+    expect((await b.reopen('Factura de octubre registrada tarde')).statusCode).toBe(200);
+    expect((await b.reopen('Factura de octubre registrada tarde')).json().error.code).toBe('close_already_reopened');
+    // The month locks no more.
+    const transfer = await request('POST', `/v1/spaces/${b.id}/transfers`, { fromAccountId: b.ids.bank, toAccountId: b.ids.cash_register, amountMinor: '100', date: '2026-10-05' }, b.cookie, freshKey());
+    expect(transfer.statusCode).toBe(201);
+  });
+
+  it('refuses to reopen a month while a later one stays closed', async () => {
+    const b = await space('business');
+    const close = async (month: string) => (await request('POST', `/v1/spaces/${b.id}/periods/closes`, { month }, b.cookie, freshKey())).json().close;
+    const september = await close('2026-09');
+    await close('2026-10');
+    const res = await request('POST', `/v1/spaces/${b.id}/periods/closes/${september.id}/reopen`, { reason: 'Revisar septiembre otra vez' }, b.cookie, freshKey());
+    expect(res.json().error).toMatchObject({ code: 'later_month_closed', details: { month: '2026-10' } });
+  });
+});
+

@@ -2450,6 +2450,23 @@
     "result": "Resultado del mes",
     "total": "Total",
     "historyTitle": "Meses cerrados",
-    "historyEmpty": "Todavía no has cerrado ningún mes."
+    "historyEmpty": "Todavía no has cerrado ningún mes.",
+    "reopen": {
+      "open": "Reabrir el mes",
+      "lead": "Reabrir deja registrar en {month} otra vez. Los estados guardados al cerrar no cambian: quedan en el historial tal como estaban.",
+      "reason": "Motivo",
+      "reasonHint": "Por ejemplo: factura de octubre que llegó tarde",
+      "submit": "Reabrir",
+      "working": "Reabriendo…",
+      "cancel": "Cancelar",
+      "errors": {
+        "reason": "Explica el motivo (al menos 10 caracteres).",
+        "later_month_closed": "Hay un mes posterior cerrado; reábrelo primero.",
+        "generic": "No se pudo reabrir. Intenta de nuevo."
+      }
+    },
+    "reopenedTitle": "Cierres anteriores de este mes",
+    "reopenedRow": "Cerrado el {closed} · reabierto el {reopened}",
+    "ownerOnly": "Solo el dueño puede reabrir un mes cerrado."
   }
 }

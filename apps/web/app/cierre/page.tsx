@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CloseMonthButton } from '@/components/CloseMonthButton';
+import { ReopenMonthForm } from '@/components/ReopenMonthForm';
 import { format, MESSAGES } from '@/lib/i18n';
 import { accountName } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
@@ -10,7 +11,6 @@ import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.serv
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
-  permissions: { canPost: boolean };
 }
 
 const nextOf = (month: string) => {
@@ -28,7 +28,7 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
   const t = m.periodClose;
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
-  const { space, permissions } = detail.data;
+  const { space } = detail.data;
   const asked = (await searchParams).mes;
   const wanted = typeof asked === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) ? asked : undefined;
   const listRes = await apiGet<{ checklist: CloseChecklist }>(`/v1/spaces/${spaceId}/periods/close${wanted ? `?month=${wanted}` : ''}`);
@@ -130,6 +130,11 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
                   {t.fingerprint}
                   <code className="statement-raw">{list.close.statementsHash}</code>
                 </p>
+                {list.permissions.reopen ? (
+                  <ReopenMonthForm spaceId={spaceId} closeId={list.close.id} lead={format(t.reopen.lead, { month: monthName(list.month) })} m={t.reopen} />
+                ) : (
+                  <p className="hint-text">{t.ownerOnly}</p>
+                )}
               </>
             ) : (
               <>
@@ -170,9 +175,26 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
                     </li>
                   ))}
                 </ul>
-                {permissions.canPost && list.canClose && (
+                {list.permissions.close && list.canClose && (
                   <CloseMonthButton spaceId={spaceId} month={list.month} label={format(t.close, { month: monthName(list.month) })} confirm={format(t.confirm, { month: monthName(list.month) })} m={t} />
                 )}
+              </>
+            )}
+            {/* US-055 / AC-10.4: a reopened close stays in the history, with its reason and its fingerprint. */}
+            {list.reopened.length > 0 && (
+              <>
+                <h3>{t.reopenedTitle}</h3>
+                <ul className="entries">
+                  {list.reopened.map((c) => (
+                    <li key={c.id} className="entry-row">
+                      <span className="entry-main">
+                        <span className="person-name">{format(t.reopenedRow, { closed: day(c.closedAt), reopened: day(c.reopenedAt!) })}</span>
+                        <span className="hint-text">{c.reopenReason}</span>
+                        <code className="statement-raw">{c.statementsHash}</code>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </>
             )}
           </section>

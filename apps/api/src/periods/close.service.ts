@@ -1,10 +1,11 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { PeriodClose, periodCloses, User } from '../db/schema';
+import { can } from '../authz/permissions';
 import { isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { RolloverService } from './rollover.service';
@@ -49,6 +50,10 @@ export interface CloseChecklist {
   checks: CloseCheck[];
   canClose: boolean;
   close: CloseView | null;
+  /** Earlier closes of this month that were reopened, each with its reason and its untouched snapshot. */
+  reopened: CloseView[];
+  /** What the reader's role allows here. */
+  permissions: { close: boolean; reopen: boolean };
 }
 
 export interface StatementLine {
@@ -147,6 +152,11 @@ export class CloseService {
     else if (latest && m > nextOf(latest.month)) sequence.push({ kind: 'previous_month_open', month: nextOf(latest.month) });
 
     const checks = await this.checks(spaceId, start, end);
+    const reopened = await this.db
+      .select()
+      .from(periodCloses)
+      .where(and(eq(periodCloses.spaceId, spaceId), eq(periodCloses.month, m), isNotNull(periodCloses.reopenedAt)))
+      .orderBy(desc(periodCloses.closedAt));
     return {
       month: m,
       periodStart: start,
@@ -155,11 +165,14 @@ export class CloseService {
       checks,
       canClose: sequence.length === 0 && checks.every((c) => c.ok),
       close: existing ? closeView(existing) : null,
+      reopened: reopened.map(closeView),
+      // Only the latest close in force can be reopened: undoing an earlier one would leave later months locked on top of it.
+      permissions: { close: can(space.role, 'period.close'), reopen: can(space.role, 'period.reopen') && !!existing && latest?.id === existing.id },
     };
   }
 
   async close(actor: User, spaceId: string, idempotencyKey: string, month: string): Promise<CloseView> {
-    await this.business(actor.id, spaceId, 'ledger.post');
+    await this.business(actor.id, spaceId, 'period.close');
     const [replay] = await this.db.select().from(periodCloses).where(and(eq(periodCloses.spaceId, spaceId), eq(periodCloses.idempotencyKey, idempotencyKey)));
     if (replay) return closeView(replay);
     const list = await this.checklist(actor.id, spaceId, month);
@@ -191,6 +204,29 @@ export class CloseService {
       if (winner) return closeView(winner);
       throw new AppError(HttpStatus.CONFLICT, 'month_already_closed', 'This month is already closed.');
     }
+  }
+
+  /**
+   * US-055 / FR-110, AC-10.4: reopening needs the owner's permission and a reason. The close stays
+   * as history with its snapshot untouched, byte for byte; the month unlocks, and a later close
+   * takes a new snapshot of its own.
+   */
+  async reopen(actor: User, spaceId: string, closeId: string, reason: string): Promise<CloseView> {
+    await this.business(actor.id, spaceId, 'period.reopen');
+    const [row] = await this.db.select().from(periodCloses).where(and(eq(periodCloses.id, closeId), eq(periodCloses.spaceId, spaceId)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'close_not_found', 'No close with this id in the business.');
+    if (row.reopenedAt) throw new AppError(HttpStatus.CONFLICT, 'close_already_reopened', 'This close was already reopened.');
+    const latest = (await this.openCloses(spaceId))[0];
+    if (latest && latest.id !== row.id) {
+      throw new AppError(HttpStatus.CONFLICT, 'later_month_closed', 'A later month is closed; reopen it first.', { month: latest.month });
+    }
+    const [saved] = await this.db
+      .update(periodCloses)
+      .set({ reopenedAt: this.clock.now(), reopenedByUserId: actor.id, reopenReason: reason })
+      .where(and(eq(periodCloses.id, row.id), isNull(periodCloses.reopenedAt)))
+      .returning();
+    if (!saved) throw new AppError(HttpStatus.CONFLICT, 'close_already_reopened', 'This close was already reopened.');
+    return closeView(saved);
   }
 
   /** The closed snapshot, byte for byte; or, for a month not closed, the statements as they stand now. */
@@ -234,11 +270,21 @@ export class CloseService {
       .map((a) => ({ kind: a.money_kind === 'cash' ? 'cash_not_counted' : 'account_not_reconciled', accountId: a.id, accountName: a.name, templateKey: a.template_key }) as Blocker);
 
     // FR-103 / AC-09.5: a reconciliation whose variance is neither resolved nor carried with a reason.
+    // The books are compared again now: one that balanced when saved, but whose month changed since,
+    // blocks too — and so does a carried variance that is no longer the amount that was carried.
     const unresolved = await this.db.execute(sql`
-      select id, account_id, period_end::text, variance_minor::text from reconciliations
-       where space_id = ${spaceId} and state = 'unresolved' and period_end <= ${end}
-       order by period_end
-    `).then((r) => r.rows as { id: string; account_id: string; period_end: string; variance_minor: string }[]);
+      select * from (
+        select r.id, r.account_id, r.period_end::text, r.state, r.variance_minor as carried,
+               (r.statement_closing_minor - coalesce((
+                  select sum(case when l.direction = 'debit' then l.amount_minor else -l.amount_minor end)
+                    from journal_lines l join journal_entries e on e.id = l.entry_id
+                   where l.account_id = r.account_id and e.entry_date <= r.period_end), 0)) as live
+          from reconciliations r
+         where r.space_id = ${spaceId} and r.period_end <= ${end}
+      ) x
+       where x.state = 'unresolved' or (x.live <> 0 and not (x.state = 'carried' and x.live = x.carried))
+       order by x.period_end
+    `).then((r) => (r.rows as { id: string; account_id: string; period_end: string; live: string }[]).map((x) => ({ ...x, variance_minor: String(x.live) })));
     const variances: Blocker[] = unresolved.map((r) => ({ kind: 'variance_unresolved', reconciliationId: r.id, accountId: r.account_id, periodEnd: r.period_end, varianceMinor: r.variance_minor }));
 
     // US-046: the control accounts agree with their open items, and no incident is still open.
@@ -319,7 +365,7 @@ export class CloseService {
     return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
   }
 
-  private async business(userId: string, spaceId: string, action: 'ledger.post' | 'ledger.read') {
+  private async business(userId: string, spaceId: string, action: 'ledger.read' | 'period.close' | 'period.reopen') {
     const space = await this.spaces.requirePermission(userId, spaceId, action);
     if (space.kind !== 'business') throw new AppError(HttpStatus.CONFLICT, 'business_only', 'Closing a period belongs to a business.');
     return space;

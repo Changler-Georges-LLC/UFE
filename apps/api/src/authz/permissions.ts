@@ -12,6 +12,9 @@ export const ACTIONS = [
   'ledger.read',
   'ledger.post',
   'ledger.accounts',
+  // US-054 / US-055: fixing a month's figures, and — rarer, owner only — undoing that (FR-110).
+  'period.close',
+  'period.reopen',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -24,6 +27,8 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'ledger.read',
     'ledger.post',
     'ledger.accounts',
+    'period.close',
+    'period.reopen',
   ],
   administrator: [
     'space.read',
@@ -33,6 +38,7 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'ledger.read',
     'ledger.post',
     'ledger.accounts',
+    'period.close',
   ],
   contributor: ['space.read', 'ledger.read', 'ledger.post'],
   viewer: ['space.read', 'ledger.read'],
