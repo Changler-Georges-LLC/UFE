@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { Account, accounts, accountShares, AccountType, AccountVisibility, journalEntries, JournalEntry, journalLines, MoneyKind, ReversalReason, spaces, User } from '../db/schema';
+import { Account, accounts, accountShares, AccountType, AccountVisibility, journalEntries, JournalEntry, journalLines, MoneyKind, ReversalReason, spaces, SpaceKind, User } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
 import { RequestDb } from '../db/request-db';
@@ -147,6 +147,14 @@ function requestHash(input: EntryInput): string {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
+/**
+ * US-046 / FR-091, FR-092: in a business, receivables and payables move only with an invoice or a
+ * bill, so each always equals its open items. A hand-written line to either would break that.
+ */
+const isControlAccount = (a: Account): boolean => a.templateKey === 'receivables' || a.templateKey === 'payables';
+const controlAccountRefusal = (accountId: string) =>
+  new AppError(HttpStatus.BAD_REQUEST, 'control_account', 'Receivables and payables move only through invoices and bills.', { accountId });
+
 @Injectable()
 export class LedgerService {
   constructor(
@@ -235,7 +243,7 @@ export class LedgerService {
     if (replay) return this.replayOrConflict(replay, hash);
 
     this.assertBalanced(input.lines);
-    await this.assertPostable(actor.id, spaceId, input.lines);
+    await this.assertPostable(actor.id, spaceId, input.lines, space.kind);
 
     try {
       const entryId = await this.db.transaction(async (tx) => {
@@ -319,6 +327,11 @@ export class LedgerService {
       .from(journalLines)
       .where(eq(journalLines.entryId, entryId))
       .orderBy(asc(journalLines.lineNo));
+    if (space.kind === 'business') {
+      const touched = await this.db.select().from(accounts).where(inArray(accounts.id, originalLines.map((l) => l.accountId)));
+      const control = touched.find(isControlAccount);
+      if (control) throw controlAccountRefusal(control.id);
+    }
 
     try {
       const reversalId = await this.db.transaction(async (tx) => {
@@ -478,7 +491,7 @@ export class LedgerService {
     }
   }
 
-  private async assertPostable(userId: string, spaceId: string, lines: LineInput[]): Promise<void> {
+  private async assertPostable(userId: string, spaceId: string, lines: LineInput[], kind?: SpaceKind): Promise<void> {
     const ids = [...new Set(lines.map((l) => l.accountId))];
     const found = await this.db
       .select()
@@ -495,6 +508,7 @@ export class LedgerService {
           accountId: id,
         });
       }
+      if (kind === 'business' && isControlAccount(account)) throw controlAccountRefusal(id);
     }
   }
 

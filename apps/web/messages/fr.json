@@ -1967,5 +1967,19 @@
       "note": "Écrivez le motif.",
       "generic": "Enregistrement impossible. Réessayez."
     }
+  },
+  "controls": {
+    "title": "Contrôles",
+    "ok": "Les créances et les dettes fournisseurs correspondent aux factures ouvertes. Vérifié après chaque écriture.",
+    "blocked": "Un compte de contrôle ne correspond plus à ses factures ouvertes. Rien n’est enregistré dans cette entreprise tant que ce n’est pas corrigé.",
+    "drift": "{control} : le grand livre indique {ledger}, les factures ouvertes totalisent {open}.",
+    "recheck": "Vérifier à nouveau",
+    "checking": "Vérification…",
+    "stillWrong": "Toujours pas d’accord. Corrigez l’écart et vérifiez à nouveau.",
+    "error": "Vérification impossible. Réessayez.",
+    "names": {
+      "receivables": "Créances clients",
+      "payables": "Dettes fournisseurs"
+    }
   }
 }

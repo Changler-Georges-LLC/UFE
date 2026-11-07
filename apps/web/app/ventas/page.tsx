@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ControlsCard } from '@/components/ControlsCard';
 import { InvoicePayment } from '@/components/InvoicePayment';
 import { SaleForm } from '@/components/SaleForm';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
-import type { CustomerView, SalesMonth } from '@/lib/sales';
+import type { ControlsView, CustomerView, SalesMonth } from '@/lib/sales';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
@@ -26,12 +27,13 @@ export default async function SalesPage() {
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
   const { space, permissions } = detail.data;
-  const [monthRes, customersRes, accountsRes] = await Promise.all([
+  const [monthRes, customersRes, accountsRes, controlsRes] = await Promise.all([
     apiGet<SalesMonth>(`/v1/spaces/${spaceId}/sales`),
     apiGet<{ customers: CustomerView[] }>(`/v1/spaces/${spaceId}/customers`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
+    apiGet<ControlsView>(`/v1/spaces/${spaceId}/controls`),
   ]);
-  if (!monthRes.ok || !customersRes.ok || !accountsRes.ok) redirect('/inicio');
+  if (!monthRes.ok || !customersRes.ok || !accountsRes.ok || !controlsRes.ok) redirect('/inicio');
   const month = monthRes.data;
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
   const day = (iso: string) =>
@@ -40,6 +42,16 @@ export default async function SalesPage() {
   const monthName = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${month.month}-01T00:00:00Z`),
   );
+  const controls = controlsRes.data;
+  // Amounts are formatted here, on the server, so the card stays a thin client component.
+  const controlMoney: Record<string, string> = Object.fromEntries([
+    ...controls.controls.map((c) => [c.control, money(c.ledgerMinor)]),
+    ...controls.incidents.flatMap((i) => [
+      [`i:${i.id}:l`, money(i.ledgerMinor)],
+      [`i:${i.id}:o`, money(i.openItemsMinor)],
+    ]),
+  ]);
+  const controlsCard = <ControlsCard spaceId={spaceId} view={controls} money={controlMoney} canPost={permissions.canPost} m={m.controls} />;
   const moneyAccounts = accountsRes.data.accounts.filter((a) => a.moneyKind && a.moneyKind !== 'credit_card' && !a.isGroup && !a.archived);
 
   return (
@@ -53,6 +65,8 @@ export default async function SalesPage() {
       </div>
       <div className="dash-grid">
         <div className="stack-lg">
+          {/* US-046: a drift blocks every posting, so it comes first. */}
+          {controls.blocked && controlsCard}
           {/* FR-085: revenue is not cash — the split is the point. */}
           <section className="card wide-card" aria-labelledby="sales-month-title">
             <h2 id="sales-month-title">{format(t.month, { month: monthName })}</h2>
@@ -143,6 +157,7 @@ export default async function SalesPage() {
               </ul>
             )}
           </section>
+          {!controls.blocked && controlsCard}
         </div>
         {permissions.canPost && (
           <div className="stack-lg side-stack">

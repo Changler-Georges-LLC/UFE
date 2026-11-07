@@ -1967,5 +1967,19 @@
       "note": "Write the reason.",
       "generic": "Couldn't save. Try again."
     }
+  },
+  "controls": {
+    "title": "Controls",
+    "ok": "Receivables and payables match the open invoices and bills. Checked after every posting.",
+    "blocked": "A control account no longer matches its open items. Nothing posts in this business until it's fixed.",
+    "drift": "{control}: the ledger says {ledger}, open items add up to {open}.",
+    "recheck": "Check again",
+    "checking": "Checking…",
+    "stillWrong": "Still doesn't match. Fix the difference and check again.",
+    "error": "Couldn't check. Try again.",
+    "names": {
+      "receivables": "Receivables",
+      "payables": "Payables"
+    }
   }
 }
