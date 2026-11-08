@@ -27,6 +27,6 @@ import { SignInService } from './sign-in.service';
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
-  exports: [SessionService],
+  exports: [SessionService, RateLimitService],
 })
 export class AuthModule {}

@@ -26,6 +26,15 @@ export interface ExpiringItem {
   when: 'soon' | 'today' | 'late';
 }
 
+/**
+ * US-068 / FR-137: what is kept after an account is deleted, and for how long. The same list is stated
+ * before the deletion (web) and after it (email), so what was promised is what is told.
+ */
+export const RETAINED_AFTER_DELETION = ['audit_trail', 'deletion_record', 'others_spaces'] as const;
+export type RetainedItem = (typeof RETAINED_AFTER_DELETION)[number];
+/** The legal retention period for what is kept, in years; then it is removed too. */
+export const RETENTION_YEARS = 10;
+
 export type EmailJob =
   | {
       kind: 'verify-email';
@@ -85,4 +94,21 @@ export type EmailJob =
       locale: Locale;
       changedAt: string;
       forgotUrl: string;
+    }
+  | {
+      /** US-068: the first step is done; the deletion happens on `scheduledFor` unless cancelled. */
+      kind: 'account-deletion-scheduled';
+      to: string;
+      locale: Locale;
+      scheduledFor: string;
+      cancelUrl: string;
+    }
+  | {
+      /** US-068 / AC-12.4: the account and its spaces are gone; this is what remains, and for how long. */
+      kind: 'account-deleted';
+      to: string;
+      locale: Locale;
+      deletedAt: string;
+      retained: RetainedItem[];
+      retentionYears: number;
     };

@@ -9,6 +9,6 @@ import { SpacesService } from './spaces.service';
   imports: [MailModule],
   controllers: [SpacesController, InvitationsController],
   providers: [SpacesService, InvitationsService],
-  exports: [SpacesService],
+  exports: [SpacesService, InvitationsService],
 })
 export class SpacesModule {}

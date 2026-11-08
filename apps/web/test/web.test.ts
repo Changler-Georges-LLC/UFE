@@ -1,7 +1,8 @@
-import { DENOMINATIONS, denominationTotal, LOCALES } from '@ufe/shared';
+import { DENOMINATIONS, denominationTotal, LOCALES, RETAINED_AFTER_DELETION } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
 import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
+import { DELETION_ERRORS } from '@/lib/deletion';
 import { parseError, postJson, sendJson } from '@/lib/api';
 import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
@@ -919,6 +920,9 @@ describe('US-047 stock on the page', () => {
       expect(Object.keys(MESSAGES[locale].audit.actions).sort()).toEqual(['delete', 'insert', 'update']);
       expect(auditHref('journal_entries', 'abc')).toBe('/libro/asientos/abc');
       expect(auditHref('customers', 'abc')).toBeNull();
+      // US-068: every deletion refusal and every kept item has words.
+      expect(Object.keys(MESSAGES[locale].deletion.errors).sort()).toEqual([...DELETION_ERRORS, 'generic'].sort());
+      expect(Object.keys(MESSAGES[locale].deletion.retained).sort()).toEqual([...RETAINED_AFTER_DELETION].sort());
       // US-066: every refusal a restore can give has words, and so does anything else.
       expect(Object.keys(MESSAGES[locale].exportData.restore.errors).sort()).toEqual([...RESTORE_ERRORS, 'generic'].sort());
       // US-059: every path and step of onboarding has words.

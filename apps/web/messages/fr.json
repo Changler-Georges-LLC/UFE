@@ -2981,5 +2981,67 @@
       "memberships": "Membres",
       "period_closes": "Clôtures"
     }
+  },
+  "deletion": {
+    "back": "← Accueil",
+    "password": "Votre mot de passe",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "working": "Un instant…",
+    "exportTitle": "D'abord, emportez vos données",
+    "exportHelp": "Téléchargez tout avant de supprimer : un ZIP avec chaque enregistrement, chaque document et des tableurs. Gratuit.",
+    "exportAll": "Télécharger toutes mes données",
+    "counts": "Écritures : {entries} · Documents : {documents}",
+    "others": "Autres personnes : {n}",
+    "retainedTitle": "Ce qui est conservé ({years} ans, selon la loi)",
+    "retained": {
+      "audit_trail": "L'historique des modifications de vos espaces : qui a modifié quoi et quand, sous forme de références seulement, sans montants ni noms.",
+      "deletion_record": "Une trace de votre demande de suppression et de son exécution, avec les dates.",
+      "others_spaces": "Ce que vous avez enregistré dans les espaces d'autres personnes reste dans leurs livres, attribué à un ancien membre, sans votre adresse."
+    },
+    "account": {
+      "link": "Supprimer mon compte",
+      "title": "Supprimer mon compte",
+      "lead": "Cela se fait en deux étapes : aujourd'hui vous le demandez avec votre mot de passe ; dans {days} jours il est supprimé. D'ici là vous pouvez annuler.",
+      "scheduledTitle": "Votre compte va être supprimé",
+      "scheduled": "Votre compte et vos espaces seront supprimés le {date}. D'ici là rien ne change.",
+      "cancel": "Annuler la suppression",
+      "blocked": "Nous n'avons pas pu supprimer votre compte : quelqu'un a rejoint un de vos espaces pendant l'attente. Retirez ces personnes et redemandez.",
+      "goesTitle": "Ce qui est supprimé",
+      "signIn": "Votre accès : votre adresse et votre mot de passe n'existent plus dans UFE.",
+      "leavesTitle": "Les espaces que vous quittez",
+      "leavesHelp": "Ils ne sont pas à vous : vous les quittez. Ce que vous y avez enregistré reste dans leurs livres.",
+      "confirmTitle": "Confirmer",
+      "blockersHelp": "D'abord, retirez les autres personnes de ces espaces qui sont à vous (ou supprimez ces espaces) :",
+      "understand": "Je comprends que dans {days} jours mon compte et mes espaces sont supprimés et ne peuvent pas être récupérés.",
+      "confirm": "Demander la suppression"
+    },
+    "space": {
+      "link": "Supprimer cet espace",
+      "title": "Supprimer un espace",
+      "titleOf": "Supprimer « {space} »",
+      "ownerOnly": "Seule la personne propriétaire d'un espace peut le supprimer.",
+      "personal": "Votre espace personnel n'est pas supprimé seul : il l'est avec votre compte. Pour partir, téléchargez vos données et supprimez votre compte.",
+      "exportOne": "Télécharger {space}",
+      "goesTitle": "Ce qui est supprimé",
+      "now": "Il est supprimé immédiatement : chaque écriture, compte, document et enregistrement de cet espace. C'est irréversible.",
+      "trail": "Une ligne reste dans l'historique : que l'espace a été supprimé, quand et par qui.",
+      "confirmTitle": "Confirmer",
+      "members": "Il y a d'autres personnes dans cet espace ({n}). Retirez-les avant de le supprimer.",
+      "understand": "Je comprends que cet espace et tout son contenu sont supprimés maintenant et ne peuvent pas être récupérés.",
+      "confirm": "Supprimer l'espace"
+    },
+    "errors": {
+      "wrong_password": "Ce n'est pas votre mot de passe.",
+      "export_not_offered": "Rouvrez cette page : le téléchargement de vos données doit d'abord vous être proposé.",
+      "owned_space_has_members": "Il y a des personnes dans vos espaces. Retirez-les d'abord.",
+      "deletion_already_scheduled": "Votre compte va déjà être supprimé.",
+      "space_has_members": "Il y a d'autres personnes dans cet espace.",
+      "personal_space_not_deletable": "Votre espace personnel n'est supprimé qu'avec votre compte.",
+      "rate_limited": "Trop de tentatives. Attendez quelques minutes.",
+      "generic": "Cela n'a pas marché. Réessayez."
+    },
+    "banner": "Votre compte sera supprimé le {date}.",
+    "bannerLink": "Voir ou annuler"
   }
 }

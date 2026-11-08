@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { DeletionState } from '@/lib/deletion';
 import { redirect } from 'next/navigation';
 import { AvailablePanel } from '@/components/AvailablePanel';
 import { ComingDueCard } from '@/components/ComingDueCard';
@@ -25,6 +26,9 @@ export default async function SignedInHome({
   // US-059: someone with nothing recorded anywhere starts with onboarding, not an empty screen.
   const onboardingRes = await apiGet<{ onboarding: OnboardingView }>('/v1/onboarding');
   const onboarding = onboardingRes.ok ? onboardingRes.data.onboarding : null;
+  // US-068: a deletion on its way is never a surprise — it shows here until it happens or is cancelled.
+  const deletionRes = await apiGet<{ state: DeletionState | null }>('/v1/me/deletion/state');
+  const deletion = deletionRes.ok ? deletionRes.data.state : null;
   if (onboarding?.status === 'not_started' && onboarding.fresh) redirect('/bienvenida');
   const [spaces, locale] = await Promise.all([getSpaces(), getLocale()]);
   const m = MESSAGES[locale];
@@ -71,6 +75,14 @@ export default async function SignedInHome({
         </div>
       </div>
 
+      {deletion?.status === 'scheduled' && (
+        <div className="notice notice-error" role="status">
+          {format(m.deletion.banner, {
+            date: new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(deletion.scheduledFor)),
+          })}{' '}
+          <Link href="/cuenta/eliminar">{m.deletion.bannerLink}</Link>
+        </div>
+      )}
       {/* FR-120: onboarding left part-way is one action from where it was left. */}
       {onboarding?.status === 'in_progress' && (
         <div className="notice" role="status">
@@ -136,6 +148,14 @@ export default async function SignedInHome({
                   {m.audit.link}
                 </Link>
               )}
+              {active?.role === 'owner' && active.kind !== 'personal' && (
+                <Link href="/espacio/eliminar" className="btn btn-ghost">
+                  {m.deletion.space.link}
+                </Link>
+              )}
+              <Link href="/cuenta/eliminar" className="btn btn-ghost">
+                {m.deletion.account.link}
+              </Link>
               <Link href="/evidencia" className="btn btn-ghost">
                 {m.evidence.link}
               </Link>

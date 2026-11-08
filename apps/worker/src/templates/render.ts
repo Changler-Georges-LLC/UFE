@@ -20,7 +20,7 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function layout(paragraphs: string[], button: { label: string; url: string }, footer: string[]): string {
+function layout(paragraphs: string[], button: { label: string; url: string } | null, footer: string[]): string {
   const p = (text: string) =>
     `<p style="margin:0 0 16px;font:15px/1.5 Inter,Arial,sans-serif;color:#0E1A2B">${escapeHtml(text)}</p>`;
   const small = (text: string) =>
@@ -30,10 +30,13 @@ function layout(paragraphs: string[], button: { label: string; url: string }, fo
     '<div style="max-width:520px;margin:0 auto;background:#FFFFFF;border-radius:20px;padding:32px">',
     '<p style="margin:0 0 24px;font:800 22px Arial,sans-serif;color:#0E1A2B">UFE</p>',
     ...paragraphs.map(p),
-    `<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#2346D8;color:#FFFFFF;text-decoration:none;font:600 15px Inter,Arial,sans-serif;padding:14px 22px;border-radius:12px">${escapeHtml(button.label)}</a></p>`,
+    button &&
+      `<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#2346D8;color:#FFFFFF;text-decoration:none;font:600 15px Inter,Arial,sans-serif;padding:14px 22px;border-radius:12px">${escapeHtml(button.label)}</a></p>`,
     ...footer.map(small),
     '</div></body></html>',
-  ].join('');
+  ]
+    .filter(Boolean)
+    .join('');
 }
 
 /** Minor units as money in the reader's language, exactly: Intl takes the decimal string, so no float rounding. */
@@ -140,6 +143,27 @@ export function renderEmail(job: EmailJob): RenderedEmail {
         subject: c.subject,
         text: [body, '', c.notYou, `${c.button}: ${job.forgotUrl}`, '', m.signature].join('\n'),
         html: layout([body, c.notYou], { label: c.button, url: job.forgotUrl }, [m.signature]),
+      };
+    }
+    case 'account-deletion-scheduled': {
+      const d = m.deletionScheduled;
+      const body = d.body(formatWhen(m.intlLocale, job.scheduledFor));
+      return {
+        to: job.to,
+        subject: d.subject,
+        text: [body, '', d.cancel, `${d.button}: ${job.cancelUrl}`, '', d.notYou, '', m.signature].join('\n'),
+        html: layout([body, d.cancel], { label: d.button, url: job.cancelUrl }, [d.notYou, m.signature]),
+      };
+    }
+    case 'account-deleted': {
+      const d = m.accountDeleted;
+      const body = d.body(formatWhen(m.intlLocale, job.deletedAt));
+      const kept = job.retained.map((k) => `• ${d.retained[k]}`);
+      return {
+        to: job.to,
+        subject: d.subject,
+        text: [body, '', d.retainedIntro(job.retentionYears), ...kept, '', d.goodbye, '', m.signature].join('\n'),
+        html: layout([body, d.retainedIntro(job.retentionYears), ...kept], null, [d.goodbye, m.signature]),
       };
     }
   }

@@ -18,3 +18,22 @@ export async function runReminders(apiUrl: string, token: string, fetchFn: typeo
   if (!res.ok) throw new Error(`reminder run failed: HTTP ${res.status}`);
   return (await res.json()) as ReminderRunResult;
 }
+
+export interface DeletionRunResult {
+  completed: number;
+  blocked: number;
+  expired: number;
+}
+
+/**
+ * US-068 / AC-12.4: on the same daily schedule, carry out the account deletions whose delay has passed,
+ * and remove what was kept once its retention period ends. The API does the work; this only asks.
+ */
+export async function runDeletions(apiUrl: string, token: string, fetchFn: typeof fetch = fetch): Promise<DeletionRunResult> {
+  const res = await fetchFn(new URL('/v1/internal/deletions/run', apiUrl), {
+    method: 'POST',
+    headers: { 'x-internal-token': token },
+  });
+  if (!res.ok) throw new Error(`deletion run failed: HTTP ${res.status}`);
+  return (await res.json()) as DeletionRunResult;
+}

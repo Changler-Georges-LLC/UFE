@@ -1,4 +1,4 @@
-import type { Locale } from '@ufe/shared';
+import type { Locale, RetainedItem } from '@ufe/shared';
 
 /** Ends a sentence with one period, even when it already ends in an abbreviation such as "p. m.". */
 export function sentence(text: string): string {
@@ -34,6 +34,21 @@ export interface EmailMessages {
     body: (when: string) => string;
     notYou: string;
     button: string;
+  };
+  /** US-068: the deletion, asked for and then done. */
+  deletionScheduled: {
+    subject: string;
+    body: (when: string) => string;
+    cancel: string;
+    button: string;
+    notYou: string;
+  };
+  accountDeleted: {
+    subject: string;
+    body: (when: string) => string;
+    retainedIntro: (years: number) => string;
+    retained: Record<RetainedItem, string>;
+    goodbye: string;
   };
   /** US-027: what is coming due, so it can be paid before it is late. */
   obligationsDue: {
@@ -97,6 +112,24 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       notYou: 'Si no fuiste tú, restablécela ahora mismo.',
       button: 'Restablecer mi contraseña',
     },
+    deletionScheduled: {
+      subject: 'Pediste eliminar tu cuenta de UFE',
+      body: (when) => `${sentence(`Tu cuenta y tus espacios se eliminarán el ${when}`)} Hasta entonces todo sigue igual y puedes descargar tus datos.`,
+      cancel: 'Si cambias de idea, cancela la eliminación antes de esa fecha.',
+      button: 'Ver o cancelar la eliminación',
+      notYou: 'Si no fuiste tú, cancélala y cambia tu contraseña.',
+    },
+    accountDeleted: {
+      subject: 'Tu cuenta de UFE fue eliminada',
+      body: (when) => `${sentence(`Eliminamos tu cuenta y tus espacios el ${when}`)} Ya no puedes entrar con este correo.`,
+      retainedIntro: (years) => `Esto se conserva durante el plazo legal de ${years} años y después se elimina:`,
+      retained: {
+        audit_trail: 'El historial de cambios de tus espacios: quién cambió qué y cuándo, solo con referencias, sin cifras ni nombres.',
+        deletion_record: 'Un registro de que pediste y completamos la eliminación, con sus fechas.',
+        others_spaces: 'Lo que registraste en espacios de otras personas sigue en sus libros, atribuido a un ex miembro, sin tu correo.',
+      },
+      goodbye: 'Gracias por haber usado UFE.',
+    },
     obligationsDue: {
       subject: (count, space) => (count === 1 ? `Tienes 1 pago por hacer en ${space}` : `Tienes ${count} pagos por hacer en ${space}`),
       intro: (space) => `Esto vence pronto o ya se pasó de fecha en ${space}:`,
@@ -157,6 +190,24 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       notYou: 'If this was not you, reset it right away.',
       button: 'Reset my password',
     },
+    deletionScheduled: {
+      subject: 'You asked to delete your UFE account',
+      body: (when) => `${sentence(`Your account and your spaces will be deleted on ${when}`)} Until then nothing changes, and you can download your data.`,
+      cancel: 'If you change your mind, cancel the deletion before that date.',
+      button: 'See or cancel the deletion',
+      notYou: 'If this was not you, cancel it and change your password.',
+    },
+    accountDeleted: {
+      subject: 'Your UFE account was deleted',
+      body: (when) => `${sentence(`We deleted your account and your spaces on ${when}`)} You can no longer sign in with this email.`,
+      retainedIntro: (years) => `This is kept for the legal period of ${years} years, then deleted:`,
+      retained: {
+        audit_trail: 'The change history of your spaces: who changed what and when, as references only, with no figures or names.',
+        deletion_record: 'A record that you asked for the deletion and that we carried it out, with the dates.',
+        others_spaces: "What you recorded in other people's spaces stays in their books, attributed to a former member, without your email.",
+      },
+      goodbye: 'Thank you for using UFE.',
+    },
     obligationsDue: {
       subject: (count, space) => (count === 1 ? `You have 1 payment to make in ${space}` : `You have ${count} payments to make in ${space}`),
       intro: (space) => `Coming due soon or already past its date in ${space}:`,
@@ -215,6 +266,24 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       body: (when) => `${sentence(`Le mot de passe de votre compte a changé le ${when}`)} Nous vous avons déconnecté de tous vos appareils.`,
       notYou: "Si ce n'était pas vous, réinitialisez-le immédiatement.",
       button: 'Réinitialiser mon mot de passe',
+    },
+    deletionScheduled: {
+      subject: 'Vous avez demandé la suppression de votre compte UFE',
+      body: (when) => `${sentence(`Votre compte et vos espaces seront supprimés le ${when}`)} D'ici là rien ne change, et vous pouvez télécharger vos données.`,
+      cancel: "Si vous changez d'avis, annulez la suppression avant cette date.",
+      button: 'Voir ou annuler la suppression',
+      notYou: "Si ce n'était pas vous, annulez-la et changez votre mot de passe.",
+    },
+    accountDeleted: {
+      subject: 'Votre compte UFE a été supprimé',
+      body: (when) => `${sentence(`Nous avons supprimé votre compte et vos espaces le ${when}`)} Vous ne pouvez plus vous connecter avec cette adresse.`,
+      retainedIntro: (years) => `Ceci est conservé pendant la durée légale de ${years} ans, puis supprimé :`,
+      retained: {
+        audit_trail: "L'historique des modifications de vos espaces : qui a modifié quoi et quand, sous forme de références seulement, sans montants ni noms.",
+        deletion_record: 'Une trace de votre demande de suppression et de son exécution, avec les dates.',
+        others_spaces: "Ce que vous avez enregistré dans les espaces d'autres personnes reste dans leurs livres, attribué à un ancien membre, sans votre adresse.",
+      },
+      goodbye: "Merci d'avoir utilisé UFE.",
     },
     obligationsDue: {
       subject: (count, space) => (count === 1 ? `1 paiement à faire dans ${space}` : `${count} paiements à faire dans ${space}`),

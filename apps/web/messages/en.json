@@ -2981,5 +2981,67 @@
       "memberships": "Members",
       "period_closes": "Closes"
     }
+  },
+  "deletion": {
+    "back": "← Home",
+    "password": "Your password",
+    "show": "Show",
+    "hide": "Hide",
+    "working": "One moment…",
+    "exportTitle": "First, take your data",
+    "exportHelp": "Download everything before deleting: a ZIP with every record, every document and spreadsheets. Free.",
+    "exportAll": "Download all my data",
+    "counts": "Entries: {entries} · Documents: {documents}",
+    "others": "Other people: {n}",
+    "retainedTitle": "What is kept ({years} years, by law)",
+    "retained": {
+      "audit_trail": "The change history of your spaces: who changed what and when, as references only, with no figures or names.",
+      "deletion_record": "A record that you asked for the deletion and that we carried it out, with the dates.",
+      "others_spaces": "What you recorded in other people's spaces stays in their books, attributed to a former member, without your email."
+    },
+    "account": {
+      "link": "Delete my account",
+      "title": "Delete my account",
+      "lead": "It happens in two steps: today you ask, with your password; in {days} days it is deleted. Until then you can cancel.",
+      "scheduledTitle": "Your account is going to be deleted",
+      "scheduled": "Your account and your spaces will be deleted on {date}. Until then nothing changes.",
+      "cancel": "Cancel the deletion",
+      "blocked": "We could not delete your account: someone joined one of your spaces while you waited. Remove them and ask again.",
+      "goesTitle": "What is deleted",
+      "signIn": "Your sign-in: your email and password no longer exist in UFE.",
+      "leavesTitle": "The spaces you leave",
+      "leavesHelp": "They are not yours: you leave them. What you recorded there stays in their books.",
+      "confirmTitle": "Confirm",
+      "blockersHelp": "First, remove the other people from these spaces of yours (or delete those spaces):",
+      "understand": "I understand that in {days} days my account and my spaces are deleted and cannot be recovered.",
+      "confirm": "Ask for the deletion"
+    },
+    "space": {
+      "link": "Delete this space",
+      "title": "Delete a space",
+      "titleOf": "Delete “{space}”",
+      "ownerOnly": "Only a space's owner can delete it.",
+      "personal": "Your personal space is not deleted on its own: it is deleted with your account. If you want to leave, download your data and delete your account.",
+      "exportOne": "Download {space}",
+      "goesTitle": "What is deleted",
+      "now": "It is deleted right away: every entry, account, document and record in this space. It cannot be undone.",
+      "trail": "One line stays in the history: that the space was deleted, when, and by whom.",
+      "confirmTitle": "Confirm",
+      "members": "There are other people in this space ({n}). Remove them before deleting it.",
+      "understand": "I understand that this space and everything in it are deleted now and cannot be recovered.",
+      "confirm": "Delete the space"
+    },
+    "errors": {
+      "wrong_password": "That is not your password.",
+      "export_not_offered": "Open this page again: your data must be offered for download first.",
+      "owned_space_has_members": "There are people in spaces of yours. Remove them first.",
+      "deletion_already_scheduled": "Your account is already going to be deleted.",
+      "space_has_members": "There are other people in this space.",
+      "personal_space_not_deletable": "Your personal space is deleted only with your account.",
+      "rate_limited": "Too many attempts. Wait a few minutes.",
+      "generic": "That did not work. Try again."
+    },
+    "banner": "Your account will be deleted on {date}.",
+    "bannerLink": "See or cancel"
   }
 }

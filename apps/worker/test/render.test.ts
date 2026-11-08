@@ -1,4 +1,4 @@
-import { type EmailJob, LOCALES } from '@ufe/shared';
+import { type EmailJob, LOCALES, RETAINED_AFTER_DELETION } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
 import { renderEmail } from '../src/templates/render';
 
@@ -89,6 +89,24 @@ describe('password emails', () => {
   });
 });
 
+describe('account deletion emails (US-068)', () => {
+  it('the first step says when, and how to cancel', () => {
+    const email = renderEmail({ kind: 'account-deletion-scheduled', to: 'maria@example.com', locale: 'es', scheduledFor: '2026-11-28T15:00:00.000Z', cancelUrl: 'https://app.ufe.test/cuenta/eliminar' });
+    expect(email.subject).toBe('Pediste eliminar tu cuenta de UFE');
+    expect(email.text).toMatch(/28 de noviembre de 2026/);
+    expect(email.html).toContain('href="https://app.ufe.test/cuenta/eliminar"');
+  });
+
+  it('AC-12.4: once done, it lists exactly what remains and for how long — every item, in every language', () => {
+    for (const locale of LOCALES) {
+      const email = renderEmail({ kind: 'account-deleted', to: 'maria@example.com', locale, deletedAt: '2026-11-28T15:00:00.000Z', retained: [...RETAINED_AFTER_DELETION], retentionYears: 10 });
+      expect(email.text).toMatch(/10/);
+      expect(email.text.split('\n').filter((l) => l.startsWith('• '))).toHaveLength(RETAINED_AFTER_DELETION.length);
+      expect(email.html).not.toContain('<a href');
+    }
+  });
+});
+
 describe('space invitation email', () => {
   const job = {
     kind: 'space-invitation' as const,
@@ -139,6 +157,8 @@ describe('punctuation', () => {
       acceptUrl: 'https://x.test/i',
       expiresAt: evening,
     },
+    { kind: 'account-deletion-scheduled' as const, to: 'a@b.do', scheduledFor: evening, cancelUrl: 'https://x.test/c' },
+    { kind: 'account-deleted' as const, to: 'a@b.do', deletedAt: evening, retained: [...RETAINED_AFTER_DELETION], retentionYears: 10 },
   ];
 
   it.each(LOCALES.flatMap((locale) => jobs.map((job) => [locale, job.kind, job] as const)))(
