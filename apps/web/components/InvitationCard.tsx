@@ -33,6 +33,8 @@ export function InvitationCard({ token, invitation, signedInEmail, locale, m, ro
   const [busy, setBusy] = useState<'accept' | 'decline' | 'signout' | null>(null);
   const [declined, setDeclined] = useState(false);
   const [failed, setFailed] = useState(false);
+  // US-079: the space went to Gratis after the invitation was sent — say so, rather than a generic failure.
+  const [onGratis, setOnGratis] = useState(false);
 
   if (!token || !invitation) {
     return <Notice tone="orange" title={m.invalidTitle} body={m.invalidBody} home={m.goHome} />;
@@ -72,6 +74,7 @@ export function InvitationCard({ token, invitation, signedInEmail, locale, m, ro
     } else {
       // A state change since the page loaded (expired, cancelled) is shown by reloading it.
       if (result.status === 409 || result.status === 410) router.refresh();
+      else if (result.error.code === 'plan_required') setOnGratis(true);
       else setFailed(true);
     }
     setBusy(null);
@@ -103,6 +106,11 @@ export function InvitationCard({ token, invitation, signedInEmail, locale, m, ro
       {failed && (
         <div className="notice notice-error" role="alert">
           {m.error}
+        </div>
+      )}
+      {onGratis && (
+        <div className="notice notice-info" role="alert">
+          {m.onGratis}
         </div>
       )}
 

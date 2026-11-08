@@ -4,6 +4,7 @@ import { hashToken } from '../auth/credentials';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
+import { EntitlementsService } from '../commercial/entitlements.service';
 import { Invitation, invitations, memberships, Role, Space, spaces, User, users } from '../db/schema';
 
 /** What the invitee sees before choosing; `state` folds expiry into the status. */
@@ -30,6 +31,7 @@ export class InvitationResponseService {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
+    private readonly entitlements: EntitlementsService,
   ) {}
 
   async preview(token: string): Promise<InvitationPreview> {
@@ -53,6 +55,10 @@ export class InvitationResponseService {
 
   /** Accepting creates (or restores) the membership with the invited role, in one transaction. */
   async accept(token: string, user: User): Promise<{ spaceId: string; role: Role }> {
+    // US-079 / AC-14.3: on Gratis a household (or business) is one person's — an invitation sent during
+    // the trial cannot add a member once it is over. Checked before the transaction, as the guard would.
+    const [pending] = await this.db.select({ spaceId: invitations.spaceId }).from(invitations).where(eq(invitations.tokenHash, hashToken(token)));
+    if (pending) await this.entitlements.require(pending.spaceId, 'members');
     return this.db.transaction(async (tx) => {
       const invitation = await this.lockOpen(tx, token);
       if (invitation.email !== user.email) {

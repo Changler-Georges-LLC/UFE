@@ -262,7 +262,8 @@
     "invalidTitle": "Este enlace no es válido",
     "invalidBody": "Puede que esté incompleto o que lo hayan reemplazado por una invitación más reciente. Usa el enlace del correo más reciente.",
     "goHome": "Ir al inicio",
-    "error": "Algo salió mal. Inténtalo de nuevo en un momento."
+    "error": "Algo salió mal. Inténtalo de nuevo en un momento.",
+    "onGratis": "Este espacio está ahora en Gratis, y en Gratis no se pueden sumar miembros. Pídele a quien te invitó que active su plan y vuelve a abrir la invitación."
   },
   "accountNames": {
     "group_asset": "Lo que tienes",
