@@ -262,7 +262,8 @@
     "invalidTitle": "This link is not valid",
     "invalidBody": "It may be incomplete, or it was replaced by a newer invitation. Use the link from the most recent email.",
     "goHome": "Go to home",
-    "error": "Something went wrong. Try again in a moment."
+    "error": "Something went wrong. Try again in a moment.",
+    "onGratis": "This space is now on Gratis, and on Gratis no members can be added. Ask the person who invited you to activate their plan, then open the invitation again."
   },
   "accountNames": {
     "group_asset": "What you have",

@@ -262,7 +262,8 @@
     "invalidTitle": "Ce lien n'est pas valide",
     "invalidBody": "Il est peut-être incomplet, ou il a été remplacé par une invitation plus récente. Utilisez le lien du dernier e-mail.",
     "goHome": "Aller à l'accueil",
-    "error": "Une erreur s'est produite. Réessayez dans un instant."
+    "error": "Une erreur s'est produite. Réessayez dans un instant.",
+    "onGratis": "Cet espace est maintenant sur Gratis, et sur Gratis aucun membre ne peut être ajouté. Demandez à la personne qui vous a invité d'activer son plan, puis rouvrez l'invitation."
   },
   "accountNames": {
     "group_asset": "Ce que vous avez",
