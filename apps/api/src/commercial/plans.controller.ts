@@ -84,6 +84,24 @@ export class SubscriptionController {
     return this.billing.attach(auth.user.id, spaceId, body);
   }
 
+  /** US-077: what cancelling does — shown before it is done. */
+  @Get('cancellation')
+  async cancellation(@CurrentSession() auth: ActiveSession, @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string) {
+    return { cancellation: await this.billing.cancellation(auth.user.id, spaceId) };
+  }
+
+  @Post('cancel')
+  @HttpCode(HttpStatus.OK)
+  async cancel(@CurrentSession() auth: ActiveSession, @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string): Promise<{ effectiveOn: string }> {
+    return this.billing.cancel(auth.user.id, spaceId);
+  }
+
+  @Post('resume')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async resume(@CurrentSession() auth: ActiveSession, @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string): Promise<void> {
+    await this.billing.resume(auth.user.id, spaceId);
+  }
+
   @Get('charges')
   async charges(@CurrentSession() auth: ActiveSession, @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string): Promise<{ charges: ChargeView[] }> {
     return { charges: await this.billing.history(auth.user.id, spaceId) };

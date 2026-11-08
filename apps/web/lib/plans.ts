@@ -4,7 +4,8 @@ import type { Capability, Plan } from '@ufe/shared';
 export interface SpacePlan {
   plan: Plan;
   paidPlan: Exclude<Plan, 'gratis'>;
-  status: 'trial' | 'free';
+  status: 'trial' | 'active' | 'free';
+  paidThrough: string | null;
   trialEndsAt: string | null;
   trialDaysLeft: number;
   capabilities: Capability[];

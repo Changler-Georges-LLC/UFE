@@ -7,6 +7,9 @@ import { ReminderToggle } from '@/components/ReminderToggle';
 import { SignOutButtons } from '@/components/SignOutButtons';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { SpacePlan } from '@/lib/plans';
+import type { Subscription } from '@/lib/pricing';
+import { CancelPlan } from '@/components/CancelPlan';
+import { formatMinor } from '@/lib/money';
 import { NEVER_GATED, PLAN_CAPABILITIES } from '@ufe/shared';
 import { getLocale } from '@/lib/locale.server';
 import { apiGet, getCurrentSession, getSpaces } from '@/lib/session.server';
@@ -24,11 +27,14 @@ export default async function SettingsPage() {
   const spaces = await getSpaces();
   const active = spaces.find((s) => s.isActive) ?? spaces[0];
   const manages = active && (active.role === 'owner' || active.role === 'administrator');
-  const [prefs, year, planRes] = await Promise.all([
+  const [prefs, year, planRes, subRes] = await Promise.all([
     apiGet<{ dueReminders: boolean }>('/v1/me/preferences'),
     active?.kind === 'business' && manages ? apiGet<{ review: { period: { fiscalYearStartMonth: number } } }>(`/v1/spaces/${active.id}/periods/year`) : Promise.resolve(null),
     active ? apiGet<{ plan: SpacePlan }>(`/v1/spaces/${active.id}/plan`) : Promise.resolve(null),
+    active?.role === 'owner' ? apiGet<{ subscription: Subscription | null }>(`/v1/spaces/${active.id}/subscription`) : Promise.resolve(null),
   ]);
+  const sub = subRes?.ok ? subRes.data.subscription : null;
+  const openSub = sub && ['awaiting_payment', 'active', 'past_due'].includes(sub.status) ? sub : null;
   const plan = planRes?.ok ? planRes.data.plan : null;
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(iso));
@@ -64,10 +70,25 @@ export default async function SettingsPage() {
           {plan && (
             <section className="card wide-card" id="plan" aria-labelledby="plan-title">
               <h2 id="plan-title">{m.plans.title}</h2>
+              {openSub && (
+                <>
+                  <p>
+                    {format(m.pricing.order, {
+                      plan: m.plans.names[openSub.plan],
+                      amount: formatMinor(openSub.amountMinor, openSub.currency, locale),
+                      every: m.pricing.every[openSub.cadence],
+                      method: m.pricing.methods[openSub.method].toLowerCase(),
+                    })}
+                  </p>
+                  <CancelPlan spaceId={active!.id} cancelAt={openSub.cancelAt} plan={m.plans.names[openSub.plan]} m={m.plans.cancel} locale={locale} />
+                </>
+              )}
               <p>
-                {plan.status === 'trial'
-                  ? format(m.plans.statusTrial, { plan: m.plans.names[plan.paidPlan], date: day(plan.trialEndsAt!) })
-                  : format(m.plans.statusFree, { plan: m.plans.names[plan.paidPlan] })}
+                {plan.status === 'active'
+                  ? format(m.plans.statusActive, { plan: m.plans.names[plan.paidPlan], date: day(`${plan.paidThrough}T12:00:00Z`) })
+                  : plan.status === 'trial'
+                    ? format(m.plans.statusTrial, { plan: m.plans.names[plan.paidPlan], date: day(plan.trialEndsAt!) })
+                    : format(m.plans.statusFree, { plan: m.plans.names[plan.paidPlan] })}
               </p>
               <h3>{format(m.plans.unlocksTitle, { plan: m.plans.names[plan.paidPlan] })}</h3>
               <ul className="stack">

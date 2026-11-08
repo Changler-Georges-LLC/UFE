@@ -71,6 +71,46 @@ export class BillingService {
     return { startsOn, charges: schedule(sub.cadence as Cadence, sub.amountMinor, startsOn, 4, anchor).map(slotView), card: { brand: mandate.brand, last4: mandate.last4 } };
   }
 
+  /**
+   * US-077 / FR-158: what cancelling would do, shown before it is done — the day it takes effect (the end
+   * of what is already paid, or today when nothing is), and that nothing is deleted.
+   */
+  async cancellation(userId: string, spaceId: string): Promise<{ effectiveOn: string; immediate: boolean; dataKept: true; chargesStop: true }> {
+    await this.spaces.requirePermission(userId, spaceId, 'space.billing');
+    const { sub, today } = await this.open(spaceId);
+    const effectiveOn = sub.paidThrough && sub.paidThrough > today ? sub.paidThrough : today;
+    return { effectiveOn, immediate: effectiveOn === today, dataKept: true, chargesStop: true };
+  }
+
+  /** Self-service, no one to call: no charge from now on; the plan lasts until the paid period ends. */
+  async cancel(userId: string, spaceId: string): Promise<{ effectiveOn: string }> {
+    const { effectiveOn, immediate } = await this.cancellation(userId, spaceId);
+    const { sub } = await this.open(spaceId);
+    await this.db
+      .update(subscriptions)
+      .set({ cancelAt: effectiveOn, cancelledAt: this.clock.now(), ...(immediate ? { status: 'cancelled' as const } : {}) })
+      .where(eq(subscriptions.id, sub.id));
+    return { effectiveOn };
+  }
+
+  /** Changed your mind before the date: the plan simply continues — nothing is charged twice. */
+  async resume(userId: string, spaceId: string): Promise<void> {
+    await this.spaces.requirePermission(userId, spaceId, 'space.billing');
+    const { sub } = await this.open(spaceId);
+    if (!sub.cancelAt) throw new AppError(HttpStatus.CONFLICT, 'not_cancelled', 'This subscription is not cancelled.');
+    await this.db.update(subscriptions).set({ cancelAt: null, cancelledAt: null }).where(eq(subscriptions.id, sub.id));
+  }
+
+  private async open(spaceId: string) {
+    const [row] = await this.db
+      .select({ sub: subscriptions, timezone: spaces.timezone })
+      .from(subscriptions)
+      .innerJoin(spaces, eq(spaces.id, subscriptions.spaceId))
+      .where(and(eq(subscriptions.spaceId, spaceId), inArray(subscriptions.status, ['awaiting_payment', 'active', 'past_due'])));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'no_subscription', 'This space has no subscription to cancel.');
+    return { sub: row.sub, today: this.today(row.timezone) };
+  }
+
   async history(userId: string, spaceId: string): Promise<ChargeView[]> {
     await this.spaces.requirePermission(userId, spaceId, 'space.billing');
     const rows = await this.db.select().from(charges).where(eq(charges.spaceId, spaceId)).orderBy(charges.periodStart);
@@ -98,8 +138,14 @@ export class BillingService {
       const mandate = sub?.mandate;
       const startsOn = sub?.startsOn;
       if (!row || !sub || !mandate || !startsOn) continue;
-      const slot = periodAt(sub.cadence as Cadence, sub.amountMinor, startsOn, this.today(row.timezone), (sub.anchor ?? 'payday') as Anchor);
-      if (!slot) continue;
+      const today = this.today(row.timezone);
+      // US-077: a cancelled subscription ends on its day, and nothing from that day on is charged.
+      if (sub.cancelAt && today >= sub.cancelAt) {
+        await this.db.update(subscriptions).set({ status: 'ended' }).where(eq(subscriptions.id, sub.id));
+        continue;
+      }
+      const slot = periodAt(sub.cadence as Cadence, sub.amountMinor, startsOn, today, (sub.anchor ?? 'payday') as Anchor);
+      if (!slot || (sub.cancelAt && slot.periodStart >= sub.cancelAt)) continue;
       const key = `${sub.id}:${slot.periodStart}`;
       // The row is the lock: whoever inserts it charges; a second run finds it and does nothing.
       const [claimed] = await this.db

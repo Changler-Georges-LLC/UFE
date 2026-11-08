@@ -3258,7 +3258,21 @@
       "available_money": "Disponible real",
       "year_review": "El año hasta hoy"
     },
-    "seePrices": "Ver planes y precios"
+    "seePrices": "Ver planes y precios",
+    "cancel": {
+      "start": "Cancelar el plan",
+      "confirmTitle": "¿Cancelar el plan?",
+      "what": "Sigues con {plan} hasta el {date}. Desde ese día no se cobra nada más y pasas a Gratis.",
+      "whatNow": "Todavía no has pagado nada: el pedido se cancela ahora y sigues como estás.",
+      "kept": "No se borra nada: todo lo que registraste queda para ver y exportar, siempre.",
+      "confirm": "Sí, cancelar",
+      "keep": "No, seguir con el plan",
+      "working": "Cancelando…",
+      "cancelled": "Cancelado. Tienes {plan} hasta el {date}; después pasas a Gratis con todo lo tuyo.",
+      "resume": "Seguir con el plan",
+      "error": "No se pudo completar. Intenta de nuevo."
+    },
+    "statusActive": "Tienes {plan}, pagado hasta el {date}."
   },
   "pricing": {
     "back": "← Volver",

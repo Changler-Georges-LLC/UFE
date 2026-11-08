@@ -3258,7 +3258,21 @@
       "available_money": "Real available",
       "year_review": "The year so far"
     },
-    "seePrices": "See plans and prices"
+    "seePrices": "See plans and prices",
+    "cancel": {
+      "start": "Cancel the plan",
+      "confirmTitle": "Cancel the plan?",
+      "what": "You keep {plan} until {date}. From that day nothing more is charged and you move to Gratis.",
+      "whatNow": "You have not paid anything yet: the order is cancelled now and you stay as you are.",
+      "kept": "Nothing is deleted: everything you recorded stays to see and export, always.",
+      "confirm": "Yes, cancel",
+      "keep": "No, keep the plan",
+      "working": "Cancelling…",
+      "cancelled": "Cancelled. You have {plan} until {date}; then you move to Gratis with everything that is yours.",
+      "resume": "Keep the plan",
+      "error": "That did not work. Try again."
+    },
+    "statusActive": "You have {plan}, paid up to {date}."
   },
   "pricing": {
     "back": "← Back",
