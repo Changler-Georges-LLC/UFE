@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Messages } from '@/lib/i18n';
+import { forgetDevice } from '@/lib/native';
 
 export function SignOutButtons({ m }: { m: Messages['account'] }) {
   const router = useRouter();
@@ -18,6 +19,8 @@ export function SignOutButtons({ m }: { m: Messages['account'] }) {
     }).catch(() => null);
     // 401 means the session had already ended; either way the user is out.
     if (res && (res.ok || res.status === 401)) {
+      // AC-13.6: nothing of this person stays on the device.
+      await forgetDevice();
       router.replace('/entrar');
       router.refresh();
       return;

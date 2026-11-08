@@ -20,6 +20,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        env:
+          # The desktop shell's tests need no Electron binary; only a release build does.
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       - run: pnpm typecheck
       # The API suite runs against an in-process Postgres with the real migrations.
       - run: pnpm test

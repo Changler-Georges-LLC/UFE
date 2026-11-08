@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { getCurrentSession, getSpaces } from '@/lib/session.server';
+import { DownloadLink } from '@/components/DownloadLink';
 import { RestoreArchive } from '@/components/RestoreArchive';
 
 export const CSV_ENTITIES = ['accounts', 'entries', 'obligations', 'assets', 'documents'] as const;
@@ -34,9 +35,9 @@ export default async function ExportPage() {
         <section className="card wide-card" aria-labelledby="all-title">
           <h2 id="all-title">{t.everythingTitle}</h2>
           <p className="hint-text">{t.everythingHelp}</p>
-          <a className="btn btn-primary btn-block" href="/exportar/descargar?espacio=todos" download>
+          <DownloadLink className="btn btn-primary btn-block" href="/exportar/descargar?espacio=todos" fallbackName="ufe-todo.zip">
             {t.everything}
-          </a>
+          </DownloadLink>
           <p className="hint-text">{t.contents}</p>
         </section>
         <section className="card wide-card" aria-labelledby="spaces-title">
@@ -45,9 +46,9 @@ export default async function ExportPage() {
             {spaces.map((s) => (
               <li key={s.id} className="entry-row">
                 <span className="person-name">{label(s)}</span>
-                <a className="btn btn-ghost btn-small" href={`/exportar/descargar?espacio=${s.id}`} download>
+                <DownloadLink className="btn btn-ghost btn-small" href={`/exportar/descargar?espacio=${s.id}`} fallbackName="ufe-espacio.zip">
                   {t.download}
-                </a>
+                </DownloadLink>
               </li>
             ))}
           </ul>
@@ -60,9 +61,9 @@ export default async function ExportPage() {
               {CSV_ENTITIES.map((e) => (
                 <li key={e} className="entry-row">
                   <span className="person-name">{t.entities[e]}</span>
-                  <a className="btn btn-ghost btn-small" href={`/exportar/descargar?espacio=${active.id}&csv=${e}`} download>
+                  <DownloadLink className="btn btn-ghost btn-small" href={`/exportar/descargar?espacio=${active.id}&csv=${e}`} fallbackName={`${e}.csv`}>
                     {t.download} CSV
-                  </a>
+                  </DownloadLink>
                 </li>
               ))}
             </ul>
