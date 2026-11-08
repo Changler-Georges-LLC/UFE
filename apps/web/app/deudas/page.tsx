@@ -79,6 +79,7 @@ export default async function DebtsPage({
               currency={space.functionalCurrency}
               locale={locale}
               m={t.plan}
+              tr={m.treatments}
             />
           ) : (
             list.length > 0 && (

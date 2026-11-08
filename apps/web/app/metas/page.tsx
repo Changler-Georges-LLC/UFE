@@ -62,6 +62,7 @@ export default async function GoalsPage() {
               canEdit={permissions.canPost}
               m={t}
               names={m.accountNames}
+              tr={m.treatments}
             />
           ))}
         </div>

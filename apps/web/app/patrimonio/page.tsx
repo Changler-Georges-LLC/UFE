@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Estimate } from '@/components/Treatment';
 import { redirect } from 'next/navigation';
 import { asOfFromParam, type NetWorthAccount, type NetWorthView } from '@/lib/assets';
 import { format, MESSAGES } from '@/lib/i18n';
@@ -61,7 +62,14 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
           <h2 id="net-worth-figure">{format(t.asOf, { date: day(nw.asOf) })}</h2>
           <span className={`tag ${c.level === 'partial' ? 'tag-orange' : 'tag-blue'}`}>{t.level[c.level]}</span>
         </div>
-        <p className="net-worth-figure num">{money(nw.netWorthMinor)}</p>
+        {c.estimated > 0 ? (
+          // US-082 / AC-15.3: resting on estimates, the figure is an estimate — with its basis, never as a fact.
+          <Estimate label={m.treatments.estimate} basis={format(m.treatments.netWorthBasis, { count: String(c.estimated) })}>
+            <span className="num">{money(nw.netWorthMinor)}</span>
+          </Estimate>
+        ) : (
+          <p className="net-worth-figure num">{money(nw.netWorthMinor)}</p>
+        )}
         {/* FR-066 / AC-06.3: the figure always says how much of it rests on a value. */}
         {c.total > 0 ? (
           <p className="net-worth-coverage">

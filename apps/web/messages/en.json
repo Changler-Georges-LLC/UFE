@@ -3445,5 +3445,15 @@
     "reviewed": "Reviewed by {name}{role} on {date}. Next review: {due}.",
     "staleTag": "out of date",
     "stale": "Out of date: its review was due on {date}. Something may have changed; check with the institution before acting."
+  },
+  "treatments": {
+    "education": "Education — not advice",
+    "estimate": "Estimate",
+    "advice": "Professional advice",
+    "filing": "Official filing",
+    "goalBasis": "To reach {target} by {date}, in equal parts from this month.",
+    "payoffBasis": "If you pay {perMonth} a month, at today's rates.",
+    "assetBasis": "Your own estimate of {date}; not an appraisal.",
+    "netWorthBasis": "Values that are estimates, not appraisals: {count}."
   }
 }

@@ -3445,5 +3445,15 @@
     "reviewed": "Relu par {name}{role} le {date}. Prochaine relecture : {due}.",
     "staleTag": "périmé",
     "stale": "Périmé : sa relecture était due le {date}. Quelque chose a pu changer ; vérifiez auprès de l'institution avant d'agir."
+  },
+  "treatments": {
+    "education": "Information — pas un conseil",
+    "estimate": "Estimation",
+    "advice": "Conseil professionnel",
+    "filing": "Déclaration officielle",
+    "goalBasis": "Pour atteindre {target} le {date}, en parts égales dès ce mois.",
+    "payoffBasis": "Si vous payez {perMonth} par mois, aux taux d'aujourd'hui.",
+    "assetBasis": "Votre propre estimation du {date} ; ce n'est pas une expertise.",
+    "netWorthBasis": "Valeurs qui sont des estimations, pas des expertises : {count}."
   }
 }

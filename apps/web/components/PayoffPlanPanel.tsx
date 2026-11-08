@@ -2,6 +2,7 @@ import type { Locale } from '@ufe/shared';
 import { type PayoffPlan, savingsVsMinimums } from '@/lib/debts';
 import { format, type Messages } from '@/lib/i18n';
 import { formatMinor } from '@/lib/money';
+import { Estimate, Treatment } from '@/components/Treatment';
 
 /**
  * US-025 / FR-054, FR-055: three ways to pay the same debts, each with its cost and end date —
@@ -15,6 +16,7 @@ export function PayoffPlanPanel({
   currency,
   locale,
   m,
+  tr,
 }: {
   plan: PayoffPlan;
   budgetInput: string;
@@ -22,6 +24,8 @@ export function PayoffPlanPanel({
   currency: string;
   locale: Locale;
   m: Messages['debts']['plan'];
+  /** US-082: every projected figure is an estimate, with what it assumes. */
+  tr: Messages['treatments'];
 }) {
   const money = (minor: string | bigint) => formatMinor(minor.toString(), currency, locale);
   const monthName = (ym: string) =>
@@ -32,7 +36,7 @@ export function PayoffPlanPanel({
     <section className="card wide-card payoff-plan" aria-labelledby="payoff-title">
       <div className="card-head">
         <h2 id="payoff-title">{m.title}</h2>
-        <span className="tag tag-orange">{m.projection}</span>
+        <Treatment kind="estimate" label={m.projection} />
       </div>
       <p className="hint-text">{m.lead}</p>
 
@@ -67,18 +71,18 @@ export function PayoffPlanPanel({
             </h3>
             <p className="hint-text">{m.descriptions[s.strategy]}</p>
             {s.paysOff ? (
-              <dl className="payoff-figures">
-                <div>
-                  <dt>{format(m.endsOn, { month: s.endsOn ? monthName(s.endsOn) : '—' })}</dt>
-                  <dd>{s.months === 1 ? m.monthsOne : format(m.months, { count: String(s.months) })}</dd>
-                </div>
-                <div>
-                  <dt>{format(m.interest, { amount: money(s.totalInterestMinor) })}</dt>
-                  <dd>
-                    {format(m.total, { amount: money(s.totalPaidMinor) })} · {format(m.perMonth, { amount: money(s.monthlyMinor) })}
-                  </dd>
-                </div>
-              </dl>
+              <Estimate label={tr.estimate} basis={format(tr.payoffBasis, { perMonth: money(s.monthlyMinor) })}>
+                <dl className="payoff-figures">
+                  <div>
+                    <dt>{format(m.endsOn, { month: s.endsOn ? monthName(s.endsOn) : '—' })}</dt>
+                    <dd>{s.months === 1 ? m.monthsOne : format(m.months, { count: String(s.months) })}</dd>
+                  </div>
+                  <div>
+                    <dt>{format(m.interest, { amount: money(s.totalInterestMinor) })}</dt>
+                    <dd>{format(m.total, { amount: money(s.totalPaidMinor) })}</dd>
+                  </div>
+                </dl>
+              </Estimate>
             ) : (
               s.neverPaid.map((n) => (
                 <p key={n.debtId} className="budget-over">

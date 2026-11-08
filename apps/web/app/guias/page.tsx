@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Treatment } from '@/components/Treatment';
 import { MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { GUIDANCE_CATEGORIES, type Guidance } from '@/lib/guidance';
@@ -18,7 +19,7 @@ export default async function GuidesPage() {
         </Link>
         <h1>{t.title}</h1>
         <p className="hint-text">{t.lead}</p>
-        <span className="treatment treatment-education">{t.education}</span>
+        <Treatment kind="education" label={t.education} />
       </div>
       {guides.length === 0 ? (
         <p className="notice notice-info">{t.none}</p>
