@@ -3188,5 +3188,8 @@
       "invalid": "Check the details: one of them is not valid.",
       "generic": "It could not be saved. Try again."
     }
+  },
+  "desktop": {
+    "tooLarge": "“{name}” is too large to upload."
   }
 }

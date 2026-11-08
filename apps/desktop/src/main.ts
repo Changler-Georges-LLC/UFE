@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent, session, shell } from 'electron';
-import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { appOrigin, CHANNELS, mayOpenExternally, safeFileName, staysInApp } from './policy';
+import { readFile, stat, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
+import { appOrigin, CHANNELS, extensionsFor, mayOpenExternally, pickLimit, safeFileName, staysInApp, typeOf } from './policy';
 
 /**
  * US-071 / FR-141: the desktop program for the owner who works alone — the production web app in its
@@ -59,9 +59,38 @@ ipcMain.handle(CHANNELS.saveFile, async (event, name: unknown, data: unknown) =>
   return { saved: true };
 });
 
+/** The folder last picked from, so the next pick starts there; forgotten on sign-out. */
+let lastFolder: string | null = null;
+
+/**
+ * US-072 / FR-147: a file from this computer, chosen in the system's own dialog, handed to the page
+ * as a name, a type and its bytes — never its path — and uploaded by the page through the same API.
+ */
+ipcMain.handle(CHANNELS.pickFile, async (event, accept: unknown, maxBytes: unknown) => {
+  if (!fromApp(event)) return null;
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const extensions = extensionsFor(accept);
+  const options = {
+    properties: ['openFile' as const],
+    ...(lastFolder ? { defaultPath: lastFolder } : {}),
+    filters: extensions[0] === '*' ? [] : [{ name: 'UFE', extensions }],
+  };
+  const choice = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+  const path = choice.filePaths[0];
+  if (choice.canceled || !path) return null;
+  lastFolder = dirname(path);
+  const name = basename(path);
+  const size = (await stat(path)).size;
+  // Too large is said before it is read, so an enormous file never fills memory.
+  if (size > pickLimit(maxBytes)) return { error: 'too_large', name, size };
+  const bytes = await readFile(path);
+  return { name, type: typeOf(name), data: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
+});
+
 /** AC-13.6: signing out leaves nothing behind — cookies, storage and the HTTP cache are cleared. */
 ipcMain.handle(CHANNELS.signedOut, async (event) => {
   if (!fromApp(event)) return { cleared: false };
+  lastFolder = null;
   await session.defaultSession.clearStorageData();
   await session.defaultSession.clearCache();
   return { cleared: true };

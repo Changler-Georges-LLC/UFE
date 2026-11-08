@@ -3188,5 +3188,8 @@
       "invalid": "Revisa los datos: hay uno que no es válido.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
+  },
+  "desktop": {
+    "tooLarge": "«{name}» es demasiado grande para subirlo."
   }
 }

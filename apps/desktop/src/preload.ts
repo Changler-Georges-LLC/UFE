@@ -10,4 +10,5 @@ contextBridge.exposeInMainWorld('ufeNative', {
   info: () => ipcRenderer.invoke('ufe:info'),
   saveFile: (name: string, data: ArrayBuffer) => ipcRenderer.invoke('ufe:save-file', name, data),
   signedOut: () => ipcRenderer.invoke('ufe:signed-out'),
+  pickFile: (accept: string, maxBytes?: number) => ipcRenderer.invoke('ufe:pick-file', accept, maxBytes),
 });
