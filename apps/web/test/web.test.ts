@@ -1,6 +1,7 @@
-import { CAPABILITIES, CAPABILITY_KINDS, type Capability, DENOMINATIONS, denominationTotal, LOCALES, NEVER_GATED, PLANS, RETAINED_AFTER_DELETION } from '@ufe/shared';
+import { CADENCES, CAPABILITIES, CAPABILITY_KINDS, type Capability, DENOMINATIONS, DISCLOSURES, PAYMENT_METHODS, denominationTotal, LOCALES, NEVER_GATED, PLANS, RETAINED_AFTER_DELETION } from '@ufe/shared';
 import { NAV } from '@/lib/nav';
 import { PAGE_CAPABILITY, previewOn } from '@/lib/plans';
+import { CHECKOUT_ERRORS } from '@/lib/pricing';
 import { describe, expect, it } from 'vitest';
 import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
@@ -1103,5 +1104,20 @@ describe('US-074 plans on the page', () => {
     // Every page named here exists, and every capability has at least one page.
     for (const path of Object.keys(PAGE_CAPABILITY)) expect(NAV.flatMap((g) => g.items.map((i) => i.href)), path).toContain(path);
     expect(new Set(Object.values(PAGE_CAPABILITY))).toEqual(new Set(CAPABILITIES.filter((c) => c !== 'members')));
+  });
+});
+
+describe('US-075 the price page and checkout', () => {
+  it('names every cadence, way to pay, disclosure and refusal, in every language', () => {
+    for (const locale of LOCALES) {
+      const t = MESSAGES[locale].pricing;
+      expect(Object.keys(t.cadences)).toEqual([...CADENCES]);
+      expect(Object.keys(t.every)).toEqual([...CADENCES]);
+      expect(Object.keys(t.methods).sort()).toEqual([...PAYMENT_METHODS].sort());
+      expect(Object.keys(t.ack).sort()).toEqual([...DISCLOSURES].sort());
+      expect(Object.keys(t.errors).sort()).toEqual([...CHECKOUT_ERRORS, 'generic'].sort());
+      expect(t.renewal.length).toBeGreaterThan(40);
+      expect(t.cancel.length).toBeGreaterThan(40);
+    }
   });
 });

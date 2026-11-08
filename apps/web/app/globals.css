@@ -2576,3 +2576,38 @@ progress {
     grid-template-columns: 1fr;
   }
 }
+
+/* US-075: the price page. */
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.plan-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.plan-price {
+  font: 800 24px var(--font-display);
+}
+.price-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.price-table th,
+.price-table td {
+  padding: 6px 4px;
+  text-align: left;
+  border-bottom: 1px solid var(--line, #e3e5df);
+}
+.price-table td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+.price-table tr.chosen {
+  font-weight: 700;
+}
+.disclosure label {
+  font-weight: 500;
+}

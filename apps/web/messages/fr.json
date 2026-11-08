@@ -3159,7 +3159,8 @@
       "members": "Membres",
       "audit": "Historique des modifications",
       "exportData": "Exporter mes données",
-      "settings": "Réglages"
+      "settings": "Réglages",
+      "plans": "Plans et prix"
     }
   },
   "settings": {
@@ -3256,6 +3257,89 @@
       "audit": "Historique des modifications",
       "available_money": "Disponible réel",
       "year_review": "L'année jusqu'ici"
+    },
+    "seePrices": "Voir plans et prix"
+  },
+  "pricing": {
+    "back": "← Retour",
+    "backToPrices": "← Prix",
+    "title": "Plans et prix",
+    "lead": "Essayez n'importe quel plan 14 jours sans carte. Ensuite vous choisissez, ou restez sur Gratis avec tout ce qui est à vous.",
+    "placeholder": "Prix de lancement, pas encore confirmés.",
+    "unavailable": "Les prix n'ont pas pu être chargés.",
+    "free": "RD$0, toujours",
+    "pricesOf": "Prix de {plan}",
+    "who": {
+      "gratis": "Pour commencer, avec l'essentiel.",
+      "personal": "Pour toute votre vie financière, dans votre espace personnel.",
+      "hogar": "Pour l'argent partagé du foyer.",
+      "negocio": "Pour les livres de votre entreprise."
+    },
+    "cadences": {
+      "quincenal": "Par quinzaine",
+      "mensual": "Mensuel",
+      "trimestral": "Trimestriel",
+      "semestral": "Semestriel",
+      "anual": "Annuel"
+    },
+    "methods": {
+      "card": "Carte",
+      "transfer": "Virement avec facture"
+    },
+    "cardOnly": "carte uniquement",
+    "cardOrTransfer": "carte ou virement",
+    "includes": "Comprend",
+    "adds": "Ajoute à Gratis",
+    "gratisIncludes": [
+      "Le livre, les dépenses et les revenus",
+      "Engagements et dettes",
+      "Résumés du mois et de l'année",
+      "Disponible réel",
+      "Tout exporter et historique des modifications"
+    ],
+    "termsTitle": "Comment fonctionne le paiement",
+    "renewalTitle": "Renouvellement :",
+    "renewal": "Le plan se renouvelle seul à la fin de chaque période, au même prix, jusqu'à ce que vous l'annuliez. La quinzaine est prélevée le 1er et le 15, par carte uniquement.",
+    "cancelTitle": "Annuler :",
+    "cancel": "Vous l'annulez vous-même dans Réglages, sans appeler personne. Cela prend effet à la fin de la période déjà payée, et tout ce que vous avez enregistré reste consultable et exportable.",
+    "trialTitle": "Essai :",
+    "trial": "14 jours sans carte. À la fin, vous passez à Gratis : rien n'est supprimé et rien n'est facturé.",
+    "choose": "Choisir {plan} pour cet espace",
+    "start": "Créer mon compte et essayer 14 jours",
+    "payTitle": "Payer {plan}",
+    "forSpace": "Pour l'espace {space}.",
+    "ownerOnly": "Seule la personne propriétaire de l'espace peut payer son plan.",
+    "cadenceLabel": "À quelle fréquence voulez-vous payer ?",
+    "methodLabel": "Comment ?",
+    "fortnightCardOnly": "La quinzaine se paie par carte uniquement et se renouvelle seule : il n'y a pas de facture à payer par virement.",
+    "agreeTitle": "Avant de payer {plan}, confirmez chaque point",
+    "ack": {
+      "price": "Je paierai {amount} {every}, par {method}.",
+      "cadences": "J'ai vu les prix de toutes les périodes (ci-dessus) et j'ai choisi celle-ci.",
+      "renewal": "Je sais qu'il se renouvelle seul {every}, au même prix, jusqu'à ce que j'annule.",
+      "cancellation": "Je sais que je peux annuler moi-même dans Réglages ; cela prend effet à la fin de la période payée et mes données restent."
+    },
+    "confirm": "Confirmer la commande de {amount}",
+    "confirming": "Confirmation…",
+    "tickAll": "Cochez les quatre points pour continuer.",
+    "orderTitle": "Votre commande",
+    "order": "{plan} : {amount} {every}, par {method}.",
+    "awaitingPayment": "Commande enregistrée avec votre confirmation. Le paiement en ligne n'est pas encore branché : rien n'a été prélevé et votre essai est inchangé.",
+    "errors": {
+      "disclosure_missing": "Un des points n'est pas confirmé.",
+      "cadence_card_only": "La quinzaine se paie par carte uniquement.",
+      "offer_expired": "Cette offre a expiré. Rouvrez la page.",
+      "offer_stale": "Les prix ont changé. Rouvrez la page pour les voir.",
+      "subscription_exists": "Cet espace a déjà un plan commandé.",
+      "forbidden": "Seule la personne propriétaire de l'espace peut payer son plan.",
+      "generic": "La confirmation a échoué. Réessayez."
+    },
+    "every": {
+      "quincenal": "chaque quinzaine",
+      "mensual": "chaque mois",
+      "trimestral": "tous les trois mois",
+      "semestral": "tous les six mois",
+      "anual": "chaque année"
     }
   }
 }

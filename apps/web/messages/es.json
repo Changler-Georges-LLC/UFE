@@ -3159,7 +3159,8 @@
       "members": "Miembros",
       "audit": "Historial de cambios",
       "exportData": "Exportar mis datos",
-      "settings": "Ajustes"
+      "settings": "Ajustes",
+      "plans": "Planes y precios"
     }
   },
   "settings": {
@@ -3256,6 +3257,89 @@
       "audit": "Historial de cambios",
       "available_money": "Disponible real",
       "year_review": "El año hasta hoy"
+    },
+    "seePrices": "Ver planes y precios"
+  },
+  "pricing": {
+    "back": "← Volver",
+    "backToPrices": "← Precios",
+    "title": "Planes y precios",
+    "lead": "Prueba cualquier plan 14 días sin tarjeta. Después eliges, o sigues en Gratis con todo lo tuyo.",
+    "placeholder": "Precios de lanzamiento, todavía por confirmar.",
+    "unavailable": "No se pudieron cargar los precios.",
+    "free": "RD$0, siempre",
+    "pricesOf": "Precios de {plan}",
+    "who": {
+      "gratis": "Para empezar y llevar lo esencial.",
+      "personal": "Para tu vida financiera completa, en tu espacio personal.",
+      "hogar": "Para el dinero compartido de la casa.",
+      "negocio": "Para los libros de tu negocio."
+    },
+    "cadences": {
+      "quincenal": "Quincenal",
+      "mensual": "Mensual",
+      "trimestral": "Trimestral",
+      "semestral": "Semestral",
+      "anual": "Anual"
+    },
+    "methods": {
+      "card": "Tarjeta",
+      "transfer": "Transferencia con factura"
+    },
+    "cardOnly": "solo con tarjeta",
+    "cardOrTransfer": "tarjeta o transferencia",
+    "includes": "Incluye",
+    "adds": "Agrega a Gratis",
+    "gratisIncludes": [
+      "El libro, gastos e ingresos",
+      "Compromisos y deudas",
+      "Resúmenes del mes y del año",
+      "Disponible real",
+      "Exportar todo e historial de cambios"
+    ],
+    "termsTitle": "Cómo funciona el pago",
+    "renewalTitle": "Renovación:",
+    "renewal": "El plan se renueva solo al final de cada periodo, al mismo precio, hasta que lo canceles. La quincena se cobra el 1 y el 15 de cada mes, solo con tarjeta.",
+    "cancelTitle": "Cancelar:",
+    "cancel": "Lo cancelas tú mismo en Ajustes, sin llamar a nadie. Vale al final del periodo que ya pagaste, y todo lo que registraste queda para ver y exportar.",
+    "trialTitle": "Prueba:",
+    "trial": "14 días sin tarjeta. Al terminar, pasas a Gratis: nada se borra y no se cobra nada.",
+    "choose": "Elegir {plan} para este espacio",
+    "start": "Crear mi cuenta y probar 14 días",
+    "payTitle": "Pagar {plan}",
+    "forSpace": "Para el espacio {space}.",
+    "ownerOnly": "Solo la persona dueña del espacio puede pagar su plan.",
+    "cadenceLabel": "¿Cada cuánto quieres pagar?",
+    "methodLabel": "¿Cómo?",
+    "fortnightCardOnly": "La quincena es solo con tarjeta y se renueva sola: no hay factura para pagar por transferencia.",
+    "agreeTitle": "Antes de pagar {plan}, confirma cada punto",
+    "ack": {
+      "price": "Pagaré {amount} {every}, con {method}.",
+      "cadences": "Vi los precios de todos los periodos (arriba) y elegí este.",
+      "renewal": "Sé que se renueva solo {every}, al mismo precio, hasta que lo cancele.",
+      "cancellation": "Sé que puedo cancelar yo mismo en Ajustes; vale al final del periodo pagado y mis datos quedan."
+    },
+    "confirm": "Confirmar el pedido de {amount}",
+    "confirming": "Confirmando…",
+    "tickAll": "Marca los cuatro puntos para continuar.",
+    "orderTitle": "Tu pedido",
+    "order": "{plan}: {amount} {every}, con {method}.",
+    "awaitingPayment": "Pedido registrado con tu confirmación. El pago en línea todavía no está conectado: no se ha cobrado nada y tu prueba sigue igual.",
+    "errors": {
+      "disclosure_missing": "Falta confirmar uno de los puntos.",
+      "cadence_card_only": "La quincena solo se paga con tarjeta.",
+      "offer_expired": "Pasó el tiempo de esta oferta. Vuelve a abrir la página.",
+      "offer_stale": "Los precios cambiaron. Vuelve a abrir la página para verlos.",
+      "subscription_exists": "Este espacio ya tiene un plan pedido.",
+      "forbidden": "Solo la persona dueña del espacio puede pagar su plan.",
+      "generic": "No se pudo confirmar. Intenta de nuevo."
+    },
+    "every": {
+      "quincenal": "cada quincena",
+      "mensual": "cada mes",
+      "trimestral": "cada tres meses",
+      "semestral": "cada seis meses",
+      "anual": "cada año"
     }
   }
 }
