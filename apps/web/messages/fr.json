@@ -2779,5 +2779,40 @@
       "same": "Ce fichier est déjà la version actuelle.",
       "generic": "Échec de l’envoi. Réessayez."
     }
+  },
+  "evidence": {
+    "link": "Dossier pour le comptable",
+    "back": "← Accueil",
+    "title": "Dossier pour le comptable",
+    "lead": "Tout ce qui concerne une période en un seul fichier : les écritures, chaque document justificatif et un index avec l’empreinte de chaque fichier. Votre comptable l’ouvre sans UFE.",
+    "from": "Du",
+    "to": "Au",
+    "check": "Voir le contenu",
+    "checking": "Vérification…",
+    "summary": "Écritures : {entries} · Documents : {documents} ({size})",
+    "empty": "Aucune écriture sur cette période.",
+    "download": "Télécharger le dossier",
+    "contents": "Le fichier ZIP contient : index.html (à lire), entries.csv (pour un tableur), le dossier documents et manifest.json avec l’empreinte SHA-256 de chaque fichier.",
+    "errors": {
+      "period_invalid": "La période doit commencer avant de finir.",
+      "period_too_long": "Un dossier couvre jusqu’à 366 jours.",
+      "date_in_future": "La période se termine aujourd’hui ou avant.",
+      "generic": "Vérification impossible. Réessayez."
+    },
+    "pack": {
+      "title": "Dossier de justificatifs",
+      "period": "Période",
+      "generated": "Généré",
+      "entries": "Écritures",
+      "documents": "Documents",
+      "date": "Date",
+      "description": "Libellé",
+      "account": "Compte",
+      "debit": "Débit",
+      "credit": "Crédit",
+      "noDocuments": "Aucun document",
+      "version": "version",
+      "verify": "manifest.json liste chaque fichier de ce dossier avec son empreinte SHA-256 : toute modification d’un fichier changerait son empreinte."
+    }
   }
 }

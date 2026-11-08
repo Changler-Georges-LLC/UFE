@@ -1,8 +1,15 @@
 import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseIntPipe, ParseUUIDPipe, Post, Res } from '@nestjs/common';
 import type { FastifyReply } from 'fastify';
+import { createZodDto } from 'nestjs-zod';
+import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AttachmentsService, AttachmentView } from './attachments.service';
+import { EvidenceService, EvidenceSummary } from './evidence.service';
+
+const Words = z.record(z.string().max(60), z.string().max(400));
+export const EvidenceSchema = z.object({ from: z.iso.date(), to: z.iso.date(), names: Words.optional(), labels: Words.optional() });
+class EvidenceDto extends createZodDto(EvidenceSchema) {}
 
 const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
@@ -10,7 +17,34 @@ const Uuid = new ParseUUIDPipe({ version: '4' });
 /** US-062: documents attached to the entries they prove, with their versions and the space's storage. */
 @Controller('spaces/:id')
 export class DocumentsController {
-  constructor(private readonly attachments: AttachmentsService) {}
+  constructor(
+    private readonly attachments: AttachmentsService,
+    private readonly evidence: EvidenceService,
+  ) {}
+
+  /** US-063: what a package for the period would hold, before it is made. */
+  @Post('evidence/summary')
+  @HttpCode(HttpStatus.OK)
+  async evidenceSummary(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Body() body: EvidenceDto): Promise<{ summary: EvidenceSummary }> {
+    return { summary: await this.evidence.summary(auth.user.id, spaceId, body.from, body.to) };
+  }
+
+  /** US-063 / FR-127: the package itself — a ZIP of the entries, their documents and a manifest. */
+  @Post('evidence')
+  @HttpCode(HttpStatus.OK)
+  async evidencePackage(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Body() body: EvidenceDto,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ): Promise<Buffer> {
+    const archive = await this.evidence.build(auth.user.id, spaceId, body);
+    void reply
+      .header('content-type', 'application/zip')
+      .header('content-disposition', `attachment; filename="evidencia-${body.from}-${body.to}.zip"`)
+      .header('cache-control', 'no-store');
+    return archive;
+  }
 
   /** FR-130: how much room there is, stated before any upload. */
   @Get('documents/usage')
