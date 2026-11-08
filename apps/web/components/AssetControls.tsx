@@ -1,5 +1,6 @@
 'use client';
 
+import { EditRecord } from '@/components/EditRecord';
 import Link from 'next/link';
 import type { Locale } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
@@ -40,6 +41,7 @@ export function AssetCard({
   locale,
   canEdit,
   m,
+  edit,
 }: {
   spaceId: string;
   asset: AssetView;
@@ -48,6 +50,8 @@ export function AssetCard({
   locale: Locale;
   canEdit: boolean;
   m: M;
+  /** US-070: correcting what was written about it — description, date, cost, note. */
+  edit?: Messages['edit'];
 }) {
   const router = useRouter();
   const ids = { amount: useId(), date: useId(), basis: useId(), note: useId(), file: useId(), disposedOn: useId(), disposalNote: useId() };
@@ -179,6 +183,21 @@ export function AssetCard({
               >
                 {m.value.open}
               </button>
+              {edit && (
+                <EditRecord
+                  path={`/v1/spaces/${spaceId}/assets/${a.id}`}
+                  label={a.description}
+                  currency={currency}
+                  locale={locale}
+                  m={edit}
+                  fields={[
+                    { name: 'description', key: 'description', kind: 'text', value: a.description, max: 120 },
+                    { name: 'acquiredOn', key: 'acquiredOn', kind: 'date', value: a.acquiredOn },
+                    { name: 'cost', key: 'costMinor', kind: 'money', value: a.costMinor, nullable: true },
+                    { name: 'note', key: 'note', kind: 'text', value: a.note, max: 200, nullable: true },
+                  ]}
+                />
+              )}
               <button
                 type="button"
                 className="btn btn-ghost btn-small"

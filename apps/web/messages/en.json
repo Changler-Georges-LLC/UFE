@@ -3080,5 +3080,113 @@
       "network": "No connection. Tap Save again: it will not be saved twice.",
       "generic": "It could not be saved. Try again."
     }
+  },
+  "nav": {
+    "label": "All of UFE",
+    "menu": "Menu",
+    "menuTitle": "All of UFE",
+    "menuLead": "Every part of UFE that applies to this space.",
+    "groups": {
+      "day": "Day to day",
+      "plan": "Plan",
+      "family": "Family",
+      "business": "Business",
+      "periods": "Months and years",
+      "records": "Records and documents",
+      "settings": "Settings and data"
+    },
+    "items": {
+      "capture": "Record a spend",
+      "ledger": "Ledger",
+      "available": "Real available",
+      "spending": "Spending",
+      "income": "Income",
+      "obligations": "Commitments",
+      "debts": "Debts",
+      "documents": "Documents",
+      "budget": "Budget",
+      "goals": "Goals",
+      "assets": "Assets",
+      "netWorth": "Net worth",
+      "household": "Household payments",
+      "dependents": "Dependents",
+      "sales": "Sales",
+      "customers": "Customers",
+      "receivables": "Receivables",
+      "purchases": "Purchases",
+      "suppliers": "Suppliers",
+      "inventory": "Inventory",
+      "pettyCash": "Petty cash",
+      "reconciliation": "Reconciliation",
+      "till": "Till count",
+      "monthSummary": "Month summary",
+      "yearReview": "The year so far",
+      "rollover": "What carries into next month",
+      "periodClose": "Month close",
+      "notebook": "Copy my notebook",
+      "fileImport": "Import a file",
+      "categories": "Categories",
+      "evidence": "Package for the accountant",
+      "members": "Members",
+      "audit": "Change history",
+      "exportData": "Export my data",
+      "settings": "Settings"
+    }
+  },
+  "settings": {
+    "back": "← Home",
+    "title": "Settings",
+    "you": "You",
+    "preferences": "Language and reminders",
+    "space": "This space: {space}",
+    "data": "Your data",
+    "dataHelp": "It is all yours: download it, restore it or delete it whenever you like.",
+    "exportRestore": "Export or restore",
+    "menu": "Menu",
+    "settings": "Settings",
+    "password": {
+      "title": "Change your password",
+      "current": "Current password",
+      "next": "New password",
+      "hint": "At least 10 characters.",
+      "show": "Show",
+      "hide": "Hide",
+      "save": "Change password",
+      "saving": "Changing…",
+      "done": "Done. We signed you out on your other devices and told you by email.",
+      "errors": {
+        "weak": "The new password needs at least 10 characters.",
+        "wrong": "The current password is not right.",
+        "same": "That is already your password.",
+        "limited": "Too many attempts. Wait a few minutes.",
+        "generic": "It could not be changed. Try again."
+      }
+    }
+  },
+  "edit": {
+    "edit": "Edit",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "inactive": "Inactive (no longer offered when recording)",
+    "fields": {
+      "name": "Name",
+      "taxId": "RNC or cédula",
+      "phone": "Phone",
+      "email": "Email",
+      "address": "Address",
+      "creditTerms": "Days of credit",
+      "paymentTerms": "Days to pay",
+      "note": "Note",
+      "unit": "Unit",
+      "cost": "Cost",
+      "price": "Price",
+      "description": "Description",
+      "acquiredOn": "Acquired on"
+    },
+    "errors": {
+      "invalid": "Check the details: one of them is not valid.",
+      "generic": "It could not be saved. Try again."
+    }
   }
 }
