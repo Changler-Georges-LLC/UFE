@@ -45,24 +45,35 @@ export interface NotebookPreview {
 export interface BatchView {
   id: string;
   source: string;
+  status: 'running' | 'completed';
   templateVersion: string;
   parseConfidence: string;
   moneyAccountId: string | null;
+  fileName: string | null;
   rowCount: number;
+  confirmedCount: number;
   writtenCount: number;
   alreadyRecordedCount: number;
+  /** FR-128: rows done of rows staged, so progress can be shown and a stopped import resumed. */
+  progress: { done: number; total: number };
+  unreadable: { line: number; reason: string; raw: string }[];
   createdAt: string;
 }
 
-const batchView = (b: ImportBatch): BatchView => ({
+export const batchView = (b: ImportBatch): BatchView => ({
   id: b.id,
   source: b.source,
+  status: b.status,
   templateVersion: b.templateVersion,
   parseConfidence: b.parseConfidence,
   moneyAccountId: b.moneyAccountId,
+  fileName: b.fileName,
   rowCount: b.rowCount,
+  confirmedCount: b.confirmedCount,
   writtenCount: b.writtenCount,
   alreadyRecordedCount: b.alreadyRecordedCount,
+  progress: { done: b.writtenCount + b.alreadyRecordedCount, total: b.rowCount },
+  unreadable: b.unreadable,
   createdAt: b.createdAt.toISOString(),
 });
 
@@ -165,6 +176,7 @@ export class NotebookService {
             parseConfidence: 'typed',
             moneyAccountId: money.id,
             rowCount: input.rows.length,
+            confirmedCount: written,
             writtenCount: written,
             alreadyRecordedCount: input.rows.length - written,
             actorUserId: actor.id,
@@ -199,6 +211,13 @@ export class NotebookService {
     return rows.map((r) => batchView(r.batch));
   }
 
+  /** The accounts a row with no category lands in: other income (sales in a business) and other expenses. */
+  async categoriesFor(spaceId: string): Promise<{ in: string | null; out: string | null }> {
+    const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
+    const byKey = (key: string) => chart.find((a) => a.templateKey === key && !a.archivedAt)?.id ?? null;
+    return { in: byKey('other_income') ?? byKey('sales'), out: byKey('other_expense') };
+  }
+
   private summarise(previews: RowPreview[]): NotebookPreview {
     return {
       rows: previews,
@@ -211,7 +230,8 @@ export class NotebookService {
     };
   }
 
-  private async read(userId: string, spaceId: string, timezone: string, input: NotebookInput) {
+  /** Each row judged, nothing written: shared by the notebook and file paths (US-061), so both decide alike. */
+  async read(userId: string, spaceId: string, timezone: string, input: NotebookInput) {
     const chart = await this.db.select().from(accounts).where(eq(accounts.spaceId, spaceId));
     const money = chart.find((a) => a.id === input.moneyAccountId);
     if (!money) return this.privacy.accountNotFound(userId, spaceId, input.moneyAccountId, 'import', HttpStatus.BAD_REQUEST);
@@ -251,6 +271,14 @@ export class NotebookService {
              group by e.id
           `).then((r) => r.rows as { id: string; date: string; description: string; idempotency_key: string; net: string }[]);
 
+    // Indexed once, so a 5,000-row file is checked in one pass, not row against row (US-061).
+    const ownKeys = new Set(keys);
+    const twins = new Map<string, { id: string; description: string }>();
+    for (const e of sameDay) {
+      if (ownKeys.has(e.idempotency_key)) continue;
+      const k = `${e.date}|${BigInt(e.net)}`;
+      if (!twins.has(k)) twins.set(k, { id: e.id, description: e.description });
+    }
     const categories: Account[] = [];
     const previews: RowPreview[] = input.rows.map((row, i) => {
       const key = keys[i]!;
@@ -271,7 +299,7 @@ export class NotebookService {
         (row.direction === 'in' ? chosen.type !== 'expense' : chosen.type !== 'income');
       if (!fits) return refuse('category_mismatch');
       const signed = row.direction === 'in' ? BigInt(row.amountMinor) : -BigInt(row.amountMinor);
-      const twin = sameDay.find((e) => e.date === row.date && BigInt(e.net) === signed && !keys.includes(e.idempotency_key));
+      const twin = twins.get(`${row.date}|${signed}`);
       return { row: i + 1, status: 'new', reason: null, possibleDuplicate: twin ? { entryId: twin.id, description: twin.description } : null, categoryAccountId: chosen.id };
     });
     return { previews, money, keys, categories };

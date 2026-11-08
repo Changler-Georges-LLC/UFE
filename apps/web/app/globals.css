@@ -2420,3 +2420,15 @@ h2 {
   background: var(--surface);
   color: var(--ink);
 }
+
+/* US-061: mapping a file's columns, and its progress. */
+.mapping-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--blue);
+}

@@ -10,7 +10,7 @@ import { byDirection } from '@/lib/informal';
 import { ADJUSTMENT_REASONS, ITEM_KINDS, REASONS_THAT_ADD } from '@/lib/inventory';
 import { PETTY_CASH_MOVEMENT_KINDS } from '@/lib/petty-cash';
 import { TILL_STATUSES } from '@/lib/till';
-import { ROW_REASONS, ROW_STATUSES } from '@/lib/notebook';
+import { MAPPED_COLUMNS, ROW_REASONS, ROW_STATUSES } from '@/lib/notebook';
 import { neighbours, ONBOARDING_PATHS, ONBOARDING_STEPS } from '@/lib/onboarding';
 import { BLOCKER_KINDS, CARRY_GROUPS, CHANGE_KINDS, CLOSE_CHECKS, COMPARISON_ABSENCES, MONTH_STATES, previousMonth } from '@/lib/periods';
 import { RECONCILIATION_STATES, UNREADABLE_REASONS, VARIANCE_REASONS } from '@/lib/reconciliation';
@@ -892,6 +892,9 @@ describe('US-047 stock on the page', () => {
       // US-060: every row status and refusal on a notebook page is explained.
       expect(Object.keys(MESSAGES[locale].notebook.statuses).sort()).toEqual([...ROW_STATUSES].sort());
       expect(Object.keys(MESSAGES[locale].notebook.reasons).sort()).toEqual([...ROW_REASONS].sort());
+      // US-061: every column a file can be mapped to, and every refusal, has words.
+      expect(Object.keys(MESSAGES[locale].fileImport.columns).sort()).toEqual([...MAPPED_COLUMNS].sort());
+      expect(Object.keys(MESSAGES[locale].fileImport.refusedReasons).sort()).toEqual([...ROW_REASONS].sort());
       // US-059: every path and step of onboarding has words.
       expect(Object.keys(MESSAGES[locale].onboarding.paths).sort()).toEqual([...ONBOARDING_PATHS].sort());
       expect(Object.keys(MESSAGES[locale].onboarding.stepNames).sort()).toEqual([...ONBOARDING_STEPS].sort());

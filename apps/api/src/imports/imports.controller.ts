@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
+import { FileImportService, FilePreview } from './file-import.service';
 import { BatchView, NotebookPreview, NotebookService } from './notebook.service';
 
 export const NotebookSchema = z.object({
@@ -23,12 +24,27 @@ export const NotebookSchema = z.object({
 });
 export class NotebookDto extends createZodDto(NotebookSchema) {}
 
+const Column = z.number().int().min(0).max(200);
+export const FileSchema = z.object({
+  moneyAccountId: z.uuid(),
+  csv: z.string().min(1).max(900_000),
+  fileName: z.string().trim().min(1).max(200).optional(),
+  mapping: z
+    .object({ date: Column, description: Column, amount: Column, out: Column, in: Column, reference: Column, balance: Column })
+    .partial()
+    .optional(),
+});
+export class FileDto extends createZodDto(FileSchema) {}
+
 const SpaceId = new ParseUUIDPipe({ version: '4' });
 
 /** E11: bringing records in. US-060 — a notebook page, typed in, previewed, then written. */
 @Controller('spaces/:id/imports')
 export class ImportsController {
-  constructor(private readonly notebook: NotebookService) {}
+  constructor(
+    private readonly notebook: NotebookService,
+    private readonly files: FileImportService,
+  ) {}
 
   @Get()
   async batches(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string): Promise<{ batches: BatchView[] }> {
@@ -52,5 +68,40 @@ export class ImportsController {
     @Body() body: NotebookDto,
   ): Promise<{ batch: BatchView; preview: NotebookPreview }> {
     return this.notebook.commit(auth.user, spaceId, requireIdempotencyKey(key), body);
+  }
+
+  /** US-061 / FR-122, FR-129: the file read with its mapping — sample, counts, unreadable lines named — and nothing written. */
+  @Post('file/preview')
+  @HttpCode(HttpStatus.OK)
+  async filePreview(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Body() body: FileDto): Promise<{ preview: FilePreview }> {
+    return { preview: await this.files.preview(auth.user.id, spaceId, body) };
+  }
+
+  /** FR-128: stages the confirmed rows and writes the first chunk. */
+  @Post('file')
+  @HttpCode(HttpStatus.CREATED)
+  async fileStart(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: FileDto,
+  ): Promise<{ batch: BatchView }> {
+    return { batch: await this.files.start(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  /** The next chunk — call until the batch is completed; safe to repeat after an interruption. */
+  @Post(':batchId/continue')
+  @HttpCode(HttpStatus.OK)
+  async fileContinue(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('batchId', SpaceId) batchId: string,
+  ): Promise<{ batch: BatchView }> {
+    return { batch: await this.files.step(auth.user, spaceId, batchId) };
+  }
+
+  @Get(':batchId')
+  async batch(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Param('batchId', SpaceId) batchId: string): Promise<{ batch: BatchView }> {
+    return { batch: await this.files.batch(auth.user.id, spaceId, batchId) };
   }
 }
