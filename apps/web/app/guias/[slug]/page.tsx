@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Treatment } from '@/components/Treatment';
 import { notFound } from 'next/navigation';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
@@ -28,7 +29,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           {t.backToList}
         </Link>
         <h1>{g.title}</h1>
-        <span className="treatment treatment-education">{t.education}</span>
+        <Treatment kind="education" label={t.education} />
         {g.stale && (
           <p className="notice notice-error" role="alert">
             {format(t.stale, { date: day(g.reviewDue!) })}

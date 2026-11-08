@@ -1,5 +1,6 @@
 'use client';
 
+import { Estimate } from '@/components/Treatment';
 import type { Locale } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
@@ -50,6 +51,7 @@ export function GoalCard({
   canEdit,
   m,
   names,
+  tr,
 }: {
   spaceId: string;
   goal: GoalView;
@@ -59,6 +61,8 @@ export function GoalCard({
   canEdit: boolean;
   m: M;
   names: Messages['accountNames'];
+  /** US-082: the monthly set-aside is an estimate, shown with its basis. */
+  tr: Messages['treatments'];
 }) {
   const router = useRouter();
   const ids = { reason: useId(), name: useId(), target: useId(), date: useId(), account: useId() };
@@ -177,11 +181,11 @@ export function GoalCard({
             open && <p className="debt-next">{m.progress.reached}</p>
           ) : g.setAside ? (
             // FR-061: the even monthly amount, this month included; it grows if months pass with nothing put in.
-            <p className="debt-next">
+            <Estimate label={tr.estimate} basis={format(tr.goalBasis, { target: money(g.targetMinor), date: day(g.targetDate) })}>
               {g.setAside.months === 1
                 ? format(m.progress.setAsideNow, { amount: money(g.setAside.monthlyMinor) })
                 : format(m.progress.setAside, { amount: money(g.setAside.monthlyMinor), count: String(g.setAside.months) })}
-            </p>
+            </Estimate>
           ) : (
             open && g.pastDate && <p className="budget-over">{format(m.progress.behind, { amount: money(g.progress.remainingMinor) })}</p>
           )}

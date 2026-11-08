@@ -2641,3 +2641,36 @@ form[inert] {
 .guide-steps {
   padding-left: 20px;
 }
+
+/* US-082 / FR-168: four treatments, each its own look. */
+.treatment-estimate {
+  background: transparent;
+  color: var(--muted);
+  border: 1px dashed currentColor;
+}
+.treatment-advice {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+.treatment-filing {
+  background: #0e1a2b;
+  color: #ffffff;
+}
+/* FR-169, AC-15.3: an estimate is one unit — label, figure and basis together — and never looks payable. */
+.estimate {
+  display: inline-grid;
+  gap: 4px;
+  padding: 8px 12px;
+  border: 1px dashed var(--muted);
+  border-radius: var(--radius-sm);
+  font-style: italic;
+  color: inherit;
+}
+.estimate-figure {
+  font-weight: 500;
+}
+.estimate-basis {
+  font-size: 13px;
+  color: var(--muted);
+  font-style: normal;
+}

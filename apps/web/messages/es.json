@@ -3445,5 +3445,15 @@
     "reviewed": "Revisada por {name}{role} el {date}. Próxima revisión: {due}.",
     "staleTag": "desactualizada",
     "stale": "Desactualizada: su revisión venció el {date}. Puede que algo haya cambiado; confírmalo con la institución antes de actuar."
+  },
+  "treatments": {
+    "education": "Educación — no es asesoría",
+    "estimate": "Estimado",
+    "advice": "Asesoría profesional",
+    "filing": "Declaración oficial",
+    "goalBasis": "Para llegar a {target} el {date}, en partes iguales desde este mes.",
+    "payoffBasis": "Si pagas {perMonth} al mes, con las tasas de hoy.",
+    "assetBasis": "Tu propia estimación del {date}; no es una tasación.",
+    "netWorthBasis": "Valores que son estimaciones, no tasaciones: {count}."
   }
 }

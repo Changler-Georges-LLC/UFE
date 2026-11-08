@@ -1,6 +1,7 @@
 'use client';
 
 import { EditRecord } from '@/components/EditRecord';
+import { Estimate } from '@/components/Treatment';
 import Link from 'next/link';
 import type { Locale } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
@@ -42,6 +43,7 @@ export function AssetCard({
   canEdit,
   m,
   edit,
+  tr,
 }: {
   spaceId: string;
   asset: AssetView;
@@ -52,6 +54,8 @@ export function AssetCard({
   m: M;
   /** US-070: correcting what was written about it — description, date, cost, note. */
   edit?: Messages['edit'];
+  /** US-082: an estimated value renders as an estimate. */
+  tr?: Messages['treatments'];
 }) {
   const router = useRouter();
   const ids = { amount: useId(), date: useId(), basis: useId(), note: useId(), file: useId(), disposedOn: useId(), disposalNote: useId() };
@@ -156,8 +160,17 @@ export function AssetCard({
       </p>
       {a.current ? (
         <p className="asset-value">
-          <span className="num">{format(m.current, { amount: money(a.current.amountMinor) })}</span>
-          <span className="hint-text">{format(m.asOf, { date: day(a.current.valuedOn), basis: m.bases[a.current.basis] })}</span>
+          {a.current.basis === 'estimate' && tr ? (
+            // US-082: a value the owner estimated is an estimate — shown with its basis, never as a fact.
+            <Estimate label={tr.estimate} basis={format(tr.assetBasis, { date: day(a.current.valuedOn) })}>
+              {format(m.current, { amount: money(a.current.amountMinor) })}
+            </Estimate>
+          ) : (
+            <>
+              <span className="num">{format(m.current, { amount: money(a.current.amountMinor) })}</span>
+              <span className="hint-text">{format(m.asOf, { date: day(a.current.valuedOn), basis: m.bases[a.current.basis] })}</span>
+            </>
+          )}
         </p>
       ) : (
         // FR-067: no valuation is said in words; no zero stands in for it.
