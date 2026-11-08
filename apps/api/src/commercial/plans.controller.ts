@@ -10,6 +10,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { CatalogueView, CatalogueService } from './catalogue.service';
 import { EntitlementsService, SpacePlanView } from './entitlements.service';
+import { DowngradeReport, DowngradeService } from './downgrade.service';
 
 /** E14: GET /v1/plans?market= — the catalogue, public (FR-152: the price is shown before anything else). */
 @Controller('plans')
@@ -29,12 +30,19 @@ export class SpacePlanController {
   constructor(
     private readonly entitlements: EntitlementsService,
     private readonly spaces: SpacesService,
+    private readonly downgrades: DowngradeService,
   ) {}
 
   @Get()
   async get(@CurrentSession() auth: ActiveSession, @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string): Promise<{ plan: SpacePlanView }> {
     await this.spaces.requireMembership(auth.user.id, spaceId);
     return { plan: await this.entitlements.view(spaceId) };
+  }
+
+  /** US-078: what the space has from its paid plan — kept — and what a downgrade asks, if anything. */
+  @Get('downgrade')
+  async downgrade(@CurrentSession() auth: ActiveSession, @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string): Promise<{ report: DowngradeReport }> {
+    return { report: await this.downgrades.report(auth.user.id, spaceId) };
   }
 }
 

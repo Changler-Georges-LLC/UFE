@@ -3232,7 +3232,7 @@
     },
     "trial": "Essai {plan} : il vous reste {days} jours. Ensuite vous restez sur Gratis avec tout ce qui est à vous.",
     "trialLastDay": "Essai {plan} : c'est le dernier jour. Ensuite vous restez sur Gratis avec tout ce qui est à vous.",
-    "preview": "Ceci fait partie de {plan}. Tout ce que vous avez déjà enregistré est ici, à consulter et exporter ; pour en ajouter, il faut le plan.",
+    "preview": "Ceci fait partie de {plan}, et cet espace est sur Gratis : tout ce que vous avez déjà enregistré est ici, à consulter et exporter, mais rien ne peut être ajouté ni modifié tant que le plan n'est pas activé.",
     "see": "Voir le plan",
     "statusTrial": "Vous essayez {plan} sans carte, jusqu'au {date}. Ensuite vous passez à Gratis : rien n'est supprimé et rien n'est facturé.",
     "statusFree": "Vous êtes sur Gratis. Ce que vous avez enregistré avec {plan} est toujours là, à consulter et exporter.",
@@ -3272,7 +3272,30 @@
       "resume": "Garder le plan",
       "error": "Cela n'a pas marché. Réessayez."
     },
-    "statusActive": "Vous avez {plan}, payé jusqu'au {date}."
+    "statusActive": "Vous avez {plan}, payé jusqu'au {date}.",
+    "keptTitle": "Ce que vous aviez avec {plan} est toujours là",
+    "keptLine": "{what} : {n}",
+    "keptHelp": "Tout reste consultable et exportable. Rien n'est supprimé ; ce que vous ne pouvez pas faire, c'est en ajouter d'autres tant que le plan n'est pas activé.",
+    "membersNote": "Il y a {n} autres personnes dans cet espace. Elles voient toujours ce qui était déjà là ; sur Gratis, personne d'autre ne peut être invité. Si vous le souhaitez, vous pouvez retirer des membres depuis Membres.",
+    "kinds": {
+      "sales": "Ventes",
+      "customers": "Clients",
+      "supplier_bills": "Factures fournisseurs",
+      "suppliers": "Fournisseurs",
+      "items": "Articles",
+      "petty_cash_funds": "Petites caisses",
+      "reconciliations": "Rapprochements",
+      "period_closes": "Clôtures de mois",
+      "import_batches": "Importations",
+      "statement_imports": "Relevés bancaires",
+      "attachments": "Documents",
+      "budgets": "Budgets",
+      "goals": "Objectifs",
+      "assets": "Biens",
+      "dependents": "Personnes à charge",
+      "member_advances": "Avances des membres",
+      "member_contributions": "Apports"
+    }
   },
   "pricing": {
     "back": "← Retour",

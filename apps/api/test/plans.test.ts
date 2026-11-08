@@ -20,7 +20,7 @@ afterEach(async () => {
 let keys = 0;
 const freshKey = () => `plans-test-${++keys}-0000`;
 
-function request(method: 'GET' | 'POST', url: string, payload?: unknown, cookie?: string, headers: Record<string, string> = {}) {
+function request(method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown, cookie?: string, headers: Record<string, string> = {}) {
   return t.app.inject({
     method,
     url,
@@ -156,5 +156,59 @@ describe('US-074 prove it before paying', () => {
     // In periods, only closing and reopening a business month are gated; the year review is not.
     const periods = readFileSync(join(dir, 'periods/periods.controller.ts'), 'utf8');
     expect(periods.match(/@Requires\('business'\)/g)).toHaveLength(2);
+  });
+
+  it('US-078 / AC-14.4, FR-157: a Negocio space downgraded to Gratis — every record readable, new ones of the gated kind refused, nothing deleted, the limit named', async () => {
+    const b = await business();
+    const key = () => ({ 'idempotency-key': freshKey() });
+    expect((await sale(b.cookie, b.id, b.ids.cash_register!)).statusCode).toBe(201);
+    await request('POST', `/v1/spaces/${b.id}/customers`, { name: 'Ferretería Juan' }, b.cookie, key());
+    await request('POST', `/v1/spaces/${b.id}/suppliers`, { name: 'Distribuidora Corripio' }, b.cookie, key());
+    await request('POST', `/v1/spaces/${b.id}/items`, { name: 'Arroz', unit: 'saco', kind: 'tracked', costMinor: '5000', priceMinor: '8000' }, b.cookie, key());
+    await request('PUT', `/v1/spaces/${b.id}/budgets/2026-11/${b.ids.other_expense}`, { amountMinor: '100000' }, b.cookie);
+    await request('POST', `/v1/spaces/${b.id}/invitations`, { email: 'luis@example.com', role: 'viewer' }, b.cookie);
+    const luis = await signedIn('luis@example.com');
+    const job = t.mail.jobs.find((j) => j.kind === 'space-invitation');
+    if (job?.kind !== 'space-invitation') throw new Error('no invitation');
+    await request('POST', '/v1/invitations/accept', { token: new URL(job.acceptUrl).searchParams.get('token') }, luis);
+    const tables = ['sales', 'customers', 'suppliers', 'items', 'budgets', 'memberships', 'journal_entries'];
+    const counts = async () => Object.fromEntries(await Promise.all(tables.map(async (x) => [x, Number(((await t.db.execute(sql.raw(`select count(*) as n from ${x} where space_id = '${b.id}'`))).rows[0] as { n: string }).n)] as const)));
+    const before = await counts();
+
+    t.clock.advance(15 * DAY);
+    const cookie = await again(b.email);
+    const report = (await request('GET', `/v1/spaces/${b.id}/plan/downgrade`, undefined, cookie)).json().report;
+    expect(report.plan).toMatchObject({ plan: 'gratis', status: 'free' });
+    expect(report.kept).toEqual(
+      expect.arrayContaining([
+        { capability: 'business', kind: 'sales', count: 1 },
+        { capability: 'business', kind: 'customers', count: 1 },
+        { capability: 'business', kind: 'suppliers', count: 1 },
+        { capability: 'business', kind: 'items', count: 1 },
+        { capability: 'budgets', kind: 'budgets', count: 1 },
+      ]),
+    );
+    expect(report.members).toEqual({ others: 1, canInvite: false });
+    expect(report.deletes).toBe(0);
+
+    // Readable — all of it, by the owner and the member who is still there.
+    for (const path of ['sales', 'customers', 'suppliers', 'items', 'budgets?month=2026-11']) {
+      expect((await request('GET', `/v1/spaces/${b.id}/${path}`, undefined, cookie)).statusCode, path).toBe(200);
+    }
+    expect((await request('GET', `/v1/spaces/${b.id}/sales`, undefined, await again('luis@example.com'))).json().sales).toHaveLength(1);
+    // New records of every gated kind: refused by the API, each naming what would allow it.
+    const refused = [
+      await sale(cookie, b.id, b.ids.cash_register!, '2026-11-30'),
+      await request('POST', `/v1/spaces/${b.id}/customers`, { name: 'Otro' }, cookie, key()),
+      await request('POST', `/v1/spaces/${b.id}/items`, { name: 'Azúcar', unit: 'saco', kind: 'tracked', costMinor: '4000', priceMinor: '6000' }, cookie, key()),
+      await request('PUT', `/v1/spaces/${b.id}/budgets/2026-12/${b.ids.other_expense}`, { amountMinor: '100000' }, cookie),
+      await request('POST', `/v1/spaces/${b.id}/invitations`, { email: 'ana@example.com', role: 'viewer' }, cookie),
+    ];
+    expect(refused.map((r) => [r.statusCode, r.json().error.code])).toEqual(Array(5).fill([402, 'plan_required']));
+    // The free ledger still takes new entries.
+    expect((await request('POST', `/v1/spaces/${b.id}/entries`, { date: '2026-11-30', description: 'Hielo', lines: [{ accountId: b.ids.other_expense, direction: 'debit', amountMinor: '500' }, { accountId: b.ids.cash_register, direction: 'credit', amountMinor: '500' }] }, cookie, key())).statusCode).toBe(201);
+    // Nothing deleted.
+    const after = await counts();
+    expect({ ...after, journal_entries: before.journal_entries }).toEqual(before);
   });
 });

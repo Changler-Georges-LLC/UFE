@@ -3232,7 +3232,7 @@
     },
     "trial": "{plan} trial: {days} days left. Afterwards you stay on Gratis with everything that is yours.",
     "trialLastDay": "{plan} trial: today is the last day. Afterwards you stay on Gratis with everything that is yours.",
-    "preview": "This is part of {plan}. Everything you already recorded is here to see and export; adding more needs the plan.",
+    "preview": "This is part of {plan}, and this space is on Gratis: everything you already recorded is here to see and export, but nothing can be added or changed until you activate the plan.",
     "see": "See the plan",
     "statusTrial": "You are trying {plan} without a card, until {date}. Then you move to Gratis: nothing is deleted and nothing is charged.",
     "statusFree": "You are on Gratis. What you recorded with {plan} is still here, to see and export.",
@@ -3272,7 +3272,30 @@
       "resume": "Keep the plan",
       "error": "That did not work. Try again."
     },
-    "statusActive": "You have {plan}, paid up to {date}."
+    "statusActive": "You have {plan}, paid up to {date}.",
+    "keptTitle": "What you had with {plan} is still here",
+    "keptLine": "{what}: {n}",
+    "keptHelp": "Everything can be seen and exported. Nothing is deleted; what you cannot do is add more of these until you activate the plan.",
+    "membersNote": "There are {n} other people in this space. They still see what was already here; on Gratis no one else can be invited. If you want, you can remove members from Members.",
+    "kinds": {
+      "sales": "Sales",
+      "customers": "Customers",
+      "supplier_bills": "Supplier bills",
+      "suppliers": "Suppliers",
+      "items": "Items",
+      "petty_cash_funds": "Petty cash boxes",
+      "reconciliations": "Reconciliations",
+      "period_closes": "Month closes",
+      "import_batches": "Imports",
+      "statement_imports": "Bank statements",
+      "attachments": "Documents",
+      "budgets": "Budgets",
+      "goals": "Goals",
+      "assets": "Assets",
+      "dependents": "Dependents",
+      "member_advances": "Member advances",
+      "member_contributions": "Contributions"
+    }
   },
   "pricing": {
     "back": "← Back",

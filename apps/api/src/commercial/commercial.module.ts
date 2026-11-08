@@ -7,6 +7,7 @@ import { EntitlementGuard } from './entitlement.guard';
 import { EntitlementsService } from './entitlements.service';
 import { BillingController, PlansController, SpacePlanController, SubscriptionController } from './plans.controller';
 import { BillingService } from './billing.service';
+import { DowngradeService } from './downgrade.service';
 import { FakePaymentProvider, NoPaymentProvider, PaymentProvider } from './payment-provider';
 import { ENV, Env } from '../config/env';
 import { CheckoutService } from './checkout.service';
@@ -21,6 +22,7 @@ import { CheckoutService } from './checkout.service';
     EntitlementsService,
     CheckoutService,
     BillingService,
+    DowngradeService,
     // US-076: a pretend provider in development and tests; in production, none until a real one is chosen.
     { provide: PaymentProvider, inject: [ENV], useFactory: (env: Env) => ((env.PAYMENT_PROVIDER ?? (env.NODE_ENV === 'production' ? 'none' : 'fake')) === 'fake' ? new FakePaymentProvider() : new NoPaymentProvider()) }, { provide: APP_GUARD, useClass: EntitlementGuard }],
   exports: [EntitlementsService, BillingService],

@@ -27,12 +27,14 @@ export default async function SettingsPage() {
   const spaces = await getSpaces();
   const active = spaces.find((s) => s.isActive) ?? spaces[0];
   const manages = active && (active.role === 'owner' || active.role === 'administrator');
-  const [prefs, year, planRes, subRes] = await Promise.all([
+  const [prefs, year, planRes, subRes, downRes] = await Promise.all([
     apiGet<{ dueReminders: boolean }>('/v1/me/preferences'),
     active?.kind === 'business' && manages ? apiGet<{ review: { period: { fiscalYearStartMonth: number } } }>(`/v1/spaces/${active.id}/periods/year`) : Promise.resolve(null),
     active ? apiGet<{ plan: SpacePlan }>(`/v1/spaces/${active.id}/plan`) : Promise.resolve(null),
     active?.role === 'owner' ? apiGet<{ subscription: Subscription | null }>(`/v1/spaces/${active.id}/subscription`) : Promise.resolve(null),
+    active ? apiGet<{ report: { kept: { capability: string; kind: string; count: number }[]; members: { others: number; canInvite: boolean } } }>(`/v1/spaces/${active.id}/plan/downgrade`) : Promise.resolve(null),
   ]);
+  const down = downRes?.ok ? downRes.data.report : null;
   const sub = subRes?.ok ? subRes.data.subscription : null;
   const openSub = sub && ['awaiting_payment', 'active', 'past_due'].includes(sub.status) ? sub : null;
   const plan = planRes?.ok ? planRes.data.plan : null;
@@ -90,6 +92,14 @@ export default async function SettingsPage() {
                     ? format(m.plans.statusTrial, { plan: m.plans.names[plan.paidPlan], date: day(plan.trialEndsAt!) })
                     : format(m.plans.statusFree, { plan: m.plans.names[plan.paidPlan] })}
               </p>
+              {plan.status === 'free' && down && (down.kept.length > 0 || down.members.others > 0) && (
+                <div className="notice notice-info stack">
+                  <strong>{format(m.plans.keptTitle, { plan: m.plans.names[plan.paidPlan] })}</strong>
+                  {down.kept.length > 0 && <span>{down.kept.map((k) => format(m.plans.keptLine, { what: m.plans.kinds[k.kind as keyof typeof m.plans.kinds] ?? k.kind, n: String(k.count) })).join(' · ')}</span>}
+                  <span>{m.plans.keptHelp}</span>
+                  {down.members.others > 0 && !down.members.canInvite && <span>{format(m.plans.membersNote, { n: String(down.members.others) })}</span>}
+                </div>
+              )}
               <h3>{format(m.plans.unlocksTitle, { plan: m.plans.names[plan.paidPlan] })}</h3>
               <ul className="stack">
                 {PLAN_CAPABILITIES[plan.paidPlan].map((c) => (
