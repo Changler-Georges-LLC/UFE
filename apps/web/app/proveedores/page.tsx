@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CustomerForm } from '@/components/CustomerForm';
+import { EditRecord } from '@/components/EditRecord';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
@@ -43,7 +44,7 @@ export default async function SuppliersPage() {
           ) : (
             <ul className="entries">
               {res.data.suppliers.map((s) => (
-                <li key={s.id} className="entry-row">
+                <li key={s.id} className="entry-row sale-row">
                   <span className="entry-main">
                     <span className="person-name">
                       {s.name}
@@ -55,7 +56,28 @@ export default async function SuppliersPage() {
                       {` · ${format(t.bills, { count: String(s.billCount) })}`}
                     </span>
                   </span>
-                  <span className={`num entry-amount ${s.owedMinor !== '0' ? 'budget-over' : ''}`}>{money(s.owedMinor)}</span>
+                  <span className="expected-actions sale-pay">
+                    <span className={`num entry-amount ${s.owedMinor !== '0' ? 'budget-over' : ''}`}>{money(s.owedMinor)}</span>
+                    {permissions.canPost && (
+                      <EditRecord
+                        path={`/v1/spaces/${spaceId}/suppliers/${s.id}`}
+                        label={s.name}
+                        archived={s.archived}
+                        currency={space.functionalCurrency}
+                        locale={locale}
+                        m={m.edit}
+                        fields={[
+                          { name: 'name', key: 'name', kind: 'text', value: s.name, max: 120 },
+                          { name: 'taxId', key: 'taxId', kind: 'text', value: s.taxId, max: 11 },
+                          { name: 'phone', key: 'phone', kind: 'text', value: s.phone, max: 40 },
+                          { name: 'email', key: 'email', kind: 'email', value: s.email, max: 200 },
+                          { name: 'address', key: 'address', kind: 'text', value: s.address, max: 200 },
+                          { name: 'paymentTerms', key: 'paymentTermsDays', kind: 'int', value: s.paymentTermsDays },
+                          { name: 'note', key: 'note', kind: 'text', value: s.note, max: 200 },
+                        ]}
+                      />
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>

@@ -2508,3 +2508,40 @@ progress {
     padding-bottom: 88px;
   }
 }
+
+/* US-070 / FR-140: every part of UFE, grouped; the menu and settings from every screen. */
+.section-nav {
+  display: grid;
+  gap: 20px;
+}
+.section-nav-group {
+  display: grid;
+  gap: 8px;
+}
+.section-nav-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.topbar-links {
+  display: flex;
+  gap: 16px;
+  margin-left: auto;
+  font-weight: 600;
+}
+.topbar-links a {
+  color: inherit;
+  text-decoration: none;
+}
+.topbar-links a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 480px) {
+  /* On a phone, Ajustes is in the menu; the header keeps room for the space's name. */
+  .topbar-links a + a {
+    display: none;
+  }
+}

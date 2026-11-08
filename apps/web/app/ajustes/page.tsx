@@ -1,0 +1,103 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { ChangePasswordForm } from '@/components/ChangePasswordForm';
+import { FiscalYearForm } from '@/components/FiscalYearForm';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { ReminderToggle } from '@/components/ReminderToggle';
+import { SignOutButtons } from '@/components/SignOutButtons';
+import { format, MESSAGES } from '@/lib/i18n';
+import { getLocale } from '@/lib/locale.server';
+import { apiGet, getCurrentSession, getSpaces } from '@/lib/session.server';
+
+/**
+ * US-070 / FR-140: every setting in one place — your sign-in, your language and reminders, this
+ * space's own settings, and your data (export, restore, history, deletion).
+ */
+export default async function SettingsPage() {
+  const session = await getCurrentSession();
+  if (!session) redirect('/entrar');
+  const locale = await getLocale();
+  const m = MESSAGES[locale];
+  const t = m.settings;
+  const spaces = await getSpaces();
+  const active = spaces.find((s) => s.isActive) ?? spaces[0];
+  const manages = active && (active.role === 'owner' || active.role === 'administrator');
+  const [prefs, year] = await Promise.all([
+    apiGet<{ dueReminders: boolean }>('/v1/me/preferences'),
+    active?.kind === 'business' && manages ? apiGet<{ review: { period: { fiscalYearStartMonth: number } } }>(`/v1/spaces/${active.id}/periods/year`) : Promise.resolve(null),
+  ]);
+  const spaceName = active ? (active.kind === 'personal' ? m.spaceKinds.personal : `${m.spaceKinds[active.kind]} · ${active.name ?? ''}`) : '';
+
+  return (
+    <div className="dash">
+      <div className="page-head">
+        <Link href="/inicio" className="back-link">
+          {t.back}
+        </Link>
+        <h1>{t.title}</h1>
+      </div>
+      <div className="dash-grid">
+        <div className="stack-lg">
+          <section className="card wide-card" aria-labelledby="you-title">
+            <h2 id="you-title">{t.you}</h2>
+            <p className="hint-text">{format(m.account.signedInAs, { email: session.user.email })}</p>
+            <h3>{t.password.title}</h3>
+            <ChangePasswordForm m={t.password} />
+          </section>
+          <section className="card wide-card" aria-labelledby="session-title">
+            <h2 id="session-title">{m.account.sessionTitle}</h2>
+            <SignOutButtons m={m.account} />
+          </section>
+        </div>
+        <div className="stack-lg">
+          <section className="card wide-card" aria-labelledby="prefs-title">
+            <h2 id="prefs-title">{t.preferences}</h2>
+            <LanguageSwitcher current={locale} label={m.language.label} />
+            {prefs.ok && <ReminderToggle initial={prefs.data.dueReminders} m={m.obligations.reminders} />}
+          </section>
+          {active && (
+            <section className="card wide-card" aria-labelledby="space-title">
+              <h2 id="space-title">{format(t.space, { space: spaceName })}</h2>
+              {year?.ok && <FiscalYearForm spaceId={active.id} startMonth={year.data.review.period.fiscalYearStartMonth} m={m.yearReview} />}
+              <div className="quick-links">
+                {active.kind !== 'personal' && manages && (
+                  <Link href={`/espacios/${active.id}/miembros`} className="btn btn-ghost">
+                    {m.nav.items.members}
+                  </Link>
+                )}
+                <Link href="/libro/categorias" className="btn btn-ghost">
+                  {m.nav.items.categories}
+                </Link>
+                {active.role === 'owner' && (
+                  <Link href="/auditoria" className="btn btn-ghost">
+                    {m.nav.items.audit}
+                  </Link>
+                )}
+                {active.role === 'owner' && active.kind !== 'personal' && (
+                  <Link href="/espacio/eliminar" className="btn btn-ghost">
+                    {m.deletion.space.link}
+                  </Link>
+                )}
+              </div>
+            </section>
+          )}
+          <section className="card wide-card" aria-labelledby="data-title">
+            <h2 id="data-title">{t.data}</h2>
+            <p className="hint-text">{t.dataHelp}</p>
+            <div className="quick-links">
+              <Link href="/exportar" className="btn btn-ghost">
+                {t.exportRestore}
+              </Link>
+              <Link href="/evidencia" className="btn btn-ghost">
+                {m.nav.items.evidence}
+              </Link>
+              <Link href="/cuenta/eliminar" className="btn btn-ghost">
+                {m.deletion.account.link}
+              </Link>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

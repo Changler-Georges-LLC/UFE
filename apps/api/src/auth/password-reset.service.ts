@@ -7,7 +7,7 @@ import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
 import { passwordResetTokens, User, users } from '../db/schema';
 import { MailQueue } from '../mail/mail-queue';
-import { generateToken, hashPassword, hashToken, normalizeEmail } from './credentials';
+import { generateToken, hashPassword, hashToken, normalizeEmail, verifyPassword } from './credentials';
 import { RateLimitService } from './rate-limit.service';
 import { SessionService } from './session.service';
 
@@ -96,6 +96,36 @@ export class PasswordResetService {
     });
 
     await this.limits.clear('sign_in_failure_email', user.email);
+    await this.mail.enqueue({
+      kind: 'password-changed',
+      to: user.email,
+      locale: localeOf(user),
+      changedAt: now.toISOString(),
+      forgotUrl: `${this.env.WEB_URL}/recuperar`,
+    });
+  }
+
+  /**
+   * US-070 / FR-140: change the password while signed in. The current one proves it is you (and is
+   * rate-limited like any password check); every other device is signed out; you are told by email.
+   */
+  async change(user: User, sessionId: string, currentPassword: string, newPassword: string): Promise<void> {
+    const windowMs = 15 * 60_000;
+    await this.limits.assertUnder([{ kind: 'password_confirm', key: user.id, max: 5, windowMs }]);
+    if (!(await verifyPassword(user.passwordHash, currentPassword))) {
+      await this.limits.record([{ kind: 'password_confirm', key: user.id }]);
+      throw new AppError(HttpStatus.FORBIDDEN, 'wrong_password', 'That is not your current password.');
+    }
+    await this.limits.clear('password_confirm', user.id);
+    if (await verifyPassword(user.passwordHash, newPassword)) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'same_password', 'The new password is the one you already have.');
+    }
+    const now = this.clock.now();
+    const passwordHash = await hashPassword(newPassword);
+    await this.db.transaction(async (tx) => {
+      await tx.update(users).set({ passwordHash, updatedAt: now }).where(eq(users.id, user.id));
+      await this.sessions.revokeOthers(user.id, sessionId, 'password_reset', tx);
+    });
     await this.mail.enqueue({
       kind: 'password-changed',
       to: user.email,

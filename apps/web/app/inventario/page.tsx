@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { EditRecord } from '@/components/EditRecord';
 import { ItemForm } from '@/components/ItemForm';
 import { StockAdjustmentControl } from '@/components/StockAdjustmentControl';
 import { StockPurchaseControl } from '@/components/StockPurchaseControl';
@@ -100,6 +101,24 @@ export default async function InventoryPage() {
                           names={m.accountNames}
                         />
                         <StockAdjustmentControl spaceId={spaceId} item={i} today={today} m={t.adjust} reasons={t.reasons} />
+                      </span>
+                    )}
+                    {permissions.canPost && (
+                      <span className="expected-actions sale-pay">
+                        <EditRecord
+                          path={`/v1/spaces/${spaceId}/items/${i.id}`}
+                          label={i.name}
+                          archived={i.archived}
+                          currency={space.functionalCurrency}
+                          locale={locale}
+                          m={m.edit}
+                          fields={[
+                            { name: 'name', key: 'name', kind: 'text', value: i.name, max: 120 },
+                            { name: 'unit', key: 'unit', kind: 'text', value: i.unit, max: 30 },
+                            { name: 'cost', key: 'costMinor', kind: 'money', value: i.costMinor },
+                            { name: 'price', key: 'priceMinor', kind: 'money', value: i.priceMinor },
+                          ]}
+                        />
                       </span>
                     )}
                   </li>

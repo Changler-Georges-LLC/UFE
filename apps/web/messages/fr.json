@@ -3080,5 +3080,113 @@
       "network": "Pas de connexion. Touchez Enregistrer à nouveau : rien ne sera enregistré deux fois.",
       "generic": "L'enregistrement a échoué. Réessayez."
     }
+  },
+  "nav": {
+    "label": "Tout UFE",
+    "menu": "Menu",
+    "menuTitle": "Tout UFE",
+    "menuLead": "Chaque partie d'UFE qui s'applique à cet espace.",
+    "groups": {
+      "day": "Au quotidien",
+      "plan": "Planifier",
+      "family": "Famille",
+      "business": "Entreprise",
+      "periods": "Mois et années",
+      "records": "Saisies et documents",
+      "settings": "Réglages et données"
+    },
+    "items": {
+      "capture": "Noter une dépense",
+      "ledger": "Livre",
+      "available": "Disponible réel",
+      "spending": "Dépenses",
+      "income": "Revenus",
+      "obligations": "Engagements",
+      "debts": "Dettes",
+      "documents": "Documents",
+      "budget": "Budget",
+      "goals": "Objectifs",
+      "assets": "Biens",
+      "netWorth": "Patrimoine",
+      "household": "Paiements du foyer",
+      "dependents": "Personnes à charge",
+      "sales": "Ventes",
+      "customers": "Clients",
+      "receivables": "À encaisser",
+      "purchases": "Achats",
+      "suppliers": "Fournisseurs",
+      "inventory": "Stock",
+      "pettyCash": "Petite caisse",
+      "reconciliation": "Rapprochement",
+      "till": "Comptage de caisse",
+      "monthSummary": "Résumé du mois",
+      "yearReview": "L'année jusqu'ici",
+      "rollover": "Ce qui passe au mois suivant",
+      "periodClose": "Clôture du mois",
+      "notebook": "Recopier mon cahier",
+      "fileImport": "Importer un fichier",
+      "categories": "Catégories",
+      "evidence": "Dossier pour le comptable",
+      "members": "Membres",
+      "audit": "Historique des modifications",
+      "exportData": "Exporter mes données",
+      "settings": "Réglages"
+    }
+  },
+  "settings": {
+    "back": "← Accueil",
+    "title": "Réglages",
+    "you": "Vous",
+    "preferences": "Langue et rappels",
+    "space": "Cet espace : {space}",
+    "data": "Vos données",
+    "dataHelp": "Tout est à vous : téléchargez-les, restaurez-les ou supprimez-les quand vous voulez.",
+    "exportRestore": "Exporter ou restaurer",
+    "menu": "Menu",
+    "settings": "Réglages",
+    "password": {
+      "title": "Changer le mot de passe",
+      "current": "Mot de passe actuel",
+      "next": "Nouveau mot de passe",
+      "hint": "Au moins 10 caractères.",
+      "show": "Afficher",
+      "hide": "Masquer",
+      "save": "Changer le mot de passe",
+      "saving": "Modification…",
+      "done": "C'est fait. Nous vous avons déconnecté de vos autres appareils et prévenu par e-mail.",
+      "errors": {
+        "weak": "Le nouveau mot de passe doit avoir au moins 10 caractères.",
+        "wrong": "Le mot de passe actuel n'est pas correct.",
+        "same": "C'est déjà votre mot de passe.",
+        "limited": "Trop de tentatives. Attendez quelques minutes.",
+        "generic": "La modification a échoué. Réessayez."
+      }
+    }
+  },
+  "edit": {
+    "edit": "Modifier",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "cancel": "Annuler",
+    "inactive": "Inactif (n'est plus proposé à la saisie)",
+    "fields": {
+      "name": "Nom",
+      "taxId": "RNC ou cédula",
+      "phone": "Téléphone",
+      "email": "E-mail",
+      "address": "Adresse",
+      "creditTerms": "Jours de crédit",
+      "paymentTerms": "Jours pour payer",
+      "note": "Note",
+      "unit": "Unité",
+      "cost": "Coût",
+      "price": "Prix",
+      "description": "Description",
+      "acquiredOn": "Date d'acquisition"
+    },
+    "errors": {
+      "invalid": "Vérifiez les données : l'une d'elles n'est pas valide.",
+      "generic": "L'enregistrement a échoué. Réessayez."
+    }
   }
 }

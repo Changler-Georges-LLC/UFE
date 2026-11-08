@@ -49,6 +49,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <LogoMark />
               UFE
             </Link>
+            {session && (
+              <nav className="topbar-links" aria-label={m.nav.label}>
+                <Link href="/menu">{m.settings.menu}</Link>
+                <Link href="/ajustes">{m.settings.settings}</Link>
+              </nav>
+            )}
             {active && (
               <Link href="/inicio" className="active-space" aria-label={`${m.switcher.activeLabel}: ${active.name ?? m.spaceKinds[active.kind]}`}>
                 <SpaceIcon kind={active.kind} />

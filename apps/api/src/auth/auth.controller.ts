@@ -8,6 +8,7 @@ import {
   RegisterDto,
   ResendVerificationDto,
   ResetPasswordDto,
+  ChangePasswordDto,
   SignInDto,
   SwitchSpaceDto,
   VerifyEmailDto,
@@ -132,6 +133,13 @@ export class AuthController {
   ): Promise<void> {
     await this.sessions.revokeAllForUser(auth.user.id, 'sign_out_everywhere');
     this.clearCookie(reply);
+  }
+
+  /** US-070: a new password, from inside — other devices are signed out, this one stays. */
+  @Post('password/change')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async changePassword(@CurrentSession() auth: ActiveSession, @Body() body: ChangePasswordDto): Promise<void> {
+    await this.passwordReset.change(auth.user, auth.session.id, body.currentPassword, body.newPassword);
   }
 
   @Public()

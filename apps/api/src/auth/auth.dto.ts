@@ -51,3 +51,10 @@ export class ResetPasswordDto extends createZodDto(ResetPasswordSchema) {}
 
 export const SwitchSpaceSchema = z.object({ spaceId: z.uuid() });
 export class SwitchSpaceDto extends createZodDto(SwitchSpaceSchema) {}
+
+/** US-070: changing the password while signed in — the current one first. */
+export const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: NewPassword,
+});
+export class ChangePasswordDto extends createZodDto(ChangePasswordSchema) {}

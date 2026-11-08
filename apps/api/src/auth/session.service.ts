@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt, isNull, ne } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
@@ -100,6 +100,14 @@ export class SessionService {
   }
 
   /** FR-002 sign-out-everywhere; also used whenever the account's credentials change. */
+  /** Every other session of this person — the one asking stays signed in. */
+  async revokeOthers(userId: string, keepSessionId: string, reason: RevokeReason, db: Executor = this.db): Promise<void> {
+    await db
+      .update(sessions)
+      .set({ revokedAt: this.clock.now(), revokedReason: reason })
+      .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt), ne(sessions.id, keepSessionId)));
+  }
+
   async revokeAllForUser(userId: string, reason: RevokeReason, db: Executor = this.db): Promise<void> {
     await db
       .update(sessions)

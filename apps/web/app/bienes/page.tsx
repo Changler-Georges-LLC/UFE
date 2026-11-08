@@ -49,7 +49,7 @@ export default async function AssetsPage() {
             </section>
           )}
           {assets.map((a) => (
-            <AssetCard key={a.id} spaceId={spaceId} asset={a} currency={space.functionalCurrency} today={today} locale={locale} canEdit={permissions.canPost} m={t} />
+            <AssetCard key={a.id} spaceId={spaceId} asset={a} currency={space.functionalCurrency} today={today} locale={locale} canEdit={permissions.canPost} m={t} edit={m.edit} />
           ))}
         </div>
 

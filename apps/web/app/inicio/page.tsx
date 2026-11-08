@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { AvailablePanel } from '@/components/AvailablePanel';
 import { ComingDueCard } from '@/components/ComingDueCard';
 import { LeaveSpaceButton } from '@/components/LeaveSpaceButton';
+import { SectionNav } from '@/components/SectionNav';
 import { SignOutButtons } from '@/components/SignOutButtons';
 import { SpaceIcon } from '@/components/SpaceIcon';
 import { SpaceSwitcher } from '@/components/SpaceSwitcher';
@@ -106,127 +107,8 @@ export default async function SignedInHome({
                 m={m.available}
               />
             )}
-            <div className="quick-links">
-              <Link href="/libro" className="btn btn-accent">
-                {m.ledger.link}
-              </Link>
-              <Link href="/capturar" className="btn btn-ghost">
-                {m.capture.link}
-              </Link>
-              <Link href="/gastos" className="btn btn-ghost">
-                {m.spending.link}
-              </Link>
-              <Link href="/presupuesto" className="btn btn-ghost">
-                {m.budget.link}
-              </Link>
-              <Link href="/compromisos" className="btn btn-ghost">
-                {m.obligations.link}
-              </Link>
-              <Link href="/deudas" className="btn btn-ghost">
-                {m.debts.link}
-              </Link>
-              <Link href="/metas" className="btn btn-ghost">
-                {m.goals.link}
-              </Link>
-              <Link href="/bienes" className="btn btn-ghost">
-                {m.assets.link}
-              </Link>
-              <Link href="/patrimonio" className="btn btn-ghost">
-                {m.netWorth.link}
-              </Link>
-              <Link href="/cuaderno" className="btn btn-ghost">
-                {m.notebook.link}
-              </Link>
-              <Link href="/importar" className="btn btn-ghost">
-                {m.fileImport.link}
-              </Link>
-              <Link href="/documentos" className="btn btn-ghost">
-                {m.library.link}
-              </Link>
-              <Link href="/exportar" className="btn btn-ghost">
-                {m.exportData.link}
-              </Link>
-              {active?.role === 'owner' && (
-                <Link href="/auditoria" className="btn btn-ghost">
-                  {m.audit.link}
-                </Link>
-              )}
-              {active?.role === 'owner' && active.kind !== 'personal' && (
-                <Link href="/espacio/eliminar" className="btn btn-ghost">
-                  {m.deletion.space.link}
-                </Link>
-              )}
-              <Link href="/cuenta/eliminar" className="btn btn-ghost">
-                {m.deletion.account.link}
-              </Link>
-              <Link href="/evidencia" className="btn btn-ghost">
-                {m.evidence.link}
-              </Link>
-              <Link href="/resumen" className="btn btn-ghost">
-                {m.monthSummary.link}
-              </Link>
-              <Link href="/ano" className="btn btn-ghost">
-                {m.yearReview.link}
-              </Link>
-              <Link href="/traspaso" className="btn btn-ghost">
-                {m.rollover.link}
-              </Link>
-              {active.kind === 'business' && (
-                <Link href="/ventas" className="btn btn-ghost">
-                  {m.sales.link}
-                </Link>
-              )}
-              {active.kind === 'business' && (
-                <Link href="/compras" className="btn btn-ghost">
-                  {m.purchases.link}
-                </Link>
-              )}
-              {active.kind === 'business' && (
-                <Link href="/inventario" className="btn btn-ghost">
-                  {m.inventory.link}
-                </Link>
-              )}
-              {active.kind === 'business' && (
-                <Link href="/caja-chica" className="btn btn-ghost">
-                  {m.pettyCash.link}
-                </Link>
-              )}
-              {active.kind === 'business' && (
-                <Link href="/conciliacion" className="btn btn-ghost">
-                  {m.reconciliation.link}
-                </Link>
-              )}
-              {active.kind === 'business' && (
-                <Link href="/cuadre" className="btn btn-ghost">
-                  {m.till.link}
-                </Link>
-              )}
-              {active.kind === 'business' && (
-                <Link href="/cierre" className="btn btn-ghost">
-                  {m.periodClose.link}
-                </Link>
-              )}
-              {active.kind !== 'business' && (
-                <Link href="/dependientes" className="btn btn-ghost">
-                  {m.dependents.link}
-                </Link>
-              )}
-              {active.kind === 'household' && (
-                <Link href="/hogar" className="btn btn-ghost">
-                  {m.household.link}
-                </Link>
-              )}
-              {active.kind === 'personal' && (
-                <Link href="/ingresos" className="btn btn-ghost">
-                  {m.income.link}
-                </Link>
-              )}
-              {active.kind !== 'personal' && (active.role === 'owner' || active.role === 'administrator') && (
-                <Link href={`/espacios/${active.id}/miembros`} className="btn btn-ghost">
-                  {m.members.link}
-                </Link>
-              )}
-            </div>
+            {/* US-070 / FR-140: every part of UFE that applies here, grouped — the same list as the menu. */}
+            <SectionNav space={{ id: active.id, kind: active.kind, role: active.role }} m={m.nav} />
             {due && (
               <ComingDueCard
                 items={due.items}
