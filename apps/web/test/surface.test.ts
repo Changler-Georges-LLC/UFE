@@ -36,6 +36,7 @@ const NOT_IN_MENU: Record<string, string> = {
   '/cuenta/eliminar': 'in Ajustes',
   '/espacio/eliminar': 'in Ajustes',
   '/libro/cuentas/nueva': 'from the ledger, beside the accounts',
+  '/planes/pagar': 'from the price page and Ajustes',
 };
 
 describe('US-070 the web is the full surface', () => {
@@ -110,8 +111,6 @@ describe('US-070 the web is the full surface', () => {
  */
 const UNREACHED: Record<string, string> = {
   'GET /v1/health': 'for the load balancer, not people',
-  // Remove when US-075's price page reads it.
-  'GET /v1/plans': 'the public price page arrives with US-075',
   'POST /v1/internal/reminders/run': 'called by the worker',
   'POST /v1/internal/deletions/run': 'called by the worker',
   'POST /v1/invitations/accept': 'built:invitations/${action}',

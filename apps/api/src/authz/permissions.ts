@@ -19,6 +19,8 @@ export const ACTIONS = [
   'audit.read',
   // US-068 / FR-138: removing a space and everything in it is the owner's alone.
   'space.delete',
+  // US-075: paying for a space's plan is its owner's decision.
+  'space.billing',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -35,6 +37,7 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'period.reopen',
     'audit.read',
     'space.delete',
+    'space.billing',
   ],
   administrator: [
     'space.read',

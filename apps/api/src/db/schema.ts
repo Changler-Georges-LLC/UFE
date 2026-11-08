@@ -2834,3 +2834,69 @@ export const spacePlans = pgTable('space_plans', {
   trialRemindedAt: timestamptz('trial_reminded_at'),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
 });
+
+/**
+ * US-075 / FR-152: what was shown before a purchase — the price for one plan, cadence and method from
+ * one catalogue version, with every disclosure. A checkout can only confirm an offer, so what is
+ * agreed is exactly what was shown.
+ */
+export const checkoutOffers = pgTable(
+  'checkout_offers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    catalogueVersion: integer('catalogue_version')
+      .notNull()
+      .references(() => planCatalogues.version),
+    plan: text('plan').notNull(),
+    cadence: text('cadence').notNull(),
+    method: text('method').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: text('currency').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+    expiresAt: timestamptz('expires_at').notNull(),
+  },
+  (t) => [index('checkout_offers_space_idx').on(t.spaceId, t.createdAt)],
+);
+
+export const SUBSCRIPTION_STATUSES = ['awaiting_payment', 'active', 'past_due', 'cancelled', 'ended'] as const;
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
+/**
+ * E14: a space's subscription. US-075 creates it from an accepted offer, with the person's explicit
+ * consent to each disclosure stored beside the pricing version, cadence and method (the mandate).
+ * Until a payment provider is connected it stays awaiting payment: nothing is charged.
+ */
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    offerId: uuid('offer_id')
+      .notNull()
+      .references(() => checkoutOffers.id),
+    plan: text('plan').notNull(),
+    cadence: text('cadence').notNull(),
+    method: text('method').notNull(),
+    catalogueVersion: integer('catalogue_version').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: text('currency').notNull(),
+    status: text('status').$type<SubscriptionStatus>().notNull(),
+    /** Which disclosures were acknowledged, when, by whom, in which request. */
+    consent: jsonb('consent').$type<{ acknowledged: string[]; at: string; userId: string; requestId: string | null }>().notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('subscriptions_one_open').on(t.spaceId).where(sql`${t.status} in ('awaiting_payment', 'active', 'past_due')`),
+    check('subscriptions_status_known', sql`${t.status} in ('awaiting_payment', 'active', 'past_due', 'cancelled', 'ended')`),
+    check('subscriptions_method_known', sql`${t.method} in ('card', 'transfer')`),
+    check('subscriptions_biweekly_card_only', sql`${t.cadence} <> 'quincenal' or ${t.method} = 'card'`),
+  ],
+);

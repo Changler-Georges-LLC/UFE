@@ -80,6 +80,9 @@ export default async function SettingsPage() {
               <h3>{m.plans.neverTitle}</h3>
               <p className="hint-text">{NEVER_GATED.map((k) => m.plans.never[k]).join(' · ')}</p>
               <p className="hint-text">{m.plans.noCard}</p>
+              <Link href="/planes" className="btn btn-ghost">
+                {m.plans.seePrices}
+              </Link>
             </section>
           )}
           {active && (

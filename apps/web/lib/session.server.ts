@@ -68,6 +68,16 @@ export async function apiGet<T>(path: string): Promise<ApiGet<T>> {
   }
 }
 
+/** A public GET from the server, with no session needed (US-075: the price page is for everyone). */
+export async function apiGetPublic<T>(path: string): Promise<ApiGet<T>> {
+  try {
+    const res = await fetch(`${apiUrl()}${path}`, { cache: 'no-store' });
+    return res.ok ? { ok: true, data: (await res.json()) as T } : { ok: false, status: res.status };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}
+
 /** A public POST to the API from the server, with no session attached. */
 export async function apiPostPublic<T>(path: string, body: unknown): Promise<ApiGet<T>> {
   try {

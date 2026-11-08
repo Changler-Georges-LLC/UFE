@@ -3159,7 +3159,8 @@
       "members": "Members",
       "audit": "Change history",
       "exportData": "Export my data",
-      "settings": "Settings"
+      "settings": "Settings",
+      "plans": "Plans and prices"
     }
   },
   "settings": {
@@ -3256,6 +3257,89 @@
       "audit": "Change history",
       "available_money": "Real available",
       "year_review": "The year so far"
+    },
+    "seePrices": "See plans and prices"
+  },
+  "pricing": {
+    "back": "← Back",
+    "backToPrices": "← Prices",
+    "title": "Plans and prices",
+    "lead": "Try any plan for 14 days without a card. Then you choose, or stay on Gratis with everything that is yours.",
+    "placeholder": "Launch prices, not yet confirmed.",
+    "unavailable": "The prices could not be loaded.",
+    "free": "RD$0, always",
+    "pricesOf": "{plan} prices",
+    "who": {
+      "gratis": "To start, with the essentials.",
+      "personal": "For your whole financial life, in your personal space.",
+      "hogar": "For the household's shared money.",
+      "negocio": "For your business's books."
+    },
+    "cadences": {
+      "quincenal": "Fortnightly",
+      "mensual": "Monthly",
+      "trimestral": "Quarterly",
+      "semestral": "Every six months",
+      "anual": "Yearly"
+    },
+    "methods": {
+      "card": "Card",
+      "transfer": "Transfer with invoice"
+    },
+    "cardOnly": "card only",
+    "cardOrTransfer": "card or transfer",
+    "includes": "Includes",
+    "adds": "Adds to Gratis",
+    "gratisIncludes": [
+      "The ledger, spending and income",
+      "Commitments and debts",
+      "Month and year summaries",
+      "Real available",
+      "Export everything and change history"
+    ],
+    "termsTitle": "How paying works",
+    "renewalTitle": "Renewal:",
+    "renewal": "The plan renews on its own at the end of each period, at the same price, until you cancel. The fortnight is charged on the 1st and the 15th, by card only.",
+    "cancelTitle": "Cancelling:",
+    "cancel": "You cancel it yourself in Settings, without calling anyone. It takes effect at the end of the period already paid, and everything you recorded stays to see and export.",
+    "trialTitle": "Trial:",
+    "trial": "14 days without a card. When it ends you move to Gratis: nothing is deleted and nothing is charged.",
+    "choose": "Choose {plan} for this space",
+    "start": "Create my account and try 14 days",
+    "payTitle": "Pay for {plan}",
+    "forSpace": "For the space {space}.",
+    "ownerOnly": "Only the space's owner can pay for its plan.",
+    "cadenceLabel": "How often do you want to pay?",
+    "methodLabel": "How?",
+    "fortnightCardOnly": "Fortnightly is card only and renews on its own: there is no invoice to pay by transfer.",
+    "agreeTitle": "Before paying for {plan}, confirm each point",
+    "ack": {
+      "price": "I will pay {amount} {every}, by {method}.",
+      "cadences": "I saw the prices for every period (above) and chose this one.",
+      "renewal": "I know it renews on its own {every}, at the same price, until I cancel.",
+      "cancellation": "I know I can cancel myself in Settings; it takes effect at the end of the paid period and my data stays."
+    },
+    "confirm": "Confirm the {amount} order",
+    "confirming": "Confirming…",
+    "tickAll": "Tick all four points to continue.",
+    "orderTitle": "Your order",
+    "order": "{plan}: {amount} {every}, by {method}.",
+    "awaitingPayment": "Order recorded with your confirmation. Online payment is not connected yet: nothing has been charged and your trial is unchanged.",
+    "errors": {
+      "disclosure_missing": "One of the points is not confirmed.",
+      "cadence_card_only": "Fortnightly is paid by card only.",
+      "offer_expired": "This offer timed out. Open the page again.",
+      "offer_stale": "Prices changed. Open the page again to see them.",
+      "subscription_exists": "This space already has a plan ordered.",
+      "forbidden": "Only the space's owner can pay for its plan.",
+      "generic": "It could not be confirmed. Try again."
+    },
+    "every": {
+      "quincenal": "every fortnight",
+      "mensual": "every month",
+      "trimestral": "every three months",
+      "semestral": "every six months",
+      "anual": "every year"
     }
   }
 }
