@@ -3043,5 +3043,42 @@
     },
     "banner": "Your account will be deleted on {date}.",
     "bannerLink": "See or cancel"
+  },
+  "capture": {
+    "link": "Record a spend",
+    "fab": "+ Spend",
+    "back": "← Home",
+    "title": "Record a spend",
+    "available": "Available now",
+    "amount": "How much?",
+    "category": "What for?",
+    "otherCategory": "Another category…",
+    "paidWith": "Paid with",
+    "photo": "📷 Receipt photo (optional)",
+    "photoChosen": "📷 {name}",
+    "more": "More details",
+    "payee": "Where (optional)",
+    "date": "Date",
+    "note": "Note (optional)",
+    "save": "Save spend",
+    "saveAmount": "Save {amount}",
+    "saving": "Saving…",
+    "saved": "Saved: {amount} on {category}.",
+    "savedNoPhoto": "The spend was saved, but the photo could not be uploaded. Attach it from Spending.",
+    "cannotPost": "With your role in this space you can look, but not record.",
+    "setUp": "This space has no money accounts or categories yet.",
+    "elsewhere": "Other ways to record",
+    "count": "Count the cash",
+    "split": "Split spend",
+    "review": "See the ledger",
+    "errors": {
+      "amount": "Enter how much it was.",
+      "category": "Choose what it was for.",
+      "payer": "Choose what you paid with.",
+      "photoSize": "The photo is over 5 MB.",
+      "photoType": "Only photos (JPG, PNG, WebP, HEIC) or PDF.",
+      "network": "No connection. Tap Save again: it will not be saved twice.",
+      "generic": "It could not be saved. Try again."
+    }
   }
 }

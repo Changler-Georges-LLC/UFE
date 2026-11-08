@@ -146,7 +146,7 @@ export default async function AccountPage({
       )}
 
       {d.account.moneyKind === 'cash' && !d.account.archived && (
-        <div className="dash-grid">
+        <div className="dash-grid" id="contar">
           {canPost && (
             <CashCountForm
               spaceId={spaceId}

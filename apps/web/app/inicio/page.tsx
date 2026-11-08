@@ -110,6 +110,9 @@ export default async function SignedInHome({
               <Link href="/libro" className="btn btn-accent">
                 {m.ledger.link}
               </Link>
+              <Link href="/capturar" className="btn btn-ghost">
+                {m.capture.link}
+              </Link>
               <Link href="/gastos" className="btn btn-ghost">
                 {m.spending.link}
               </Link>

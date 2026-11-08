@@ -3043,5 +3043,42 @@
     },
     "banner": "Votre compte sera supprimé le {date}.",
     "bannerLink": "Voir ou annuler"
+  },
+  "capture": {
+    "link": "Noter une dépense",
+    "fab": "+ Dépense",
+    "back": "← Accueil",
+    "title": "Noter une dépense",
+    "available": "Disponible maintenant",
+    "amount": "Combien ?",
+    "category": "Pour quoi ?",
+    "otherCategory": "Autre catégorie…",
+    "paidWith": "Payé avec",
+    "photo": "📷 Photo du reçu (facultatif)",
+    "photoChosen": "📷 {name}",
+    "more": "Plus de détails",
+    "payee": "Où (facultatif)",
+    "date": "Date",
+    "note": "Note (facultatif)",
+    "save": "Enregistrer la dépense",
+    "saveAmount": "Enregistrer {amount}",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré : {amount} en {category}.",
+    "savedNoPhoto": "La dépense est enregistrée, mais la photo n'a pas pu être envoyée. Joignez-la depuis Dépenses.",
+    "cannotPost": "Avec votre rôle dans cet espace, vous pouvez consulter mais pas enregistrer.",
+    "setUp": "Cet espace n'a pas encore de comptes d'argent ni de catégories.",
+    "elsewhere": "Autres façons d'enregistrer",
+    "count": "Compter les espèces",
+    "split": "Dépense partagée",
+    "review": "Voir le livre",
+    "errors": {
+      "amount": "Indiquez le montant.",
+      "category": "Choisissez pour quoi.",
+      "payer": "Choisissez avec quoi vous avez payé.",
+      "photoSize": "La photo dépasse 5 Mo.",
+      "photoType": "Seulement des photos (JPG, PNG, WebP, HEIC) ou un PDF.",
+      "network": "Pas de connexion. Touchez Enregistrer à nouveau : rien ne sera enregistré deux fois.",
+      "generic": "L'enregistrement a échoué. Réessayez."
+    }
   }
 }

@@ -3043,5 +3043,42 @@
     },
     "banner": "Tu cuenta se eliminará el {date}.",
     "bannerLink": "Ver o cancelar"
+  },
+  "capture": {
+    "link": "Registrar un gasto",
+    "fab": "+ Gasto",
+    "back": "← Inicio",
+    "title": "Registrar un gasto",
+    "available": "Disponible ahora",
+    "amount": "¿Cuánto?",
+    "category": "¿En qué?",
+    "otherCategory": "Otra categoría…",
+    "paidWith": "Pagado con",
+    "photo": "📷 Foto del recibo (opcional)",
+    "photoChosen": "📷 {name}",
+    "more": "Más detalles",
+    "payee": "Dónde (opcional)",
+    "date": "Fecha",
+    "note": "Nota (opcional)",
+    "save": "Guardar gasto",
+    "saveAmount": "Guardar {amount}",
+    "saving": "Guardando…",
+    "saved": "Guardado: {amount} en {category}.",
+    "savedNoPhoto": "El gasto se guardó, pero la foto no se pudo subir. Adjúntala desde Gastos.",
+    "cannotPost": "Con tu rol en este espacio puedes ver, pero no registrar.",
+    "setUp": "Este espacio todavía no tiene cuentas de dinero o categorías.",
+    "elsewhere": "Más formas de registrar",
+    "count": "Contar el efectivo",
+    "split": "Gasto dividido",
+    "review": "Ver el libro",
+    "errors": {
+      "amount": "Escribe cuánto fue.",
+      "category": "Elige en qué fue.",
+      "payer": "Elige con qué pagaste.",
+      "photoSize": "La foto pasa de 5 MB.",
+      "photoType": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
+      "network": "Sin conexión. Toca Guardar otra vez: no se guardará dos veces.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
   }
 }
