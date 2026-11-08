@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { Locale } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
@@ -133,6 +134,10 @@ export function AssetCard({
     <section className={`card wide-card asset-card ${gone ? 'is-disposed' : ''}`} aria-labelledby={`asset-${a.id}`}>
       <div className="card-head">
         <h2 id={`asset-${a.id}`}>{a.description}</h2>
+        {/* US-064: its title, warranty or insurance, found by this link. */}
+        <Link href={`/documentos?para=asset:${a.id}&nombre=${encodeURIComponent(a.description)}`} className="btn btn-ghost btn-small">
+          {m.documentsLink}
+        </Link>
         {gone ? <span className="tag">{m.dispose.tag}</span> : <span className={`tag ${STANDING_TAG[a.standing]}`}>{m.standing[a.standing]}</span>}
       </div>
       {gone && (

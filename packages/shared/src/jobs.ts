@@ -16,6 +16,16 @@ export interface DueItem {
   when: 'soon' | 'today' | 'late';
 }
 
+/** US-064 / FR-126: one document in an expiry reminder. */
+export interface ExpiringItem {
+  /** The document, by its label or file name. */
+  label: string;
+  /** What it is attached to: an entry, an obligation, an asset. */
+  target: string;
+  expiresOn: string;
+  when: 'soon' | 'today' | 'late';
+}
+
 export type EmailJob =
   | {
       kind: 'verify-email';
@@ -57,6 +67,15 @@ export type EmailJob =
       currency: string;
       items: DueItem[];
       totalMinor: string;
+      url: string;
+      preferencesUrl: string;
+    }
+  | {
+      kind: 'documents-expiring';
+      to: string;
+      locale: Locale;
+      spaceLabel: string;
+      items: ExpiringItem[];
       url: string;
       preferencesUrl: string;
     }

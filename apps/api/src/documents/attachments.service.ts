@@ -1,12 +1,14 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNotNull, lte, or, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
-import { Attachment, attachments, attachmentVersions, documents, journalEntries, User } from '../db/schema';
+import { assets, Attachment, attachments, AttachmentTarget, attachmentVersions, documents, journalEntries, obligations, User } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { checkUpload, storageUsage, storeDocument, type Upload } from './store';
+
+const shiftDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 export interface VersionView {
   version: number;
@@ -18,10 +20,19 @@ export interface VersionView {
   current: boolean;
 }
 
+/** US-064 / FR-125: what a document proves, named, so it can be found by it. */
+export interface TargetRef {
+  kind: AttachmentTarget;
+  id: string;
+}
+
 export interface AttachmentView {
   id: string;
   entryId: string | null;
+  target: TargetRef & { label: string; date: string | null };
   label: string | null;
+  /** FR-126: when the document stops being valid; null when it does not expire. */
+  expiresOn: string | null;
   createdAt: string;
   current: VersionView;
   /** AC-11.4: every version, newest first; the originals stay retrievable. */
@@ -43,15 +54,24 @@ export class AttachmentsService {
   ) {}
 
   async forEntry(userId: string, spaceId: string, entryId: string): Promise<AttachmentView[]> {
+    return this.forTarget(userId, spaceId, { kind: 'entry', id: entryId });
+  }
+
+  /** FR-125: a document is found by what it is linked to. */
+  async forTarget(userId: string, spaceId: string, target: TargetRef): Promise<AttachmentView[]> {
     await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
-    await this.entry(userId, spaceId, entryId, 'read');
-    const rows = await this.db.select().from(attachments).where(and(eq(attachments.spaceId, spaceId), eq(attachments.entryId, entryId))).orderBy(asc(attachments.createdAt));
+    await this.requireTarget(userId, spaceId, target, 'read');
+    const rows = await this.db.select().from(attachments).where(and(eq(attachments.spaceId, spaceId), this.linkedTo(target))).orderBy(asc(attachments.createdAt));
     return this.views(rows);
   }
 
-  async attach(actor: User, spaceId: string, entryId: string, upload: Upload, label?: string): Promise<AttachmentView> {
+  async attach(actor: User, spaceId: string, entryId: string, upload: Upload, label?: string, expiresOn?: string): Promise<AttachmentView> {
+    return this.attachTo(actor, spaceId, { kind: 'entry', id: entryId }, upload, label, expiresOn);
+  }
+
+  async attachTo(actor: User, spaceId: string, target: TargetRef, upload: Upload, label?: string, expiresOn?: string): Promise<AttachmentView> {
     await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
-    await this.entry(actor.id, spaceId, entryId, 'attach');
+    await this.requireTarget(actor.id, spaceId, target, 'attach');
     const file = checkUpload(upload, 'documento');
     const id = await this.db.transaction(async (tx) => {
       const now = this.clock.now();
@@ -61,11 +81,21 @@ export class AttachmentsService {
         .select({ id: attachments.id })
         .from(attachments)
         .innerJoin(attachmentVersions, eq(attachmentVersions.attachmentId, attachments.id))
-        .where(and(eq(attachments.entryId, entryId), eq(attachmentVersions.documentId, documentId)));
+        .where(and(eq(attachments.spaceId, spaceId), this.linkedTo(target), eq(attachmentVersions.documentId, documentId)));
       if (same) return same.id;
       const [row] = await tx
         .insert(attachments)
-        .values({ spaceId, targetKind: 'entry', entryId, label: label?.trim() || null, actorUserId: actor.id, createdAt: now })
+        .values({
+          spaceId,
+          targetKind: target.kind,
+          entryId: target.kind === 'entry' ? target.id : null,
+          obligationId: target.kind === 'obligation' ? target.id : null,
+          assetId: target.kind === 'asset' ? target.id : null,
+          label: label?.trim() || null,
+          expiresOn: expiresOn ?? null,
+          actorUserId: actor.id,
+          createdAt: now,
+        })
         .returning({ id: attachments.id });
       await tx.insert(attachmentVersions).values({ attachmentId: row!.id, version: 1, documentId, actorUserId: actor.id, createdAt: now });
       return row!.id;
@@ -109,6 +139,81 @@ export class AttachmentsService {
     return row.doc;
   }
 
+  /** What a document is called and when it expires can change; its versions cannot. */
+  async edit(actor: User, spaceId: string, attachmentId: string, input: { label?: string | null; expiresOn?: string | null }): Promise<AttachmentView> {
+    await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const attachment = await this.find(spaceId, attachmentId);
+    const [row] = await this.db
+      .update(attachments)
+      .set({
+        ...(input.label !== undefined ? { label: input.label?.trim() || null } : {}),
+        ...(input.expiresOn !== undefined ? { expiresOn: input.expiresOn } : {}),
+      })
+      .where(eq(attachments.id, attachment.id))
+      .returning();
+    return (await this.views([row!]))[0]!;
+  }
+
+  /**
+   * US-064: the space's documents, found by what they prove — a kind of link, and words matched
+   * against the document's name, its label and what it is attached to. Only what the reader may see.
+   */
+  async search(userId: string, spaceId: string, input: { kind?: AttachmentTarget; q?: string }): Promise<AttachmentView[]> {
+    await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const q = input.q?.trim();
+    const like = q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+    const rows = await this.db
+      .selectDistinct({ a: attachments, created: attachments.createdAt })
+      .from(attachments)
+      .innerJoin(attachmentVersions, eq(attachmentVersions.attachmentId, attachments.id))
+      .innerJoin(documents, eq(documents.id, attachmentVersions.documentId))
+      .leftJoin(journalEntries, eq(journalEntries.id, attachments.entryId))
+      .leftJoin(obligations, eq(obligations.id, attachments.obligationId))
+      .leftJoin(assets, eq(assets.id, attachments.assetId))
+      .where(
+        and(
+          eq(attachments.spaceId, spaceId),
+          ...(input.kind ? [eq(attachments.targetKind, input.kind)] : []),
+          ...(like
+            ? [
+                or(
+                  ilike(attachments.label, like),
+                  ilike(documents.filename, like),
+                  ilike(journalEntries.description, like),
+                  ilike(obligations.payee, like),
+                  ilike(assets.description, like),
+                ),
+              ]
+            : []),
+        ),
+      )
+      .orderBy(desc(attachments.createdAt))
+      .limit(200);
+    return this.views(rows.map((r) => r.a));
+  }
+
+  /** FR-126: documents that expire within `days`, and those that expired in the last week. */
+  async expiring(userId: string, spaceId: string, days = 60): Promise<AttachmentView[]> {
+    const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
+    const rows = await this.expiringBetween(spaceId, shiftDays(today, -7), shiftDays(today, days));
+    return this.views(rows);
+  }
+
+  /** FR-126, for the daily reminders: run as the reader, so a private entry's document never shows. */
+  async expiringViews(spaceId: string, from: string, to: string): Promise<AttachmentView[]> {
+    return this.views(await this.expiringBetween(spaceId, from, to));
+  }
+
+  /** Shared with the daily reminders: read as the reader, so a private entry's document never shows. */
+  async expiringBetween(spaceId: string, from: string, to: string): Promise<Attachment[]> {
+    return this.db
+      .select()
+      .from(attachments)
+      .where(and(eq(attachments.spaceId, spaceId), isNotNull(attachments.expiresOn), gte(attachments.expiresOn, from), lte(attachments.expiresOn, to)))
+      .orderBy(asc(attachments.expiresOn));
+  }
+
   /** FR-130: stated before upload. */
   async usage(userId: string, spaceId: string) {
     await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
@@ -128,6 +233,18 @@ export class AttachmentsService {
 
   private async views(rows: Attachment[]): Promise<AttachmentView[]> {
     if (rows.length === 0) return [];
+    const ids = (kind: AttachmentTarget, pick: (a: Attachment) => string | null) => [...new Set(rows.filter((r) => r.targetKind === kind).map(pick).filter((x): x is string => !!x))];
+    const entryIds = ids('entry', (a) => a.entryId);
+    const obligationIds = ids('obligation', (a) => a.obligationId);
+    const assetIds = ids('asset', (a) => a.assetId);
+    const named = new Map<string, { label: string; date: string | null }>();
+    if (entryIds.length) for (const e of await this.db.select({ id: journalEntries.id, d: journalEntries.description, on: journalEntries.entryDate }).from(journalEntries).where(inArray(journalEntries.id, entryIds))) named.set(e.id, { label: e.d, date: e.on });
+    if (obligationIds.length) for (const o of await this.db.select({ id: obligations.id, d: obligations.payee, on: obligations.startsOn }).from(obligations).where(inArray(obligations.id, obligationIds))) named.set(o.id, { label: o.d, date: o.on });
+    if (assetIds.length) for (const x of await this.db.select({ id: assets.id, d: assets.description, on: assets.acquiredOn }).from(assets).where(inArray(assets.id, assetIds))) named.set(x.id, { label: x.d, date: x.on });
+    const targetOf = (a: Attachment) => {
+      const id = (a.entryId ?? a.obligationId ?? a.assetId)!;
+      return { kind: a.targetKind, id, ...(named.get(id) ?? { label: '', date: null }) };
+    };
     const versions = await this.db
       .select({ v: attachmentVersions, filename: documents.filename, contentType: documents.contentType, sizeBytes: documents.sizeBytes })
       .from(attachmentVersions)
@@ -145,13 +262,33 @@ export class AttachmentsService {
         uploadedAt: x.v.createdAt.toISOString(),
         current: i === 0,
       }));
-      return { id: a.id, entryId: a.entryId, label: a.label, createdAt: a.createdAt.toISOString(), current: list[0]!, versions: list };
+      return {
+        id: a.id,
+        entryId: a.entryId,
+        target: targetOf(a),
+        label: a.label,
+        expiresOn: a.expiresOn,
+        createdAt: a.createdAt.toISOString(),
+        current: list[0]!,
+        versions: list,
+      };
     });
   }
 
-  private async entry(userId: string, spaceId: string, entryId: string, action: string): Promise<void> {
-    const [row] = await this.db.select({ id: journalEntries.id }).from(journalEntries).where(and(eq(journalEntries.id, entryId), eq(journalEntries.spaceId, spaceId)));
-    if (!row) await this.privacy.entryNotFound(userId, spaceId, entryId, action);
+  /** The thing a document is linked to must be in the space — and, for an entry, visible to the reader. */
+  private async requireTarget(userId: string, spaceId: string, target: TargetRef, action: string): Promise<void> {
+    if (target.kind === 'entry') {
+      const [row] = await this.db.select({ id: journalEntries.id }).from(journalEntries).where(and(eq(journalEntries.id, target.id), eq(journalEntries.spaceId, spaceId)));
+      if (!row) await this.privacy.entryNotFound(userId, spaceId, target.id, action);
+      return;
+    }
+    const table = target.kind === 'obligation' ? obligations : assets;
+    const [row] = await this.db.select({ id: table.id }).from(table).where(and(eq(table.id, target.id), eq(table.spaceId, spaceId)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, `${target.kind}_not_found`, `No ${target.kind} with this id in the space.`);
+  }
+
+  private linkedTo(target: TargetRef) {
+    return target.kind === 'entry' ? eq(attachments.entryId, target.id) : target.kind === 'obligation' ? eq(attachments.obligationId, target.id) : eq(attachments.assetId, target.id);
   }
 
   private async find(spaceId: string, attachmentId: string): Promise<Attachment> {

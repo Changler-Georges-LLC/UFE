@@ -1128,7 +1128,8 @@
         "whole": "The shares must add up to 100%.",
         "generic": "Couldn't save. Try again."
       }
-    }
+    },
+    "documentsLink": "Documents"
   },
   "debts": {
     "link": "Debts",
@@ -1507,7 +1508,8 @@
         "future": "The date can't be in the future.",
         "beforeAcquired": "It can't leave before it was acquired."
       }
-    }
+    },
+    "documentsLink": "Documents"
   },
   "netWorth": {
     "link": "Net worth",
@@ -2813,6 +2815,52 @@
       "noDocuments": "No documents",
       "version": "version",
       "verify": "manifest.json lists every file in this package with its SHA-256 fingerprint: any change to a file would change its fingerprint."
+    }
+  },
+  "library": {
+    "link": "Documents",
+    "back": "← Home",
+    "title": "Documents",
+    "lead": "Every document with what it supports: an entry, a commitment or an asset. Find it by what it is or by its name.",
+    "search": "Search",
+    "searchHint": "Policy, Hilux, invoice…",
+    "kinds": {
+      "all": "All",
+      "entry": "Entries",
+      "obligation": "Commitments",
+      "asset": "Assets"
+    },
+    "kindOf": {
+      "entry": "Entry",
+      "obligation": "Commitment",
+      "asset": "Asset"
+    },
+    "empty": "No documents match.",
+    "expiringTitle": "Expiring soon",
+    "expiresIn": "expires {date}",
+    "expired": "expired {date}",
+    "noExpiry": "no expiry",
+    "open": "Open",
+    "version": "version {n}",
+    "expiry": "Expires on",
+    "setExpiry": "Save date",
+    "clearExpiry": "Remove date",
+    "saving": "Saving…",
+    "forTitle": "Documents of “{name}”",
+    "forEmpty": "No documents here yet.",
+    "allLink": "See all documents",
+    "attach": {
+      "label": "What it is (optional)",
+      "labelHint": "Policy, title, warranty…",
+      "expires": "Expires on (optional)",
+      "pick": "Attach a document",
+      "uploading": "Uploading…"
+    },
+    "errors": {
+      "type": "Photos (JPG, PNG, WebP, HEIC) or PDF only.",
+      "size": "The file is over 5 MB.",
+      "full": "This space has no room left for documents.",
+      "generic": "Could not save. Try again."
     }
   }
 }

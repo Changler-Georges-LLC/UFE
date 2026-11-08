@@ -198,3 +198,34 @@ describe('coming-due digest (US-027)', () => {
     expect(email.html).not.toContain('<agua>');
   });
 });
+
+describe('document expiry reminder (US-064 / FR-126)', () => {
+  const job = (locale: (typeof LOCALES)[number]): EmailJob => ({
+    kind: 'documents-expiring',
+    to: 'maria@example.com',
+    locale,
+    spaceLabel: 'Negocio · Colmado',
+    items: [
+      { label: 'Póliza <Universal>', target: 'Seguro del local', expiresOn: '2026-11-30', when: 'soon' },
+      { label: 'Licencia', target: 'Camioneta', expiresOn: '2026-11-10', when: 'late' },
+    ],
+    url: 'https://app.ufe.test/documentos',
+    preferencesUrl: 'https://app.ufe.test/compromisos#avisos',
+  });
+
+  it.each(LOCALES)('names each document, what it belongs to and when it expires, in %s', (locale) => {
+    const email = renderEmail(job(locale));
+    for (const word of ['Licencia', 'Camioneta', 'Seguro del local']) expect(email.text).toContain(word);
+    expect(email.html).toContain('href="https://app.ufe.test/documentos"');
+    // What a person typed is escaped in the HTML part.
+    expect(email.html).not.toContain('<Universal>');
+  });
+
+  it('reads naturally in Spanish', () => {
+    const email = renderEmail(job('es'));
+    expect(email.subject).toBe('2 documentos vencen pronto en Negocio · Colmado');
+    expect(email.text).toContain('• Licencia de «Camioneta» — venció el 10 de noviembre');
+    expect(email.text).toContain('vence el 30 de noviembre');
+  });
+});
+

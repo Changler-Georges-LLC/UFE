@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { ExpiryControl } from '@/components/DocumentControls';
 import { AttachToEntry, ReplaceDocument } from '@/components/EntryDocuments';
 import { type AttachmentView, fileUrl, sizeText, type StorageUsage } from '@/lib/documents';
 import { format, MESSAGES } from '@/lib/i18n';
@@ -99,6 +100,8 @@ export default async function EntryPage({ params }: { params: Promise<{ entryId:
                           {t.open}
                         </a>
                         {permissions.canPost && <ReplaceDocument spaceId={spaceId} attachmentId={a.id} label={name} m={t} />}
+                        {/* FR-126: a warranty or a policy on an entry can carry its expiry too. */}
+                        {permissions.canPost && <ExpiryControl spaceId={spaceId} attachmentId={a.id} expiresOn={a.expiresOn} m={m.library} />}
                       </span>
                     </li>
                   );

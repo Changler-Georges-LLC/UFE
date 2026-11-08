@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import type { DueItem, Locale } from '@ufe/shared';
+import type { DueItem, ExpiringItem, Locale } from '@ufe/shared';
 import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
@@ -8,6 +8,7 @@ import { Env, ENV } from '../config/env';
 import { Database, DB } from '../db/database';
 import { RequestDb } from '../db/request-db';
 import { dueReminders, memberships, spaces, User, users } from '../db/schema';
+import { AttachmentsService } from '../documents/attachments.service';
 import { addDays } from '../income/schedule';
 import { MailQueue } from '../mail/mail-queue';
 import { agreementsDue } from '../obligations/informal.service';
@@ -28,6 +29,13 @@ interface Candidate extends DueItem {
 
 /** Late items older than this are not chased again: they were raised when they lapsed. */
 const LATE_WINDOW_DAYS = 7;
+/** FR-126: a document needs more notice than a bill — a licence or a policy takes time to renew. */
+const DOCUMENT_DAYS_AHEAD = 30;
+
+interface ExpiringCandidate extends ExpiringItem {
+  key: string;
+  kind: 'soon' | 'late';
+}
 
 /**
  * US-027: so obligations can be acted on before they are late. Once a day it gathers, per space,
@@ -43,6 +51,7 @@ export class RemindersService {
     private readonly clock: Clock,
     private readonly mail: MailQueue,
     private readonly requestDb: RequestDb,
+    private readonly attachments: AttachmentsService,
   ) {}
 
   /** Only callers with the internal token may start a run; without a token configured, there is no such route. */
@@ -77,8 +86,12 @@ export class RemindersService {
       for (const { user } of people) {
         // US-033: each digest is read as its reader, so it never names what is private to someone else.
         const sent = await this.requestDb.asUser(user.id, async () => {
-          const candidates = await this.candidates(space.id, this.today(space.timezone));
-          return candidates.length === 0 ? 0 : this.tell(user, space, candidates);
+          const today = this.today(space.timezone);
+          const candidates = await this.candidates(space.id, today);
+          const due = candidates.length === 0 ? 0 : await this.tell(user, space, candidates);
+          // US-064 / FR-126: documents about to expire, in an email of their own.
+          const documents = await this.documentCandidates(space.id, today);
+          return due + (documents.length === 0 ? 0 : await this.tellDocuments(user, space, documents));
         });
         if (sent > 0) {
           emails++;
@@ -134,6 +147,49 @@ export class RemindersService {
       });
     }
     return out.sort((x, y) => x.dueOn.localeCompare(y.dueOn));
+  }
+
+  /** Documents that expire within the next weeks, or expired in the last week. */
+  private async documentCandidates(spaceId: string, today: string): Promise<ExpiringCandidate[]> {
+    const views = await this.attachments.expiringViews(spaceId, addDays(today, -LATE_WINDOW_DAYS), addDays(today, DOCUMENT_DAYS_AHEAD));
+    return views.map((v) => {
+      const late = v.expiresOn! < today;
+      return {
+        key: `d:${v.id}:${v.expiresOn}`,
+        kind: late ? ('late' as const) : ('soon' as const),
+        label: v.label ?? v.current.filename,
+        target: v.target.label,
+        expiresOn: v.expiresOn!,
+        when: late ? ('late' as const) : v.expiresOn === today ? ('today' as const) : ('soon' as const),
+      };
+    });
+  }
+
+  /** As `tell`, for documents: each person hears about each document once while it is coming, once if it lapses. */
+  private async tellDocuments(user: User, space: typeof spaces.$inferSelect, candidates: ExpiringCandidate[]): Promise<number> {
+    const told = await this.db
+      .select({ key: dueReminders.itemKey, kind: dueReminders.kind })
+      .from(dueReminders)
+      .where(and(eq(dueReminders.userId, user.id), inArray(dueReminders.itemKey, candidates.map((c) => c.key))));
+    const already = new Set(told.map((t) => `${t.key}|${t.kind}`));
+    const fresh = candidates.filter((c) => !already.has(`${c.key}|${c.kind}`));
+    if (fresh.length === 0) return 0;
+    const locale = user.locale as Locale;
+    const words = SPACE_WORDS[locale];
+    await this.db
+      .insert(dueReminders)
+      .values(fresh.map((c) => ({ userId: user.id, spaceId: space.id, itemKey: c.key, kind: c.kind, sentAt: this.clock.now() })))
+      .onConflictDoNothing();
+    await this.mail.enqueue({
+      kind: 'documents-expiring',
+      to: user.email,
+      locale,
+      spaceLabel: space.kind === 'personal' ? words.personal : `${words[space.kind]} · ${space.name ?? ''}`,
+      items: fresh.map(({ label, target, expiresOn, when }) => ({ label, target, expiresOn, when })),
+      url: new URL('/documentos', this.env.WEB_URL).toString(),
+      preferencesUrl: new URL('/compromisos#avisos', this.env.WEB_URL).toString(),
+    });
+    return fresh.length;
   }
 
   /** Emails one person what they have not been told yet about this space. Returns how many items. */
