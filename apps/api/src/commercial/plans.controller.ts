@@ -1,4 +1,8 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
+import { CommercialEventsService } from './events.service';
+import { CohortReport, ConversionService, GATE } from './conversion.service';
+import { assertInternalToken } from '../common/internal-token';
+import { ENV, Env } from '../config/env';
 import { CADENCES, PAYMENT_METHODS } from '@ufe/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -135,5 +139,46 @@ export class SubscriptionController {
     @Req() req: { id?: string },
   ): Promise<{ subscription: SubscriptionView }> {
     return { subscription: await this.checkout.checkout(auth.user.id, spaceId, body, typeof req.id === 'string' ? req.id : null) };
+  }
+}
+
+const EventSchema = z.object({ kind: z.literal('price_page_view') });
+class EventDto extends createZodDto(EventSchema) {}
+const PromotionSchema = z.object({ name: z.string().trim().min(1).max(120), startsOn: z.iso.date(), endsOn: z.iso.date() });
+class PromotionDto extends createZodDto(PromotionSchema) {}
+
+/** US-080: what a person's own browser may report — only that they looked at the prices. */
+@Controller('commercial')
+export class CommercialEventsController {
+  constructor(private readonly events: CommercialEventsService) {}
+
+  @Post('events')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async record(@CurrentSession() auth: ActiveSession, @Body() body: EventDto): Promise<void> {
+    await this.events.record(auth.user.id, body.kind);
+  }
+}
+
+/** US-080 / FR-159, FR-160: for the people who set prices — behind the internal token, never public. */
+@Controller('internal/commercial')
+export class ConversionController {
+  constructor(
+    private readonly conversion: ConversionService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  @Public()
+  @Get('conversion')
+  async report(@Headers('x-internal-token') token: string | undefined): Promise<{ gate: typeof GATE; cohorts: CohortReport[] }> {
+    assertInternalToken(this.env.INTERNAL_TOKEN, token);
+    return { gate: GATE, cohorts: await this.conversion.report() };
+  }
+
+  @Public()
+  @Post('promotions')
+  @HttpCode(HttpStatus.CREATED)
+  async promote(@Headers('x-internal-token') token: string | undefined, @Body() body: PromotionDto): Promise<{ id: string }> {
+    assertInternalToken(this.env.INTERNAL_TOKEN, token);
+    return this.conversion.promote(body);
   }
 }

@@ -6,6 +6,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { checkoutOffers, planCatalogues, planPrices, subscriptions, type SubscriptionStatus } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
+import { CommercialEventsService } from './events.service';
 
 /** An offer is good for this long: long enough to read it, short enough that a price change is not missed. */
 const OFFER_TTL_MS = 30 * 60_000;
@@ -59,6 +60,7 @@ export class CheckoutService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
+    private readonly events: CommercialEventsService,
   ) {}
 
   async offer(userId: string, spaceId: string, cadence: Cadence, method: PaymentMethod): Promise<OfferView> {
@@ -74,6 +76,8 @@ export class CheckoutService {
       .insert(checkoutOffers)
       .values({ spaceId, userId, catalogueVersion: catalogue.version, plan, cadence, method, amountMinor: price.amountMinor, currency: catalogue.currency, createdAt: now, expiresAt: new Date(now.getTime() + OFFER_TTL_MS) })
       .returning();
+    // US-080: the cadence and method a person looked at.
+    await this.events.record(userId, 'offer_view', { spaceKind: space.kind, cadence, method, catalogueVersion: catalogue.version });
     const order = (c: string) => Object.keys(CADENCE_MONTHS).indexOf(c);
     return {
       id: row!.id,
@@ -97,7 +101,7 @@ export class CheckoutService {
 
   /** AC-14.1: every disclosure acknowledged, or no purchase. AC-14.2: fortnightly by card only. */
   async checkout(userId: string, spaceId: string, input: { offerId: string; acknowledged: string[] }, requestId: string | null): Promise<SubscriptionView> {
-    await this.spaces.requirePermission(userId, spaceId, 'space.billing');
+    const space = await this.spaces.requirePermission(userId, spaceId, 'space.billing');
     const [offer] = await this.db.select().from(checkoutOffers).where(and(eq(checkoutOffers.id, input.offerId), eq(checkoutOffers.spaceId, spaceId)));
     if (!offer) throw new AppError(HttpStatus.NOT_FOUND, 'offer_not_found', 'No such offer for this space.');
     const now = this.clock.now();
@@ -126,6 +130,7 @@ export class CheckoutService {
         createdAt: now,
       })
       .returning();
+    await this.events.record(userId, 'checkout', { spaceKind: space.kind, cadence: offer.cadence, method: offer.method, catalogueVersion: offer.catalogueVersion });
     return toView(row!);
   }
 

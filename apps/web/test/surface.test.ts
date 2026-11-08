@@ -113,6 +113,8 @@ const UNREACHED: Record<string, string> = {
   'GET /v1/health': 'for the load balancer, not people',
   'POST /v1/internal/reminders/run': 'called by the worker',
   'POST /v1/internal/deletions/run': 'called by the worker',
+  'GET /v1/internal/commercial/conversion': 'for the people who set prices, with the internal token',
+  'POST /v1/internal/commercial/promotions': 'for the people who set prices, with the internal token',
   'POST /v1/invitations/accept': 'built:invitations/${action}',
   'POST /v1/invitations/decline': 'built:invitations/${action}',
   'GET /v1/spaces/:p/accounts/:p/lines.csv': 'built:.csv?lang=',

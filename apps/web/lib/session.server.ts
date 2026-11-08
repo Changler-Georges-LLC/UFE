@@ -68,6 +68,23 @@ export async function apiGet<T>(path: string): Promise<ApiGet<T>> {
   }
 }
 
+/** A POST from the server as the signed-in person; failures are the caller's to ignore or handle. */
+export async function apiPost(path: string, body: unknown): Promise<boolean> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) return false;
+  try {
+    const res = await fetch(`${apiUrl()}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie: `${SESSION_COOKIE}=${token}` },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** A public GET from the server, with no session needed (US-075: the price page is for everyone). */
 export async function apiGetPublic<T>(path: string): Promise<ApiGet<T>> {
   try {

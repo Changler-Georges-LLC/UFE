@@ -4,7 +4,7 @@ import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
 import type { Catalogue } from '@/lib/pricing';
-import { apiGetPublic, getCurrentSession, getSpaces } from '@/lib/session.server';
+import { apiGetPublic, apiPost, getCurrentSession, getSpaces } from '@/lib/session.server';
 
 /**
  * US-075 / FR-149, FR-150, FR-152: the price page — every plan, what it adds and what it never takes
@@ -17,6 +17,8 @@ export default async function PricePage() {
   const res = await apiGetPublic<{ catalogue: Catalogue }>('/v1/plans?market=DO');
   const session = await getCurrentSession();
   const active = session ? (await getSpaces()).find((s) => s.isActive) : undefined;
+  // US-080 / FR-159: that a signed-in person saw the prices, for the cohort report. Never blocks the page.
+  if (session) void apiPost('/v1/commercial/events', { kind: 'price_page_view' });
   if (!res.ok) return <p className="notice notice-error">{t.unavailable}</p>;
   const c = res.data.catalogue;
   const money = (minor: string) => formatMinor(minor, c.currency, locale);

@@ -2948,3 +2948,42 @@ export const charges = pgTable(
     check('charges_positive', sql`${t.amountMinor} > 0`),
   ],
 );
+
+export const COMMERCIAL_EVENTS = ['price_page_view', 'paywall_hit', 'offer_view', 'checkout', 'conversion'] as const;
+export type CommercialEventKind = (typeof COMMERCIAL_EVENTS)[number];
+
+/**
+ * US-080 / FR-159: the moments that decide a price — the price page seen, a paywall met, a cadence
+ * chosen, a checkout, a first payment. One row per moment, per person; no amounts, no records of
+ * theirs. Deleted with the person's account.
+ */
+export const commercialEvents = pgTable(
+  'commercial_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    kind: text('kind').$type<CommercialEventKind>().notNull(),
+    spaceKind: text('space_kind'),
+    capability: text('capability'),
+    cadence: text('cadence'),
+    method: text('method'),
+    catalogueVersion: integer('catalogue_version'),
+    at: timestamptz('at').notNull(),
+  },
+  (t) => [
+    index('commercial_events_kind_idx').on(t.kind, t.at),
+    index('commercial_events_user_idx').on(t.userId),
+    check('commercial_events_kind_known', sql`${t.kind} in ('price_page_view', 'paywall_hit', 'offer_view', 'checkout', 'conversion')`),
+  ],
+);
+
+/** US-080 / FR-160: a promotion that ran — any cohort measured across it is void and must be re-run. */
+export const promotions = pgTable('promotions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  startsOn: date('starts_on').notNull(),
+  endsOn: date('ends_on').notNull(),
+  createdAt: timestamptz('created_at').notNull(),
+});
