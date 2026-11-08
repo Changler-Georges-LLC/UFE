@@ -901,6 +901,10 @@ describe('US-047 stock on the page', () => {
       // US-061: every column a file can be mapped to, and every refusal, has words.
       expect(Object.keys(MESSAGES[locale].fileImport.columns).sort()).toEqual([...MAPPED_COLUMNS].sort());
       expect(Object.keys(MESSAGES[locale].fileImport.refusedReasons).sort()).toEqual([...ROW_REASONS].sort());
+      // US-063: the package's own words, exactly the ones the API's EvidenceLabels takes.
+      expect(Object.keys(MESSAGES[locale].evidence.pack).sort()).toEqual(
+        ['title', 'period', 'generated', 'entries', 'documents', 'date', 'description', 'account', 'debit', 'credit', 'noDocuments', 'version', 'verify'].sort(),
+      );
       // US-059: every path and step of onboarding has words.
       expect(Object.keys(MESSAGES[locale].onboarding.paths).sort()).toEqual([...ONBOARDING_PATHS].sort());
       expect(Object.keys(MESSAGES[locale].onboarding.stepNames).sort()).toEqual([...ONBOARDING_STEPS].sort());

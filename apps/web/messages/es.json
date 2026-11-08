@@ -2779,5 +2779,40 @@
       "same": "Ese archivo ya es la versión actual.",
       "generic": "No se pudo subir. Intenta de nuevo."
     }
+  },
+  "evidence": {
+    "link": "Paquete para el contador",
+    "back": "← Inicio",
+    "title": "Paquete para el contador",
+    "lead": "Todo lo de un período en un solo archivo: los asientos, cada documento que los respalda y un índice con la huella de cada archivo. Tu contador lo abre sin UFE.",
+    "from": "Desde",
+    "to": "Hasta",
+    "check": "Ver qué incluye",
+    "checking": "Revisando…",
+    "summary": "Asientos: {entries} · Documentos: {documents} ({size})",
+    "empty": "No hay asientos en ese período.",
+    "download": "Descargar el paquete",
+    "contents": "El archivo ZIP trae: index.html (para leer), entries.csv (para la hoja de cálculo), la carpeta documents y manifest.json con la huella SHA-256 de cada archivo.",
+    "errors": {
+      "period_invalid": "El período empieza antes de terminar.",
+      "period_too_long": "Un paquete cubre hasta 366 días.",
+      "date_in_future": "El período termina hoy o antes.",
+      "generic": "No se pudo revisar. Intenta de nuevo."
+    },
+    "pack": {
+      "title": "Paquete de evidencia",
+      "period": "Período",
+      "generated": "Generado",
+      "entries": "Asientos",
+      "documents": "Documentos",
+      "date": "Fecha",
+      "description": "Descripción",
+      "account": "Cuenta",
+      "debit": "Débito",
+      "credit": "Crédito",
+      "noDocuments": "Sin documentos",
+      "version": "versión",
+      "verify": "manifest.json lista cada archivo de este paquete con su huella SHA-256: cualquier cambio en un archivo cambiaría su huella."
+    }
   }
 }

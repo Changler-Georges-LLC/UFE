@@ -2779,5 +2779,40 @@
       "same": "That file is already the current version.",
       "generic": "Could not upload. Try again."
     }
+  },
+  "evidence": {
+    "link": "Package for the accountant",
+    "back": "← Home",
+    "title": "Package for the accountant",
+    "lead": "Everything in a period in one file: the entries, every document behind them, and an index with each file’s fingerprint. Your accountant opens it without UFE.",
+    "from": "From",
+    "to": "To",
+    "check": "See what it holds",
+    "checking": "Checking…",
+    "summary": "Entries: {entries} · Documents: {documents} ({size})",
+    "empty": "No entries in that period.",
+    "download": "Download the package",
+    "contents": "The ZIP file holds: index.html (to read), entries.csv (for a spreadsheet), the documents folder and manifest.json with each file’s SHA-256 fingerprint.",
+    "errors": {
+      "period_invalid": "The period must start before it ends.",
+      "period_too_long": "A package covers up to 366 days.",
+      "date_in_future": "The period ends today or before.",
+      "generic": "Could not check. Try again."
+    },
+    "pack": {
+      "title": "Evidence package",
+      "period": "Period",
+      "generated": "Generated",
+      "entries": "Entries",
+      "documents": "Documents",
+      "date": "Date",
+      "description": "Description",
+      "account": "Account",
+      "debit": "Debit",
+      "credit": "Credit",
+      "noDocuments": "No documents",
+      "version": "version",
+      "verify": "manifest.json lists every file in this package with its SHA-256 fingerprint: any change to a file would change its fingerprint."
+    }
   }
 }
