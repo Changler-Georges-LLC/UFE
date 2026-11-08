@@ -2882,6 +2882,29 @@
       "assets": "Bienes",
       "documents": "Documentos"
     },
-    "contents": "Dentro: manifest.json (el índice), data/ (cada tabla, una línea por registro), documents/ (los archivos) y csv/ (las hojas de cálculo)."
+    "contents": "Dentro: manifest.json (el índice), data/ (cada tabla, una línea por registro), documents/ (los archivos) y csv/ (las hojas de cálculo).",
+    "restore": {
+      "title": "Restaurar una copia",
+      "help": "Sube un ZIP exportado de UFE. Cada espacio vuelve en un espacio nuevo, y solo se guarda si cada saldo y la huella de cada documento coinciden con la copia. Un espacio personal solo puede volver a un espacio personal todavía vacío.",
+      "choose": "Elegir el archivo ZIP",
+      "restoring": "Restaurando y comprobando…",
+      "done": "Restaurado. Todo coincide con la copia:",
+      "checked": "Asientos: {entries} · Saldos comprobados: {balances} · Documentos comprobados: {documents}",
+      "open": "Abrir",
+      "opening": "Abriendo…",
+      "errors": {
+        "archive_unreadable": "Ese archivo no es un ZIP que se pueda leer.",
+        "archive_too_large": "El archivo es demasiado grande para restaurarlo.",
+        "archive_not_ufe": "Ese ZIP no es una exportación de UFE: le falta manifest.json.",
+        "archive_format_unknown": "Esta exportación está en un formato que esta versión no lee.",
+        "archive_newer": "Esta exportación trae datos que esta versión no conoce. Restáurala en una versión más reciente.",
+        "archive_damaged": "Un archivo de la copia no coincide con su huella: la copia está dañada o fue cambiada. No se guardó nada.",
+        "restore_mismatch": "Las cifras restauradas no cuadran con la copia. No se guardó nada.",
+        "restore_one_person": "Ese espacio tiene más de un miembro. Por ahora solo se pueden restaurar los libros de una persona.",
+        "personal_space_not_empty": "Tu espacio personal ya tiene registros, así que una copia personal no puede volver a él.",
+        "restore_two_personal": "La copia trae más de un espacio personal.",
+        "generic": "No se pudo restaurar la copia. No se guardó nada."
+      }
+    }
   }
 }

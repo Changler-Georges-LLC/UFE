@@ -1,5 +1,6 @@
 import { DENOMINATIONS, denominationTotal, LOCALES } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
+import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { parseError, postJson, sendJson } from '@/lib/api';
 import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
@@ -911,6 +912,8 @@ describe('US-047 stock on the page', () => {
       );
       // US-065: every spreadsheet on offer is named.
       expect(Object.keys(MESSAGES[locale].exportData.entities).sort()).toEqual(['accounts', 'assets', 'documents', 'entries', 'obligations']);
+      // US-066: every refusal a restore can give has words, and so does anything else.
+      expect(Object.keys(MESSAGES[locale].exportData.restore.errors).sort()).toEqual([...RESTORE_ERRORS, 'generic'].sort());
       // US-059: every path and step of onboarding has words.
       expect(Object.keys(MESSAGES[locale].onboarding.paths).sort()).toEqual([...ONBOARDING_PATHS].sort());
       expect(Object.keys(MESSAGES[locale].onboarding.stepNames).sort()).toEqual([...ONBOARDING_STEPS].sort());

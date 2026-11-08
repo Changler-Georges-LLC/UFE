@@ -3,10 +3,14 @@ import { redirect } from 'next/navigation';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { getCurrentSession, getSpaces } from '@/lib/session.server';
+import { RestoreArchive } from '@/components/RestoreArchive';
 
 export const CSV_ENTITIES = ['accounts', 'entries', 'obligations', 'assets', 'documents'] as const;
 
-/** US-065 / FR-131, FR-133, FR-134: take everything — every space, one space, or a spreadsheet — free. */
+/**
+ * US-065 / FR-131, FR-133, FR-134: take everything — every space, one space, or a spreadsheet — free.
+ * US-066 / FR-132: and bring an export back, checked figure by figure.
+ */
 export default async function ExportPage() {
   const session = await getCurrentSession();
   if (!session) redirect('/entrar');
@@ -64,6 +68,11 @@ export default async function ExportPage() {
             </ul>
           </section>
         )}
+        <section className="card wide-card" aria-labelledby="restore-title">
+          <h2 id="restore-title">{t.restore.title}</h2>
+          <p className="hint-text">{t.restore.help}</p>
+          <RestoreArchive m={t.restore} kinds={m.spaceKinds} />
+        </section>
       </div>
     </div>
   );

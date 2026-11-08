@@ -17,11 +17,15 @@ const SECRET = /token|password/i;
 export const CSV_ENTITIES = ['accounts', 'entries', 'obligations', 'assets', 'documents'] as const;
 export type CsvEntity = (typeof CSV_ENTITIES)[number];
 
-interface TableInfo {
+export interface TableInfo {
   name: string;
   /** The SQL condition that keeps a row of this table inside the space: its own space_id, or its parent's. */
   scope: string;
   columns: string[];
+  /** Single-column foreign keys: this table's column → the table it points at. */
+  references: Record<string, string>;
+  /** Columns Postgres numbers itself (GENERATED ALWAYS AS IDENTITY). */
+  identity: string[];
 }
 
 const sha = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
@@ -47,6 +51,8 @@ const slug = (text: string) =>
 @Injectable()
 export class ExportService {
   private tables: Promise<TableInfo[]> | null = null;
+  /** NEVER, for the restore that reads these archives back. */
+  static readonly NEVER = NEVER;
 
   constructor(
     @Inject(DB) private readonly db: Database,
@@ -207,14 +213,14 @@ export class ExportService {
    * The tables to export, read from the catalogue once: every table with a space_id, then — following
    * foreign keys — every table that hangs off one of those, however deep (a valuation's evidence).
    */
-  private schema(): Promise<TableInfo[]> {
+  schema(): Promise<TableInfo[]> {
     this.tables ??= (async () => {
       const cols = (await this.db.execute(sql`
-        select c.relname as table_name, a.attname as column_name
+        select c.relname as table_name, a.attname as column_name, a.attidentity <> '' as identity
           from pg_attribute a join pg_class c on c.oid = a.attrelid
          where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped
          order by c.relname, a.attnum
-      `)).rows as { table_name: string; column_name: string }[];
+      `)).rows as { table_name: string; column_name: string; identity: boolean }[];
       const fks = (await this.db.execute(sql`
         select child.relname as child, a.attname as col, parent.relname as parent
           from pg_constraint k
@@ -225,10 +231,17 @@ export class ExportService {
          order by child.relname, a.attnum
       `)).rows as { child: string; col: string; parent: string }[];
       const columns = new Map<string, string[]>();
-      for (const c of cols) columns.set(c.table_name, [...(columns.get(c.table_name) ?? []), c.column_name]);
+      const identity = new Map<string, string[]>();
+      const references = new Map<string, Record<string, string>>();
+      for (const c of cols) {
+        columns.set(c.table_name, [...(columns.get(c.table_name) ?? []), c.column_name]);
+        if (c.identity) identity.set(c.table_name, [...(identity.get(c.table_name) ?? []), c.column_name]);
+      }
+      for (const fk of fks) references.set(fk.child, { ...references.get(fk.child), [fk.col]: fk.parent });
+      const info = (name: string, scope: string): TableInfo => ({ name, scope, columns: columns.get(name)!, references: references.get(name) ?? {}, identity: identity.get(name) ?? [] });
       const out = new Map<string, TableInfo>();
       for (const [name, list] of columns) {
-        if (!NEVER.has(name) && !name.startsWith('__') && list.includes('space_id')) out.set(name, { name, scope: 'space_id = $space', columns: list });
+        if (!NEVER.has(name) && !name.startsWith('__') && list.includes('space_id')) out.set(name, info(name, 'space_id = $space'));
       }
       let grew = true;
       while (grew) {
@@ -237,7 +250,7 @@ export class ExportService {
           if (out.has(fk.child) || NEVER.has(fk.child) || fk.child.startsWith('__')) continue;
           const parent = out.get(fk.parent);
           if (!parent) continue;
-          out.set(fk.child, { name: fk.child, scope: `"${fk.col}" in (select id from "${fk.parent}" where ${parent.scope})`, columns: columns.get(fk.child)! });
+          out.set(fk.child, info(fk.child, `"${fk.col}" in (select id from "${fk.parent}" where ${parent.scope})`));
           grew = true;
         }
       }
