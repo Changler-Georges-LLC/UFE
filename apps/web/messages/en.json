@@ -3123,7 +3123,8 @@
       "business": "Business",
       "periods": "Months and years",
       "records": "Records and documents",
-      "settings": "Settings and data"
+      "settings": "Settings and data",
+      "learn": "Learn"
     },
     "items": {
       "capture": "Record a spend",
@@ -3161,7 +3162,8 @@
       "audit": "Change history",
       "exportData": "Export my data",
       "settings": "Settings",
-      "plans": "Plans and prices"
+      "plans": "Plans and prices",
+      "guides": "Procedure guides"
     }
   },
   "settings": {
@@ -3412,5 +3414,36 @@
       },
       "firstToday": "Your trial has ended: the first charge is today, only for the days up to the next charge day."
     }
+  },
+  "guidance": {
+    "back": "← Home",
+    "backToList": "← Guides",
+    "title": "Guides",
+    "lead": "How Dominican procedures work, in plain words: which institution, which documents and which steps.",
+    "education": "Education — not advice",
+    "none": "No guides are published yet: each one is reviewed by a professional before it shows here.",
+    "categories": {
+      "registration": "Registration",
+      "invoicing": "Invoicing",
+      "contributions": "Contributions",
+      "complaints": "Complaints",
+      "common_errors": "Common errors"
+    },
+    "audiences": {
+      "individual": "individuals",
+      "household": "households",
+      "informal_business": "informal businesses",
+      "formal_business": "formal businesses"
+    },
+    "steps": "The steps",
+    "documents": "What you need",
+    "about": "About this guide",
+    "institution": "Institution",
+    "forWhom": "For",
+    "limitations": "What it does not cover",
+    "sources": "Sources",
+    "reviewed": "Reviewed by {name}{role} on {date}. Next review: {due}.",
+    "staleTag": "out of date",
+    "stale": "Out of date: its review was due on {date}. Something may have changed; check with the institution before acting."
   }
 }

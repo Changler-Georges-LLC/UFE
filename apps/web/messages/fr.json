@@ -3123,7 +3123,8 @@
       "business": "Entreprise",
       "periods": "Mois et années",
       "records": "Saisies et documents",
-      "settings": "Réglages et données"
+      "settings": "Réglages et données",
+      "learn": "Apprendre"
     },
     "items": {
       "capture": "Noter une dépense",
@@ -3161,7 +3162,8 @@
       "audit": "Historique des modifications",
       "exportData": "Exporter mes données",
       "settings": "Réglages",
-      "plans": "Plans et prix"
+      "plans": "Plans et prix",
+      "guides": "Guides des démarches"
     }
   },
   "settings": {
@@ -3412,5 +3414,36 @@
       },
       "firstToday": "Votre essai est terminé : le premier prélèvement a lieu aujourd'hui, seulement pour les jours jusqu'au prochain jour de prélèvement."
     }
+  },
+  "guidance": {
+    "back": "← Accueil",
+    "backToList": "← Guides",
+    "title": "Guides",
+    "lead": "Comment fonctionnent les démarches dominicaines, en mots simples : quelle institution, quels documents et quelles étapes.",
+    "education": "Information — pas un conseil",
+    "none": "Aucun guide publié pour l'instant : chacun est relu par un professionnel avant d'apparaître ici.",
+    "categories": {
+      "registration": "Enregistrement",
+      "invoicing": "Facturation",
+      "contributions": "Cotisations",
+      "complaints": "Réclamations",
+      "common_errors": "Erreurs courantes"
+    },
+    "audiences": {
+      "individual": "particuliers",
+      "household": "foyers",
+      "informal_business": "commerces informels",
+      "formal_business": "entreprises formelles"
+    },
+    "steps": "Les étapes",
+    "documents": "Ce qu'il vous faut",
+    "about": "À propos de ce guide",
+    "institution": "Institution",
+    "forWhom": "Pour",
+    "limitations": "Ce qu'il ne couvre pas",
+    "sources": "Sources",
+    "reviewed": "Relu par {name}{role} le {date}. Prochaine relecture : {due}.",
+    "staleTag": "périmé",
+    "stale": "Périmé : sa relecture était due le {date}. Quelque chose a pu changer ; vérifiez auprès de l'institution avant d'agir."
   }
 }

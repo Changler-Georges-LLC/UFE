@@ -3123,7 +3123,8 @@
       "business": "Negocio",
       "periods": "Meses y años",
       "records": "Registros y documentos",
-      "settings": "Ajustes y datos"
+      "settings": "Ajustes y datos",
+      "learn": "Aprender"
     },
     "items": {
       "capture": "Registrar un gasto",
@@ -3161,7 +3162,8 @@
       "audit": "Historial de cambios",
       "exportData": "Exportar mis datos",
       "settings": "Ajustes",
-      "plans": "Planes y precios"
+      "plans": "Planes y precios",
+      "guides": "Guías de trámites"
     }
   },
   "settings": {
@@ -3412,5 +3414,36 @@
       },
       "firstToday": "Tu prueba ya terminó: el primer cobro es hoy, solo por los días hasta el próximo día de cobro."
     }
+  },
+  "guidance": {
+    "back": "← Inicio",
+    "backToList": "← Guías",
+    "title": "Guías",
+    "lead": "Cómo funcionan los trámites dominicanos, en palabras simples: qué institución, qué documentos y qué pasos.",
+    "education": "Educación — no es asesoría",
+    "none": "Todavía no hay guías publicadas: cada una la revisa un profesional antes de mostrarse aquí.",
+    "categories": {
+      "registration": "Registro",
+      "invoicing": "Facturación",
+      "contributions": "Aportes",
+      "complaints": "Reclamaciones",
+      "common_errors": "Errores comunes"
+    },
+    "audiences": {
+      "individual": "personas",
+      "household": "hogares",
+      "informal_business": "negocios informales",
+      "formal_business": "negocios formales"
+    },
+    "steps": "Los pasos",
+    "documents": "Lo que necesitas",
+    "about": "Sobre esta guía",
+    "institution": "Institución",
+    "forWhom": "Para",
+    "limitations": "Lo que no cubre",
+    "sources": "Fuentes",
+    "reviewed": "Revisada por {name}{role} el {date}. Próxima revisión: {due}.",
+    "staleTag": "desactualizada",
+    "stale": "Desactualizada: su revisión venció el {date}. Puede que algo haya cambiado; confírmalo con la institución antes de actuar."
   }
 }
