@@ -2862,5 +2862,26 @@
       "full": "Cet espace n’a plus de place pour des documents.",
       "generic": "Échec de l’enregistrement. Réessayez."
     }
+  },
+  "exportData": {
+    "link": "Exporter mes données",
+    "back": "← Accueil",
+    "title": "Exporter mes données",
+    "lead": "Tout ce que vous gardez dans UFE, dans des fichiers lisibles sans UFE. Gratuit, toujours, quelle que soit l’offre.",
+    "everythingTitle": "Tout",
+    "everything": "Télécharger tous mes espaces",
+    "everythingHelp": "Un fichier ZIP avec un dossier par espace : chaque enregistrement tel quel, chaque document et un index avec l’empreinte de chaque fichier.",
+    "spacesTitle": "Un espace",
+    "download": "Télécharger",
+    "csvTitle": "Tableurs de « {space} »",
+    "csvHelp": "Un CSV par type, à ouvrir dans Excel ou Google Sheets.",
+    "entities": {
+      "accounts": "Comptes",
+      "entries": "Écritures",
+      "obligations": "Engagements",
+      "assets": "Biens",
+      "documents": "Documents"
+    },
+    "contents": "Dedans : manifest.json (l’index), data/ (chaque table, une ligne par enregistrement), documents/ (les fichiers) et csv/ (les tableurs)."
   }
 }

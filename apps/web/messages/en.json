@@ -2862,5 +2862,26 @@
       "full": "This space has no room left for documents.",
       "generic": "Could not save. Try again."
     }
+  },
+  "exportData": {
+    "link": "Export my data",
+    "back": "← Home",
+    "title": "Export my data",
+    "lead": "Everything you keep in UFE, in files you open without UFE. Free, always, on every plan.",
+    "everythingTitle": "Everything",
+    "everything": "Download all my spaces",
+    "everythingHelp": "One ZIP file with a folder per space: every record as stored, every document, and an index with each file’s fingerprint.",
+    "spacesTitle": "One space",
+    "download": "Download",
+    "csvTitle": "Spreadsheets of “{space}”",
+    "csvHelp": "One CSV per kind, to open in Excel or Google Sheets.",
+    "entities": {
+      "accounts": "Accounts",
+      "entries": "Entries",
+      "obligations": "Commitments",
+      "assets": "Assets",
+      "documents": "Documents"
+    },
+    "contents": "Inside: manifest.json (the index), data/ (every table, one line per record), documents/ (the files) and csv/ (the spreadsheets)."
   }
 }
