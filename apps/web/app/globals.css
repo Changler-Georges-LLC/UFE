@@ -2432,3 +2432,19 @@ progress {
   height: 10px;
   accent-color: var(--blue);
 }
+
+/* US-064: setting a document's expiry in place. */
+.expiry-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.expiry-control input {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}

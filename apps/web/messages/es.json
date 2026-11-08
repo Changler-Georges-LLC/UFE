@@ -1128,7 +1128,8 @@
         "whole": "Las partes deben sumar 100 %.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
-    }
+    },
+    "documentsLink": "Documentos"
   },
   "debts": {
     "link": "Deudas",
@@ -1507,7 +1508,8 @@
         "future": "La fecha no puede ser futura.",
         "beforeAcquired": "No puede salir antes de haberlo adquirido."
       }
-    }
+    },
+    "documentsLink": "Documentos"
   },
   "netWorth": {
     "link": "Patrimonio",
@@ -2813,6 +2815,52 @@
       "noDocuments": "Sin documentos",
       "version": "versión",
       "verify": "manifest.json lista cada archivo de este paquete con su huella SHA-256: cualquier cambio en un archivo cambiaría su huella."
+    }
+  },
+  "library": {
+    "link": "Documentos",
+    "back": "← Inicio",
+    "title": "Documentos",
+    "lead": "Cada documento con lo que respalda: un asiento, un compromiso o un bien. Búscalo por lo que es o por su nombre.",
+    "search": "Buscar",
+    "searchHint": "Póliza, Hilux, factura…",
+    "kinds": {
+      "all": "Todos",
+      "entry": "Asientos",
+      "obligation": "Compromisos",
+      "asset": "Bienes"
+    },
+    "kindOf": {
+      "entry": "Asiento",
+      "obligation": "Compromiso",
+      "asset": "Bien"
+    },
+    "empty": "No hay documentos que coincidan.",
+    "expiringTitle": "Vencen pronto",
+    "expiresIn": "vence el {date}",
+    "expired": "venció el {date}",
+    "noExpiry": "sin vencimiento",
+    "open": "Abrir",
+    "version": "versión {n}",
+    "expiry": "Vence el",
+    "setExpiry": "Guardar fecha",
+    "clearExpiry": "Quitar fecha",
+    "saving": "Guardando…",
+    "forTitle": "Documentos de «{name}»",
+    "forEmpty": "Este todavía no tiene documentos.",
+    "allLink": "Ver todos los documentos",
+    "attach": {
+      "label": "Qué es (opcional)",
+      "labelHint": "Póliza, título, garantía…",
+      "expires": "Vence el (opcional)",
+      "pick": "Adjuntar documento",
+      "uploading": "Subiendo…"
+    },
+    "errors": {
+      "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
+      "size": "El archivo pasa de 5 MB.",
+      "full": "Este espacio ya no tiene espacio para documentos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
     }
   }
 }

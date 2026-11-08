@@ -117,6 +117,21 @@ export function renderEmail(job: EmailJob): RenderedEmail {
         html: layout([d.intro(job.spaceLabel), ...lines, total], { label: d.button, url: job.url }, [d.why, `${d.stop} ${job.preferencesUrl}`, m.signature]),
       };
     }
+    case 'documents-expiring': {
+      const d = m.documentsExpiring;
+      const day = (iso: string) =>
+        new Intl.DateTimeFormat(m.intlLocale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+      const lines = job.items.map((i) => {
+        const when = i.when === 'today' ? d.when.today : i.when === 'late' ? d.when.late(day(i.expiresOn)) : d.when.soon(day(i.expiresOn));
+        return `• ${i.label} ${d.on(i.target)} — ${when}`;
+      });
+      return {
+        to: job.to,
+        subject: d.subject(job.items.length, job.spaceLabel),
+        text: [d.intro(job.spaceLabel), '', ...lines, '', `${d.button}: ${job.url}`, '', d.why, `${d.stop} ${job.preferencesUrl}`, '', m.signature].join('\n'),
+        html: layout([d.intro(job.spaceLabel), ...lines], { label: d.button, url: job.url }, [d.why, `${d.stop} ${job.preferencesUrl}`, m.signature]),
+      };
+    }
     case 'password-changed': {
       const c = m.passwordChanged;
       const body = c.body(formatWhen(m.intlLocale, job.changedAt));

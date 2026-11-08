@@ -45,6 +45,15 @@ export interface EmailMessages {
     why: string;
     stop: string;
   };
+  documentsExpiring: {
+    subject: (count: number, space: string) => string;
+    intro: (space: string) => string;
+    when: { soon: (date: string) => string; today: string; late: (date: string) => string };
+    on: (target: string) => string;
+    button: string;
+    why: string;
+    stop: string;
+  };
   invitation: {
     subject: (space: string) => string;
     body: (inviter: string, kind: string, space: string, role: string) => string;
@@ -95,6 +104,15 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       total: (amount) => `En total: ${amount}.`,
       button: 'Ver mis compromisos',
       why: 'Te escribimos porque tienes activados los avisos de pagos en UFE.',
+      stop: 'Puedes apagarlos desde tus compromisos:',
+    },
+    documentsExpiring: {
+      subject: (count, space) => (count === 1 ? `1 documento vence pronto en ${space}` : `${count} documentos vencen pronto en ${space}`),
+      intro: (space) => `Estos documentos vencen pronto o ya vencieron en ${space}:`,
+      when: { soon: (date) => `vence el ${date}`, today: 'vence hoy', late: (date) => `venció el ${date}` },
+      on: (target) => `de «${target}»`,
+      button: 'Ver mis documentos',
+      why: 'Te escribimos porque tienes activados los avisos en UFE.',
       stop: 'Puedes apagarlos desde tus compromisos:',
     },
     invitation: {
@@ -148,6 +166,15 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       why: 'You are getting this because payment reminders are on in UFE.',
       stop: 'You can turn them off from your commitments:',
     },
+    documentsExpiring: {
+      subject: (count, space) => (count === 1 ? `1 document expires soon in ${space}` : `${count} documents expire soon in ${space}`),
+      intro: (space) => `These documents expire soon or have expired in ${space}:`,
+      when: { soon: (date) => `expires ${date}`, today: 'expires today', late: (date) => `expired ${date}` },
+      on: (target) => `for "${target}"`,
+      button: 'See my documents',
+      why: 'You are getting this because reminders are on in UFE.',
+      stop: 'You can turn them off from your commitments:',
+    },
     invitation: {
       subject: (space) => `You are invited to ${space} on UFE`,
       body: (inviter, kind, space, role) => `${inviter} invited you to join ${kind} "${space}" on UFE as ${role}.`,
@@ -196,6 +223,15 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       total: (amount) => `Au total : ${amount}.`,
       button: 'Voir mes engagements',
       why: 'Vous recevez ce message car les rappels de paiement sont activés dans UFE.',
+      stop: 'Vous pouvez les désactiver depuis vos engagements :',
+    },
+    documentsExpiring: {
+      subject: (count, space) => (count === 1 ? `1 document expire bientôt dans ${space}` : `${count} documents expirent bientôt dans ${space}`),
+      intro: (space) => `Ces documents expirent bientôt ou ont expiré dans ${space} :`,
+      when: { soon: (date) => `expire le ${date}`, today: 'expire aujourd’hui', late: (date) => `a expiré le ${date}` },
+      on: (target) => `pour « ${target} »`,
+      button: 'Voir mes documents',
+      why: 'Vous recevez ce message car les rappels sont activés dans UFE.',
       stop: 'Vous pouvez les désactiver depuis vos engagements :',
     },
     invitation: {

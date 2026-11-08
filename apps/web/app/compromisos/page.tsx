@@ -153,6 +153,10 @@ export default async function CommitmentsPage() {
                       )}
                     </span>
                     <span className="num entry-amount">{money(ob.amountMinor)}</span>
+                    {/* US-064: the contract or policy behind it, found by this link. */}
+                    <Link href={`/documentos?para=obligation:${ob.id}&nombre=${encodeURIComponent(ob.payee)}`} className="btn btn-ghost btn-small">
+                      {t.documentsLink}
+                    </Link>
                     {permissions.canPost && ob.cadence !== 'once' && ob.next && (
                       <StopObligation spaceId={spaceId} obligationId={ob.id} label={ob.payee} m={t} />
                     )}

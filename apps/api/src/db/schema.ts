@@ -2640,7 +2640,7 @@ export const importRows = pgTable(
   ],
 );
 
-export const ATTACHMENT_TARGETS = ['entry'] as const;
+export const ATTACHMENT_TARGETS = ['entry', 'obligation', 'asset'] as const;
 export type AttachmentTarget = (typeof ATTACHMENT_TARGETS)[number];
 
 /**
@@ -2657,7 +2657,12 @@ export const attachments = pgTable(
     targetKind: text('target_kind').$type<AttachmentTarget>().notNull(),
     /** The entry it proves; its visibility decides who may see the attachment (US-033). */
     entryId: uuid('entry_id').references(() => journalEntries.id),
+    /** US-064 / FR-125: or the obligation (a contract, a policy) or the asset (a title, a warranty). */
+    obligationId: uuid('obligation_id').references(() => obligations.id),
+    assetId: uuid('asset_id').references(() => assets.id),
     label: text('label'),
+    /** FR-126: when the document stops being valid — a licence, an insurance policy, a warranty. */
+    expiresOn: date('expires_on', { mode: 'string' }),
     actorUserId: uuid('actor_user_id')
       .notNull()
       .references(() => users.id),
@@ -2665,8 +2670,15 @@ export const attachments = pgTable(
   },
   (t) => [
     index('attachments_entry_idx').on(t.entryId),
-    check('attachments_target_known', sql`${t.targetKind} in ('entry')`),
-    check('attachments_entry_target', sql`${t.targetKind} <> 'entry' or ${t.entryId} is not null`),
+    index('attachments_obligation_idx').on(t.obligationId),
+    index('attachments_asset_idx').on(t.assetId),
+    index('attachments_expiry_idx').on(t.spaceId, t.expiresOn).where(sql`${t.expiresOn} is not null`),
+    check('attachments_target_known', sql`${t.targetKind} in ('entry', 'obligation', 'asset')`),
+    // Exactly the one link its kind names.
+    check(
+      'attachments_entry_target',
+      sql`(${t.targetKind} = 'entry') = (${t.entryId} is not null) and (${t.targetKind} = 'obligation') = (${t.obligationId} is not null) and (${t.targetKind} = 'asset') = (${t.assetId} is not null)`,
+    ),
   ],
 );
 export type Attachment = typeof attachments.$inferSelect;

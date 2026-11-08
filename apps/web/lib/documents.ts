@@ -9,10 +9,16 @@ export interface VersionView {
   current: boolean;
 }
 
+/** US-064: what a document proves. */
+export const ATTACHMENT_TARGETS = ['entry', 'obligation', 'asset'] as const;
+export type AttachmentTarget = (typeof ATTACHMENT_TARGETS)[number];
+
 export interface AttachmentView {
   id: string;
   entryId: string | null;
+  target: { kind: AttachmentTarget; id: string; label: string; date: string | null };
   label: string | null;
+  expiresOn: string | null;
   createdAt: string;
   current: VersionView;
   versions: VersionView[];
@@ -33,3 +39,8 @@ export function sizeText(bytes: number, locale: string): string {
 }
 
 export const fileUrl = (spaceId: string, attachmentId: string, version: number) => `/v1/spaces/${spaceId}/attachments/${attachmentId}/versions/${version}/file`;
+
+/** Where the thing a document proves is shown. */
+export function targetHref(target: { kind: AttachmentTarget; id: string }): string {
+  return target.kind === 'entry' ? `/libro/asientos/${target.id}` : target.kind === 'obligation' ? '/compromisos' : '/bienes';
+}

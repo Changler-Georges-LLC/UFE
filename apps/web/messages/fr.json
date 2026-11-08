@@ -1128,7 +1128,8 @@
         "whole": "Les parts doivent faire 100 %.",
         "generic": "Enregistrement impossible. Réessayez."
       }
-    }
+    },
+    "documentsLink": "Documents"
   },
   "debts": {
     "link": "Dettes",
@@ -1507,7 +1508,8 @@
         "future": "La date ne peut pas être future.",
         "beforeAcquired": "Il ne peut pas sortir avant d’avoir été acquis."
       }
-    }
+    },
+    "documentsLink": "Documents"
   },
   "netWorth": {
     "link": "Patrimoine",
@@ -2813,6 +2815,52 @@
       "noDocuments": "Aucun document",
       "version": "version",
       "verify": "manifest.json liste chaque fichier de ce dossier avec son empreinte SHA-256 : toute modification d’un fichier changerait son empreinte."
+    }
+  },
+  "library": {
+    "link": "Documents",
+    "back": "← Accueil",
+    "title": "Documents",
+    "lead": "Chaque document avec ce qu’il justifie : une écriture, un engagement ou un bien. Retrouvez-le par sa nature ou son nom.",
+    "search": "Rechercher",
+    "searchHint": "Police, Hilux, facture…",
+    "kinds": {
+      "all": "Tous",
+      "entry": "Écritures",
+      "obligation": "Engagements",
+      "asset": "Biens"
+    },
+    "kindOf": {
+      "entry": "Écriture",
+      "obligation": "Engagement",
+      "asset": "Bien"
+    },
+    "empty": "Aucun document ne correspond.",
+    "expiringTitle": "Expirent bientôt",
+    "expiresIn": "expire le {date}",
+    "expired": "a expiré le {date}",
+    "noExpiry": "sans échéance",
+    "open": "Ouvrir",
+    "version": "version {n}",
+    "expiry": "Expire le",
+    "setExpiry": "Enregistrer la date",
+    "clearExpiry": "Retirer la date",
+    "saving": "Enregistrement…",
+    "forTitle": "Documents de « {name} »",
+    "forEmpty": "Pas encore de document ici.",
+    "allLink": "Voir tous les documents",
+    "attach": {
+      "label": "Nature (facultatif)",
+      "labelHint": "Police, titre, garantie…",
+      "expires": "Expire le (facultatif)",
+      "pick": "Joindre un document",
+      "uploading": "Envoi…"
+    },
+    "errors": {
+      "type": "Photos (JPG, PNG, WebP, HEIC) ou PDF uniquement.",
+      "size": "Le fichier dépasse 5 Mo.",
+      "full": "Cet espace n’a plus de place pour des documents.",
+      "generic": "Échec de l’enregistrement. Réessayez."
     }
   }
 }
