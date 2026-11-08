@@ -14,6 +14,8 @@ import {
   refunds,
   Spend,
   spendAttachments,
+  attachments,
+  attachmentVersions,
   spendLines,
   spends,
   User,
@@ -314,12 +316,23 @@ export class SpendingService {
     await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
     await this.requireSpend(spaceId, spendId);
     const file = checkUpload(upload, 'recibo');
+    const [spend] = await this.db.select({ entryId: spends.entryId }).from(spends).where(eq(spends.id, spendId));
     await this.db.transaction(async (tx) => {
-      const documentId = await storeDocument(tx, spaceId, actor.id, this.clock.now(), file);
-      await tx
+      const now = this.clock.now();
+      const documentId = await storeDocument(tx, spaceId, actor.id, now, file);
+      const [added] = await tx
         .insert(spendAttachments)
-        .values({ spendId, documentId, actorUserId: actor.id, attachedAt: this.clock.now() })
-        .onConflictDoNothing();
+        .values({ spendId, documentId, actorUserId: actor.id, attachedAt: now })
+        .onConflictDoNothing()
+        .returning({ documentId: spendAttachments.documentId });
+      // US-062: the receipt is also evidence on the purchase's entry, versioned there like any other.
+      if (added) {
+        const [attachment] = await tx
+          .insert(attachments)
+          .values({ spaceId, targetKind: 'entry', entryId: spend!.entryId, actorUserId: actor.id, createdAt: now })
+          .returning({ id: attachments.id });
+        await tx.insert(attachmentVersions).values({ attachmentId: attachment!.id, version: 1, documentId, actorUserId: actor.id, createdAt: now });
+      }
     });
     return (await this.views([spendId]))[0]!;
   }

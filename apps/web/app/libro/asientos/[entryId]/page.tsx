@@ -1,0 +1,147 @@
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
+import { AttachToEntry, ReplaceDocument } from '@/components/EntryDocuments';
+import { type AttachmentView, fileUrl, sizeText, type StorageUsage } from '@/lib/documents';
+import { format, MESSAGES } from '@/lib/i18n';
+import { accountName, type LedgerAccount, type LedgerEntry } from '@/lib/ledger';
+import { getLocale } from '@/lib/locale.server';
+import { formatMinor } from '@/lib/money';
+import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+
+interface SpaceDetail {
+  space: Omit<SpaceSummary, 'isActive'>;
+  permissions: { canPost: boolean };
+}
+
+/** US-062 / AC-11.5: an entry, opened — its lines, and the documents that prove it, each one action away. */
+export default async function EntryPage({ params }: { params: Promise<{ entryId: string }> }) {
+  const session = await getCurrentSession();
+  if (!session?.activeSpaceId) redirect('/entrar');
+  const spaceId = session.activeSpaceId;
+  const { entryId } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(entryId)) notFound();
+  const locale = await getLocale();
+  const m = MESSAGES[locale];
+  const t = m.entryPage;
+  const [detail, entryRes, attachmentsRes, accountsRes, usageRes] = await Promise.all([
+    apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`),
+    apiGet<{ entry: LedgerEntry }>(`/v1/spaces/${spaceId}/entries/${entryId}`),
+    apiGet<{ attachments: AttachmentView[] }>(`/v1/spaces/${spaceId}/entries/${entryId}/attachments`),
+    apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
+    apiGet<{ usage: StorageUsage }>(`/v1/spaces/${spaceId}/documents/usage`),
+  ]);
+  if (!detail.ok) redirect('/inicio');
+  if (!entryRes.ok || !attachmentsRes.ok) notFound();
+  const { space, permissions } = detail.data;
+  const entry = entryRes.data.entry;
+  const accounts = new Map((accountsRes.ok ? accountsRes.data.accounts : []).map((a) => [a.id, a]));
+  const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
+  const tag = locale === 'es' ? 'es-DO' : locale;
+  const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
+  // A moment (an upload), not a date: read in the space's own clock, or an evening upload shows as tomorrow.
+  const moment = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: space.timezone }).format(new Date(iso));
+  const usage = usageRes.ok ? usageRes.data.usage : null;
+  const list = attachmentsRes.data.attachments;
+
+  return (
+    <div className="dash">
+      <div className="page-head">
+        <Link href="/libro" className="back-link">
+          {t.back}
+        </Link>
+        <h1>{entry.description}</h1>
+        <p className="hint-text">
+          {t.title} · {day(entry.date)}
+        </p>
+        {entry.reversedByEntryId && <p className="hint-text">{t.reversed}</p>}
+        {entry.reversesEntryId && <p className="hint-text">{t.reversal}</p>}
+      </div>
+      <div className="dash-grid">
+        <div className="stack-lg">
+          {/* AC-11.5: the documents first — opening the entry, the evidence is right there. */}
+          <section className="card wide-card" aria-labelledby="docs-title">
+            <h2 id="docs-title">{t.documentsTitle}</h2>
+            {list.length === 0 ? (
+              <p className="hint-text">{t.documentsEmpty}</p>
+            ) : (
+              <ul className="entries">
+                {list.map((a) => {
+                  const name = a.label ?? a.current.filename;
+                  return (
+                    <li key={a.id} className="entry-row sale-row">
+                      <span className="entry-main">
+                        <a href={fileUrl(spaceId, a.id, a.current.version)} target="_blank" rel="noopener" className="person-name">
+                          {name}
+                        </a>
+                        <span className="hint-text">
+                          {a.label && `${a.current.filename} · `}
+                          {format(t.version, { n: String(a.current.version) })} · {t.current} · {format(t.uploadedOn, { date: moment(a.current.uploadedAt) })} · {sizeText(a.current.sizeBytes, locale)}
+                        </span>
+                        {/* AC-11.4: the originals stay retrievable. */}
+                        {a.versions.length > 1 && (
+                          <span className="hint-text block">
+                            {t.history}:{' '}
+                            {a.versions
+                              .filter((v) => !v.current)
+                              .map((v, i) => (
+                                <span key={v.version}>
+                                  {i > 0 && ' · '}
+                                  <a href={fileUrl(spaceId, a.id, v.version)} target="_blank" rel="noopener">
+                                    {format(t.version, { n: String(v.version) })} ({v.filename})
+                                  </a>
+                                </span>
+                              ))}
+                          </span>
+                        )}
+                      </span>
+                      <span className="expected-actions sale-pay">
+                        <a href={fileUrl(spaceId, a.id, a.current.version)} target="_blank" rel="noopener" className="btn btn-ghost btn-small">
+                          {t.open}
+                        </a>
+                        {permissions.canPost && <ReplaceDocument spaceId={spaceId} attachmentId={a.id} label={name} m={t} />}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {permissions.canPost && (
+              <>
+                {/* FR-130: the limits, stated before anyone picks a file. */}
+                {usage && (
+                  <p className="hint-text">
+                    {format(t.limits, { max: sizeText(usage.maxFileBytes, locale), used: sizeText(usage.usedBytes, locale), limit: sizeText(usage.limitBytes, locale) })}
+                  </p>
+                )}
+                <AttachToEntry spaceId={spaceId} entryId={entry.id} m={t} />
+              </>
+            )}
+          </section>
+          <section className="card wide-card" aria-labelledby="lines-title">
+            <h2 id="lines-title">{t.lines}</h2>
+            <ul className="entries">
+              {entry.lines.map((l) => {
+                const account = accounts.get(l.accountId);
+                return (
+                  <li key={l.lineNo} className="entry-row">
+                    <span className="entry-main">
+                      {account ? (
+                        <Link href={`/libro/cuentas/${account.id}`} className="person-name">
+                          {accountName(account, m.accountNames)}
+                        </Link>
+                      ) : (
+                        <span className="person-name">—</span>
+                      )}
+                      <span className="hint-text">{l.direction === 'debit' ? t.debit : t.credit}</span>
+                    </span>
+                    <span className="num entry-amount">{money(l.amountMinor)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

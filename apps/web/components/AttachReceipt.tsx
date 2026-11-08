@@ -31,7 +31,7 @@ export function AttachReceipt({
     setBusy(false);
     if (input.current) input.current.value = '';
     if (result === 'ok') return router.refresh();
-    setError(result === 'type' ? m.errors.type : result === 'size' ? m.errors.size : m.errors.generic);
+    setError(result === 'type' ? m.errors.type : result === 'size' ? m.errors.size : result === 'full' ? m.errors.full : m.errors.generic);
   }
 
   return (

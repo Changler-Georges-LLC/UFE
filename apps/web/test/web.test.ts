@@ -10,6 +10,7 @@ import { byDirection } from '@/lib/informal';
 import { ADJUSTMENT_REASONS, ITEM_KINDS, REASONS_THAT_ADD } from '@/lib/inventory';
 import { PETTY_CASH_MOVEMENT_KINDS } from '@/lib/petty-cash';
 import { TILL_STATUSES } from '@/lib/till';
+import { sizeText } from '@/lib/documents';
 import { MAPPED_COLUMNS, ROW_REASONS, ROW_STATUSES } from '@/lib/notebook';
 import { neighbours, ONBOARDING_PATHS, ONBOARDING_STEPS } from '@/lib/onboarding';
 import { BLOCKER_KINDS, CARRY_GROUPS, CHANGE_KINDS, CLOSE_CHECKS, COMPARISON_ABSENCES, MONTH_STATES, previousMonth } from '@/lib/periods';
@@ -874,6 +875,11 @@ describe('US-047 stock on the page', () => {
     for (const locale of LOCALES) expect(Object.keys(MESSAGES[locale].rollover.groups).sort()).toEqual([...CARRY_GROUPS].sort());
     expect(previousMonth('2026-01')).toBe('2025-12');
     expect(previousMonth('2026-11')).toBe('2026-10');
+    // US-062 / FR-130: storage reads in units a person knows.
+    expect(sizeText(5 * 1024 * 1024, 'es')).toBe('5 MB');
+    expect(sizeText(200 * 1024 * 1024, 'en')).toBe('200 MB');
+    expect(sizeText(1536, 'en')).toBe('1.5 KB');
+    expect(sizeText(24, 'fr')).toBe('24 B');
     // US-059: steps move one at a time, and the path is chosen only once.
     expect(neighbours('money')).toEqual({ next: 'income', back: null });
     expect(neighbours('commitments')).toEqual({ next: 'done', back: 'income' });

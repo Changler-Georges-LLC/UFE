@@ -862,7 +862,8 @@
       "errors": {
         "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
         "size": "El archivo pasa de 5 MB.",
-        "generic": "No pudimos subir el recibo."
+        "generic": "No pudimos subir el recibo.",
+        "full": "Este espacio ya no tiene espacio para documentos."
       },
       "refunded": "Devuelto {amount}",
       "fullyRefunded": "Devuelto completo"
@@ -1488,7 +1489,8 @@
       "type": "Ese archivo no es una foto ni un PDF.",
       "size": "El archivo pasa de 5 MB.",
       "savedNoFile": "La valoración se guardó, pero el documento no se pudo subir.",
-      "generic": "No se pudo guardar. Intenta de nuevo."
+      "generic": "No se pudo guardar. Intenta de nuevo.",
+      "full": "Guardado, pero el documento no cupo: este espacio ya no tiene espacio para documentos."
     },
     "dispose": {
       "open": "Vendido o dado de baja",
@@ -2745,6 +2747,37 @@
       "mapping_invalid": "Una columna elegida no está en el archivo.",
       "mapping_incomplete": "Elige la fecha, la descripción y el monto.",
       "generic": "No se pudo continuar. Intenta de nuevo."
+    }
+  },
+  "entryPage": {
+    "title": "Asiento",
+    "back": "← Libro",
+    "lines": "Líneas",
+    "debit": "Débito",
+    "credit": "Crédito",
+    "documentsTitle": "Documentos",
+    "documentsEmpty": "Todavía no hay documentos para este asiento.",
+    "open": "Abrir",
+    "current": "Actual",
+    "version": "Versión {n}",
+    "uploadedOn": "subida el {date}",
+    "history": "Versiones anteriores",
+    "replace": "Reemplazar",
+    "replacing": "Subiendo…",
+    "attach": "Adjuntar documento",
+    "attaching": "Subiendo…",
+    "label": "Qué es (opcional)",
+    "labelHint": "Factura, recibo, contrato…",
+    "limits": "Fotos (JPG, PNG, WebP, HEIC) o PDF, hasta {max} por archivo. Usas {used} de {limit}.",
+    "reversed": "Este asiento fue revertido.",
+    "reversal": "Este asiento revierte otro.",
+    "see": "Ver asiento",
+    "errors": {
+      "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
+      "size": "El archivo pasa de 5 MB.",
+      "full": "Este espacio ya no tiene espacio para documentos.",
+      "same": "Ese archivo ya es la versión actual.",
+      "generic": "No se pudo subir. Intenta de nuevo."
     }
   }
 }

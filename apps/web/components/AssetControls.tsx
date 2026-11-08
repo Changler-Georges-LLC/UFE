@@ -96,7 +96,7 @@ export function AssetCard({
         setBusy(false);
         setOpen(false);
         router.refresh();
-        return setError(uploaded === 'type' ? m.errors.type : uploaded === 'size' ? m.errors.size : m.errors.savedNoFile);
+        return setError(uploaded === 'type' ? m.errors.type : uploaded === 'size' ? m.errors.size : uploaded === 'full' ? m.errors.full : m.errors.savedNoFile);
       }
     }
     setBusy(false);

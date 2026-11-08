@@ -862,7 +862,8 @@
       "errors": {
         "type": "Seulement des photos (JPG, PNG, WebP, HEIC) ou des PDF.",
         "size": "Le fichier dépasse 5 Mo.",
-        "generic": "Nous n’avons pas pu envoyer le reçu."
+        "generic": "Nous n’avons pas pu envoyer le reçu.",
+        "full": "Cet espace n’a plus de place pour des documents."
       },
       "refunded": "{amount} remboursés",
       "fullyRefunded": "Entièrement remboursé"
@@ -1488,7 +1489,8 @@
       "type": "Ce fichier n’est ni une photo ni un PDF.",
       "size": "Le fichier dépasse 5 Mo.",
       "savedNoFile": "L’évaluation est enregistrée, mais le document n’a pas pu être envoyé.",
-      "generic": "Enregistrement impossible. Réessayez."
+      "generic": "Enregistrement impossible. Réessayez.",
+      "full": "Enregistré, mais le document n’a pas pu être ajouté : cet espace n’a plus de place."
     },
     "dispose": {
       "open": "Vendu ou cédé",
@@ -2745,6 +2747,37 @@
       "mapping_invalid": "Une colonne choisie n’est pas dans le fichier.",
       "mapping_incomplete": "Choisissez la date, le libellé et le montant.",
       "generic": "Impossible de continuer. Réessayez."
+    }
+  },
+  "entryPage": {
+    "title": "Écriture",
+    "back": "← Grand livre",
+    "lines": "Lignes",
+    "debit": "Débit",
+    "credit": "Crédit",
+    "documentsTitle": "Documents",
+    "documentsEmpty": "Pas encore de document pour cette écriture.",
+    "open": "Ouvrir",
+    "current": "Actuelle",
+    "version": "Version {n}",
+    "uploadedOn": "envoyée le {date}",
+    "history": "Versions précédentes",
+    "replace": "Remplacer",
+    "replacing": "Envoi…",
+    "attach": "Joindre un document",
+    "attaching": "Envoi…",
+    "label": "Nature (facultatif)",
+    "labelHint": "Facture, reçu, contrat…",
+    "limits": "Photos (JPG, PNG, WebP, HEIC) ou PDF, jusqu’à {max} chacun. Vous utilisez {used} sur {limit}.",
+    "reversed": "Cette écriture a été contrepassée.",
+    "reversal": "Cette écriture en contrepasse une autre.",
+    "see": "Voir l’écriture",
+    "errors": {
+      "type": "Photos (JPG, PNG, WebP, HEIC) ou PDF uniquement.",
+      "size": "Le fichier dépasse 5 Mo.",
+      "full": "Cet espace n’a plus de place pour des documents.",
+      "same": "Ce fichier est déjà la version actuelle.",
+      "generic": "Échec de l’envoi. Réessayez."
     }
   }
 }
