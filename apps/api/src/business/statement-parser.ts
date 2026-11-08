@@ -137,34 +137,61 @@ export function parseDate(text: string): string | null {
   return date.toISOString().slice(0, 10);
 }
 
-export function parseStatement(text: string): ParsedStatement {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
+/** Which column holds what, by position; a file read with no mapping gets one from its header. */
+export type ColumnMapping = Partial<Record<Column, number>>;
+export const COLUMNS: readonly Column[] = ['date', 'description', 'reference', 'amount', 'out', 'in', 'balance'];
+
+export interface Table {
+  delimiter: string;
+  /** The header as written, so the person can map columns by the names they know. */
+  header: string[];
+  /** 0-based index of the header line among the file's lines. */
+  headerAt: number;
+  lines: string[];
+}
+
+/** The file's lines, its delimiter (guessed from the header) and its header row. */
+export function readTable(text: string): Table {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
   const headerAt = lines.findIndex((l) => l.trim() !== '');
   if (headerAt < 0) throw new StatementFormatError('statement_empty');
   const headerLine = lines[headerAt]!;
   const delimiter = [';', '\t', ','].reduce((best, d) => (headerLine.split(d).length > headerLine.split(best).length ? d : best), ',');
-  const header = splitLine(headerLine, delimiter).map(fold);
-  const at: Partial<Record<Column, number>> = {};
-  for (const col of Object.keys(HEADERS) as Column[]) {
-    const i = header.findIndex((h) => HEADERS[col].includes(h));
+  return { delimiter, header: splitLine(headerLine, delimiter), headerAt, lines };
+}
+
+/** Columns recognised by their header names, in Spanish or English. */
+export function detectColumns(header: string[]): ColumnMapping {
+  const folded = header.map(fold);
+  const at: ColumnMapping = {};
+  for (const col of COLUMNS) {
+    const i = folded.findIndex((h) => HEADERS[col].includes(h));
     if (i >= 0) at[col] = i;
   }
-  if (at.date === undefined || at.description === undefined || (at.amount === undefined && at.out === undefined && at.in === undefined)) {
-    throw new StatementFormatError('statement_header_unknown');
-  }
+  return at;
+}
 
+/** A mapping can read a file only with a date, a description and an amount (or money in and out). */
+export function mappingComplete(at: ColumnMapping): boolean {
+  return at.date !== undefined && at.description !== undefined && (at.amount !== undefined || at.out !== undefined || at.in !== undefined);
+}
+
+/** FR-104 / FR-129: every row read with the mapping; each one that cannot be read is named by its line. */
+export function parseTable(table: Table, at: ColumnMapping): ParsedStatement {
+  if (!mappingComplete(at)) throw new StatementFormatError('statement_header_unknown');
+  const width = Math.max(...COLUMNS.map((c) => at[c] ?? -1)) + 1;
   const rows: ParsedRow[] = [];
   const unreadable: UnreadableRow[] = [];
-  for (let i = headerAt + 1; i < lines.length; i++) {
-    const raw = lines[i]!;
+  for (let i = table.headerAt + 1; i < table.lines.length; i++) {
+    const raw = table.lines[i]!;
     if (raw.trim() === '') continue;
     const line = i + 1;
-    const cells = splitLine(raw, delimiter);
-    if (cells.length < header.length) {
+    const cells = splitLine(raw, table.delimiter);
+    if (cells.length < Math.max(width, table.header.length)) {
       unreadable.push({ line, reason: 'columns', raw });
       continue;
     }
-    const postedOn = parseDate(cells[at.date]!);
+    const postedOn = parseDate(cells[at.date!]!);
     if (!postedOn) {
       unreadable.push({ line, reason: 'date', raw });
       continue;
@@ -184,13 +211,18 @@ export function parseStatement(text: string): ParsedStatement {
     rows.push({
       line,
       postedOn,
-      description: cells[at.description]!.replace(/\s+/g, ' ').slice(0, 200) || '—',
+      description: cells[at.description!]!.replace(/\s+/g, ' ').slice(0, 200) || '—',
       reference: at.reference !== undefined && cells[at.reference] ? cells[at.reference]!.slice(0, 60) : null,
       amountMinor: amount,
       balanceMinor: balanceText ? parseAmount(balanceText) : null,
     });
   }
   return { rows, unreadable };
+}
+
+export function parseStatement(text: string): ParsedStatement {
+  const table = readTable(text);
+  return parseTable(table, detectColumns(table.header));
 }
 
 /**

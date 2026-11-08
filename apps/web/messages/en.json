@@ -2687,5 +2687,64 @@
       "generic": "Could not continue. Try again."
     },
     "onboardingHint": "Do you keep your accounts in a notebook? Bring it in here."
+  },
+  "fileImport": {
+    "link": "Import a file",
+    "back": "← Home",
+    "title": "Import a file",
+    "lead": "A spreadsheet or your bank statement as CSV. You check how it is read before anything is saved, and if it is interrupted, it carries on where it stopped.",
+    "account": "Account",
+    "file": "File (CSV or TSV)",
+    "fileHelp": "In Excel or Google Sheets: File → Download → CSV. Up to 5,000 rows.",
+    "read": "Read the file",
+    "reading": "Reading…",
+    "mappingTitle": "What each column holds",
+    "mappingHelp": "Check the first rows: if something is off, change the column.",
+    "columns": {
+      "date": "Date",
+      "description": "Description",
+      "amount": "Amount (+ in, − out)",
+      "out": "Debit (out)",
+      "in": "Credit (in)",
+      "reference": "Reference"
+    },
+    "none": "— none —",
+    "reread": "Read again",
+    "sampleTitle": "How it will be read",
+    "counts": "{new} new · {already} already recorded · {refused} will not come in · {unreadable} unreadable",
+    "duplicates": "{count} may repeat something you already recorded.",
+    "unreadableTitle": "Lines that could not be read",
+    "unreadableLine": "Line {line}: {reason}",
+    "reasons": {
+      "date": "unreadable date",
+      "amount": "unreadable amount",
+      "columns": "missing columns"
+    },
+    "manual": "Enter them by hand",
+    "refusedTitle": "Rows that will not come in",
+    "refusedLine": "Line {line}: {reason}",
+    "refusedReasons": {
+      "date_in_future": "the date is in the future",
+      "period_locked": "that month is closed",
+      "category_not_found": "unknown category",
+      "category_mismatch": "category does not fit",
+      "category_missing": "no category"
+    },
+    "import": "Import {count} rows",
+    "importing": "Importing…",
+    "progress": "{done} of {total} rows",
+    "done": "Done: {written} rows written of {confirmed} confirmed. {already} were already there.",
+    "mismatch": "{written} of {confirmed} were written: the rest were already recorded when their turn came.",
+    "runningTitle": "Unfinished imports",
+    "runningRow": "{name}: {done} of {total}",
+    "continue": "Continue",
+    "unnamed": "File",
+    "errors": {
+      "statement_empty": "The file is empty.",
+      "file_too_long": "More than 5,000 rows: split it by year.",
+      "mapping_invalid": "A chosen column is not in the file.",
+      "mapping_incomplete": "Choose the date, the description and the amount.",
+      "generic": "Could not continue. Try again."
+    }
   }
 }

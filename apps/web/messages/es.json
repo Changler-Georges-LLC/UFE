@@ -2687,5 +2687,64 @@
       "generic": "No se pudo continuar. Intenta de nuevo."
     },
     "onboardingHint": "¿Llevas tus cuentas en un cuaderno? Pásalo aquí."
+  },
+  "fileImport": {
+    "link": "Importar un archivo",
+    "back": "← Inicio",
+    "title": "Importar un archivo",
+    "lead": "Una hoja de cálculo o el estado de cuenta de tu banco en CSV. Revisas cómo se lee antes de guardar nada, y si se interrumpe, sigue donde quedó.",
+    "account": "Cuenta",
+    "file": "Archivo (CSV o TSV)",
+    "fileHelp": "En Excel o Google Sheets: Archivo → Descargar → CSV. Hasta 5,000 filas.",
+    "read": "Leer el archivo",
+    "reading": "Leyendo…",
+    "mappingTitle": "Qué hay en cada columna",
+    "mappingHelp": "Revisa las primeras filas: si algo no cuadra, cambia la columna.",
+    "columns": {
+      "date": "Fecha",
+      "description": "Descripción",
+      "amount": "Monto (+ entra, − sale)",
+      "out": "Débito (sale)",
+      "in": "Crédito (entra)",
+      "reference": "Referencia"
+    },
+    "none": "— ninguna —",
+    "reread": "Volver a leer",
+    "sampleTitle": "Así se leerán",
+    "counts": "{new} nuevas · {already} ya registradas · {refused} no entrarán · {unreadable} ilegibles",
+    "duplicates": "{count} podrían estar repetidas con algo que ya registraste.",
+    "unreadableTitle": "Líneas que no se pudieron leer",
+    "unreadableLine": "Línea {line}: {reason}",
+    "reasons": {
+      "date": "fecha ilegible",
+      "amount": "monto ilegible",
+      "columns": "faltan columnas"
+    },
+    "manual": "Registrarlas a mano",
+    "refusedTitle": "Filas que no entrarán",
+    "refusedLine": "Línea {line}: {reason}",
+    "refusedReasons": {
+      "date_in_future": "la fecha es futura",
+      "period_locked": "ese mes está cerrado",
+      "category_not_found": "categoría desconocida",
+      "category_mismatch": "categoría que no corresponde",
+      "category_missing": "sin categoría"
+    },
+    "import": "Importar {count} filas",
+    "importing": "Importando…",
+    "progress": "{done} de {total} filas",
+    "done": "Listo: {written} filas escritas de {confirmed} confirmadas. {already} ya estaban.",
+    "mismatch": "Se escribieron {written} de {confirmed}: el resto ya estaba registrado cuando llegó su turno.",
+    "runningTitle": "Importaciones sin terminar",
+    "runningRow": "{name}: {done} de {total}",
+    "continue": "Continuar",
+    "unnamed": "Archivo",
+    "errors": {
+      "statement_empty": "El archivo está vacío.",
+      "file_too_long": "Más de 5,000 filas: divídelo por año.",
+      "mapping_invalid": "Una columna elegida no está en el archivo.",
+      "mapping_incomplete": "Elige la fecha, la descripción y el monto.",
+      "generic": "No se pudo continuar. Intenta de nuevo."
+    }
   }
 }

@@ -2687,5 +2687,64 @@
       "generic": "Impossible de continuer. Réessayez."
     },
     "onboardingHint": "Vous tenez vos comptes dans un cahier ? Reprenez-le ici."
+  },
+  "fileImport": {
+    "link": "Importer un fichier",
+    "back": "← Accueil",
+    "title": "Importer un fichier",
+    "lead": "Un tableur ou le relevé de votre banque en CSV. Vous vérifiez la lecture avant tout enregistrement, et en cas d’interruption l’import reprend où il s’était arrêté.",
+    "account": "Compte",
+    "file": "Fichier (CSV ou TSV)",
+    "fileHelp": "Dans Excel ou Google Sheets : Fichier → Télécharger → CSV. Jusqu’à 5 000 lignes.",
+    "read": "Lire le fichier",
+    "reading": "Lecture…",
+    "mappingTitle": "Contenu de chaque colonne",
+    "mappingHelp": "Vérifiez les premières lignes : si quelque chose cloche, changez la colonne.",
+    "columns": {
+      "date": "Date",
+      "description": "Libellé",
+      "amount": "Montant (+ entrée, − sortie)",
+      "out": "Débit (sortie)",
+      "in": "Crédit (entrée)",
+      "reference": "Référence"
+    },
+    "none": "— aucune —",
+    "reread": "Relire",
+    "sampleTitle": "Voici comment il sera lu",
+    "counts": "{new} nouvelles · {already} déjà enregistrées · {refused} n’entreront pas · {unreadable} illisibles",
+    "duplicates": "{count} pourraient répéter une écriture existante.",
+    "unreadableTitle": "Lignes illisibles",
+    "unreadableLine": "Ligne {line} : {reason}",
+    "reasons": {
+      "date": "date illisible",
+      "amount": "montant illisible",
+      "columns": "colonnes manquantes"
+    },
+    "manual": "Les saisir à la main",
+    "refusedTitle": "Lignes qui n’entreront pas",
+    "refusedLine": "Ligne {line} : {reason}",
+    "refusedReasons": {
+      "date_in_future": "la date est dans le futur",
+      "period_locked": "ce mois est clôturé",
+      "category_not_found": "catégorie inconnue",
+      "category_mismatch": "catégorie inadaptée",
+      "category_missing": "sans catégorie"
+    },
+    "import": "Importer {count} lignes",
+    "importing": "Import…",
+    "progress": "{done} lignes sur {total}",
+    "done": "Terminé : {written} lignes écrites sur {confirmed} confirmées. {already} existaient déjà.",
+    "mismatch": "{written} sur {confirmed} ont été écrites : les autres étaient déjà enregistrées à leur tour.",
+    "runningTitle": "Imports inachevés",
+    "runningRow": "{name} : {done} sur {total}",
+    "continue": "Continuer",
+    "unnamed": "Fichier",
+    "errors": {
+      "statement_empty": "Le fichier est vide.",
+      "file_too_long": "Plus de 5 000 lignes : découpez-le par année.",
+      "mapping_invalid": "Une colonne choisie n’est pas dans le fichier.",
+      "mapping_incomplete": "Choisissez la date, le libellé et le montant.",
+      "generic": "Impossible de continuer. Réessayez."
+    }
   }
 }

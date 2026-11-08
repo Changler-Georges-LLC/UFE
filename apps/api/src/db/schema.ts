@@ -2568,7 +2568,7 @@ export const onboardingProgress = pgTable(
 );
 export type OnboardingProgress = typeof onboardingProgress.$inferSelect;
 
-export const IMPORT_SOURCES = ['notebook'] as const;
+export const IMPORT_SOURCES = ['notebook', 'spreadsheet'] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
 
 /**
@@ -2587,7 +2587,17 @@ export const importBatches = pgTable(
     /** `typed`: a person entered each field, nothing was guessed. */
     parseConfidence: text('parse_confidence').notNull(),
     moneyAccountId: uuid('money_account_id').references(() => accounts.id),
+    /** US-061 / FR-128: a large file is written in chunks; `running` until every confirmed row is done. */
+    status: text('status').$type<'running' | 'completed'>().notNull().default('completed'),
+    fileName: text('file_name'),
+    fileHash: text('file_hash'),
+    /** Which column held what, as confirmed by the person. */
+    mapping: jsonb('mapping').$type<Record<string, number>>(),
+    /** FR-129: each line that could not be read, named. */
+    unreadable: jsonb('unreadable').$type<{ line: number; reason: string; raw: string }[]>().notNull().default(sql`'[]'::jsonb`),
     rowCount: integer('row_count').notNull(),
+    /** AC-11.6: the rows the person confirmed for writing — the written count must come to this. */
+    confirmedCount: integer('confirmed_count').notNull().default(0),
     writtenCount: integer('written_count').notNull(),
     alreadyRecordedCount: integer('already_recorded_count').notNull(),
     actorUserId: uuid('actor_user_id')
@@ -2598,8 +2608,10 @@ export const importBatches = pgTable(
   },
   (t) => [
     uniqueIndex('import_batches_idempotency_key').on(t.spaceId, t.idempotencyKey),
-    check('import_batches_source_known', sql`${t.source} in ('notebook')`),
-    check('import_batches_counts', sql`${t.writtenCount} + ${t.alreadyRecordedCount} = ${t.rowCount}`),
+    check('import_batches_source_known', sql`${t.source} in ('notebook', 'spreadsheet')`),
+    check('import_batches_status_known', sql`${t.status} in ('running', 'completed')`),
+    check('import_batches_counts', sql`${t.writtenCount} + ${t.alreadyRecordedCount} <= ${t.rowCount}`),
+    check('import_batches_completed_counts', sql`${t.status} <> 'completed' or ${t.writtenCount} + ${t.alreadyRecordedCount} = ${t.rowCount}`),
   ],
 );
 export type ImportBatch = typeof importBatches.$inferSelect;
@@ -2614,13 +2626,16 @@ export const importRows = pgTable(
       .references(() => importBatches.id),
     rowNo: integer('row_no').notNull(),
     rowKey: text('row_key').notNull(),
-    outcome: text('outcome').$type<'written' | 'already_recorded'>().notNull(),
-    entryId: uuid('entry_id')
-      .notNull()
-      .references(() => journalEntries.id),
+    /** `pending` while a large import is still being written (US-061). */
+    outcome: text('outcome').$type<'pending' | 'written' | 'already_recorded'>().notNull(),
+    /** The row as read, kept until it is written: what makes a stopped import resumable. */
+    data: jsonb('data').$type<{ date: string; description: string; amountMinor: string; direction: 'in' | 'out' }>(),
+    entryId: uuid('entry_id').references(() => journalEntries.id),
   },
   (t) => [
     uniqueIndex('import_rows_batch_row').on(t.batchId, t.rowNo),
-    check('import_rows_outcome_known', sql`${t.outcome} in ('written', 'already_recorded')`),
+    index('import_rows_pending').on(t.batchId, t.rowNo).where(sql`${t.outcome} = 'pending'`),
+    check('import_rows_outcome_known', sql`${t.outcome} in ('pending', 'written', 'already_recorded')`),
+    check('import_rows_entry_when_done', sql`(${t.outcome} = 'pending') = (${t.entryId} is null)`),
   ],
 );
