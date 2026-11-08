@@ -2882,6 +2882,29 @@
       "assets": "Assets",
       "documents": "Documents"
     },
-    "contents": "Inside: manifest.json (the index), data/ (every table, one line per record), documents/ (the files) and csv/ (the spreadsheets)."
+    "contents": "Inside: manifest.json (the index), data/ (every table, one line per record), documents/ (the files) and csv/ (the spreadsheets).",
+    "restore": {
+      "title": "Restore a copy",
+      "help": "Upload a ZIP exported from UFE. Each space comes back as a new space, and it is kept only if every balance and every document's fingerprint match the copy. A personal space can only go back into a personal space that is still empty.",
+      "choose": "Choose the ZIP file",
+      "restoring": "Restoring and checking…",
+      "done": "Restored. Everything matches the copy:",
+      "checked": "Entries: {entries} · Balances checked: {balances} · Documents checked: {documents}",
+      "open": "Open",
+      "opening": "Opening…",
+      "errors": {
+        "archive_unreadable": "That file is not a ZIP that can be read.",
+        "archive_too_large": "The file is too large to restore.",
+        "archive_not_ufe": "That ZIP is not a UFE export: it has no manifest.json.",
+        "archive_format_unknown": "This export is in a format this version cannot read.",
+        "archive_newer": "This export holds data this version does not know. Restore it in a newer version.",
+        "archive_damaged": "A file in the copy does not match its fingerprint: the copy is damaged or was changed. Nothing was kept.",
+        "restore_mismatch": "The restored figures do not reconcile with the copy. Nothing was kept.",
+        "restore_one_person": "That space has more than one member. For now only one person's books can be restored.",
+        "personal_space_not_empty": "Your personal space already holds records, so a personal copy cannot go back into it.",
+        "restore_two_personal": "The copy holds more than one personal space.",
+        "generic": "The copy could not be restored. Nothing was kept."
+      }
+    }
   }
 }

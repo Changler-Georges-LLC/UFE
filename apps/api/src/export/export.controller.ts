@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { CSV_ENTITIES, CsvEntity, ExportService } from './export.service';
+import { RestoredSpace, RestoreService } from './restore.service';
+import { AppError } from '../common/errors';
 
 const ExportSchema = z.object({ names: z.record(z.string().max(60), z.string().max(200)).optional() });
 class ExportDto extends createZodDto(ExportSchema) {}
@@ -17,7 +19,18 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
  */
 @Controller()
 export class ExportController {
-  constructor(private readonly exports: ExportService) {}
+  constructor(
+    private readonly exports: ExportService,
+    private readonly restores: RestoreService,
+  ) {}
+
+  /** US-066 / FR-132: an export read back into a fresh space, checked figure by figure. The body is the ZIP. */
+  @Post('restore')
+  @HttpCode(HttpStatus.CREATED)
+  async restore(@CurrentSession() auth: ActiveSession, @Body() body: unknown): Promise<{ spaces: RestoredSpace[] }> {
+    if (!Buffer.isBuffer(body)) throw new AppError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'archive_unreadable', 'Send the export as application/zip.');
+    return this.restores.restore(auth.user.id, body);
+  }
 
   @Post('export')
   @HttpCode(HttpStatus.OK)

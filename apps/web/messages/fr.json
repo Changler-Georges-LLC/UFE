@@ -2882,6 +2882,29 @@
       "assets": "Biens",
       "documents": "Documents"
     },
-    "contents": "Dedans : manifest.json (l’index), data/ (chaque table, une ligne par enregistrement), documents/ (les fichiers) et csv/ (les tableurs)."
+    "contents": "Dedans : manifest.json (l’index), data/ (chaque table, une ligne par enregistrement), documents/ (les fichiers) et csv/ (les tableurs).",
+    "restore": {
+      "title": "Restaurer une copie",
+      "help": "Téléversez un ZIP exporté de UFE. Chaque espace revient dans un nouvel espace, et il n'est gardé que si chaque solde et l'empreinte de chaque document correspondent à la copie. Un espace personnel ne peut revenir que dans un espace personnel encore vide.",
+      "choose": "Choisir le fichier ZIP",
+      "restoring": "Restauration et vérification…",
+      "done": "Restauré. Tout correspond à la copie :",
+      "checked": "Écritures : {entries} · Soldes vérifiés : {balances} · Documents vérifiés : {documents}",
+      "open": "Ouvrir",
+      "opening": "Ouverture…",
+      "errors": {
+        "archive_unreadable": "Ce fichier n'est pas un ZIP lisible.",
+        "archive_too_large": "Le fichier est trop volumineux pour être restauré.",
+        "archive_not_ufe": "Ce ZIP n'est pas un export UFE : il n'a pas de manifest.json.",
+        "archive_format_unknown": "Cet export est dans un format que cette version ne sait pas lire.",
+        "archive_newer": "Cet export contient des données que cette version ne connaît pas. Restaurez-le dans une version plus récente.",
+        "archive_damaged": "Un fichier de la copie ne correspond pas à son empreinte : la copie est abîmée ou a été modifiée. Rien n'a été gardé.",
+        "restore_mismatch": "Les chiffres restaurés ne concordent pas avec la copie. Rien n'a été gardé.",
+        "restore_one_person": "Cet espace a plus d'un membre. Pour l'instant, seuls les livres d'une seule personne peuvent être restaurés.",
+        "personal_space_not_empty": "Votre espace personnel contient déjà des enregistrements : une copie personnelle ne peut pas y revenir.",
+        "restore_two_personal": "La copie contient plus d'un espace personnel.",
+        "generic": "La copie n'a pas pu être restaurée. Rien n'a été gardé."
+      }
+    }
   }
 }

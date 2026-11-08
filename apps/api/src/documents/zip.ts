@@ -1,4 +1,4 @@
-import { crc32, deflateRawSync } from 'node:zlib';
+import { crc32, deflateRawSync, inflateRawSync } from 'node:zlib';
 
 export interface ZipFile {
   path: string;
@@ -68,4 +68,68 @@ export function zip(files: ZipFile[], at: Date): Buffer {
   end.writeUInt32LE(directory.length, 12);
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...locals, directory, end]);
+}
+
+export class ZipFormatError extends Error {
+  constructor(readonly code: 'archive_unreadable' | 'archive_too_large') {
+    super(code);
+  }
+}
+
+/**
+ * US-066: reads an archive back — the ones `zip` writes, and the same files re-zipped by an operating
+ * system's own tool. Only stored and deflated entries; every entry's CRC is checked, and nothing may
+ * unpack past `maxBytes` in all, so a small upload cannot swell into an enormous one.
+ */
+export function unzip(archive: Buffer, maxBytes: number): ZipFile[] {
+  const fail = (): never => {
+    throw new ZipFormatError('archive_unreadable');
+  };
+  // The end-of-directory record sits in the last 22 bytes, or before a comment of up to 64 KiB.
+  let end = -1;
+  for (let i = archive.length - 22; i >= Math.max(0, archive.length - 22 - 0xffff); i--) {
+    if (archive.readUInt32LE(i) === 0x06054b50) {
+      end = i;
+      break;
+    }
+  }
+  if (end < 0) fail();
+  const count = archive.readUInt16LE(end + 10);
+  let at = archive.readUInt32LE(end + 16);
+  const files: ZipFile[] = [];
+  let total = 0;
+  for (let n = 0; n < count; n++) {
+    if (at + 46 > archive.length || archive.readUInt32LE(at) !== 0x02014b50) fail();
+    const flags = archive.readUInt16LE(at + 8);
+    const method = archive.readUInt16LE(at + 10);
+    const crc = archive.readUInt32LE(at + 16);
+    const packed = archive.readUInt32LE(at + 20);
+    const size = archive.readUInt32LE(at + 24);
+    const nameLength = archive.readUInt16LE(at + 28);
+    const extraLength = archive.readUInt16LE(at + 30);
+    const commentLength = archive.readUInt16LE(at + 32);
+    const local = archive.readUInt32LE(at + 42);
+    const path = archive.subarray(at + 46, at + 46 + nameLength).toString(flags & 0x0800 ? 'utf8' : 'latin1');
+    at += 46 + nameLength + extraLength + commentLength;
+    if (flags & 0x0001) fail(); // encrypted
+    if (path.endsWith('/')) continue; // a folder
+    total += size;
+    if (total > maxBytes) throw new ZipFormatError('archive_too_large');
+    if (local + 30 > archive.length || archive.readUInt32LE(local) !== 0x04034b50) fail();
+    const start = local + 30 + archive.readUInt16LE(local + 26) + archive.readUInt16LE(local + 28);
+    if (start + packed > archive.length) fail();
+    const body = archive.subarray(start, start + packed);
+    let data: Buffer;
+    if (method === 0) data = Buffer.from(body);
+    else if (method === 8) {
+      try {
+        data = inflateRawSync(body, { maxOutputLength: Math.max(size, 1) });
+      } catch {
+        return fail();
+      }
+    } else return fail();
+    if (data.length !== size || crc32(data) !== crc) fail();
+    files.push({ path, data });
+  }
+  return files;
 }
