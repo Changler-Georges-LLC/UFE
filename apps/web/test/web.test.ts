@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
 import { DELETION_ERRORS } from '@/lib/deletion';
+import { defaultPayer, QUICK_CATEGORIES, rankCategories } from '@/lib/capture';
 import { parseError, postJson, sendJson } from '@/lib/api';
 import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
@@ -934,5 +935,33 @@ describe('US-047 stock on the page', () => {
   it('turns minor units back into what a person types', () => {
     expect(minorToInput('80000', 'es')).toBe('800.00');
     expect(minorToInput('5', 'fr')).toBe('0,05');
+  });
+});
+
+describe('US-069 a spend in seconds', () => {
+  const acc = (id: string, moneyKind: string | null = null) => ({ id, moneyKind }) as unknown as Parameters<typeof rankCategories>[0][number];
+  const spend = (cats: string[], createdAt: string, paymentAccountId = 'bank') => ({ lines: cats.map((c, i) => ({ lineNo: i + 1, categoryAccountId: c, amountMinor: '1' })), createdAt, paymentAccountId });
+
+  it('puts the categories used most first, the most recent breaking a tie, then the rest in order', () => {
+    const cats = ['food', 'housing', 'transport', 'health', 'education'].map((c) => acc(c));
+    const recent = [spend(['transport'], '2026-11-10'), spend(['health'], '2026-11-12'), spend(['transport'], '2026-11-01'), spend(['food', 'health'], '2026-11-05')];
+    expect(rankCategories(cats, recent).map((c) => c.id)).toEqual(['health', 'transport', 'food', 'housing', 'education']);
+    expect(rankCategories(cats, []).map((c) => c.id)).toEqual(['food', 'housing', 'transport', 'health', 'education']);
+    expect(QUICK_CATEGORIES).toBeGreaterThanOrEqual(4);
+  });
+
+  it('already knows what it was paid with: this device’s last choice, else the last spend, else cash', () => {
+    const payers = [acc('bank', 'bank'), acc('cash', 'cash'), acc('card', 'credit_card')];
+    expect(defaultPayer(payers, 'card', [])).toBe('card');
+    expect(defaultPayer(payers, 'gone', [{ paymentAccountId: 'bank' }])).toBe('bank');
+    expect(defaultPayer(payers, null, [])).toBe('cash');
+    expect(defaultPayer([acc('bank', 'bank')], null, [])).toBe('bank');
+    expect(defaultPayer([], null, [])).toBe('');
+  });
+
+  it('every refusal on the capture screen has words', () => {
+    for (const locale of LOCALES) {
+      expect(Object.keys(MESSAGES[locale].capture.errors).sort()).toEqual(['amount', 'category', 'generic', 'network', 'payer', 'photoSize', 'photoType']);
+    }
   });
 });

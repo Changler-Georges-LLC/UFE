@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Inter } from 'next/font/google';
 import Link from 'next/link';
+import { CaptureButton } from '@/components/CaptureButton';
 import type { ReactNode } from 'react';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LogoMark } from '@/components/Logo';
@@ -56,6 +57,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             )}
           </header>
           <main className="main">{children}</main>
+          {session && <CaptureButton label={m.capture.fab} title={m.capture.link} />}
           <footer className="footer">
             {/* FR-133: the promise is a link to the thing itself — once signed in, one click from anywhere. */}
             {session ? <Link href="/exportar">{m.home.promise}</Link> : <span>{m.home.promise}</span>}
