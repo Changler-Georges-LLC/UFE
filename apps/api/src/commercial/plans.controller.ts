@@ -3,6 +3,8 @@ import { CADENCES, PAYMENT_METHODS } from '@ufe/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CheckoutService, OfferView, SubscriptionView } from './checkout.service';
+import { BillingService, ChargeView, SlotView } from './billing.service';
+import { ANCHORS } from './schedule';
 import { Public, CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { SpacesService } from '../spaces/spaces.service';
@@ -41,10 +43,51 @@ class OfferQueryDto extends createZodDto(OfferQuery) {}
 const CheckoutSchema = z.object({ offerId: z.uuid(), acknowledged: z.array(z.string().max(30)).max(10) });
 class CheckoutDto extends createZodDto(CheckoutSchema) {}
 
+const AnchorQuery = z.object({ anchor: z.enum(ANCHORS).default('payday') });
+class AnchorQueryDto extends createZodDto(AnchorQuery) {}
+const PaymentMethodSchema = z.object({ token: z.string().min(1).max(200), anchor: z.enum(ANCHORS).optional() });
+class PaymentMethodDto extends createZodDto(PaymentMethodSchema) {}
+
+/** US-076: who charges cards here, and whether it is pretend. */
+@Controller('billing')
+export class BillingController {
+  constructor(private readonly billing: BillingService) {}
+
+  @Get('provider')
+  provider(): { provider: string; testMode: boolean; connected: boolean } {
+    return this.billing.info();
+  }
+}
+
 /** US-075: the offer for this space's plan, and the checkout that can only confirm it. Owner only. */
 @Controller('spaces/:id/subscription')
 export class SubscriptionController {
-  constructor(private readonly checkout: CheckoutService) {}
+  constructor(
+    private readonly checkout: CheckoutService,
+    private readonly billing: BillingService,
+  ) {}
+
+  /** US-076: the charges that would follow, from the first day the trial does not cover. */
+  @Get('schedule')
+  async schedule(@CurrentSession() auth: ActiveSession, @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string, @Query() q: AnchorQueryDto): Promise<{ startsOn: string; charges: SlotView[] }> {
+    return this.billing.preview(auth.user.id, spaceId, q.anchor);
+  }
+
+  /** US-076: the card from the provider's form; the subscription starts, and a first charge due today is made now. */
+  @Post('payment-method')
+  @HttpCode(HttpStatus.OK)
+  async paymentMethod(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string,
+    @Body() body: PaymentMethodDto,
+  ): Promise<{ startsOn: string; charges: SlotView[]; card: { brand: string; last4: string } }> {
+    return this.billing.attach(auth.user.id, spaceId, body);
+  }
+
+  @Get('charges')
+  async charges(@CurrentSession() auth: ActiveSession, @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string): Promise<{ charges: ChargeView[] }> {
+    return { charges: await this.billing.history(auth.user.id, spaceId) };
+  }
 
   @Get()
   async current(@CurrentSession() auth: ActiveSession, @Param('id', new ParseUUIDPipe({ version: '4' })) spaceId: string): Promise<{ subscription: SubscriptionView | null }> {

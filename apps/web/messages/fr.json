@@ -3340,6 +3340,39 @@
       "trimestral": "tous les trois mois",
       "semestral": "tous les six mois",
       "anual": "chaque année"
+    },
+    "card": {
+      "title": "Votre carte, et quand elle est débitée",
+      "anchorLabel": "Quand votre argent arrive-t-il ?",
+      "anchors": {
+        "payday": "Le 15 et le dernier jour du mois",
+        "start": "Le 1er et le 16"
+      },
+      "whenTitle": "Les prochains prélèvements",
+      "prorated": "Seulement les jours jusqu'au {until}",
+      "period": "Couvre jusqu'au {until}",
+      "first": "Le premier jour payé est le {date} : d'ici là votre essai continue.",
+      "notConnected": "Le paiement par carte n'est pas encore branché : rien ne peut être prélevé pour l'instant.",
+      "testMode": "Mode test : ces cartes ne sont pas réelles et aucun argent ne circule.",
+      "testOk": "Utiliser une carte de test qui fonctionne",
+      "testDecline": "Utiliser une carte de test refusée",
+      "onFile": "Carte : {brand} se terminant par {last4}.",
+      "paidThrough": "Payé jusqu'au {date}.",
+      "pastDue": "Le dernier prélèvement n'est pas passé. Vérifiez votre carte.",
+      "historyTitle": "Prélèvements",
+      "statuses": {
+        "pending": "En cours",
+        "succeeded": "Prélevé",
+        "failed": "Refusé"
+      },
+      "errors": {
+        "card_rejected": "La carte n'a pas été acceptée.",
+        "payments_unavailable": "Le paiement par carte n'est pas encore branché.",
+        "not_card": "Cette commande se paie par virement, pas par carte.",
+        "no_order": "Aucune commande n'attend de paiement.",
+        "generic": "La carte n'a pas pu être ajoutée. Réessayez."
+      },
+      "firstToday": "Votre essai est terminé : le premier prélèvement a lieu aujourd'hui, seulement pour les jours jusqu'au prochain jour de prélèvement."
     }
   }
 }

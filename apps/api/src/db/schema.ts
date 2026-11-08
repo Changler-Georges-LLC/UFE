@@ -2889,6 +2889,14 @@ export const subscriptions = pgTable(
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
     currency: text('currency').notNull(),
     status: text('status').$type<SubscriptionStatus>().notNull(),
+    /** US-076: a fortnight's charge days — the 15th and month end ('payday'), or the 1st and 16th ('start'). */
+    anchor: text('anchor'),
+    /** The first day paid for; charges follow the schedule from here. */
+    startsOn: date('starts_on'),
+    /** The card, as the provider's reusable reference — never a card number. */
+    mandate: jsonb('mandate').$type<{ provider: string; ref: string; brand: string; last4: string }>(),
+    /** Access is paid up to (not including) this day. */
+    paidThrough: date('paid_through'),
     /** Which disclosures were acknowledged, when, by whom, in which request. */
     consent: jsonb('consent').$type<{ acknowledged: string[]; at: string; userId: string; requestId: string | null }>().notNull(),
     createdAt: timestamptz('created_at').notNull(),
@@ -2898,5 +2906,42 @@ export const subscriptions = pgTable(
     check('subscriptions_status_known', sql`${t.status} in ('awaiting_payment', 'active', 'past_due', 'cancelled', 'ended')`),
     check('subscriptions_method_known', sql`${t.method} in ('card', 'transfer')`),
     check('subscriptions_biweekly_card_only', sql`${t.cadence} <> 'quincenal' or ${t.method} = 'card'`),
+    check('subscriptions_anchor_known', sql`${t.anchor} is null or ${t.anchor} in ('payday', 'start')`),
+  ],
+);
+
+/**
+ * US-076: one charge per period, ever — the idempotency key is the subscription and the period's first
+ * day, unique here and sent to the provider, so a run repeated or retried charges nothing twice.
+ */
+export const charges = pgTable(
+  'charges',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    subscriptionId: uuid('subscription_id')
+      .notNull()
+      .references(() => subscriptions.id),
+    periodStart: date('period_start').notNull(),
+    periodEnd: date('period_end').notNull(),
+    dueOn: date('due_on').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    currency: text('currency').notNull(),
+    prorated: boolean('prorated').notNull(),
+    status: text('status').$type<'pending' | 'succeeded' | 'failed'>().notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    provider: text('provider').notNull(),
+    providerRef: text('provider_ref'),
+    failureReason: text('failure_reason'),
+    createdAt: timestamptz('created_at').notNull(),
+    settledAt: timestamptz('settled_at'),
+  },
+  (t) => [
+    uniqueIndex('charges_one_per_period').on(t.subscriptionId, t.periodStart),
+    uniqueIndex('charges_idempotency_key').on(t.idempotencyKey),
+    check('charges_status_known', sql`${t.status} in ('pending', 'succeeded', 'failed')`),
+    check('charges_positive', sql`${t.amountMinor} > 0`),
   ],
 );

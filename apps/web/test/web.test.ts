@@ -1,7 +1,7 @@
 import { CADENCES, CAPABILITIES, CAPABILITY_KINDS, type Capability, DENOMINATIONS, DISCLOSURES, PAYMENT_METHODS, denominationTotal, LOCALES, NEVER_GATED, PLANS, RETAINED_AFTER_DELETION } from '@ufe/shared';
 import { NAV } from '@/lib/nav';
 import { PAGE_CAPABILITY, previewOn } from '@/lib/plans';
-import { CHECKOUT_ERRORS } from '@/lib/pricing';
+import { ANCHORS, CARD_ERRORS, CHECKOUT_ERRORS } from '@/lib/pricing';
 import { describe, expect, it } from 'vitest';
 import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
@@ -1118,6 +1118,10 @@ describe('US-075 the price page and checkout', () => {
       expect(Object.keys(t.errors).sort()).toEqual([...CHECKOUT_ERRORS, 'generic'].sort());
       expect(t.renewal.length).toBeGreaterThan(40);
       expect(t.cancel.length).toBeGreaterThan(40);
+      // US-076: the charge days, the card step and every way it can fail.
+      expect(Object.keys(t.card.anchors).sort()).toEqual([...ANCHORS].sort());
+      expect(Object.keys(t.card.errors).sort()).toEqual([...CARD_ERRORS, 'generic'].sort());
+      expect(Object.keys(t.card.statuses).sort()).toEqual(['failed', 'pending', 'succeeded']);
     }
   });
 });

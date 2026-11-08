@@ -3340,6 +3340,39 @@
       "trimestral": "every three months",
       "semestral": "every six months",
       "anual": "every year"
+    },
+    "card": {
+      "title": "Your card, and when it is charged",
+      "anchorLabel": "When does your money come in?",
+      "anchors": {
+        "payday": "The 15th and the month's last day",
+        "start": "The 1st and the 16th"
+      },
+      "whenTitle": "The next charges",
+      "prorated": "Only the days up to {until}",
+      "period": "Covers up to {until}",
+      "first": "The first paid day is {date}: until then your trial continues.",
+      "notConnected": "Card payment is not connected yet: nothing can be charged for now.",
+      "testMode": "Test mode: these cards are not real and no money moves.",
+      "testOk": "Use a test card that works",
+      "testDecline": "Use a test card that is declined",
+      "onFile": "Card: {brand} ending in {last4}.",
+      "paidThrough": "Paid up to {date}.",
+      "pastDue": "The last charge did not go through. Check your card.",
+      "historyTitle": "Charges",
+      "statuses": {
+        "pending": "In progress",
+        "succeeded": "Charged",
+        "failed": "Declined"
+      },
+      "errors": {
+        "card_rejected": "The card was not accepted.",
+        "payments_unavailable": "Card payment is not connected yet.",
+        "not_card": "This order is paid by transfer, not by card.",
+        "no_order": "There is no order waiting for payment.",
+        "generic": "The card could not be added. Try again."
+      },
+      "firstToday": "Your trial has ended: the first charge is today, only for the days up to the next charge day."
     }
   }
 }

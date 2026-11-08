@@ -1,10 +1,10 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type Capability, CAPABILITY_KINDS, type Locale, PAID_PLAN_FOR_KIND, type Plan, PLAN_CAPABILITIES, TRIAL_DAYS, TRIAL_REMINDER_DAY } from '@ufe/shared';
-import { and, eq, gt, isNull, lte } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lte } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { spacePlans, spaces, type SpaceKind, users } from '../db/schema';
+import { spacePlans, spaces, type SpaceKind, subscriptions, users } from '../db/schema';
 import { ENV, Env } from '../config/env';
 import { MailQueue } from '../mail/mail-queue';
 
@@ -13,7 +13,9 @@ export interface SpacePlanView {
   plan: Plan;
   /** The paid plan this kind of space has. */
   paidPlan: Exclude<Plan, 'gratis'>;
-  status: 'trial' | 'free';
+  /** 'active': paid up to `paidThrough` (US-076). */
+  status: 'trial' | 'active' | 'free';
+  paidThrough: string | null;
   trialEndsAt: string | null;
   /** Whole days left in the trial, today counted; 0 once it is over. */
   trialDaysLeft: number;
@@ -81,22 +83,30 @@ export class EntitlementsService {
 
   async view(spaceId: string): Promise<SpacePlanView> {
     const [row] = await this.db
-      .select({ kind: spaces.kind, plan: spacePlans.plan, trialEndsAt: spacePlans.trialEndsAt })
+      .select({ kind: spaces.kind, timezone: spaces.timezone, plan: spacePlans.plan, trialEndsAt: spacePlans.trialEndsAt })
       .from(spaces)
       .leftJoin(spacePlans, eq(spacePlans.spaceId, spaces.id))
       .where(eq(spaces.id, spaceId));
     if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'space_not_found', 'No such space.');
     const paidPlan = PAID_PLAN_FOR_KIND[row.kind];
-    const now = this.clock.now().getTime();
+    const now = this.clock.now();
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: row.timezone }).format(now);
+    // US-076: a paid period, charged and not yet over, unlocks the plan — before, during or after the trial.
+    const [paid] = await this.db
+      .select({ paidThrough: subscriptions.paidThrough })
+      .from(subscriptions)
+      .where(and(eq(subscriptions.spaceId, spaceId), inArray(subscriptions.status, ['active', 'past_due']), gt(subscriptions.paidThrough, today)));
     const ends = row.trialEndsAt?.getTime() ?? null;
-    const inTrial = ends !== null && now < ends;
-    const plan: Plan = inTrial ? paidPlan : 'gratis';
+    const inTrial = ends !== null && now.getTime() < ends;
+    const status: SpacePlanView['status'] = paid ? 'active' : inTrial ? 'trial' : 'free';
+    const plan: Plan = status === 'free' ? 'gratis' : paidPlan;
     return {
       plan,
       paidPlan,
-      status: inTrial ? 'trial' : 'free',
+      status,
+      paidThrough: paid?.paidThrough ?? null,
       trialEndsAt: row.trialEndsAt?.toISOString() ?? null,
-      trialDaysLeft: inTrial ? Math.ceil((ends - now) / 86_400_000) : 0,
+      trialDaysLeft: inTrial ? Math.ceil((ends - now.getTime()) / 86_400_000) : 0,
       capabilities: [...PLAN_CAPABILITIES[plan]],
       kind: row.kind,
     };
