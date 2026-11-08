@@ -132,7 +132,7 @@ describe('US-066 an export that restores exactly', () => {
     // An export of the restored space matches the first one: rows, balances, documents.
     const again = manifestOf(await exportOf(b.cookie, restored.id));
     const first = manifestOf(archive);
-    const tables = (m: { tables: { name: string; rows: number }[] }) => m.tables.filter((x) => !['memberships', 'invitations', 'access_audit'].includes(x.name)).map((x) => [x.name, x.rows]);
+    const tables = (m: { tables: { name: string; rows: number }[] }) => m.tables.filter((x) => !['memberships', 'invitations', 'access_audit', 'audit_events'].includes(x.name)).map((x) => [x.name, x.rows]);
     expect(tables(again)).toEqual(tables(first));
     const balances = (m: { balances: { code: string; balanceMinor: string }[] }) => m.balances.map((x) => [x.code, x.balanceMinor]);
     expect(balances(again)).toEqual(balances(first));

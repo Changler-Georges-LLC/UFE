@@ -34,6 +34,8 @@ export class SpacesService {
 
   /** FR-004: called inside the registration transaction, so an account never exists without one. */
   async createPersonalSpace(db: Executor, userId: string, now: Date): Promise<Space> {
+    // US-067: the person registering is who the audit trail names for everything set up here.
+    await db.execute(sql`select set_config('app.actor_id', ${userId}, true)`);
     const [space] = await db
       .insert(spaces)
       .values({ kind: 'personal', ownerUserId: userId, createdAt: now })

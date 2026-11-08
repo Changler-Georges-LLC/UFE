@@ -15,6 +15,8 @@ export const ACTIONS = [
   // US-054 / US-055: fixing a month's figures, and — rarer, owner only — undoing that (FR-110).
   'period.close',
   'period.reopen',
+  // US-067 / FR-136: the audit trail is the owner's to read.
+  'audit.read',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -29,6 +31,7 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'ledger.accounts',
     'period.close',
     'period.reopen',
+    'audit.read',
   ],
   administrator: [
     'space.read',

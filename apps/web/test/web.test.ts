@@ -1,6 +1,7 @@
 import { DENOMINATIONS, denominationTotal, LOCALES } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
 import { RESTORE_ERRORS } from '@/components/RestoreArchive';
+import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
 import { parseError, postJson, sendJson } from '@/lib/api';
 import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
@@ -912,6 +913,12 @@ describe('US-047 stock on the page', () => {
       );
       // US-065: every spreadsheet on offer is named.
       expect(Object.keys(MESSAGES[locale].exportData.entities).sort()).toEqual(['accounts', 'assets', 'documents', 'entries', 'obligations']);
+      // US-067: every record kind named in the trail, every filter and action has words.
+      expect(Object.keys(MESSAGES[locale].audit.objects).sort()).toEqual([...AUDIT_OBJECTS].sort());
+      expect(Object.keys(MESSAGES[locale].audit.filters).sort()).toEqual([...AUDIT_FILTERS].sort());
+      expect(Object.keys(MESSAGES[locale].audit.actions).sort()).toEqual(['delete', 'insert', 'update']);
+      expect(auditHref('journal_entries', 'abc')).toBe('/libro/asientos/abc');
+      expect(auditHref('customers', 'abc')).toBeNull();
       // US-066: every refusal a restore can give has words, and so does anything else.
       expect(Object.keys(MESSAGES[locale].exportData.restore.errors).sort()).toEqual([...RESTORE_ERRORS, 'generic'].sort());
       // US-059: every path and step of onboarding has words.
