@@ -17,6 +17,8 @@ export const ACTIONS = [
   'period.reopen',
   // US-067 / FR-136: the audit trail is the owner's to read.
   'audit.read',
+  // US-068 / FR-138: removing a space and everything in it is the owner's alone.
+  'space.delete',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -32,6 +34,7 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'period.close',
     'period.reopen',
     'audit.read',
+    'space.delete',
   ],
   administrator: [
     'space.read',

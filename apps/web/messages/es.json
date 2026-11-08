@@ -2981,5 +2981,67 @@
       "memberships": "Miembros",
       "period_closes": "Cierres"
     }
+  },
+  "deletion": {
+    "back": "← Inicio",
+    "password": "Tu contraseña",
+    "show": "Mostrar",
+    "hide": "Ocultar",
+    "working": "Un momento…",
+    "exportTitle": "Primero, llévate tus datos",
+    "exportHelp": "Descarga todo antes de eliminar: un ZIP con cada registro, cada documento y hojas de cálculo. Gratis.",
+    "exportAll": "Descargar todos mis datos",
+    "counts": "Asientos: {entries} · Documentos: {documents}",
+    "others": "Otras personas: {n}",
+    "retainedTitle": "Lo que se conserva ({years} años, por ley)",
+    "retained": {
+      "audit_trail": "El historial de cambios de tus espacios: quién cambió qué y cuándo, solo con referencias, sin cifras ni nombres.",
+      "deletion_record": "Un registro de que pediste y completamos la eliminación, con sus fechas.",
+      "others_spaces": "Lo que registraste en espacios de otras personas sigue en sus libros, atribuido a un ex miembro, sin tu correo."
+    },
+    "account": {
+      "link": "Eliminar mi cuenta",
+      "title": "Eliminar mi cuenta",
+      "lead": "Pasa en dos pasos: hoy lo pides con tu contraseña; dentro de {days} días se elimina. Hasta entonces puedes cancelarlo.",
+      "scheduledTitle": "Tu cuenta se va a eliminar",
+      "scheduled": "Tu cuenta y tus espacios se eliminarán el {date}. Hasta entonces todo sigue igual.",
+      "cancel": "Cancelar la eliminación",
+      "blocked": "No pudimos eliminar tu cuenta: alguien se unió a un espacio tuyo mientras esperabas. Quita a esas personas y pídelo de nuevo.",
+      "goesTitle": "Lo que se elimina",
+      "signIn": "Tu acceso: tu correo y tu contraseña dejan de existir en UFE.",
+      "leavesTitle": "Los espacios que dejas",
+      "leavesHelp": "No son tuyos: sales de ellos. Lo que registraste ahí se queda en sus libros.",
+      "confirmTitle": "Confirmar",
+      "blockersHelp": "Antes, quita a las demás personas de estos espacios tuyos (o elimina esos espacios):",
+      "understand": "Entiendo que en {days} días se eliminan mi cuenta y mis espacios, y que no se pueden recuperar.",
+      "confirm": "Pedir la eliminación"
+    },
+    "space": {
+      "link": "Eliminar este espacio",
+      "title": "Eliminar un espacio",
+      "titleOf": "Eliminar «{space}»",
+      "ownerOnly": "Solo la persona dueña de un espacio puede eliminarlo.",
+      "personal": "Tu espacio personal no se elimina solo: se elimina junto con tu cuenta. Si quieres irte, descarga tus datos y elimina tu cuenta.",
+      "exportOne": "Descargar {space}",
+      "goesTitle": "Lo que se elimina",
+      "now": "Se elimina en el momento: cada asiento, cuenta, documento y registro de este espacio. No se puede deshacer.",
+      "trail": "Queda una línea en el historial: que el espacio se eliminó, cuándo y quién lo hizo.",
+      "confirmTitle": "Confirmar",
+      "members": "Hay otras personas en este espacio ({n}). Quítalas antes de eliminarlo.",
+      "understand": "Entiendo que este espacio y todo lo que tiene se eliminan ahora y no se pueden recuperar.",
+      "confirm": "Eliminar el espacio"
+    },
+    "errors": {
+      "wrong_password": "Esa no es tu contraseña.",
+      "export_not_offered": "Abre esta página de nuevo: primero hay que ofrecerte la descarga de tus datos.",
+      "owned_space_has_members": "Hay personas en espacios tuyos. Quítalas primero.",
+      "deletion_already_scheduled": "Tu cuenta ya se va a eliminar.",
+      "space_has_members": "Hay otras personas en este espacio.",
+      "personal_space_not_deletable": "Tu espacio personal se elimina solo con tu cuenta.",
+      "rate_limited": "Demasiados intentos. Espera unos minutos.",
+      "generic": "No se pudo completar. Intenta de nuevo."
+    },
+    "banner": "Tu cuenta se eliminará el {date}.",
+    "bannerLink": "Ver o cancelar"
   }
 }

@@ -9,7 +9,9 @@ export type AttemptKind =
   | 'sign_in_failure_email'
   | 'sign_in_failure_ip'
   | 'password_reset_email'
-  | 'password_reset_ip';
+  | 'password_reset_ip'
+  // US-068: confirming a deletion with the password, per person.
+  | 'password_confirm';
 
 export interface Limit {
   kind: AttemptKind;

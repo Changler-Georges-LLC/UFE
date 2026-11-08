@@ -30,6 +30,8 @@ export const users = pgTable(
     /** US-027: email me what is coming due. On unless turned off. */
     dueReminders: boolean('due_reminders').notNull().default(true),
     emailVerifiedAt: timestamptz('email_verified_at'),
+    /** US-068 / FR-137: set when the account is deleted; the row stays, emptied, so history keeps its attribution. */
+    deletedAt: timestamptz('deleted_at'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
@@ -238,7 +240,7 @@ export const authAttempts = pgTable(
     index('auth_attempts_lookup_idx').on(t.kind, t.key, t.createdAt),
     check(
       'auth_attempts_kind_known',
-      sql`${t.kind} in ('sign_in_failure_email', 'sign_in_failure_ip', 'password_reset_email', 'password_reset_ip')`,
+      sql`${t.kind} in ('sign_in_failure_email', 'sign_in_failure_ip', 'password_reset_email', 'password_reset_ip', 'password_confirm')`,
     ),
   ],
 );
@@ -2729,5 +2731,53 @@ export const auditEvents = pgTable(
     index('audit_events_space_idx').on(t.spaceId, t.seq),
     index('audit_events_object_idx').on(t.objectId),
     check('audit_events_action_known', sql`${t.action} in ('insert', 'update', 'delete')`),
+  ],
+);
+
+/**
+ * US-068 / FR-137, FR-138: the export was offered before a deletion — shown to this person, for this
+ * space or (space null) for the whole account. A deletion is accepted only with a recent offer.
+ */
+export const deletionOffers = pgTable(
+  'deletion_offers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    /** Null for the whole account. No foreign key: the space this offer was for may be gone. */
+    targetSpaceId: uuid('target_space_id'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('deletion_offers_user_idx').on(t.userId, t.createdAt)],
+);
+
+export const ACCOUNT_DELETION_STATUSES = ['scheduled', 'cancelled', 'blocked', 'completed'] as const;
+export type AccountDeletionStatus = (typeof ACCOUNT_DELETION_STATUSES)[number];
+
+/**
+ * US-068 / FR-137, AC-12.4: an account deletion, in two steps — asked for with the password, then
+ * carried out once the delay has passed, unless cancelled. Kept after completion as the record that it
+ * happened (the retention note says so); `spaces` names what was removed.
+ */
+export const accountDeletions = pgTable(
+  'account_deletions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    status: text('status').$type<AccountDeletionStatus>().notNull().default('scheduled'),
+    requestedAt: timestamptz('requested_at').notNull(),
+    scheduledFor: timestamptz('scheduled_for').notNull(),
+    cancelledAt: timestamptz('cancelled_at'),
+    completedAt: timestamptz('completed_at'),
+    blockedReason: text('blocked_reason'),
+    spaces: jsonb('spaces').$type<{ id: string; kind: string }[]>(),
+  },
+  (t) => [
+    index('account_deletions_due_idx').on(t.status, t.scheduledFor),
+    uniqueIndex('account_deletions_one_open').on(t.userId).where(sql`${t.status} in ('scheduled', 'blocked')`),
+    check('account_deletions_status_known', sql`${t.status} in ('scheduled', 'cancelled', 'blocked', 'completed')`),
   ],
 );

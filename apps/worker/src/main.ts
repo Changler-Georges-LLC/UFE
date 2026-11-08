@@ -3,7 +3,7 @@ import { EmailJob, QUEUES } from '@ufe/shared';
 import { Queue, Worker } from 'bullmq';
 import { loadEnv } from './env';
 import { createMailer } from './mailer';
-import { REMINDER_JOB, runReminders } from './reminders';
+import { REMINDER_JOB, runDeletions, runReminders } from './reminders';
 import { renderEmail } from './templates/render';
 
 const env = loadEnv();
@@ -25,7 +25,8 @@ emailWorker.on('failed', (job, err) => {
   Sentry.captureException(err);
 });
 
-// US-027: once a day, ask the API to send what is coming due. Off unless both settings are present.
+// US-027: once a day, ask the API to send what is coming due — and (US-068) to carry out deletions
+// that are due. Off unless both settings are present.
 const reminders =
   env.API_URL && env.INTERNAL_TOKEN
     ? (() => {
@@ -39,6 +40,9 @@ const reminders =
           async () => {
             const result = await runReminders(apiUrl, token);
             console.log(`reminders: ${result.emails} emails, ${result.items} items`);
+            // US-068: deletions whose delay has passed, on the same daily run.
+            const deletions = await runDeletions(apiUrl, token);
+            console.log(`deletions: ${deletions.completed} completed, ${deletions.blocked} blocked, ${deletions.expired} expired`);
           },
           { connection, concurrency: 1 },
         );
