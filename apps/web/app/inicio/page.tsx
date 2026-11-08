@@ -128,6 +128,9 @@ export default async function SignedInHome({
               <Link href="/documentos" className="btn btn-ghost">
                 {m.library.link}
               </Link>
+              <Link href="/exportar" className="btn btn-ghost">
+                {m.exportData.link}
+              </Link>
               <Link href="/evidencia" className="btn btn-ghost">
                 {m.evidence.link}
               </Link>

@@ -2862,5 +2862,26 @@
       "full": "Este espacio ya no tiene espacio para documentos.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
+  },
+  "exportData": {
+    "link": "Exportar mis datos",
+    "back": "← Inicio",
+    "title": "Exportar mis datos",
+    "lead": "Todo lo que guardas en UFE, en archivos que abres sin UFE. Gratis, siempre, en cualquier plan.",
+    "everythingTitle": "Todo",
+    "everything": "Descargar todos mis espacios",
+    "everythingHelp": "Un archivo ZIP con una carpeta por espacio: cada registro tal como está guardado, cada documento y un índice con la huella de cada archivo.",
+    "spacesTitle": "Un espacio",
+    "download": "Descargar",
+    "csvTitle": "Hojas de cálculo de «{space}»",
+    "csvHelp": "Un CSV por tipo, para abrir en Excel o Google Sheets.",
+    "entities": {
+      "accounts": "Cuentas",
+      "entries": "Asientos",
+      "obligations": "Compromisos",
+      "assets": "Bienes",
+      "documents": "Documentos"
+    },
+    "contents": "Dentro: manifest.json (el índice), data/ (cada tabla, una línea por registro), documents/ (los archivos) y csv/ (las hojas de cálculo)."
   }
 }

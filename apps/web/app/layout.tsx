@@ -37,7 +37,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { locale, m } = await getMessages();
   // FR-006: the active space is shown in the navigation on every screen.
-  const active = (await getCurrentSession()) ? (await getSpaces()).find((s) => s.isActive) : undefined;
+  const session = await getCurrentSession();
+  const active = session ? (await getSpaces()).find((s) => s.isActive) : undefined;
   return (
     <html lang={locale === 'es' ? 'es-DO' : locale} className={`${inter.variable} ${bricolage.variable}`}>
       <body>
@@ -56,7 +57,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </header>
           <main className="main">{children}</main>
           <footer className="footer">
-            <span>{m.home.promise}</span>
+            {/* FR-133: the promise is a link to the thing itself — once signed in, one click from anywhere. */}
+            {session ? <Link href="/exportar">{m.home.promise}</Link> : <span>{m.home.promise}</span>}
             <LanguageSwitcher current={locale} label={m.language.label} />
           </footer>
         </div>

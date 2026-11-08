@@ -909,6 +909,8 @@ describe('US-047 stock on the page', () => {
       expect(Object.keys(MESSAGES[locale].evidence.pack).sort()).toEqual(
         ['title', 'period', 'generated', 'entries', 'documents', 'date', 'description', 'account', 'debit', 'credit', 'noDocuments', 'version', 'verify'].sort(),
       );
+      // US-065: every spreadsheet on offer is named.
+      expect(Object.keys(MESSAGES[locale].exportData.entities).sort()).toEqual(['accounts', 'assets', 'documents', 'entries', 'obligations']);
       // US-059: every path and step of onboarding has words.
       expect(Object.keys(MESSAGES[locale].onboarding.paths).sort()).toEqual([...ONBOARDING_PATHS].sort());
       expect(Object.keys(MESSAGES[locale].onboarding.stepNames).sort()).toEqual([...ONBOARDING_STEPS].sort());
