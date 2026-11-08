@@ -3188,5 +3188,8 @@
       "invalid": "Vérifiez les données : l'une d'elles n'est pas valide.",
       "generic": "L'enregistrement a échoué. Réessayez."
     }
+  },
+  "desktop": {
+    "tooLarge": "« {name} » est trop volumineux pour être envoyé."
   }
 }

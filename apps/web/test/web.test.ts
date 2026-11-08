@@ -4,7 +4,7 @@ import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
 import { DELETION_ERRORS } from '@/lib/deletion';
 import { defaultPayer, QUICK_CATEGORIES, rankCategories } from '@/lib/capture';
-import { desktop, filenameOf, forgetDevice, saveFile } from '@/lib/native';
+import { desktop, filenameOf, forgetDevice, installFilePicker, saveFile } from '@/lib/native';
 import { parseError, postJson, sendJson } from '@/lib/api';
 import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
@@ -988,6 +988,7 @@ describe('US-071 the adapter: native on the desktop, the web everywhere else', (
       info: async () => ({ shell: 'desktop' as const, version: '1.0.0', platform: 'darwin' }),
       saveFile: async (name: string, data: ArrayBuffer) => (calls.push(`save:${name}:${data.byteLength}`), { saved: true }),
       signedOut: async () => (calls.push('cleared'), { cleared: true }),
+      pickFile: async () => null,
     };
     expect(desktop({ ufeNative })).not.toBeNull();
     expect(await saveFile('ufe-todo.zip', new Blob(['abc']), { ufeNative })).toBe('saved');
@@ -1001,5 +1002,81 @@ describe('US-071 the adapter: native on the desktop, the web everywhere else', (
     expect(filenameOf('attachment; filename="ufe-business-colmado-2026-11-14.zip"', 'x.zip')).toBe('ufe-business-colmado-2026-11-14.zip');
     expect(filenameOf("attachment; filename*=UTF-8''Factura%20%C3%91.pdf", 'x')).toBe('Factura Ñ.pdf');
     expect(filenameOf(null, 'entries.csv')).toBe('entries.csv');
+  });
+});
+
+describe('US-072 files from this computer', () => {
+  const fakeDoc = () => {
+    let listener: ((e: Event) => void) | null = null;
+    return {
+      addEventListener: (_t: string, l: (e: Event) => void) => void (listener = l),
+      removeEventListener: () => void (listener = null),
+      click: (target: unknown) => {
+        const e = new Event('click', { cancelable: true });
+        Object.defineProperty(e, 'target', { value: target });
+        listener?.(e);
+        return e;
+      },
+      get listening() {
+        return listener !== null;
+      },
+    };
+  };
+  const input = (accept = 'image/jpeg,application/pdf') => {
+    const events: string[] = [];
+    return { tagName: 'INPUT', type: 'file', disabled: false, accept, dataset: {} as Record<string, string>, files: null as unknown, dispatchEvent: (e: Event) => (events.push(e.type), true), events };
+  };
+  const adapter = (pickFile: (accept: string) => Promise<unknown>) => ({
+    ufeNative: { info: async () => null, saveFile: async () => ({ saved: true }), signedOut: async () => ({ cleared: true }), pickFile } as never,
+  });
+
+  it('AC-13.2: in a browser nothing is intercepted — the browser’s own picker opens', () => {
+    const doc = fakeDoc();
+    installFilePicker(doc as never, {});
+    expect(doc.listening).toBe(false);
+  });
+
+  it('FR-147: in the shell, a file input opens the native dialog and the chosen file reaches the form as a browser would hand it', async () => {
+    const doc = fakeDoc();
+    const asked: string[] = [];
+    const h = adapter(async (accept) => (asked.push(accept), { name: 'factura.pdf', type: 'application/pdf', data: new TextEncoder().encode('%PDF-1.7').buffer }));
+    let given: File | null = null;
+    const stop = installFilePicker(doc as never, h, () => {}, (f) => ((given = f), ['list']));
+    const el = input();
+    const click = doc.click(el);
+    expect(click.defaultPrevented).toBe(true);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toEqual(['image/jpeg,application/pdf']);
+    expect(given!.name).toBe('factura.pdf');
+    expect(given!.type).toBe('application/pdf');
+    expect(await given!.text()).toBe('%PDF-1.7');
+    expect(el.files).toEqual(['list']);
+    expect(el.events).toEqual(['change']);
+    // Other clicks are left alone.
+    expect(doc.click({ tagName: 'BUTTON' }).defaultPrevented).toBe(false);
+    stop();
+    expect(doc.listening).toBe(false);
+  });
+
+  it('a cancelled pick changes nothing; one too large is named and never handed over', async () => {
+    const doc = fakeDoc();
+    const big: string[] = [];
+    installFilePicker(doc as never, adapter(async () => ({ error: 'too_large', name: 'video.mov', size: 9e9 })), (n) => big.push(n), () => ['x']);
+    const el = input('');
+    doc.click(el);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(big).toEqual(['video.mov']);
+    expect(el.events).toEqual([]);
+    const doc2 = fakeDoc();
+    installFilePicker(doc2 as never, adapter(async () => null), () => {}, () => ['x']);
+    const el2 = input();
+    doc2.click(el2);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(el2.events).toEqual([]);
+    expect(el2.files).toBeNull();
+  });
+
+  it('a file too large is named in every language', () => {
+    for (const locale of LOCALES) expect(MESSAGES[locale].desktop.tooLarge).toContain('{name}');
   });
 });

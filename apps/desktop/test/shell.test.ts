@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { appOrigin, CHANNELS, mayOpenExternally, safeFileName, staysInApp } from '../src/policy';
+import { appOrigin, CHANNELS, extensionsFor, MAX_PICK_BYTES, mayOpenExternally, pickLimit, safeFileName, staysInApp, typeOf } from '../src/policy';
 // @ts-expect-error — a plain .mjs script, tested as the build runs it.
 import { gate } from '../scripts/gate.mjs';
 
@@ -50,6 +50,27 @@ describe('US-071 the desktop shell', () => {
     expect(mayOpenExternally('javascript:alert(1)')).toBe(false);
     expect(safeFileName('../ufe-todo 2026/11.zip')).toBe('_ufe-todo 2026_11.zip');
     expect(safeFileName(undefined)).toBe('ufe-descarga');
+  });
+
+  it('US-072 / FR-147: the native dialog shows what the input accepts; the page gets a name, a type and bytes, never a path', () => {
+    expect(extensionsFor('image/jpeg,image/png,image/webp,image/heic,application/pdf')).toEqual(['heic', 'jpeg', 'jpg', 'pdf', 'png', 'webp']);
+    expect(extensionsFor('.csv,.tsv,text/csv,text/tab-separated-values,text/plain')).toEqual(['csv', 'tsv', 'txt']);
+    expect(extensionsFor('.zip,application/zip')).toEqual(['zip']);
+    expect(extensionsFor('image/*')).toEqual(['heic', 'jpeg', 'jpg', 'png', 'webp']);
+    expect(extensionsFor('')).toEqual(['*']);
+    expect(typeOf('Factura Ñ.PDF')).toBe('application/pdf');
+    expect(typeOf('estado.csv')).toBe('text/csv');
+    expect(typeOf('sin-extension')).toBe('application/octet-stream');
+    expect(pickLimit(5 * 1024 * 1024)).toBe(5 * 1024 * 1024);
+    expect(pickLimit(10e9)).toBe(MAX_PICK_BYTES);
+    expect(pickLimit('mucho')).toBe(MAX_PICK_BYTES);
+    const main = read('main.ts');
+    const handler = main.slice(main.indexOf('CHANNELS.pickFile'), main.indexOf('/** AC-13.6'));
+    // What goes back to the page: never the path it came from.
+    expect(handler).toMatch(/return \{ name, type: typeOf\(name\), data:/);
+    expect(handler).not.toMatch(/return \{[^}]*path/);
+    // Refused by size before it is read.
+    expect(handler.indexOf('too_large')).toBeLessThan(handler.indexOf('readFile('));
   });
 
   it('FR-146, AC-13.5: a failing web suite refuses the shell build — the build is not even tried', () => {
