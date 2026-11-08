@@ -5,6 +5,7 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import { MemberShareBalance, SharesService, ShareView } from './shares.service';
+import { Requires } from '../commercial/requires';
 
 export const SharesSchema = z.object({
   shares: z
@@ -28,6 +29,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
 /** US-039: who shares a household bill, and members paying their shares in. */
+@Requires('household')
 @Controller('spaces/:id')
 export class SharesController {
   constructor(private readonly shares: SharesService) {}

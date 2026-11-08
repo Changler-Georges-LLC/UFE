@@ -2781,3 +2781,56 @@ export const accountDeletions = pgTable(
     check('account_deletions_status_known', sql`${t.status} in ('scheduled', 'cancelled', 'blocked', 'completed')`),
   ],
 );
+
+/**
+ * E14 / FR-149, FR-150, DEC-17: the plan catalogue for a market, versioned — a price change is a new
+ * version, never an edit, so what someone agreed to stays known. Version 1 holds placeholder prices.
+ */
+export const planCatalogues = pgTable(
+  'plan_catalogues',
+  {
+    version: integer('version').primaryKey(),
+    market: text('market').notNull(),
+    currency: text('currency').notNull(),
+    /** DEC-17: prices not yet validated by a real cohort; shown as such. */
+    placeholder: boolean('placeholder').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('plan_catalogues_market_idx').on(t.market, t.version)],
+);
+
+export const planPrices = pgTable(
+  'plan_prices',
+  {
+    version: integer('version')
+      .notNull()
+      .references(() => planCatalogues.version),
+    plan: text('plan').notNull(),
+    cadence: text('cadence').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.version, t.plan, t.cadence] }),
+    check('plan_prices_plan_known', sql`${t.plan} in ('personal', 'hogar', 'negocio')`),
+    check('plan_prices_cadence_known', sql`${t.cadence} in ('quincenal', 'mensual', 'trimestral', 'semestral', 'anual')`),
+    check('plan_prices_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/**
+ * E14 / FR-153, FR-156: the plan a space is on. A space starts with a 14-day trial of its kind's
+ * paid plan, without a card; when it ends, the space is on Gratis with everything in it intact.
+ * Whether it is still in trial is worked out from the dates, never stored as a state that can go stale.
+ */
+export const spacePlans = pgTable('space_plans', {
+  spaceId: uuid('space_id')
+    .primaryKey()
+    .references(() => spaces.id),
+  /** The paid plan this space would be on: its kind's. */
+  plan: text('plan').notNull(),
+  trialStartedAt: timestamptz('trial_started_at'),
+  trialEndsAt: timestamptz('trial_ends_at'),
+  /** FR-156: the one reminder, sent at day 11. */
+  trialRemindedAt: timestamptz('trial_reminded_at'),
+  createdAt: timestamptz('created_at').notNull().defaultNow(),
+});

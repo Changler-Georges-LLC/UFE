@@ -8,6 +8,7 @@ import { AppError } from '../common/errors';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import { RefundsService, RefundView } from './refunds.service';
 import { CategoryMonth, SpendingService, SpendView } from './spending.service';
+import { Requires } from '../commercial/requires';
 
 export const SpendSchema = z.object({
   payee: z.string().trim().min(1).max(120).optional(),
@@ -126,6 +127,7 @@ export class SpendingController {
    * POST /v1/spaces/:id/spending/:spendId/receipts — the file itself is the body, its type in
    * Content-Type and its name (URI-encoded) in X-Filename.
    */
+  @Requires('documents')
   @Post('spending/:spendId/receipts')
   @HttpCode(HttpStatus.CREATED)
   async attach(

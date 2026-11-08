@@ -6,6 +6,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { MonthQueryDto } from '../household/contributions.controller';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import { BillView, PurchasesMonth, PurchasesService, SupplierView } from './purchases.service';
+import { Requires } from '../commercial/requires';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
 const TaxId = z
@@ -54,6 +55,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
 /** US-044: a business's suppliers, their bills, and paying them. */
+@Requires('business')
 @Controller('spaces/:id')
 export class PurchasesController {
   constructor(private readonly purchases: PurchasesService) {}

@@ -1,4 +1,6 @@
-import { DENOMINATIONS, denominationTotal, LOCALES, RETAINED_AFTER_DELETION } from '@ufe/shared';
+import { CAPABILITIES, CAPABILITY_KINDS, type Capability, DENOMINATIONS, denominationTotal, LOCALES, NEVER_GATED, PLANS, RETAINED_AFTER_DELETION } from '@ufe/shared';
+import { NAV } from '@/lib/nav';
+import { PAGE_CAPABILITY, previewOn } from '@/lib/plans';
 import { describe, expect, it } from 'vitest';
 import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
@@ -1078,5 +1080,28 @@ describe('US-072 files from this computer', () => {
 
   it('a file too large is named in every language', () => {
     for (const locale of LOCALES) expect(MESSAGES[locale].desktop.tooLarge).toContain('{name}');
+  });
+});
+
+describe('US-074 plans on the page', () => {
+  it('names every plan, capability and never-gated thing, in every language', () => {
+    for (const locale of LOCALES) {
+      const m = MESSAGES[locale].plans;
+      expect(Object.keys(m.names).sort()).toEqual([...PLANS].sort());
+      expect(Object.keys(m.capabilities).sort()).toEqual([...CAPABILITIES].sort());
+      expect(Object.keys(m.never).sort()).toEqual([...NEVER_GATED].sort());
+    }
+  });
+
+  it('a page is a preview only where the thing exists for this space and the plan lacks it', () => {
+    const gratis = { capabilities: [] as Capability[] };
+    expect(previewOn('/ventas', { ...gratis, kind: 'business' }, CAPABILITY_KINDS)).toBe('business');
+    expect(previewOn('/ventas', { ...gratis, kind: 'personal' }, CAPABILITY_KINDS)).toBeNull();
+    expect(previewOn('/dependientes', { ...gratis, kind: 'personal' }, CAPABILITY_KINDS)).toBe('dependents');
+    expect(previewOn('/libro', { ...gratis, kind: 'business' }, CAPABILITY_KINDS)).toBeNull();
+    expect(previewOn('/ventas', { capabilities: ['business'], kind: 'business' }, CAPABILITY_KINDS)).toBeNull();
+    // Every page named here exists, and every capability has at least one page.
+    for (const path of Object.keys(PAGE_CAPABILITY)) expect(NAV.flatMap((g) => g.items.map((i) => i.href)), path).toContain(path);
+    expect(new Set(Object.values(PAGE_CAPABILITY))).toEqual(new Set(CAPABILITIES.filter((c) => c !== 'members')));
   });
 });

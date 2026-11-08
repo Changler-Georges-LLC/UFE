@@ -7,6 +7,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { MonthQueryDto } from '../household/contributions.controller';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { Ageing, CustomerView, SalesMonth, SalesService, SaleView } from './sales.service';
+import { Requires } from '../commercial/requires';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
 /** Digits only: an RNC has 9, a cédula 11; dashes and spaces are dropped. */
@@ -83,6 +84,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
 /** US-041: a business's customers and sales. */
+@Requires('business')
 @Controller('spaces/:id')
 export class SalesController {
   constructor(private readonly sales: SalesService) {}

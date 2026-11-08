@@ -4,6 +4,7 @@ import { Action, can } from '../authz/permissions';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { seedChart } from '../ledger/chart';
+import { startTrial } from '../commercial/entitlements.service';
 import { Membership, memberships, Role, Space, SpaceKind, spaces } from '../db/schema';
 
 type Executor = Pick<Database, 'insert' | 'select' | 'execute'>;
@@ -46,6 +47,7 @@ export class SpacesService {
     // so for the rest of this transaction the database answers as the person just registered.
     await db.execute(sql`select set_config('app.user_id', ${userId}, true)`);
     await seedChart(db, space, now);
+    await startTrial(db, space.id, 'personal', now);
     return space;
   }
 
@@ -69,6 +71,7 @@ export class SpacesService {
         .values({ spaceId: space.id, userId, role: 'owner', createdAt: now })
         .returning();
       await seedChart(tx, space, now);
+      await startTrial(tx, space.id, space.kind, now);
       return toView(space, membership!);
     });
   }

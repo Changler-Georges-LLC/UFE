@@ -35,6 +35,14 @@ export interface EmailMessages {
     notYou: string;
     button: string;
   };
+  /** US-074: the trial's one reminder. */
+  trialEnding: {
+    subject: (plan: string, space: string) => string;
+    body: (plan: string, space: string, when: string) => string;
+    after: string;
+    button: string;
+    plans: { personal: string; hogar: string; negocio: string };
+  };
   /** US-068: the deletion, asked for and then done. */
   deletionScheduled: {
     subject: string;
@@ -111,6 +119,13 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       body: (when) => `${sentence(`La contraseña de tu cuenta cambió el ${when}`)} Cerramos la sesión en todos tus dispositivos.`,
       notYou: 'Si no fuiste tú, restablécela ahora mismo.',
       button: 'Restablecer mi contraseña',
+    },
+    trialEnding: {
+      subject: (plan, space) => `Tu prueba de ${plan} en ${space} termina pronto`,
+      body: (plan, space, when) => `${sentence(`La prueba de ${plan} en ${space} termina el ${when}`)} No necesitas hacer nada.`,
+      after: 'Después sigues en Gratis: todo lo que registraste queda ahí y lo puedes ver y exportar. Lo que es del plan ya no se podrá agregar hasta que lo actives.',
+      button: 'Ver los planes',
+      plans: { personal: 'Personal', hogar: 'Hogar', negocio: 'Negocio' },
     },
     deletionScheduled: {
       subject: 'Pediste eliminar tu cuenta de UFE',
@@ -190,6 +205,13 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       notYou: 'If this was not you, reset it right away.',
       button: 'Reset my password',
     },
+    trialEnding: {
+      subject: (plan, space) => `Your ${plan} trial in ${space} ends soon`,
+      body: (plan, space, when) => `${sentence(`The ${plan} trial in ${space} ends on ${when}`)} You do not need to do anything.`,
+      after: 'Afterwards you are on Gratis: everything you recorded stays, and you can see and export it. What belongs to the plan can no longer be added until you activate it.',
+      button: 'See the plans',
+      plans: { personal: 'Personal', hogar: 'Hogar', negocio: 'Negocio' },
+    },
     deletionScheduled: {
       subject: 'You asked to delete your UFE account',
       body: (when) => `${sentence(`Your account and your spaces will be deleted on ${when}`)} Until then nothing changes, and you can download your data.`,
@@ -266,6 +288,13 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       body: (when) => `${sentence(`Le mot de passe de votre compte a changé le ${when}`)} Nous vous avons déconnecté de tous vos appareils.`,
       notYou: "Si ce n'était pas vous, réinitialisez-le immédiatement.",
       button: 'Réinitialiser mon mot de passe',
+    },
+    trialEnding: {
+      subject: (plan, space) => `Votre essai ${plan} dans ${space} se termine bientôt`,
+      body: (plan, space, when) => `${sentence(`L'essai ${plan} dans ${space} se termine le ${when}`)} Vous n'avez rien à faire.`,
+      after: "Ensuite vous êtes sur Gratis : tout ce que vous avez enregistré reste, et vous pouvez le consulter et l'exporter. Ce qui relève du plan ne pourra plus être ajouté tant que vous ne l'activez pas.",
+      button: 'Voir les plans',
+      plans: { personal: 'Personal', hogar: 'Hogar', negocio: 'Negocio' },
     },
     deletionScheduled: {
       subject: 'Vous avez demandé la suppression de votre compte UFE',

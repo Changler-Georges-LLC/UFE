@@ -5,6 +5,7 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AppError } from '../common/errors';
 import { BudgetMonth, BudgetsService } from './budgets.service';
+import { Requires } from '../commercial/requires';
 
 /** A budget may be zero ("nothing for this"), never negative; whole minor units as a string. */
 const BudgetAmount = z.string().regex(/^(0|[1-9][0-9]{0,15})$/, 'A whole number of minor units, as a string');
@@ -22,6 +23,7 @@ function month(value: string): string {
   return value;
 }
 
+@Requires('budgets')
 @Controller('spaces/:id/budgets')
 export class BudgetsController {
   constructor(private readonly budgets: BudgetsService) {}

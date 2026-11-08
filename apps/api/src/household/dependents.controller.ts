@@ -7,6 +7,7 @@ import { DEPENDENT_RELATIONSHIPS } from '../db/schema';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { MonthQueryDto } from './contributions.controller';
 import { DependentsService, DependentsView, DependentView } from './dependents.service';
+import { Requires } from '../commercial/requires';
 
 export const DependentSchema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -30,6 +31,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
 /** US-037: dependents and what they cost. */
+@Requires('dependents')
 @Controller('spaces/:id/dependents')
 export class DependentsController {
   constructor(private readonly dependents: DependentsService) {}

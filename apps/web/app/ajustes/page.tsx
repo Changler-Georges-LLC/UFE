@@ -6,6 +6,8 @@ import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { ReminderToggle } from '@/components/ReminderToggle';
 import { SignOutButtons } from '@/components/SignOutButtons';
 import { format, MESSAGES } from '@/lib/i18n';
+import type { SpacePlan } from '@/lib/plans';
+import { NEVER_GATED, PLAN_CAPABILITIES } from '@ufe/shared';
 import { getLocale } from '@/lib/locale.server';
 import { apiGet, getCurrentSession, getSpaces } from '@/lib/session.server';
 
@@ -22,10 +24,14 @@ export default async function SettingsPage() {
   const spaces = await getSpaces();
   const active = spaces.find((s) => s.isActive) ?? spaces[0];
   const manages = active && (active.role === 'owner' || active.role === 'administrator');
-  const [prefs, year] = await Promise.all([
+  const [prefs, year, planRes] = await Promise.all([
     apiGet<{ dueReminders: boolean }>('/v1/me/preferences'),
     active?.kind === 'business' && manages ? apiGet<{ review: { period: { fiscalYearStartMonth: number } } }>(`/v1/spaces/${active.id}/periods/year`) : Promise.resolve(null),
+    active ? apiGet<{ plan: SpacePlan }>(`/v1/spaces/${active.id}/plan`) : Promise.resolve(null),
   ]);
+  const plan = planRes?.ok ? planRes.data.plan : null;
+  const tag = locale === 'es' ? 'es-DO' : locale;
+  const day = (iso: string) => new Intl.DateTimeFormat(tag, { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(iso));
   const spaceName = active ? (active.kind === 'personal' ? m.spaceKinds.personal : `${m.spaceKinds[active.kind]} · ${active.name ?? ''}`) : '';
 
   return (
@@ -55,6 +61,27 @@ export default async function SettingsPage() {
             <LanguageSwitcher current={locale} label={m.language.label} />
             {prefs.ok && <ReminderToggle initial={prefs.data.dueReminders} m={m.obligations.reminders} />}
           </section>
+          {plan && (
+            <section className="card wide-card" id="plan" aria-labelledby="plan-title">
+              <h2 id="plan-title">{m.plans.title}</h2>
+              <p>
+                {plan.status === 'trial'
+                  ? format(m.plans.statusTrial, { plan: m.plans.names[plan.paidPlan], date: day(plan.trialEndsAt!) })
+                  : format(m.plans.statusFree, { plan: m.plans.names[plan.paidPlan] })}
+              </p>
+              <h3>{format(m.plans.unlocksTitle, { plan: m.plans.names[plan.paidPlan] })}</h3>
+              <ul className="stack">
+                {PLAN_CAPABILITIES[plan.paidPlan].map((c) => (
+                  <li key={c} className="hint-text">
+                    {m.plans.capabilities[c]}
+                  </li>
+                ))}
+              </ul>
+              <h3>{m.plans.neverTitle}</h3>
+              <p className="hint-text">{NEVER_GATED.map((k) => m.plans.never[k]).join(' · ')}</p>
+              <p className="hint-text">{m.plans.noCard}</p>
+            </section>
+          )}
           {active && (
             <section className="card wide-card" aria-labelledby="space-title">
               <h2 id="space-title">{format(t.space, { space: spaceName })}</h2>

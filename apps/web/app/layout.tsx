@@ -3,12 +3,14 @@ import { Bricolage_Grotesque, Inter } from 'next/font/google';
 import Link from 'next/link';
 import { CaptureButton } from '@/components/CaptureButton';
 import { NativeFiles } from '@/components/NativeFiles';
+import { PlanBanner } from '@/components/PlanBanner';
+import type { SpacePlan } from '@/lib/plans';
 import type { ReactNode } from 'react';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LogoMark } from '@/components/Logo';
 import { SpaceIcon } from '@/components/SpaceIcon';
 import { getMessages } from '@/lib/locale.server';
-import { getCurrentSession, getSpaces } from '@/lib/session.server';
+import { apiGet, getCurrentSession, getSpaces } from '@/lib/session.server';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -41,6 +43,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // FR-006: the active space is shown in the navigation on every screen.
   const session = await getCurrentSession();
   const active = session ? (await getSpaces()).find((s) => s.isActive) : undefined;
+  // US-074: the active space's plan, for the trial line and the preview notice.
+  const planRes = active ? await apiGet<{ plan: SpacePlan }>(`/v1/spaces/${active.id}/plan`) : null;
   return (
     <html lang={locale === 'es' ? 'es-DO' : locale} className={`${inter.variable} ${bricolage.variable}`}>
       <body>
@@ -63,7 +67,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               </Link>
             )}
           </header>
-          <main className="main">{children}</main>
+          <main className="main">
+            {planRes?.ok && <PlanBanner plan={planRes.data.plan} m={m.plans} />}
+            {children}
+          </main>
           {session && <CaptureButton label={m.capture.fab} title={m.capture.link} />}
           {session && <NativeFiles tooLarge={m.desktop.tooLarge} />}
           <footer className="footer">

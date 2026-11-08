@@ -8,6 +8,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { ATTACHMENT_TARGETS } from '../db/schema';
 import { AttachmentsService, AttachmentView } from './attachments.service';
 import { EvidenceService, EvidenceSummary } from './evidence.service';
+import { Requires } from '../commercial/requires';
 
 const Words = z.record(z.string().max(60), z.string().max(400));
 export const EvidenceSchema = z.object({ from: z.iso.date(), to: z.iso.date(), names: Words.optional(), labels: Words.optional() });
@@ -76,6 +77,7 @@ export class DocumentsController {
   }
 
   /** The file is the body, its type in Content-Type, its name (URI-encoded) in X-Filename, a label in X-Label. */
+  @Requires('documents')
   @Post('entries/:entryId/attachments')
   @HttpCode(HttpStatus.CREATED)
   async attach(
@@ -102,6 +104,7 @@ export class DocumentsController {
     return { attachments: await this.attachments.forTarget(auth.user.id, spaceId, { kind: 'asset', id: targetId }) };
   }
 
+  @Requires('documents')
   @Post('obligations/:targetId/attachments')
   @HttpCode(HttpStatus.CREATED)
   async attachToObligation(
@@ -117,6 +120,7 @@ export class DocumentsController {
     return { attachment: await this.attachments.attachTo(auth.user, spaceId, { kind: 'obligation', id: targetId }, { body, contentType, filename }, labelOf(label), expiry(expiresOn)) };
   }
 
+  @Requires('documents')
   @Post('assets/:targetId/attachments')
   @HttpCode(HttpStatus.CREATED)
   async attachToAsset(
@@ -144,6 +148,7 @@ export class DocumentsController {
     return { documents: await this.attachments.expiring(auth.user.id, spaceId) };
   }
 
+  @Requires('documents')
   @Patch('attachments/:attachmentId')
   async edit(
     @CurrentSession() auth: ActiveSession,
@@ -155,6 +160,7 @@ export class DocumentsController {
   }
 
   /** AC-11.4: a new version, marked current; the replaced one stays retrievable. */
+  @Requires('documents')
   @Post('attachments/:attachmentId/versions')
   @HttpCode(HttpStatus.CREATED)
   async replace(

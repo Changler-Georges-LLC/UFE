@@ -2,10 +2,12 @@ import { Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } fro
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { ControlsService, ControlsView } from './controls.service';
+import { Requires } from '../commercial/requires';
 
 const SpaceId = new ParseUUIDPipe({ version: '4' });
 
 /** US-046: where a business's control accounts stand, and the re-check that resolves an incident. */
+@Requires('business')
 @Controller('spaces/:id/controls')
 export class ControlsController {
   constructor(private readonly controls: ControlsService) {}

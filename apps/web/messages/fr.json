@@ -3220,5 +3220,42 @@
   },
   "desktop": {
     "tooLarge": "« {name} » est trop volumineux pour être envoyé."
+  },
+  "plans": {
+    "title": "Plan de cet espace",
+    "names": {
+      "gratis": "Gratis",
+      "personal": "Personal",
+      "hogar": "Hogar",
+      "negocio": "Negocio"
+    },
+    "trial": "Essai {plan} : il vous reste {days} jours. Ensuite vous restez sur Gratis avec tout ce qui est à vous.",
+    "trialLastDay": "Essai {plan} : c'est le dernier jour. Ensuite vous restez sur Gratis avec tout ce qui est à vous.",
+    "preview": "Ceci fait partie de {plan}. Tout ce que vous avez déjà enregistré est ici, à consulter et exporter ; pour en ajouter, il faut le plan.",
+    "see": "Voir le plan",
+    "statusTrial": "Vous essayez {plan} sans carte, jusqu'au {date}. Ensuite vous passez à Gratis : rien n'est supprimé et rien n'est facturé.",
+    "statusFree": "Vous êtes sur Gratis. Ce que vous avez enregistré avec {plan} est toujours là, à consulter et exporter.",
+    "unlocksTitle": "Ce que {plan} ajoute dans cet espace",
+    "neverTitle": "Toujours gratuit, sur tous les plans",
+    "noCard": "L'essai ne demande aucune carte. Les prix et le paiement sont indiqués avant tout achat.",
+    "capabilities": {
+      "imports": "Importer des fichiers et recopier votre cahier",
+      "documents": "Garder reçus et documents",
+      "budgets": "Budgets",
+      "goals": "Objectifs",
+      "assets": "Biens et patrimoine",
+      "dependents": "Personnes à charge",
+      "members": "Inviter d'autres personnes",
+      "household": "Paiements partagés, apports et avances du foyer",
+      "business": "Ventes, achats, stock, petite caisse, rapprochement et clôture du mois"
+    },
+    "never": {
+      "export": "Tout exporter",
+      "deletion": "Supprimer votre compte",
+      "security": "Sécurité du compte",
+      "audit": "Historique des modifications",
+      "available_money": "Disponible réel",
+      "year_review": "L'année jusqu'ici"
+    }
   }
 }

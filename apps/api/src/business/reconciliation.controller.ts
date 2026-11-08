@@ -6,6 +6,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { STATEMENT_LINE_STATES, VARIANCE_REASONS } from '../db/schema';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { ImportResult, ImportView, ReconciliationService, ReconciliationView, StatementLineView } from './reconciliation.service';
+import { Requires } from '../commercial/requires';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
 const Signed = z.string().regex(/^(0|-?[1-9][0-9]{0,15})$/);
@@ -53,6 +54,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
 /** US-050: bank statements imported, their lines confirmed, and the account reconciled. */
+@Requires('business')
 @Controller('spaces/:id')
 export class ReconciliationController {
   constructor(private readonly reconciliation: ReconciliationService) {}

@@ -6,6 +6,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { FileImportService, FilePreview } from './file-import.service';
 import { BatchView, NotebookPreview, NotebookService } from './notebook.service';
+import { Requires } from '../commercial/requires';
 
 export const NotebookSchema = z.object({
   moneyAccountId: z.uuid(),
@@ -39,6 +40,7 @@ export class FileDto extends createZodDto(FileSchema) {}
 const SpaceId = new ParseUUIDPipe({ version: '4' });
 
 /** E11: bringing records in. US-060 — a notebook page, typed in, previewed, then written. */
+@Requires('imports')
 @Controller('spaces/:id/imports')
 export class ImportsController {
   constructor(

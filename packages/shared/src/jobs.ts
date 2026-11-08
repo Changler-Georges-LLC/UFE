@@ -104,6 +104,16 @@ export type EmailJob =
       cancelUrl: string;
     }
   | {
+      /** US-074 / FR-156: the one reminder, at day 11 of 14 — what ends, when, and that nothing is lost. */
+      kind: 'trial-ending';
+      to: string;
+      locale: Locale;
+      plan: 'personal' | 'hogar' | 'negocio';
+      spaceLabel: string;
+      endsAt: string;
+      url: string;
+    }
+  | {
       /** US-068 / AC-12.4: the account and its spaces are gone; this is what remains, and for how long. */
       kind: 'account-deleted';
       to: string;

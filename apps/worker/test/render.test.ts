@@ -89,6 +89,20 @@ describe('password emails', () => {
   });
 });
 
+describe('trial reminder (US-074)', () => {
+  it('says what ends, when, and that nothing recorded is lost — in every language', () => {
+    const es = renderEmail({ kind: 'trial-ending', to: 'ana@example.com', locale: 'es', plan: 'negocio', spaceLabel: 'Colmado La Esquina', endsAt: '2026-11-28T15:00:00.000Z', url: 'https://app.ufe.test/planes' });
+    expect(es.subject).toBe('Tu prueba de Negocio en Colmado La Esquina termina pronto');
+    expect(es.text).toMatch(/28 de noviembre de 2026/);
+    expect(es.text).toContain('todo lo que registraste queda ahí');
+    expect(es.html).toContain('href="https://app.ufe.test/planes"');
+    for (const locale of LOCALES) {
+      const email = renderEmail({ kind: 'trial-ending', to: 'a@b.do', locale, plan: 'hogar', spaceLabel: 'Casa', endsAt: '2026-11-28T15:00:00.000Z', url: 'https://x.test' });
+      expect(email.subject).toContain('Hogar');
+    }
+  });
+});
+
 describe('account deletion emails (US-068)', () => {
   it('the first step says when, and how to cancel', () => {
     const email = renderEmail({ kind: 'account-deletion-scheduled', to: 'maria@example.com', locale: 'es', scheduledFor: '2026-11-28T15:00:00.000Z', cancelUrl: 'https://app.ufe.test/cuenta/eliminar' });
@@ -158,6 +172,7 @@ describe('punctuation', () => {
       expiresAt: evening,
     },
     { kind: 'account-deletion-scheduled' as const, to: 'a@b.do', scheduledFor: evening, cancelUrl: 'https://x.test/c' },
+    { kind: 'trial-ending' as const, to: 'a@b.do', plan: 'negocio' as const, spaceLabel: 'Colmado', endsAt: evening, url: 'https://x.test/p' },
     { kind: 'account-deleted' as const, to: 'a@b.do', deletedAt: evening, retained: [...RETAINED_AFTER_DELETION], retentionYears: 10 },
   ];
 
