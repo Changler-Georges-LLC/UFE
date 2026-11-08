@@ -3232,7 +3232,7 @@
     },
     "trial": "Prueba de {plan}: te quedan {days} días. Después sigues en Gratis con todo lo tuyo.",
     "trialLastDay": "Prueba de {plan}: hoy es el último día. Después sigues en Gratis con todo lo tuyo.",
-    "preview": "Esto es parte de {plan}. Todo lo que ya registraste está aquí para ver y exportar; para agregar más, hace falta el plan.",
+    "preview": "Esto es parte de {plan}, y este espacio está en Gratis: todo lo que ya registraste está aquí para ver y exportar, pero no se puede agregar ni cambiar hasta activar el plan.",
     "see": "Ver el plan",
     "statusTrial": "Estás probando {plan} sin tarjeta, hasta el {date}. Después pasas a Gratis: nada se borra y no se cobra nada.",
     "statusFree": "Estás en Gratis. Lo que registraste con {plan} sigue aquí, para ver y exportar.",
@@ -3272,7 +3272,30 @@
       "resume": "Seguir con el plan",
       "error": "No se pudo completar. Intenta de nuevo."
     },
-    "statusActive": "Tienes {plan}, pagado hasta el {date}."
+    "statusActive": "Tienes {plan}, pagado hasta el {date}.",
+    "keptTitle": "Lo que ya tenías con {plan}, sigue aquí",
+    "keptLine": "{what}: {n}",
+    "keptHelp": "Todo se puede ver y exportar. No se borra nada; lo que no se puede es agregar más de esto hasta activar el plan.",
+    "membersNote": "Hay {n} personas más en este espacio. Siguen viendo lo que ya estaba; en Gratis no se puede invitar a nadie más. Si quieres, puedes quitar miembros desde Miembros.",
+    "kinds": {
+      "sales": "Ventas",
+      "customers": "Clientes",
+      "supplier_bills": "Facturas de proveedores",
+      "suppliers": "Proveedores",
+      "items": "Artículos",
+      "petty_cash_funds": "Cajas chicas",
+      "reconciliations": "Conciliaciones",
+      "period_closes": "Cierres de mes",
+      "import_batches": "Importaciones",
+      "statement_imports": "Estados de cuenta",
+      "attachments": "Documentos",
+      "budgets": "Presupuestos",
+      "goals": "Metas",
+      "assets": "Bienes",
+      "dependents": "Dependientes",
+      "member_advances": "Adelantos de miembros",
+      "member_contributions": "Aportes"
+    }
   },
   "pricing": {
     "back": "← Volver",

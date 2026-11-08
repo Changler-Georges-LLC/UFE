@@ -2611,3 +2611,8 @@ progress {
 .disclosure label {
   font-weight: 500;
 }
+
+/* US-078: on Gratis, a gated page's forms are read-only — and look it. */
+form[inert] {
+  opacity: 0.55;
+}
