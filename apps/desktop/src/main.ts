@@ -1,0 +1,81 @@
+import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent, session, shell } from 'electron';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { appOrigin, CHANNELS, mayOpenExternally, safeFileName, staysInApp } from './policy';
+
+/**
+ * US-071 / FR-141: the desktop program for the owner who works alone — the production web app in its
+ * own window, unmodified. It holds no business logic and no database (FR-143); what only a desktop can
+ * do is reached through the adapter in preload.ts, and each of those has a web behaviour too (FR-142).
+ */
+const ORIGIN = appOrigin(process.env.UFE_URL, app.isPackaged);
+
+/** Only the app's own pages may use the adapter. */
+function fromApp(event: IpcMainInvokeEvent): boolean {
+  return staysInApp(ORIGIN, event.senderFrame?.url ?? '');
+}
+
+function createWindow(): void {
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 860,
+    minWidth: 900,
+    minHeight: 600,
+    title: 'UFE',
+    backgroundColor: '#F3F4EF',
+    webPreferences: {
+      preload: join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: true,
+    },
+  });
+  // Leaving the app's origin happens in the system browser, never inside this window.
+  win.webContents.on('will-navigate', (event, url) => {
+    if (staysInApp(ORIGIN, url)) return;
+    event.preventDefault();
+    if (mayOpenExternally(url)) void shell.openExternal(url);
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (staysInApp(ORIGIN, url)) return { action: 'allow' };
+    if (mayOpenExternally(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  void win.loadURL(`${ORIGIN}/inicio`);
+}
+
+ipcMain.handle(CHANNELS.info, (event) => (fromApp(event) ? { shell: 'desktop', version: app.getVersion(), platform: process.platform } : null));
+
+/** A file the web app produced (an export, a CSV), saved where the person chooses (FR-142). */
+ipcMain.handle(CHANNELS.saveFile, async (event, name: unknown, data: unknown) => {
+  if (!fromApp(event) || !(data instanceof ArrayBuffer || ArrayBuffer.isView(data))) return { saved: false };
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const options = { defaultPath: join(app.getPath('downloads'), safeFileName(name)) };
+  const choice = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options);
+  if (choice.canceled || !choice.filePath) return { saved: false };
+  const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  await writeFile(choice.filePath, bytes);
+  return { saved: true };
+});
+
+/** AC-13.6: signing out leaves nothing behind — cookies, storage and the HTTP cache are cleared. */
+ipcMain.handle(CHANNELS.signedOut, async (event) => {
+  if (!fromApp(event)) return { cleared: false };
+  await session.defaultSession.clearStorageData();
+  await session.defaultSession.clearCache();
+  return { cleared: true };
+});
+
+app.whenReady().then(() => {
+  // Nothing in the app needs the camera, microphone or location on the desktop.
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
+  createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});

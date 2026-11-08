@@ -1,5 +1,6 @@
 'use client';
 
+import { forgetDevice } from '@/lib/native';
 import type { Locale } from '@ufe/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -79,6 +80,7 @@ export function InvitationCard({ token, invitation, signedInEmail, locale, m, ro
   async function signOut() {
     setBusy('signout');
     await fetch('/v1/auth/session', { method: 'DELETE', credentials: 'same-origin' }).catch(() => null);
+    await forgetDevice();
     router.refresh();
     setBusy(null);
   }

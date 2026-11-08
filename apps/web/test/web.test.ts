@@ -4,6 +4,7 @@ import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
 import { DELETION_ERRORS } from '@/lib/deletion';
 import { defaultPayer, QUICK_CATEGORIES, rankCategories } from '@/lib/capture';
+import { desktop, filenameOf, forgetDevice, saveFile } from '@/lib/native';
 import { parseError, postJson, sendJson } from '@/lib/api';
 import { resetOutcome, retryMinutes, signInProblem } from '@/lib/auth-errors';
 import { format, MESSAGES, resolveLocale } from '@/lib/i18n';
@@ -963,5 +964,42 @@ describe('US-069 a spend in seconds', () => {
     for (const locale of LOCALES) {
       expect(Object.keys(MESSAGES[locale].capture.errors).sort()).toEqual(['amount', 'category', 'generic', 'network', 'payer', 'photoSize', 'photoType']);
     }
+  });
+});
+
+describe('US-071 the adapter: native on the desktop, the web everywhere else', () => {
+  const store = (keys: string[]) => {
+    const data = new Map(keys.map((k) => [k, '1']));
+    return { get length() { return data.size; }, key: (i: number) => [...data.keys()][i] ?? null, removeItem: (k: string) => void data.delete(k), data };
+  };
+
+  it('AC-13.2: without the shell there is no adapter, and the web behaviour is what happens', async () => {
+    expect(desktop({})).toBeNull();
+    // A half-present adapter is not trusted either.
+    expect(desktop({ ufeNative: { info: async () => null } })).toBeNull();
+    const s = store(['ufe.capture.payer.s1', 'ufe.other', 'tema']);
+    await forgetDevice({ localStorage: s });
+    expect([...s.data.keys()]).toEqual(['tema']);
+  });
+
+  it('in the shell, files go through its save dialog and sign-out clears its whole store', async () => {
+    const calls: string[] = [];
+    const ufeNative = {
+      info: async () => ({ shell: 'desktop' as const, version: '1.0.0', platform: 'darwin' }),
+      saveFile: async (name: string, data: ArrayBuffer) => (calls.push(`save:${name}:${data.byteLength}`), { saved: true }),
+      signedOut: async () => (calls.push('cleared'), { cleared: true }),
+    };
+    expect(desktop({ ufeNative })).not.toBeNull();
+    expect(await saveFile('ufe-todo.zip', new Blob(['abc']), { ufeNative })).toBe('saved');
+    await forgetDevice({ ufeNative, localStorage: store(['ufe.x']) });
+    expect(calls).toEqual(['save:ufe-todo.zip:3', 'cleared']);
+    const cancelled = { ...ufeNative, saveFile: async () => ({ saved: false }) };
+    expect(await saveFile('a.csv', new Blob(['x']), { ufeNative: cancelled })).toBe('cancelled');
+  });
+
+  it('names a download as the server suggests', () => {
+    expect(filenameOf('attachment; filename="ufe-business-colmado-2026-11-14.zip"', 'x.zip')).toBe('ufe-business-colmado-2026-11-14.zip');
+    expect(filenameOf("attachment; filename*=UTF-8''Factura%20%C3%91.pdf", 'x')).toBe('Factura Ñ.pdf');
+    expect(filenameOf(null, 'entries.csv')).toBe('entries.csv');
   });
 });

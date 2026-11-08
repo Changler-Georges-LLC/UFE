@@ -2,6 +2,8 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
+  # US-071: Electron fetches its binary on install (skipped in CI and Docker with ELECTRON_SKIP_BINARY_DOWNLOAD).
+  electron: true
   '@swc/core': true
   esbuild: true
   msgpackr-extract: true

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build", "@ufe/web#test", "@ufe/web#build"],
+      "outputs": ["dist/**"]
+    }
+  }
+}
