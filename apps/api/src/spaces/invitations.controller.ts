@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { InvitationsService, InvitationView, MemberView } from './invitations.service';
+import { Requires } from '../commercial/requires';
 
 export const InviteSchema = z.object({
   email: z.string().trim().pipe(z.email().max(254)),
@@ -18,6 +19,7 @@ export class InvitationsController {
   constructor(private readonly invitations: InvitationsService) {}
 
   /** POST /v1/spaces/:id/invitations — invite a member with a role; grants nothing until accepted. */
+  @Requires('members')
   @Post('invitations')
   @HttpCode(HttpStatus.CREATED)
   async invite(

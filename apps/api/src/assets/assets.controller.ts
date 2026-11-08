@@ -6,6 +6,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { ASSET_CATEGORIES, VALUATION_BASES } from '../db/schema';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import { AssetRegister, AssetsService, AssetView } from './assets.service';
+import { Requires } from '../commercial/requires';
 
 /** Zero is a real valuation (worthless, said so); it is not the same as having none. */
 const ValuationAmount = z.string().regex(/^(0|[1-9][0-9]{0,15})$/);
@@ -49,6 +50,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
 /** US-031: the asset register and its dated valuations. */
+@Requires('assets')
 @Controller('spaces/:id/assets')
 export class AssetsController {
   constructor(private readonly assets: AssetsService) {}

@@ -3220,5 +3220,42 @@
   },
   "desktop": {
     "tooLarge": "“{name}” is too large to upload."
+  },
+  "plans": {
+    "title": "This space's plan",
+    "names": {
+      "gratis": "Gratis",
+      "personal": "Personal",
+      "hogar": "Hogar",
+      "negocio": "Negocio"
+    },
+    "trial": "{plan} trial: {days} days left. Afterwards you stay on Gratis with everything that is yours.",
+    "trialLastDay": "{plan} trial: today is the last day. Afterwards you stay on Gratis with everything that is yours.",
+    "preview": "This is part of {plan}. Everything you already recorded is here to see and export; adding more needs the plan.",
+    "see": "See the plan",
+    "statusTrial": "You are trying {plan} without a card, until {date}. Then you move to Gratis: nothing is deleted and nothing is charged.",
+    "statusFree": "You are on Gratis. What you recorded with {plan} is still here, to see and export.",
+    "unlocksTitle": "What {plan} adds in this space",
+    "neverTitle": "Always free, on any plan",
+    "noCard": "The trial asks for no card. Prices and how to pay are shown before any purchase.",
+    "capabilities": {
+      "imports": "Import files and copy your notebook",
+      "documents": "Keep receipts and documents",
+      "budgets": "Budgets",
+      "goals": "Goals",
+      "assets": "Assets and net worth",
+      "dependents": "Dependents",
+      "members": "Invite other people",
+      "household": "Shared bills, contributions and advances",
+      "business": "Sales, purchases, inventory, petty cash, reconciliation and month close"
+    },
+    "never": {
+      "export": "Export everything",
+      "deletion": "Delete your account",
+      "security": "Account security",
+      "audit": "Change history",
+      "available_money": "Real available",
+      "year_review": "The year so far"
+    }
   }
 }

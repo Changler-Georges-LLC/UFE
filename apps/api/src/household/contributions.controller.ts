@@ -5,6 +5,7 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import { ContributionMonth, ContributionsService, ContributionView } from './contributions.service';
+import { Requires } from '../commercial/requires';
 
 export const ContributionSchema = z.object({
   memberUserId: z.uuid().optional(),
@@ -22,6 +23,7 @@ export class MonthQueryDto extends createZodDto(MonthQuerySchema) {}
 const SpaceId = new ParseUUIDPipe({ version: '4' });
 
 /** US-036: what members put into the household — never its income. */
+@Requires('household')
 @Controller('spaces/:id/contributions')
 export class ContributionsController {
   constructor(private readonly contributions: ContributionsService) {}

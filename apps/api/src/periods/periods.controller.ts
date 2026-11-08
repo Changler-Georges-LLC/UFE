@@ -8,6 +8,7 @@ import { ChangeView, CloseChecklist, CloseService, CloseView, StatementsView } f
 import { RolloverService, RolloverView } from './rollover.service';
 import { MonthSummary, SummaryService } from './summary.service';
 import { YearReview, YearReviewService } from './year-review.service';
+import { Requires } from '../commercial/requires';
 
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 const MonthQuery = z.object({ month: Month.optional() });
@@ -70,6 +71,7 @@ export class PeriodsController {
   }
 
   /** FR-109: snapshot the statements and lock the month. */
+  @Requires('business')
   @Post('closes')
   @HttpCode(HttpStatus.CREATED)
   async close(
@@ -88,6 +90,7 @@ export class PeriodsController {
   }
 
   /** US-055 / FR-110: owner only, with a reason; the original snapshot stays as it was. */
+  @Requires('business')
   @Post('closes/:closeId/reopen')
   @HttpCode(HttpStatus.OK)
   async reopen(

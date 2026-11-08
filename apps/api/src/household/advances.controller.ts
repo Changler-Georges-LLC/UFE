@@ -5,6 +5,7 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import { AdvancesService, MemberBalance } from './advances.service';
+import { Requires } from '../commercial/requires';
 
 export const AdvanceSchema = z.object({
   categoryAccountId: z.uuid(),
@@ -25,6 +26,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
 /** US-035: household bills paid by a member, and the household paying them back. */
+@Requires('household')
 @Controller('spaces/:id/member-advances')
 export class AdvancesController {
   constructor(private readonly advances: AdvancesService) {}

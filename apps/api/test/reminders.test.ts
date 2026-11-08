@@ -72,7 +72,7 @@ describe('US-027 what is coming due, before it is late', () => {
     });
     const res = await run();
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ emails: 1, items: 4 });
+    expect(res.json()).toEqual({ emails: 1, items: 4, trialReminders: 0 });
     const [mail] = digests();
     expect(mail).toMatchObject({
       to: 'marta@example.com',
@@ -115,7 +115,7 @@ describe('US-027 what is coming due, before it is late', () => {
       await s.post('obligations', { kind: 'one_off', payee: 'Colegio', amountMinor: '500000', startsOn: '2026-11-16' })
     ).json().obligation;
     await s.post(`obligations/${bill.id}/instances/2026-11-16/mark-paid`, {});
-    expect((await run()).json()).toEqual({ emails: 0, items: 0 });
+    expect((await run()).json()).toEqual({ emails: 0, items: 0, trialReminders: 0 });
     expect(digests()).toHaveLength(0);
   });
 
@@ -151,7 +151,7 @@ describe('US-027 what is coming due, before it is late', () => {
       s.cookie,
       { 'idempotency-key': freshKey() },
     );
-    expect((await run()).json()).toEqual({ emails: 2, items: 2 });
+    expect((await run()).json()).toEqual({ emails: 2, items: 2, trialReminders: 0 });
     const sent = digests().map((d) => (d.kind === 'obligations-due' ? [d.to, d.spaceLabel] : []));
     expect(sent).toEqual(
       expect.arrayContaining([

@@ -3220,5 +3220,42 @@
   },
   "desktop": {
     "tooLarge": "«{name}» es demasiado grande para subirlo."
+  },
+  "plans": {
+    "title": "Plan de este espacio",
+    "names": {
+      "gratis": "Gratis",
+      "personal": "Personal",
+      "hogar": "Hogar",
+      "negocio": "Negocio"
+    },
+    "trial": "Prueba de {plan}: te quedan {days} días. Después sigues en Gratis con todo lo tuyo.",
+    "trialLastDay": "Prueba de {plan}: hoy es el último día. Después sigues en Gratis con todo lo tuyo.",
+    "preview": "Esto es parte de {plan}. Todo lo que ya registraste está aquí para ver y exportar; para agregar más, hace falta el plan.",
+    "see": "Ver el plan",
+    "statusTrial": "Estás probando {plan} sin tarjeta, hasta el {date}. Después pasas a Gratis: nada se borra y no se cobra nada.",
+    "statusFree": "Estás en Gratis. Lo que registraste con {plan} sigue aquí, para ver y exportar.",
+    "unlocksTitle": "Lo que {plan} agrega en este espacio",
+    "neverTitle": "Siempre gratis, en cualquier plan",
+    "noCard": "La prueba no pide tarjeta. Los precios y cómo pagar se muestran antes de cualquier compra.",
+    "capabilities": {
+      "imports": "Importar archivos y pasar tu cuaderno",
+      "documents": "Guardar recibos y documentos",
+      "budgets": "Presupuestos",
+      "goals": "Metas",
+      "assets": "Bienes y patrimonio",
+      "dependents": "Dependientes",
+      "members": "Invitar a otras personas",
+      "household": "Pagos compartidos, aportes y adelantos del hogar",
+      "business": "Ventas, compras, inventario, caja chica, conciliación y cierre del mes"
+    },
+    "never": {
+      "export": "Exportar todo",
+      "deletion": "Eliminar tu cuenta",
+      "security": "Seguridad de tu cuenta",
+      "audit": "Historial de cambios",
+      "available_money": "Disponible real",
+      "year_review": "El año hasta hoy"
+    }
   }
 }

@@ -7,6 +7,7 @@ import { AppError } from '../common/errors';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import type { Commitments } from './commitments';
 import { GoalAction, GoalsService, GoalView } from './goals.service';
+import { Requires } from '../commercial/requires';
 
 const Months = z.number().int().min(1).max(24);
 
@@ -46,6 +47,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const GoalId = new ParseUUIDPipe({ version: '4' });
 
 /** US-028: goals with a target and a date, and everything that happens to them. */
+@Requires('goals')
 @Controller('spaces/:id/goals')
 export class GoalsController {
   constructor(private readonly goals: GoalsService) {}

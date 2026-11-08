@@ -145,6 +145,17 @@ export function renderEmail(job: EmailJob): RenderedEmail {
         html: layout([body, c.notYou], { label: c.button, url: job.forgotUrl }, [m.signature]),
       };
     }
+    case 'trial-ending': {
+      const t = m.trialEnding;
+      const plan = t.plans[job.plan];
+      const body = t.body(plan, job.spaceLabel, formatWhen(m.intlLocale, job.endsAt));
+      return {
+        to: job.to,
+        subject: t.subject(plan, job.spaceLabel),
+        text: [body, '', t.after, '', `${t.button}: ${job.url}`, '', m.signature].join('\n'),
+        html: layout([body, t.after], { label: t.button, url: job.url }, [m.signature]),
+      };
+    }
     case 'account-deletion-scheduled': {
       const d = m.deletionScheduled;
       const body = d.body(formatWhen(m.intlLocale, job.scheduledFor));

@@ -7,6 +7,7 @@ import { Database, DB } from '../db/database';
 import { unzip, ZipFile, ZipFormatError } from '../documents/zip';
 import { SpacesService } from '../spaces/spaces.service';
 import { ExportService, TableInfo } from './export.service';
+import { startTrial } from '../commercial/entitlements.service';
 
 /** What an upload may be, packed and unpacked: a full space of documents (FR-130) with room to spare. */
 export const MAX_RESTORE_BYTES = 300 * 1024 * 1024;
@@ -18,13 +19,13 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
  * Who belongs and who was asked: the person restoring becomes the only member, so these start anew.
  * The audit trail too: the restore writes its own (US-067), naming who restored and when.
  */
-const SKIP = new Set(['memberships', 'invitations', 'access_audit', 'audit_events']);
+const SKIP = new Set(['memberships', 'invitations', 'access_audit', 'audit_events', 'space_plans']);
 /** Closing a month locks it, so closes go in after every entry they cover. */
 const LAST = ['period_closes'];
 /** Text kept byte for byte: a close's snapshot is checked against its hash (FR-112), so its old ids stay. */
 const VERBATIM: Record<string, string[]> = { period_closes: ['statements'] };
 /** What a personal space holds before anything is recorded in it. */
-const FRESH_ALLOWED = new Set(['accounts', 'memberships', 'onboarding_progress', 'due_reminders', 'audit_events']);
+const FRESH_ALLOWED = new Set(['accounts', 'memberships', 'onboarding_progress', 'due_reminders', 'audit_events', 'space_plans']);
 
 interface Manifest {
   format: string;
@@ -192,6 +193,8 @@ export class RestoreService {
       `);
       spaceId = (created.rows[0] as { id: string }).id;
       await tx.execute(sql`insert into memberships (space_id, user_id, role, created_at) values (${spaceId}, ${userId}, 'owner', ${now})`);
+      // E14: a restored space is a new space, with the same trial any new space gets; its plan is not copied.
+      await startTrial(tx, spaceId, s.kind, now);
     }
 
     // Every id in the archive gets a new one; the space is the new space; whoever acted is now you.

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { CurrentSession, Public } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { RemindersService } from './reminders.service';
+import { EntitlementsService } from '../commercial/entitlements.service';
 
 export const PreferencesSchema = z.object({ dueReminders: z.boolean() });
 export class PreferencesDto extends createZodDto(PreferencesSchema) {}
@@ -27,14 +28,19 @@ export class PreferencesController {
 /** Routes the worker calls, never the browser: no session, a shared token instead. */
 @Controller('internal')
 export class InternalController {
-  constructor(private readonly reminders: RemindersService) {}
+  constructor(
+    private readonly reminders: RemindersService,
+    private readonly entitlements: EntitlementsService,
+  ) {}
 
   /** POST /v1/internal/reminders/run — the daily coming-due run (US-027). */
   @Public()
   @Post('reminders/run')
   @HttpCode(HttpStatus.OK)
-  async run(@Headers('x-internal-token') token: string | undefined): Promise<{ emails: number; items: number }> {
+  async run(@Headers('x-internal-token') token: string | undefined): Promise<{ emails: number; items: number; trialReminders: number }> {
     this.reminders.assertInternal(token);
-    return this.reminders.run();
+    const sent = await this.reminders.run();
+    // US-074 / FR-156: the trial's one reminder rides the same daily run.
+    return { ...sent, trialReminders: await this.entitlements.remindTrials() };
   }
 }

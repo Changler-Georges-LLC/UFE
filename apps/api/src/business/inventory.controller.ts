@@ -6,6 +6,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { ADJUSTMENT_REASONS, ITEM_KINDS } from '../db/schema';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { InventoryService, ItemView, MovementView, StockView } from './inventory.service';
+import { Requires } from '../commercial/requires';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
 const Minor = z.string().regex(/^(0|[1-9][0-9]{0,15})$/);
@@ -46,6 +47,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
 /** US-047: a business's items, its stock on hand and what it cost. */
+@Requires('business')
 @Controller('spaces/:id/items')
 export class InventoryController {
   constructor(private readonly inventory: InventoryService) {}

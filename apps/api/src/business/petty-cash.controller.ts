@@ -5,6 +5,7 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { FundView, PettyCashMovementView, PettyCashService } from './petty-cash.service';
+import { Requires } from '../commercial/requires';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
 const Positive = z.string().regex(/^[1-9][0-9]{0,15}$/);
@@ -36,6 +37,7 @@ const SpaceId = new ParseUUIDPipe({ version: '4' });
 const Uuid = new ParseUUIDPipe({ version: '4' });
 
 /** US-049 / FR-099: petty-cash funds — the float, what is paid from it, and its top-ups. Counts are cash counts. */
+@Requires('business')
 @Controller('spaces/:id/petty-cash')
 export class PettyCashController {
   constructor(private readonly pettyCash: PettyCashService) {}
