@@ -39,8 +39,11 @@ export interface SubscriptionView {
   catalogueVersion: number;
   acknowledged: string[];
   createdAt: string;
-  /** No payment provider is connected yet: nothing has been or can be charged. */
-  paymentConnected: false;
+  /** US-076: the fortnight's charge days, the first day paid for, how far it is paid, and the card. */
+  anchor: string | null;
+  startsOn: string | null;
+  paidThrough: string | null;
+  card: { brand: string; last4: string } | null;
 }
 
 /**
@@ -156,6 +159,9 @@ function toView(r: typeof subscriptions.$inferSelect): SubscriptionView {
     catalogueVersion: r.catalogueVersion,
     acknowledged: r.consent.acknowledged,
     createdAt: r.createdAt.toISOString(),
-    paymentConnected: false,
+    anchor: r.anchor,
+    startsOn: r.startsOn,
+    paidThrough: r.paidThrough,
+    card: r.mandate ? { brand: r.mandate.brand, last4: r.mandate.last4 } : null,
   };
 }

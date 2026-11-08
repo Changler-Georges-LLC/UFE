@@ -26,6 +26,11 @@ const EnvSchema = z.object({
   INTERNAL_TOKEN: z.string().min(16).optional(),
   /** US-068 / FR-137: days between asking for an account deletion and carrying it out. */
   DELETION_DELAY_DAYS: z.coerce.number().int().min(1).max(90).default(14),
+  /**
+   * US-076: who charges cards. 'fake' never moves money (development, tests); 'none' refuses to take a
+   * card at all. A real processor is added as its own value when one is chosen.
+   */
+  PAYMENT_PROVIDER: z.enum(['none', 'fake']).optional(),
   /** How many days ahead "coming due" looks. */
   REMINDER_DAYS_AHEAD: z.coerce.number().int().min(0).max(30).default(3),
 });

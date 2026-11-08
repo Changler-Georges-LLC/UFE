@@ -5,15 +5,24 @@ import { SpacesModule } from '../spaces/spaces.module';
 import { CatalogueService } from './catalogue.service';
 import { EntitlementGuard } from './entitlement.guard';
 import { EntitlementsService } from './entitlements.service';
-import { PlansController, SpacePlanController, SubscriptionController } from './plans.controller';
+import { BillingController, PlansController, SpacePlanController, SubscriptionController } from './plans.controller';
+import { BillingService } from './billing.service';
+import { FakePaymentProvider, NoPaymentProvider, PaymentProvider } from './payment-provider';
+import { ENV, Env } from '../config/env';
 import { CheckoutService } from './checkout.service';
 
 /** E14: plans, trials and the entitlement gate. Global, so any service can start a trial. */
 @Global()
 @Module({
   imports: [SpacesModule, MailModule],
-  controllers: [PlansController, SpacePlanController, SubscriptionController],
-  providers: [CatalogueService, EntitlementsService, CheckoutService, { provide: APP_GUARD, useClass: EntitlementGuard }],
-  exports: [EntitlementsService],
+  controllers: [PlansController, SpacePlanController, SubscriptionController, BillingController],
+  providers: [
+    CatalogueService,
+    EntitlementsService,
+    CheckoutService,
+    BillingService,
+    // US-076: a pretend provider in development and tests; in production, none until a real one is chosen.
+    { provide: PaymentProvider, inject: [ENV], useFactory: (env: Env) => ((env.PAYMENT_PROVIDER ?? (env.NODE_ENV === 'production' ? 'none' : 'fake')) === 'fake' ? new FakePaymentProvider() : new NoPaymentProvider()) }, { provide: APP_GUARD, useClass: EntitlementGuard }],
+  exports: [EntitlementsService, BillingService],
 })
 export class CommercialModule {}

@@ -82,7 +82,7 @@ describe('US-075 the price, the cadences, the renewal and the way out — before
     // All four: it completes — and records what was agreed, and that it was.
     const done = await checkout(b.cookie, b.id, o.id, [...DISCLOSURES], { 'x-request-id': 'checkout-0000-test' });
     expect(done.statusCode).toBe(201);
-    expect(done.json().subscription).toMatchObject({ plan: 'negocio', cadence: 'anual', method: 'transfer', amountMinor: '990000', status: 'awaiting_payment', catalogueVersion: 1, acknowledged: [...DISCLOSURES], paymentConnected: false });
+    expect(done.json().subscription).toMatchObject({ plan: 'negocio', cadence: 'anual', method: 'transfer', amountMinor: '990000', status: 'awaiting_payment', catalogueVersion: 1, acknowledged: [...DISCLOSURES], card: null, paidThrough: null });
     const consent = ((await t.db.execute(sql`select consent from subscriptions`)).rows[0] as { consent: { requestId: string; at: string } }).consent;
     expect(consent).toMatchObject({ requestId: 'checkout-0000-test', at: '2026-11-14T15:00:00.000Z' });
     // One subscription per space.
@@ -119,7 +119,7 @@ describe('US-075 the price, the cadences, the renewal and the way out — before
     const b = await business();
     const o = (await offer(b.cookie, b.id, 'mensual', 'card')).json().offer;
     await checkout(b.cookie, b.id, o.id, [...DISCLOSURES]);
-    expect((await request('GET', `/v1/spaces/${b.id}/subscription`, undefined, b.cookie)).json().subscription).toMatchObject({ status: 'awaiting_payment', paymentConnected: false });
+    expect((await request('GET', `/v1/spaces/${b.id}/subscription`, undefined, b.cookie)).json().subscription).toMatchObject({ status: 'awaiting_payment', card: null });
     expect((await request('GET', `/v1/spaces/${b.id}/plan`, undefined, b.cookie)).json().plan).toMatchObject({ status: 'trial', plan: 'negocio' });
   });
 });

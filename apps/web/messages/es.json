@@ -3340,6 +3340,39 @@
       "trimestral": "cada tres meses",
       "semestral": "cada seis meses",
       "anual": "cada año"
+    },
+    "card": {
+      "title": "Tu tarjeta y cuándo se cobra",
+      "anchorLabel": "¿Cuándo te entra el dinero?",
+      "anchors": {
+        "payday": "El 15 y el último día del mes",
+        "start": "El 1 y el 16"
+      },
+      "whenTitle": "Los próximos cobros",
+      "prorated": "Solo los días hasta el {until}",
+      "period": "Cubre hasta el {until}",
+      "first": "El primer día pagado es el {date}: hasta entonces sigue tu prueba.",
+      "notConnected": "El pago con tarjeta todavía no está conectado: no se puede cobrar nada por ahora.",
+      "testMode": "Modo de prueba: estas tarjetas no son reales y no se mueve dinero.",
+      "testOk": "Usar tarjeta de prueba que funciona",
+      "testDecline": "Usar tarjeta de prueba que se rechaza",
+      "onFile": "Tarjeta: {brand} terminada en {last4}.",
+      "paidThrough": "Pagado hasta el {date}.",
+      "pastDue": "El último cobro no pasó. Revisa tu tarjeta.",
+      "historyTitle": "Cobros",
+      "statuses": {
+        "pending": "En proceso",
+        "succeeded": "Cobrado",
+        "failed": "Rechazado"
+      },
+      "errors": {
+        "card_rejected": "La tarjeta no fue aceptada.",
+        "payments_unavailable": "El pago con tarjeta todavía no está conectado.",
+        "not_card": "Este pedido se paga por transferencia, no con tarjeta.",
+        "no_order": "No hay un pedido esperando pago.",
+        "generic": "No se pudo agregar la tarjeta. Intenta de nuevo."
+      },
+      "firstToday": "Tu prueba ya terminó: el primer cobro es hoy, solo por los días hasta el próximo día de cobro."
     }
   }
 }
