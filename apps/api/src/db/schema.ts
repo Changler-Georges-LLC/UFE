@@ -2987,3 +2987,52 @@ export const promotions = pgTable('promotions', {
   endsOn: date('ends_on').notNull(),
   createdAt: timestamptz('created_at').notNull(),
 });
+
+export const GUIDANCE_CATEGORIES = ['registration', 'invoicing', 'contributions', 'complaints', 'common_errors'] as const;
+export type GuidanceCategory = (typeof GUIDANCE_CATEGORIES)[number];
+export const GUIDANCE_AUDIENCES = ['individual', 'household', 'informal_business', 'formal_business'] as const;
+export type GuidanceAudience = (typeof GUIDANCE_AUDIENCES)[number];
+
+/**
+ * US-081 / FR-165–FR-167: a plain-language explanation of a Dominican process — what it is, which
+ * institution, which documents, which steps, for whom, and what it does not cover. Each version is
+ * its own row: a published version is never edited, a correction is a new version. It reaches anyone
+ * only once published, and publishing needs a source and a named reviewer.
+ */
+export const guidanceArticles = pgTable(
+  'guidance_articles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: text('slug').notNull(),
+    version: integer('version').notNull(),
+    category: text('category').$type<GuidanceCategory>().notNull(),
+    audiences: text('audiences').array().$type<GuidanceAudience[]>().notNull(),
+    locale: text('locale').notNull().default('es'),
+    title: text('title').notNull(),
+    summary: text('summary').notNull(),
+    institution: jsonb('institution').$type<{ name: string; url: string | null }>().notNull(),
+    documents: jsonb('documents').$type<string[]>().notNull(),
+    steps: jsonb('steps').$type<string[]>().notNull(),
+    limitations: text('limitations').notNull(),
+    sources: jsonb('sources').$type<{ title: string; url: string }[]>().notNull(),
+    status: text('status').$type<'draft' | 'published' | 'withdrawn'>().notNull().default('draft'),
+    reviewerName: text('reviewer_name'),
+    reviewerRole: text('reviewer_role'),
+    /** FR-166: when a reviewer last checked it against its sources. */
+    verifiedOn: date('verified_on'),
+    /** AC-15.2: past this day it is stale — shown degraded, and nothing may calculate from it. */
+    reviewDue: date('review_due'),
+    publishedAt: timestamptz('published_at'),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('guidance_articles_slug_version').on(t.slug, t.version),
+    check('guidance_articles_category_known', sql`${t.category} in ('registration', 'invoicing', 'contributions', 'complaints', 'common_errors')`),
+    check('guidance_articles_status_known', sql`${t.status} in ('draft', 'published', 'withdrawn')`),
+    // FR-167, in the database too: nothing is published without a source and a named reviewer.
+    check(
+      'guidance_articles_publishable',
+      sql`${t.status} = 'draft' or (jsonb_array_length(${t.sources}) > 0 and ${t.reviewerName} is not null and btrim(${t.reviewerName}) <> '' and ${t.verifiedOn} is not null and ${t.reviewDue} is not null)`,
+    ),
+  ],
+);

@@ -2616,3 +2616,28 @@ progress {
 form[inert] {
   opacity: 0.55;
 }
+
+/* US-081: guidance is education — labelled so — and a stale guide looks it. */
+.treatment {
+  display: inline-block;
+  align-self: start;
+  justify-self: start;
+  width: fit-content;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.treatment-education {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+.guide-stale .card,
+.guide-stale.entry-row {
+  opacity: 0.6;
+  filter: grayscale(0.6);
+}
+.guide-steps {
+  padding-left: 20px;
+}

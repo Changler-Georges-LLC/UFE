@@ -2,6 +2,7 @@ import { CADENCES, CAPABILITIES, CAPABILITY_KINDS, type Capability, DENOMINATION
 import { NAV } from '@/lib/nav';
 import { PAGE_CAPABILITY, previewOn } from '@/lib/plans';
 import { ANCHORS, CARD_ERRORS, CHECKOUT_ERRORS } from '@/lib/pricing';
+import { GUIDANCE_AUDIENCES, GUIDANCE_CATEGORIES } from '@/lib/guidance';
 import { describe, expect, it } from 'vitest';
 import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
@@ -1122,6 +1123,17 @@ describe('US-075 the price page and checkout', () => {
       expect(Object.keys(t.card.anchors).sort()).toEqual([...ANCHORS].sort());
       expect(Object.keys(t.card.errors).sort()).toEqual([...CARD_ERRORS, 'generic'].sort());
       expect(Object.keys(t.card.statuses).sort()).toEqual(['failed', 'pending', 'succeeded']);
+    }
+  });
+});
+
+describe('US-081 guidance on the page', () => {
+  it('names every category and audience, in every language, and says it is education', () => {
+    for (const locale of LOCALES) {
+      const g = MESSAGES[locale].guidance;
+      expect(Object.keys(g.categories)).toEqual([...GUIDANCE_CATEGORIES]);
+      expect(Object.keys(g.audiences)).toEqual([...GUIDANCE_AUDIENCES]);
+      expect(g.stale).toContain('{date}');
     }
   });
 });

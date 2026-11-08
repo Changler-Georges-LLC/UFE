@@ -82,6 +82,10 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     ],
   },
   {
+    group: 'learn',
+    items: [{ key: 'guides', href: '/guias' }],
+  },
+  {
     group: 'settings',
     items: [
       { key: 'members', href: (s) => `/espacios/${s.id}/miembros`, when: manager },
