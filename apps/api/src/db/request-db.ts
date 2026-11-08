@@ -24,20 +24,33 @@ export interface RequestConnection {
 export abstract class DbConnector {
   /** For work outside any request (start-up). It never sees a private account. */
   abstract readonly root: Database;
-  /** A connection for one request, answering as `userId`. */
-  abstract connect(userId: string | null): Promise<RequestConnection>;
+  /** A connection for one request, answering as `userId`; who acts and which request, for the audit trail. */
+  abstract connect(userId: string | null, context?: AuditContext): Promise<RequestConnection>;
   /**
    * A connection answering as `target` for a stretch of the request: null is the household's view
    * (FR-072) — no member's private account, and no entry that touches one.
    */
-  abstract answeringAs(current: RequestConnection, currentUser: string | null, target: string | null): Promise<RequestConnection>;
+  abstract answeringAs(current: RequestConnection, currentUser: string | null, target: string | null, context?: AuditContext): Promise<RequestConnection>;
   abstract close(): Promise<void>;
+}
+
+/**
+ * US-067 / FR-135: who is acting and in which request. Unlike `app.user_id`, this never changes while a
+ * request computes something as the household, so the audit trail always names the person.
+ */
+export interface AuditContext {
+  actorId: string | null;
+  requestId: string | null;
 }
 
 interface Scope {
   connection: RequestConnection;
   userId: string | null;
+  context: AuditContext;
 }
+
+const contextSql = (c: AuditContext | undefined) =>
+  sql`select set_config('app.actor_id', ${c?.actorId ?? ''}, false), set_config('app.request_id', ${c?.requestId ?? ''}, false)`;
 
 const scopes = new AsyncLocalStorage<Scope>();
 
@@ -58,7 +71,9 @@ export class RequestDbInterceptor implements NestInterceptor {
   constructor(@Inject(DbConnector) private readonly connector: DbConnector) {}
 
   intercept(ctx: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const userId = ctx.switchToHttp().getRequest<AuthedRequest>().auth?.user.id ?? null;
+    const request = ctx.switchToHttp().getRequest<AuthedRequest & { id?: string }>();
+    const userId = request.auth?.user.id ?? null;
+    const context: AuditContext = { actorId: userId, requestId: typeof request.id === 'string' ? request.id : null };
     return new Observable((subscriber) => {
       let connection: RequestConnection | undefined;
       let inner: { unsubscribe(): void } | undefined;
@@ -68,10 +83,10 @@ export class RequestDbInterceptor implements NestInterceptor {
         released = true;
         void connection.release();
       };
-      this.connector.connect(userId).then(
+      this.connector.connect(userId, context).then(
         (opened) => {
           connection = opened;
-          scopes.run({ connection, userId }, () => {
+          scopes.run({ connection, userId, context }, () => {
             inner = next.handle().subscribe({
               next: (value) => subscriber.next(value),
               error: (err: unknown) => {
@@ -133,9 +148,9 @@ export class RequestDb {
   private async answeringAs<T>(target: string | null, fn: () => Promise<T>): Promise<T> {
     const scope = scopes.getStore();
     if (!scope) return fn();
-    const connection = await this.connector.answeringAs(scope.connection, scope.userId, target);
+    const connection = await this.connector.answeringAs(scope.connection, scope.userId, target, scope.context);
     try {
-      return await scopes.run({ connection, userId: target }, fn);
+      return await scopes.run({ connection, userId: target, context: scope.context }, fn);
     } finally {
       await connection.release();
     }
@@ -156,17 +171,17 @@ export class PgConnector extends DbConnector {
   constructor(private readonly pool: Pool) {
     super();
     pool.on('connect', (client) => {
-      void client.query("set role ufe_app; select set_config('app.user_id', '', false)");
+      void client.query("set role ufe_app; select set_config('app.user_id', '', false), set_config('app.actor_id', '', false), set_config('app.request_id', '', false)");
     });
     this.root = drizzle(pool, { schema });
   }
 
-  async connect(userId: string | null): Promise<RequestConnection> {
-    return new LazyPgConnection(this.pool, userId);
+  async connect(userId: string | null, context?: AuditContext): Promise<RequestConnection> {
+    return new LazyPgConnection(this.pool, userId, context);
   }
 
-  async answeringAs(_current: RequestConnection, _currentUser: string | null, target: string | null): Promise<RequestConnection> {
-    return new LazyPgConnection(this.pool, target);
+  async answeringAs(_current: RequestConnection, _currentUser: string | null, target: string | null, context?: AuditContext): Promise<RequestConnection> {
+    return new LazyPgConnection(this.pool, target, context);
   }
 
   async close(): Promise<void> {
@@ -182,6 +197,7 @@ class LazyPgConnection implements RequestConnection {
   constructor(
     private readonly pool: Pool,
     private userId: string | null,
+    private readonly context?: AuditContext,
   ) {
     const query = (...args: unknown[]) => this.acquire().then((c) => (c.query as (...a: unknown[]) => Promise<unknown>)(...args));
     this.db = drizzle({ query } as unknown as PoolClient, { schema });
@@ -189,7 +205,11 @@ class LazyPgConnection implements RequestConnection {
 
   private acquire(): Promise<PoolClient> {
     this.client ??= this.pool.connect().then(async (c) => {
-      await c.query("select set_config('app.user_id', $1, false)", [this.userId ?? '']);
+      await c.query("select set_config('app.user_id', $1, false), set_config('app.actor_id', $2, false), set_config('app.request_id', $3, false)", [
+        this.userId ?? '',
+        this.context?.actorId ?? '',
+        this.context?.requestId ?? '',
+      ]);
       return c;
     });
     return this.client;
@@ -205,7 +225,7 @@ class LazyPgConnection implements RequestConnection {
     const c = await this.client;
     this.client = undefined;
     try {
-      await c.query("select set_config('app.user_id', '', false)");
+      await c.query("select set_config('app.user_id', '', false), set_config('app.actor_id', '', false), set_config('app.request_id', '', false)");
       c.release();
     } catch (err) {
       c.release(err as Error);
@@ -224,7 +244,7 @@ export class SingleConnectionConnector extends DbConnector {
     super();
   }
 
-  async connect(userId: string | null): Promise<RequestConnection> {
+  async connect(userId: string | null, context?: AuditContext): Promise<RequestConnection> {
     let unlock!: () => void;
     const turn = new Promise<void>((resolve) => (unlock = resolve));
     const previous = this.queue;
@@ -233,6 +253,7 @@ export class SingleConnectionConnector extends DbConnector {
     const db = this.root;
     await db.execute(sql`set role ufe_app`);
     await db.execute(setUserSql(userId));
+    await db.execute(contextSql(context));
     return {
       db,
       setUser: async (id) => {
@@ -241,6 +262,7 @@ export class SingleConnectionConnector extends DbConnector {
       release: async () => {
         try {
           await db.execute(setUserSql(null));
+          await db.execute(contextSql(undefined));
           await db.execute(sql`reset role`);
         } finally {
           unlock();

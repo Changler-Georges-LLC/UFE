@@ -131,6 +131,11 @@ export default async function SignedInHome({
               <Link href="/exportar" className="btn btn-ghost">
                 {m.exportData.link}
               </Link>
+              {active?.role === 'owner' && (
+                <Link href="/auditoria" className="btn btn-ghost">
+                  {m.audit.link}
+                </Link>
+              )}
               <Link href="/evidencia" className="btn btn-ghost">
                 {m.evidence.link}
               </Link>

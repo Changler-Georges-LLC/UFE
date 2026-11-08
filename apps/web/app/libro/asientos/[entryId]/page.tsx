@@ -56,6 +56,12 @@ export default async function EntryPage({ params }: { params: Promise<{ entryId:
         </p>
         {entry.reversedByEntryId && <p className="hint-text">{t.reversed}</p>}
         {entry.reversesEntryId && <p className="hint-text">{t.reversal}</p>}
+        {/* US-067 / AC-12.3: the owner opens the entry's trail — who created it, when, in which request. */}
+        {space.role === 'owner' && (
+          <p className="hint-text">
+            <Link href={`/auditoria?objeto=${entry.id}`}>{m.audit.entryLink}</Link>
+          </p>
+        )}
       </div>
       <div className="dash-grid">
         <div className="stack-lg">

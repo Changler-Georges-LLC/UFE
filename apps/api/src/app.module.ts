@@ -12,6 +12,7 @@ import { BusinessModule } from './business/business.module';
 import { PettyCashModule } from './business/petty-cash.module';
 import { DocumentsModule } from './documents/documents.module';
 import { ExportModule } from './export/export.module';
+import { AuditModule } from './audit/audit.module';
 import { ImportsModule } from './imports/imports.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { PeriodsModule } from './periods/periods.module';
@@ -25,7 +26,7 @@ import { SpacesModule } from './spaces/spaces.module';
 import { SpendingModule } from './spending/spending.module';
 
 @Module({
-  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule],
+  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

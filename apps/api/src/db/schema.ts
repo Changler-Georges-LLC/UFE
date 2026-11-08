@@ -2702,3 +2702,32 @@ export const attachmentVersions = pgTable(
   (t) => [primaryKey({ columns: [t.attachmentId, t.version] }), check('attachment_versions_positive', sql`${t.version} >= 1`)],
 );
 export type AttachmentVersion = typeof attachmentVersions.$inferSelect;
+
+/**
+ * US-067 / FR-135, FR-136: the audit trail. Written only by the database's own triggers — on every
+ * table holding a space's records — and read only by the space's owner; never changed, never removed
+ * (AC-12.5). Before and after are SHA-256 references to the record, not copies of it. No foreign keys:
+ * the trail outlives what it describes.
+ */
+export const auditEvents = pgTable(
+  'audit_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+    spaceId: uuid('space_id'),
+    actorUserId: uuid('actor_user_id'),
+    requestId: text('request_id'),
+    action: text('action').notNull(),
+    objectTable: text('object_table').notNull(),
+    objectId: uuid('object_id'),
+    beforeHash: text('before_hash'),
+    afterHash: text('after_hash'),
+    changed: text('changed').array(),
+    at: timestamptz('at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('audit_events_space_idx').on(t.spaceId, t.seq),
+    index('audit_events_object_idx').on(t.objectId),
+    check('audit_events_action_known', sql`${t.action} in ('insert', 'update', 'delete')`),
+  ],
+);
