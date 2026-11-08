@@ -2897,6 +2897,9 @@ export const subscriptions = pgTable(
     mandate: jsonb('mandate').$type<{ provider: string; ref: string; brand: string; last4: string }>(),
     /** Access is paid up to (not including) this day. */
     paidThrough: date('paid_through'),
+    /** US-077 / FR-158: cancelled by its owner — no charge from this day on; the plan lasts until it. */
+    cancelAt: date('cancel_at'),
+    cancelledAt: timestamptz('cancelled_at'),
     /** Which disclosures were acknowledged, when, by whom, in which request. */
     consent: jsonb('consent').$type<{ acknowledged: string[]; at: string; userId: string; requestId: string | null }>().notNull(),
     createdAt: timestamptz('created_at').notNull(),

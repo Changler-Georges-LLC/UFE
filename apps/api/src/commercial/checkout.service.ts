@@ -44,6 +44,8 @@ export interface SubscriptionView {
   startsOn: string | null;
   paidThrough: string | null;
   card: { brand: string; last4: string } | null;
+  /** US-077: cancelled — the plan lasts until this day, and nothing is charged from it on. */
+  cancelAt: string | null;
 }
 
 /**
@@ -163,5 +165,6 @@ function toView(r: typeof subscriptions.$inferSelect): SubscriptionView {
     startsOn: r.startsOn,
     paidThrough: r.paidThrough,
     card: r.mandate ? { brand: r.mandate.brand, last4: r.mandate.last4 } : null,
+    cancelAt: r.cancelAt,
   };
 }

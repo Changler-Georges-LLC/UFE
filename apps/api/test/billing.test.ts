@@ -162,3 +162,68 @@ describe('US-076 paying fortnightly by card', () => {
     expect(res.json().error.code).toBe('payments_unavailable');
   });
 });
+
+describe('US-077 cancelling yourself', () => {
+  it('AC-14.6, FR-158: shown first, then done — the plan lasts to the end of what was paid, then every record stays readable', async () => {
+    const b = await ordered();
+    await request('POST', `/v1/spaces/${b.id}/subscription/payment-method`, { token: 'fake_ok_4242', anchor: 'payday' }, b.cookie);
+    t.clock.advance(14 * DAY); // 2026-11-28: the prorated first period is charged, paid through the 30th
+    await run();
+    let cookie = await again(b.email);
+    const accounts = (await request('GET', `/v1/spaces/${b.id}/accounts`, undefined, cookie)).json().accounts as { id: string; templateKey: string | null }[];
+    const cash = accounts.find((a) => a.templateKey === 'cash_register')!.id;
+    const sale = (day: string) =>
+      request('POST', `/v1/spaces/${b.id}/sales`, { kind: 'cash', moneyAccountId: cash, soldOn: day, lines: [{ description: 'Arroz', quantity: '1', unitPriceMinor: '8000' }] }, cookie, { 'idempotency-key': `cancel-${day}` });
+    expect((await sale('2026-11-28')).statusCode).toBe(201);
+
+    // What it will do, before it is done.
+    expect((await request('GET', `/v1/spaces/${b.id}/subscription/cancellation`, undefined, cookie)).json().cancellation).toEqual({ effectiveOn: '2026-11-30', immediate: false, dataKept: true, chargesStop: true });
+    expect((await request('POST', `/v1/spaces/${b.id}/subscription/cancel`, {}, cookie)).json()).toEqual({ effectiveOn: '2026-11-30' });
+    expect((await request('GET', `/v1/spaces/${b.id}/subscription`, undefined, cookie)).json().subscription).toMatchObject({ status: 'active', cancelAt: '2026-11-30' });
+    // Until then, everything works as paid.
+    t.clock.advance(1 * DAY);
+    cookie = await again(b.email);
+    expect((await request('GET', `/v1/spaces/${b.id}/plan`, undefined, cookie)).json().plan).toMatchObject({ plan: 'negocio', status: 'active' });
+
+    t.clock.advance(1 * DAY); // the 30th: would have been a charge day
+    expect((await run()).charges).toBe(0);
+    expect(fake().charges).toHaveLength(1);
+    cookie = await again(b.email);
+    expect((await request('GET', `/v1/spaces/${b.id}/subscription`, undefined, cookie)).json().subscription).toMatchObject({ status: 'ended' });
+    expect((await request('GET', `/v1/spaces/${b.id}/plan`, undefined, cookie)).json().plan).toMatchObject({ plan: 'gratis', status: 'free' });
+    // Every record is still there to read and to take away; only new gated records are refused.
+    expect((await request('GET', `/v1/spaces/${b.id}/sales`, undefined, cookie)).json().sales).toHaveLength(1);
+    expect((await request('POST', `/v1/spaces/${b.id}/export`, {}, cookie)).statusCode).toBe(200);
+    expect((await sale('2026-11-30')).statusCode).toBe(402);
+    // Later runs charge nothing, ever.
+    t.clock.advance(31 * DAY);
+    await run();
+    expect(fake().charges).toHaveLength(1);
+  });
+
+  it('changing your mind before the date keeps the plan, charged as before', async () => {
+    const b = await ordered();
+    await request('POST', `/v1/spaces/${b.id}/subscription/payment-method`, { token: 'fake_ok_4242', anchor: 'payday' }, b.cookie);
+    t.clock.advance(14 * DAY);
+    await run();
+    const cookie = await again(b.email);
+    await request('POST', `/v1/spaces/${b.id}/subscription/cancel`, {}, cookie);
+    expect((await request('POST', `/v1/spaces/${b.id}/subscription/resume`, {}, cookie)).statusCode).toBe(204);
+    expect((await request('GET', `/v1/spaces/${b.id}/subscription`, undefined, cookie)).json().subscription.cancelAt).toBeNull();
+    t.clock.advance(2 * DAY);
+    expect((await run()).charges).toBe(1);
+    expect(fake().charges).toHaveLength(2);
+  });
+
+  it('an order never paid is cancelled at once; only the owner cancels', async () => {
+    const b = await ordered('mensual', 'card');
+    const pedro = await signedIn('pedro@example.com');
+    expect((await request('POST', `/v1/spaces/${b.id}/subscription/cancel`, {}, pedro)).statusCode).toBe(403);
+    expect((await request('GET', `/v1/spaces/${b.id}/subscription/cancellation`, undefined, b.cookie)).json().cancellation).toMatchObject({ effectiveOn: '2026-11-14', immediate: true });
+    await request('POST', `/v1/spaces/${b.id}/subscription/cancel`, {}, b.cookie);
+    expect((await request('GET', `/v1/spaces/${b.id}/subscription`, undefined, b.cookie)).json().subscription).toMatchObject({ status: 'cancelled', cancelAt: '2026-11-14' });
+    // The trial is untouched, and a new order can be placed.
+    expect((await request('GET', `/v1/spaces/${b.id}/plan`, undefined, b.cookie)).json().plan.status).toBe('trial');
+    expect((await request('POST', `/v1/spaces/${b.id}/subscription/cancel`, {}, b.cookie)).json().error.code).toBe('no_subscription');
+  });
+});

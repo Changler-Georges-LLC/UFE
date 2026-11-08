@@ -40,6 +40,7 @@ export interface Subscription {
   startsOn: string | null;
   paidThrough: string | null;
   card: { brand: string; last4: string } | null;
+  cancelAt: string | null;
 }
 
 /** US-076: one charge, planned or made. */
