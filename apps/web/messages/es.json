@@ -138,7 +138,8 @@
     "householdTitle": "Hogar: {name}",
     "householdBody": "Aquí vivirá el dinero compartido de la casa: facturas, aportes y dependientes. Nada se comparte hasta que tú lo decidas.",
     "businessTitle": "Negocio: {name}",
-    "businessBody": "Los libros de tu negocio: ventas, compras, clientes y suplidores. Nada de aquí se mezcla con tu dinero personal."
+    "businessBody": "Los libros de tu negocio: ventas, compras, clientes y suplidores. Nada de aquí se mezcla con tu dinero personal.",
+    "unsentWarning": "Tienes {n} gastos sin enviar en este dispositivo. Si sales ahora, se pierden. Toca de nuevo para salir de todos modos."
   },
   "spaceKinds": {
     "personal": "Personal",
@@ -3079,6 +3080,34 @@
       "photoType": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
       "network": "Sin conexión. Toca Guardar otra vez: no se guardará dos veces.",
       "generic": "No se pudo guardar. Intenta de nuevo."
+    },
+    "offline": {
+      "title": "Sin enviar",
+      "offline": "Sin conexión. Lo que guardes se queda en este dispositivo y se envía solo al volver la señal.",
+      "pending": "Pendiente",
+      "sendNow": "Enviar ahora",
+      "sending": "Enviando…",
+      "sent": "Gastos guardados sin conexión que ya se enviaron: {n}.",
+      "kept": "Guardado sin conexión. Se enviará una sola vez al volver la señal.",
+      "keptNoPhoto": "Guardado sin conexión, sin la foto: adjúntala desde Gastos cuando vuelva la señal.",
+      "conflictTitle": "UFE no aceptó este gasto",
+      "yours": "Lo que anotaste sin conexión",
+      "theirs": "Lo que dice UFE ahora",
+      "date": "Fecha",
+      "paidWith": "Pagado con",
+      "category": "Categoría",
+      "resend": "Corregir y enviar",
+      "discard": "Descartar",
+      "reasons": {
+        "period_locked": "Ese mes ya se cerró (hasta el {date}). Usa una fecha en un mes abierto.",
+        "account_not_postable": "Esa cuenta ya no recibe movimientos (está archivada o es un grupo).",
+        "account_not_found": "Esa cuenta ya no existe en este espacio.",
+        "account_not_money": "Esa cuenta no es de dinero.",
+        "account_not_expense": "Esa categoría ya no es de gastos.",
+        "forbidden": "Ya no puedes registrar en este espacio.",
+        "controls_blocked": "Un control del negocio está pendiente; nada se registra hasta resolverlo.",
+        "other": "UFE no lo aceptó tal como está. Revísalo y envíalo de nuevo, o descártalo."
+      }
     }
   },
   "nav": {

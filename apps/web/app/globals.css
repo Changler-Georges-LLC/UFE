@@ -2545,3 +2545,34 @@ progress {
     display: none;
   }
 }
+
+/* US-073 / AC-13.4: a conflict shows both versions side by side. */
+.conflict {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line, #e3e5df);
+}
+.conflict h3 {
+  margin: 0;
+}
+.conflict-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.conflict-side {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--blue-soft);
+}
+.conflict-side + .conflict-side {
+  background: var(--orange-soft);
+}
+@media (max-width: 560px) {
+  .conflict-sides {
+    grid-template-columns: 1fr;
+  }
+}

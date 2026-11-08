@@ -138,7 +138,8 @@
     "householdTitle": "Foyer : {name}",
     "householdBody": "L'argent partagé de la maison vivra ici : factures, contributions et personnes à charge. Rien n'est partagé tant que vous ne l'avez pas décidé.",
     "businessTitle": "Entreprise : {name}",
-    "businessBody": "Les comptes de votre entreprise : ventes, achats, clients et fournisseurs. Rien ici ne se mélange à votre argent personnel."
+    "businessBody": "Les comptes de votre entreprise : ventes, achats, clients et fournisseurs. Rien ici ne se mélange à votre argent personnel.",
+    "unsentWarning": "Vous avez {n} dépenses pas encore envoyées sur cet appareil. Si vous vous déconnectez maintenant, elles sont perdues. Touchez à nouveau pour vous déconnecter quand même."
   },
   "spaceKinds": {
     "personal": "Personnel",
@@ -3079,6 +3080,34 @@
       "photoType": "Seulement des photos (JPG, PNG, WebP, HEIC) ou un PDF.",
       "network": "Pas de connexion. Touchez Enregistrer à nouveau : rien ne sera enregistré deux fois.",
       "generic": "L'enregistrement a échoué. Réessayez."
+    },
+    "offline": {
+      "title": "Pas encore envoyé",
+      "offline": "Pas de connexion. Ce que vous enregistrez reste sur cet appareil et part tout seul au retour du réseau.",
+      "pending": "En attente",
+      "sendNow": "Envoyer maintenant",
+      "sending": "Envoi…",
+      "sent": "Dépenses enregistrées hors ligne envoyées : {n}.",
+      "kept": "Enregistré hors ligne. Ce sera envoyé une seule fois au retour du réseau.",
+      "keptNoPhoto": "Enregistré hors ligne, sans la photo : joignez-la depuis Dépenses au retour du réseau.",
+      "conflictTitle": "UFE n'a pas accepté cette dépense",
+      "yours": "Ce que vous avez noté hors ligne",
+      "theirs": "Ce que dit UFE maintenant",
+      "date": "Date",
+      "paidWith": "Payé avec",
+      "category": "Catégorie",
+      "resend": "Corriger et envoyer",
+      "discard": "Abandonner",
+      "reasons": {
+        "period_locked": "Ce mois est clôturé (jusqu'au {date}). Choisissez une date dans un mois ouvert.",
+        "account_not_postable": "Ce compte ne reçoit plus d'écritures (archivé, ou un groupe).",
+        "account_not_found": "Ce compte n'existe plus dans cet espace.",
+        "account_not_money": "Ce compte n'est pas un compte d'argent.",
+        "account_not_expense": "Cette catégorie n'est plus une dépense.",
+        "forbidden": "Vous ne pouvez plus enregistrer dans cet espace.",
+        "controls_blocked": "Un contrôle de l'entreprise est en attente ; rien n'est enregistré tant qu'il n'est pas résolu.",
+        "other": "UFE ne l'a pas accepté tel quel. Vérifiez-le et renvoyez-le, ou abandonnez-le."
+      }
     }
   },
   "nav": {
