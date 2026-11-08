@@ -138,7 +138,8 @@
     "householdTitle": "Household: {name}",
     "householdBody": "The home’s shared money will live here: bills, contributions and dependents. Nothing is shared until you decide.",
     "businessTitle": "Business: {name}",
-    "businessBody": "Your business books: sales, purchases, customers and suppliers. Nothing here mixes with your personal money."
+    "businessBody": "Your business books: sales, purchases, customers and suppliers. Nothing here mixes with your personal money.",
+    "unsentWarning": "You have {n} spends not sent yet on this device. If you sign out now, they are lost. Tap again to sign out anyway."
   },
   "spaceKinds": {
     "personal": "Personal",
@@ -3079,6 +3080,34 @@
       "photoType": "Only photos (JPG, PNG, WebP, HEIC) or PDF.",
       "network": "No connection. Tap Save again: it will not be saved twice.",
       "generic": "It could not be saved. Try again."
+    },
+    "offline": {
+      "title": "Not sent yet",
+      "offline": "No connection. What you save stays on this device and is sent by itself when the signal is back.",
+      "pending": "Pending",
+      "sendNow": "Send now",
+      "sending": "Sending…",
+      "sent": "Spends saved offline now sent: {n}.",
+      "kept": "Saved offline. It will be sent once when the signal is back.",
+      "keptNoPhoto": "Saved offline, without the photo: attach it from Spending when the signal is back.",
+      "conflictTitle": "UFE did not accept this spend",
+      "yours": "What you noted offline",
+      "theirs": "What UFE says now",
+      "date": "Date",
+      "paidWith": "Paid with",
+      "category": "Category",
+      "resend": "Correct and send",
+      "discard": "Discard",
+      "reasons": {
+        "period_locked": "That month is closed (through {date}). Use a date in an open month.",
+        "account_not_postable": "That account no longer takes entries (archived, or a group).",
+        "account_not_found": "That account no longer exists in this space.",
+        "account_not_money": "That account is not a money account.",
+        "account_not_expense": "That category is no longer an expense.",
+        "forbidden": "You can no longer record in this space.",
+        "controls_blocked": "A business control is pending; nothing posts until it is resolved.",
+        "other": "UFE did not accept it as it is. Check it and send it again, or discard it."
+      }
     }
   },
   "nav": {

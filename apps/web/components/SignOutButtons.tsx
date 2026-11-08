@@ -1,16 +1,31 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Messages } from '@/lib/i18n';
 import { forgetDevice } from '@/lib/native';
+import { deviceQueue } from '@/lib/offline';
+import { format } from '@/lib/i18n';
 
 export function SignOutButtons({ m }: { m: Messages['account'] }) {
   const router = useRouter();
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
+  // US-073: entries kept offline are lost on sign-out, so it is said first, and asked again.
+  const [unsent, setUnsent] = useState(0);
+  const [warned, setWarned] = useState(false);
+  useEffect(() => {
+    void deviceQueue()
+      ?.count()
+      .then(setUnsent)
+      .catch(() => setUnsent(0));
+  }, []);
 
   async function signOut(everywhere: boolean) {
+    if (unsent > 0 && !warned) {
+      setWarned(true);
+      return;
+    }
     setWorking(true);
     setFailed(false);
     const res = await fetch(everywhere ? '/v1/auth/sessions/revoke-all' : '/v1/auth/session', {
@@ -31,6 +46,11 @@ export function SignOutButtons({ m }: { m: Messages['account'] }) {
 
   return (
     <div className="stack">
+      {warned && unsent > 0 && (
+        <div className="notice notice-error" role="alert">
+          {format(m.unsentWarning, { n: String(unsent) })}
+        </div>
+      )}
       {failed && (
         <div className="notice notice-error" role="alert">
           {m.error}

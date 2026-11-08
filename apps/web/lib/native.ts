@@ -1,3 +1,5 @@
+import { deviceQueue } from './offline';
+
 /**
  * US-071 / FR-142, AC-13.2: the web side of the adapter. In the desktop shell, `window.ufeNative` is
  * there and a few things are done natively; everywhere else — every browser, the phone — the same call
@@ -46,7 +48,9 @@ export async function saveFile(name: string, blob: Blob, h: Host = host()): Prom
  * AC-13.6: after signing out nothing of the person stays on the device. The desktop clears its whole
  * store; a browser forgets what UFE kept in it (`ufe.*`), the cookie being gone already.
  */
-export async function forgetDevice(h: Host = host()): Promise<void> {
+export async function forgetDevice(h: Host = host(), queue: { wipe(): Promise<void> } | null = deviceQueue()): Promise<void> {
+  // US-073 / AC-13.6: entries kept offline, and every space's key, go too.
+  await queue?.wipe();
   const native = desktop(h);
   if (native) {
     await native.signedOut();

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { OfflinePanel } from '@/components/OfflinePanel';
 import { QuickCapture } from '@/components/QuickCapture';
 import type { AvailableMoney } from '@/lib/available';
 import { rankCategories } from '@/lib/capture';
@@ -63,6 +64,8 @@ export default async function CapturePage() {
             {t.setUp} <Link href="/inicio">{t.back}</Link>
           </p>
         ) : (
+          <>
+          <OfflinePanel spaceId={spaceId} categories={categories} payers={payers} m={t.offline} names={m.accountNames} />
           <QuickCapture
             spaceId={spaceId}
             currency={space.functionalCurrency}
@@ -74,6 +77,7 @@ export default async function CapturePage() {
             m={t}
             names={m.accountNames}
           />
+          </>
         )}
         <nav className="expected-actions" aria-label={t.elsewhere}>
           {cash && (

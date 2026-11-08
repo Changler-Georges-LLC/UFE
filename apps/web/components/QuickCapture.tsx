@@ -8,6 +8,8 @@ import { format, type Messages } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
 import { RECEIPT_TYPES, receiptProblem, type SpendView, uploadReceipt } from '@/lib/spending';
+import { QUEUE_CHANGED } from '@/components/OfflinePanel';
+import { deviceQueue, type SpendBody } from '@/lib/offline';
 
 type M = Messages['capture'];
 
@@ -84,24 +86,50 @@ export function QuickCapture({
     if (photo && receiptProblem(photo)) return setError(receiptProblem(photo) === 'size' ? m.errors.photoSize : m.errors.photoType);
     key.current ??= crypto.randomUUID();
     setBusy(true);
-    const res = await fetch(`/v1/spaces/${spaceId}/spending`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'idempotency-key': key.current },
-      credentials: 'same-origin',
-      body: JSON.stringify({
-        ...(payee.trim() ? { payee: payee.trim() } : {}),
-        spentOn: date,
-        paymentAccountId: payer,
-        totalMinor: amountMinor,
-        lines: [{ categoryAccountId: category, weight: 1 }],
-        ...(note.trim() ? { note: note.trim() } : {}),
-      }),
-    }).catch(() => null);
-    if (!res?.ok) {
+    const body: SpendBody = {
+      ...(payee.trim() ? { payee: payee.trim() } : {}),
+      spentOn: date,
+      paymentAccountId: payer,
+      totalMinor: amountMinor,
+      lines: [{ categoryAccountId: category, weight: 1 }],
+      ...(note.trim() ? { note: note.trim() } : {}),
+    };
+    const res = navigator.onLine
+      ? await fetch(`/v1/spaces/${spaceId}/spending`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'idempotency-key': key.current },
+          credentials: 'same-origin',
+          body: JSON.stringify(body),
+        }).catch(() => null)
+      : null;
+    if (!res) {
+      // US-073 / FR-144: no connection (or no answer) — kept on this device under the same key, sent once when it is back.
+      const queue = deviceQueue();
+      if (queue) {
+        const cat = categories.find((c) => c.id === category);
+        const acc = payers.find((p) => p.id === payer);
+        await queue.add(spaceId, key.current, body, { amount: formatMinor(amountMinor, currency, locale), category: cat ? name(cat) : '', account: acc ? name(acc) : '' });
+        key.current = null;
+        setBusy(false);
+        setSaved({ text: photo ? m.offline.keptNoPhoto : m.offline.kept, warn: true });
+        setAmount('');
+        setCategory('');
+        setPayee('');
+        setNote('');
+        setPhoto(null);
+        if (photoInput.current) photoInput.current.value = '';
+        amountInput.current?.focus();
+        window.dispatchEvent(new Event(QUEUE_CHANGED));
+        return;
+      }
       setBusy(false);
-      if (res?.status === 401) return router.replace('/entrar');
-      // Nothing answered: the same key goes with the next try, so it cannot be saved twice.
-      return setError(res ? m.errors.generic : m.errors.network);
+      // Nothing answered and nowhere to keep it: the same key goes with the next try, so it cannot be saved twice.
+      return setError(m.errors.network);
+    }
+    if (!res.ok) {
+      setBusy(false);
+      if (res.status === 401) return router.replace('/entrar');
+      return setError(m.errors.generic);
     }
     key.current = null;
     const { spend } = (await res.json()) as { spend: { id: string } };
