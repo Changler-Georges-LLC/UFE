@@ -77,22 +77,28 @@ export function payFromAccounts(accounts: LedgerAccount[]): LedgerAccount[] {
 }
 
 /** Sends a receipt as the request body itself; the API checks its bytes, not just this type. */
-export async function uploadReceipt(spaceId: string, spendId: string, file: File): Promise<'ok' | 'type' | 'size' | 'error'> {
+export async function uploadReceipt(spaceId: string, spendId: string, file: File): Promise<UploadResult> {
   return uploadDocument(`/v1/spaces/${spaceId}/spending/${spendId}/receipts`, file);
 }
 
 /** Sends a document — a receipt, an appraisal — to `path` as the body itself, with its name in X-Filename. */
-export async function uploadDocument(path: string, file: File): Promise<'ok' | 'type' | 'size' | 'error'> {
+/** `full`: the space has no room left for the file (FR-130), as opposed to the file itself being too big. */
+export type UploadResult = 'ok' | 'type' | 'size' | 'full' | 'error';
+
+export async function uploadDocument(path: string, file: File, headers: Record<string, string> = {}): Promise<UploadResult> {
   const problem = receiptProblem(file);
   if (problem) return problem;
   const res = await fetch(path, {
     method: 'POST',
-    headers: { 'content-type': file.type, 'x-filename': encodeURIComponent(file.name) },
+    headers: { 'content-type': file.type, 'x-filename': encodeURIComponent(file.name), ...headers },
     credentials: 'same-origin',
     body: file,
   }).catch(() => null);
   if (res?.ok) return 'ok';
-  if (res?.status === 413) return 'size';
+  if (res?.status === 413) {
+    const code = ((await res.json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code;
+    return code === 'storage_full' ? 'full' : 'size';
+  }
   if (res?.status === 415) return 'type';
   return 'error';
 }

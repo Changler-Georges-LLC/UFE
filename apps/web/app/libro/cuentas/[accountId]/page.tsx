@@ -208,7 +208,7 @@ export default async function AccountPage({
                   <tr key={l.lineId} className={l.reversedByEntryId ? 'is-reversed' : undefined}>
                     <td className="nowrap">{dateFmt.format(new Date(`${l.date}T00:00:00Z`))}</td>
                     <td>
-                      {l.description}
+                      <Link href={`/libro/asientos/${l.entryId}`}>{l.description}</Link>
                       {l.reversesEntryId && <span className="tag tag-orange">{t.reversal.reversalTag}</span>}
                       {l.reversedByEntryId && <span className="tag">{t.reversal.reversedTag}</span>}
                       {l.reversalReason && (

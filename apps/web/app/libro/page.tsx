@@ -86,7 +86,8 @@ export default async function LedgerPage({
                     <li key={entry.id} className={`entry-row ${entry.reversedByEntryId ? 'is-reversed' : ''}`}>
                       <span className="entry-main">
                         <span className="person-name">
-                          {entry.description}
+                          {/* US-062: the entry opens on its own page, its documents one action away. */}
+                          <Link href={`/libro/asientos/${entry.id}`}>{entry.description}</Link>
                           {entry.isTransfer && <span className="tag tag-blue">{t.transfer.tag}</span>}
                           {entry.reversesEntryId && <span className="tag tag-orange">{r.reversalTag}</span>}
                           {entry.reversedByEntryId && <span className="tag">{r.reversedTag}</span>}

@@ -2639,3 +2639,54 @@ export const importRows = pgTable(
     check('import_rows_entry_when_done', sql`(${t.outcome} = 'pending') = (${t.entryId} is null)`),
   ],
 );
+
+export const ATTACHMENT_TARGETS = ['entry'] as const;
+export type AttachmentTarget = (typeof ATTACHMENT_TARGETS)[number];
+
+/**
+ * US-062 / FR-125: evidence attached to what it proves — an entry for now; obligations and assets
+ * follow (US-064). An attachment is a slot that keeps every version of its document (FR-124).
+ */
+export const attachments = pgTable(
+  'attachments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    targetKind: text('target_kind').$type<AttachmentTarget>().notNull(),
+    /** The entry it proves; its visibility decides who may see the attachment (US-033). */
+    entryId: uuid('entry_id').references(() => journalEntries.id),
+    label: text('label'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('attachments_entry_idx').on(t.entryId),
+    check('attachments_target_known', sql`${t.targetKind} in ('entry')`),
+    check('attachments_entry_target', sql`${t.targetKind} <> 'entry' or ${t.entryId} is not null`),
+  ],
+);
+export type Attachment = typeof attachments.$inferSelect;
+
+/** AC-11.4: each version of an attachment's document; the highest is current, every earlier one stays. */
+export const attachmentVersions = pgTable(
+  'attachment_versions',
+  {
+    attachmentId: uuid('attachment_id')
+      .notNull()
+      .references(() => attachments.id),
+    version: integer('version').notNull(),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => documents.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.attachmentId, t.version] }), check('attachment_versions_positive', sql`${t.version} >= 1`)],
+);
+export type AttachmentVersion = typeof attachmentVersions.$inferSelect;

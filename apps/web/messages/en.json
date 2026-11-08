@@ -862,7 +862,8 @@
       "errors": {
         "type": "Only photos (JPG, PNG, WebP, HEIC) or PDF.",
         "size": "The file is over 5 MB.",
-        "generic": "We couldn’t upload the receipt."
+        "generic": "We couldn’t upload the receipt.",
+        "full": "This space has no room left for documents."
       },
       "refunded": "{amount} refunded",
       "fullyRefunded": "Fully refunded"
@@ -1488,7 +1489,8 @@
       "type": "That file isn't a photo or a PDF.",
       "size": "The file is over 5 MB.",
       "savedNoFile": "The valuation was saved, but the document couldn't be uploaded.",
-      "generic": "Couldn't save. Try again."
+      "generic": "Couldn't save. Try again.",
+      "full": "Saved, but the document did not fit: this space has no room left for documents."
     },
     "dispose": {
       "open": "Sold or disposed of",
@@ -2745,6 +2747,37 @@
       "mapping_invalid": "A chosen column is not in the file.",
       "mapping_incomplete": "Choose the date, the description and the amount.",
       "generic": "Could not continue. Try again."
+    }
+  },
+  "entryPage": {
+    "title": "Entry",
+    "back": "← Ledger",
+    "lines": "Lines",
+    "debit": "Debit",
+    "credit": "Credit",
+    "documentsTitle": "Documents",
+    "documentsEmpty": "No documents for this entry yet.",
+    "open": "Open",
+    "current": "Current",
+    "version": "Version {n}",
+    "uploadedOn": "uploaded {date}",
+    "history": "Earlier versions",
+    "replace": "Replace",
+    "replacing": "Uploading…",
+    "attach": "Attach a document",
+    "attaching": "Uploading…",
+    "label": "What it is (optional)",
+    "labelHint": "Invoice, receipt, contract…",
+    "limits": "Photos (JPG, PNG, WebP, HEIC) or PDF, up to {max} each. You use {used} of {limit}.",
+    "reversed": "This entry was reversed.",
+    "reversal": "This entry reverses another.",
+    "see": "See entry",
+    "errors": {
+      "type": "Photos (JPG, PNG, WebP, HEIC) or PDF only.",
+      "size": "The file is over 5 MB.",
+      "full": "This space has no room left for documents.",
+      "same": "That file is already the current version.",
+      "generic": "Could not upload. Try again."
     }
   }
 }

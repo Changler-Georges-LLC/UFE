@@ -5,6 +5,9 @@ export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 /** A phone photo of a receipt fits comfortably; anything bigger is not a receipt. */
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 
+/** FR-130: what a space may keep in documents, all of them together; stated before any upload. */
+export const SPACE_STORAGE_BYTES = 200 * 1024 * 1024;
+
 /**
  * The type the bytes actually are, from their first bytes — never from what the client claimed.
  * Returns null for anything that is not one of the allowed types.
