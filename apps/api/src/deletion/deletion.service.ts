@@ -174,6 +174,8 @@ export class DeletionService {
       await tx.execute(sql`delete from email_verification_tokens where user_id = ${userId}`);
       await tx.execute(sql`delete from password_reset_tokens where user_id = ${userId}`);
       await tx.execute(sql`delete from deletion_offers where user_id = ${userId}`);
+      // US-080: what was measured about this person goes with them.
+      await tx.execute(sql`delete from commercial_events where user_id = ${userId}`);
       await tx.execute(sql`delete from auth_attempts where key in (${user.email}, ${userId})`);
       // An invitation names the person by email; once they are gone, it does not.
       const gone = `deleted-${userId}@deleted.ufe.invalid`;

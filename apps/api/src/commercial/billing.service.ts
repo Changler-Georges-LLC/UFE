@@ -1,12 +1,13 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { Cadence } from '@ufe/shared';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, ne } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { charges, spacePlans, spaces, subscriptions } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { PaymentProvider } from './payment-provider';
+import { CommercialEventsService } from './events.service';
 import { type Anchor, type ChargeSlot, periodAt, schedule } from './schedule';
 
 export interface SlotView {
@@ -38,6 +39,7 @@ export class BillingService {
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
     private readonly provider: PaymentProvider,
+    private readonly events: CommercialEventsService,
   ) {}
 
   info(): { provider: string; testMode: boolean; connected: boolean } {
@@ -171,7 +173,14 @@ export class BillingService {
       const now = this.clock.now();
       if (outcome.status === 'succeeded') {
         await this.db.update(charges).set({ status: 'succeeded', providerRef: outcome.providerRef, settledAt: now }).where(eq(charges.id, claimed.id));
+        // US-080: the first payment of a subscription is a conversion — counted once, for whoever bought it.
+        const [prior] = await this.db
+          .select({ id: charges.id })
+          .from(charges)
+          .where(and(eq(charges.subscriptionId, sub.id), eq(charges.status, 'succeeded'), ne(charges.id, claimed.id)))
+          .limit(1);
         await this.db.update(subscriptions).set({ status: 'active', paidThrough: slot.periodEnd }).where(eq(subscriptions.id, sub.id));
+        if (!prior) await this.events.record(sub.consent.userId, 'conversion', { cadence: sub.cadence, method: sub.method, catalogueVersion: sub.catalogueVersion });
         charged++;
       } else {
         await this.db.update(charges).set({ status: 'failed', providerRef: outcome.providerRef, failureReason: outcome.reason, settledAt: now }).where(eq(charges.id, claimed.id));
