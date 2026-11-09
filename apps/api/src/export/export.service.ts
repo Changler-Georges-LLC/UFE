@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { accounts, assets, attachments, attachmentVersions, documents, journalEntries, journalLines, memberships, obligations, spaces } from '../db/schema';
+import { accounts, assets, attachments, attachmentVersions, connectionFacts, connections, documents, journalEntries, journalLines, memberships, obligations, spaces } from '../db/schema';
 import { zip, type ZipFile } from '../documents/zip';
 import { minorToDecimal, safeText } from '../ledger/csv';
 import { SpacesService } from '../spaces/spaces.service';
@@ -14,7 +14,7 @@ const NEVER = new Set(['users', 'sessions', 'auth_attempts', 'email_verification
 /** Columns that hold a secret wherever they appear. */
 const SECRET = /token|password/i;
 
-export const CSV_ENTITIES = ['accounts', 'entries', 'obligations', 'assets', 'documents'] as const;
+export const CSV_ENTITIES = ['accounts', 'entries', 'obligations', 'assets', 'documents', 'provider_facts'] as const;
 export type CsvEntity = (typeof CSV_ENTITIES)[number];
 
 export interface TableInfo {
@@ -194,6 +194,32 @@ export class ExportService {
       return csv([
         ['description', 'category', 'acquired_on', 'cost', 'disposed_on'],
         ...rows.map((a) => [safeText(a.description), a.category, a.acquiredOn, a.costMinor === null ? '' : minorToDecimal(a.costMinor.toString()), a.disposedOn ?? '']),
+      ]);
+    }
+    if (entity === 'provider_facts') {
+      // FR-235, AC-22.5: everything a provider supplied — whether or not the connection still exists — each
+      // row labelled with where it came from, whose account, when it was fetched, and how the connection stands.
+      const rows = await this.db
+        .select({ f: connectionFacts, status: connections.status, revokedAt: connections.revokedAt })
+        .from(connectionFacts)
+        .innerJoin(connections, eq(connections.id, connectionFacts.connectionId))
+        .where(eq(connectionFacts.spaceId, spaceId))
+        .orderBy(asc(connectionFacts.fetchedAt), asc(connectionFacts.scope), asc(connectionFacts.providerRef));
+      return csv([
+        ['source', 'provider', 'connection_id', 'connection_status', 'connection_ended_at', 'holder', 'scope', 'account_ref', 'provider_ref', 'fetched_at', 'data'],
+        ...rows.map(({ f, status, revokedAt }) => [
+          'provider',
+          f.provider,
+          f.connectionId,
+          status,
+          revokedAt?.toISOString() ?? '',
+          f.holder,
+          f.scope,
+          safeText(f.accountRef),
+          safeText(f.providerRef),
+          f.fetchedAt.toISOString(),
+          safeText(JSON.stringify(f.payload)),
+        ]),
       ]);
     }
     const rows = await this.db

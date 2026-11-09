@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3126,10 +3126,13 @@ export const connections = pgTable(
     createdAt: timestamptz('created_at').notNull(),
     /** US-105: ended for good — by the person, the provider, or the platform (the event says who and why). */
     revokedAt: timestamptz('revoked_at'),
+    /** US-106 / FR-233: whose accounts it may read — fixed by its space's kind, checked by the database. */
+    holder: text('holder').$type<AccountHolder>().notNull(),
   },
   (t) => [
     index('connections_space_idx').on(t.spaceId, t.createdAt),
     check('connections_revoked_dated', sql`(${t.status} = 'revoked') = (${t.revokedAt} is not null)`),
+    check('connections_holder_known', sql`${t.holder} in ('personal', 'business')`),
     check('connections_status_known', sql`${t.status} in ('active', 'suspended', 'revoked')`),
     // AC-22.1, in the database too: never without a scope.
     check('connections_scoped', sql`jsonb_typeof(${t.scopes}) = 'array' and jsonb_array_length(${t.scopes}) > 0`),
@@ -3193,10 +3196,14 @@ export const connectionFacts = pgTable(
     providerRef: text('provider_ref').notNull(),
     payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
     fetchedAt: timestamptz('fetched_at').notNull(),
+    /** US-106: the provider account it is about, and whose that account is. */
+    accountRef: text('account_ref').notNull(),
+    holder: text('holder').$type<AccountHolder>().notNull(),
   },
   (t) => [
     uniqueIndex('connection_facts_once').on(t.connectionId, t.scope, t.providerRef),
     index('connection_facts_space_idx').on(t.spaceId, t.fetchedAt),
     check('connection_facts_scope_known', sql`${t.scope} in ('accounts', 'balances', 'transactions', 'statements')`),
+    check('connection_facts_holder_known', sql`${t.holder} in ('personal', 'business')`),
   ],
 );

@@ -1,10 +1,11 @@
 import { cookies } from 'next/headers';
+import { CSV_ENTITIES } from '@/lib/export';
 import { MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { getCurrentSession, SESSION_COOKIE } from '@/lib/session.server';
 
 const apiUrl = () => process.env.API_URL ?? 'http://localhost:4000';
-const ENTITIES = new Set(['accounts', 'entries', 'obligations', 'assets', 'documents']);
+const ENTITIES = new Set<string>(CSV_ENTITIES);
 
 /**
  * US-065: GET /exportar/descargar?espacio=<id|todos>[&csv=<entity>] — the export in the reader's own

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
 import { ConnectionProviders, FakeConnectionProviders } from '../src/connections/connection-provider';
 import { ConnectionsService } from '../src/connections/connections.service';
+import { unzip } from '../src/documents/zip';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
@@ -215,5 +216,72 @@ describe('US-105 ending a connection in one action', () => {
     expect(v).toMatchObject({ status: 'revoked', ended: { kind: 'revoked', actor: 'platform', reason: 'Credenciales comprometidas' } });
     // Ended is ended: there is nothing to agree to again.
     expect((await request('GET', `/v1/spaces/${c.casa}/connections/${c.id}/notice`, undefined, c.ana)).json().error.code).toBe('connection_revoked');
+  });
+});
+
+/** Ana's business, connected to read accounts, balances and transactions. */
+async function business() {
+  const ana = await signedIn('ana@example.com');
+  const shop: string = (await request('POST', '/v1/spaces', { kind: 'business', name: 'Colmado Ana' }, ana)).json().space.id;
+  const n = (await notice(shop, ana, 'provider=fake_bank&scopes=accounts,balances,transactions')).json().notice;
+  const id: string = (await connect(shop, ana, { noticeVersion: n.version, scopes: ['accounts', 'balances', 'transactions'] })).json().connection.id;
+  return { ana, shop, id, notice: n, fake: t.app.get(ConnectionProviders) as FakeConnectionProviders };
+}
+const factsOf = async (id: string) => (await t.db.execute(sql`select scope, account_ref, holder from connection_facts where connection_id = ${id} order by scope, provider_ref`)).rows as { scope: string; account_ref: string; holder: string }[];
+
+describe('US-106 a business connection never reaches a personal account', () => {
+  it('FR-233: the notice says whose accounts; a business space reads its business accounts only, a household its personal ones', async () => {
+    const b = await business();
+    expect(b.notice.holder).toBe('business');
+    await sync();
+    expect(await factsOf(b.id)).toEqual([
+      { scope: 'accounts', account_ref: 'acc-3', holder: 'business' },
+      { scope: 'balances', account_ref: 'acc-3', holder: 'business' },
+      { scope: 'transactions', account_ref: 'acc-3', holder: 'business' },
+    ]);
+    const h = await household();
+    expect((await notice(h.casa, h.ana)).json().notice.holder).toBe('personal');
+  });
+
+  it('AC-22.4: when a personal account comes back for a business connection, the database refuses it — and the whole read with it', async () => {
+    const b = await business();
+    b.fake.leaky = true; // the provider answers with every account the login sees
+    await expect(t.app.get(ConnectionsService).read(b.id)).rejects.toMatchObject({ response: { error: { code: 'connection_separation' } } });
+    expect(await sync()).toEqual({ read: 0, facts: 0, refused: 1 });
+    expect(await factsOf(b.id)).toEqual([]);
+  });
+
+  it('AC-22.4, at the data layer: no fact of the wrong holder or space, and no connection that crosses its space’s kind', async () => {
+    const b = await business();
+    const insert = (holder: string, spaceId: string) =>
+      t.db.execute(sql`insert into connection_facts (space_id, connection_id, provider, scope, provider_ref, account_ref, holder, payload, fetched_at) values (${spaceId}, ${b.id}, 'fake_bank', 'accounts', 'acc-1', 'acc-1', ${holder}, '{}', now())`);
+    await expect(insert('personal', b.shop)).rejects.toMatchObject({ cause: { code: 'UF015' } });
+    const personal: string = (await request('GET', '/v1/spaces', undefined, b.ana)).json().spaces.find((s: { kind: string }) => s.kind === 'personal').id;
+    await expect(insert('business', personal)).rejects.toMatchObject({ cause: { code: 'UF015' } });
+    await expect(t.db.execute(sql`update connections set holder = 'personal' where id = ${b.id}`)).rejects.toMatchObject({ cause: { code: 'UF015' } });
+    const userId: string = (await request('GET', '/v1/auth/session', undefined, b.ana)).json().user.id;
+    await expect(
+      t.db.execute(sql`insert into connections (space_id, provider, holder, scopes, status, notice_version, consented_by, consented_at, months, expires_at, created_at) values (${b.shop}, 'fake_bank', 'personal', '["balances"]', 'active', 'v', ${userId}, now(), 12, now() + interval '1 year', now())`),
+    ).rejects.toMatchObject({ cause: { code: 'UF015' } });
+  });
+
+  it('FR-235, AC-22.5: after disconnecting, the export holds every fact the provider supplied — each labelled with its source, holder, time and how the connection ended', async () => {
+    const b = await business();
+    await sync();
+    t.clock.advance(1 * DAY);
+    const cookie = await again('ana@example.com');
+    await sync();
+    await request('POST', `/v1/spaces/${b.shop}/connections/${b.id}/revoke`, { reason: 'not_needed' }, cookie);
+    const files = new Map(unzip((await request('POST', `/v1/spaces/${b.shop}/export`, {}, cookie)).rawPayload, 50_000_000).map((f) => [f.path, f.data]));
+    // Day one: account, balance, transaction; day two: the same account (one fact), a new balance and transaction.
+    const ndjson = files.get('data/connection_facts.ndjson')!.toString('utf8').trim().split('\n');
+    expect(ndjson).toHaveLength(5);
+    const lines = files.get('csv/provider_facts.csv')!.toString('utf8').replace(/^\uFEFF/, '').trim().split('\r\n');
+    expect(lines[0]).toBe('source,provider,connection_id,connection_status,connection_ended_at,holder,scope,account_ref,provider_ref,fetched_at,data');
+    expect(lines).toHaveLength(6);
+    for (const line of lines.slice(1)) expect(line).toMatch(new RegExp(`^provider,fake_bank,${b.id},revoked,2026-11-15T15:00:00.000Z,business,(accounts|balances|transactions),acc-3,`));
+    expect(lines.filter((l) => l.includes(',2026-11-14T15:00:00.000Z,'))).toHaveLength(3);
+    // On its own, too.
+    expect((await request('POST', `/v1/spaces/${b.shop}/export/provider_facts.csv`, {}, cookie)).statusCode).toBe(200);
   });
 });

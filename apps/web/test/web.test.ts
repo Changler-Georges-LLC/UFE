@@ -1,8 +1,9 @@
-import { SUSPENSION_REASONS, USER_REVOKE_REASONS } from '@ufe/shared';
+import { ACCOUNT_HOLDERS, SUSPENSION_REASONS, USER_REVOKE_REASONS } from '@ufe/shared';
 import { CONNECTION_SCOPES, CONNECTION_STATUSES, DELIVERY_MODES, NOTIFICATION_CATEGORIES, categoriesFor } from '@ufe/shared';
 import { CONSENT_ERRORS } from '@/lib/connections';
 import { CADENCES, CAPABILITIES, CAPABILITY_KINDS, type Capability, DENOMINATIONS, DISCLOSURES, PAYMENT_METHODS, denominationTotal, LOCALES, NEVER_GATED, PLANS, RETAINED_AFTER_DELETION } from '@ufe/shared';
 import { NAV } from '@/lib/nav';
+import { CSV_ENTITIES as EXPORT_CSV_ENTITIES } from '@/lib/export';
 import { PAGE_CAPABILITY, previewOn } from '@/lib/plans';
 import { ANCHORS, CARD_ERRORS, CHECKOUT_ERRORS } from '@/lib/pricing';
 import { GUIDANCE_AUDIENCES, GUIDANCE_CATEGORIES } from '@/lib/guidance';
@@ -923,7 +924,7 @@ describe('US-047 stock on the page', () => {
         ['title', 'period', 'generated', 'entries', 'documents', 'date', 'description', 'account', 'debit', 'credit', 'noDocuments', 'version', 'verify'].sort(),
       );
       // US-065: every spreadsheet on offer is named.
-      expect(Object.keys(MESSAGES[locale].exportData.entities).sort()).toEqual(['accounts', 'assets', 'documents', 'entries', 'obligations']);
+      expect(Object.keys(MESSAGES[locale].exportData.entities).sort()).toEqual([...EXPORT_CSV_ENTITIES].sort());
       // US-067: every record kind named in the trail, every filter and action has words.
       expect(Object.keys(MESSAGES[locale].audit.objects).sort()).toEqual([...AUDIT_OBJECTS].sort());
       expect(Object.keys(MESSAGES[locale].audit.filters).sort()).toEqual([...AUDIT_FILTERS].sort());
@@ -1203,5 +1204,17 @@ describe('US-105 ending and pausing a connection', () => {
       expect(t.endedBy.user).toContain('{who}');
       expect(t.disconnect.confirm).toContain('{provider}');
     }
+  });
+});
+
+describe('US-106 whose accounts a connection reads', () => {
+  it('FR-233: the notice and the list say whose accounts, in every language — and provider data is a spreadsheet of its own', () => {
+    for (const locale of LOCALES) {
+      const t = MESSAGES[locale].connections;
+      expect(Object.keys(t.consent.holder).sort()).toEqual([...ACCOUNT_HOLDERS].sort());
+      expect(Object.keys(t.holders).sort()).toEqual([...ACCOUNT_HOLDERS].sort());
+      expect(MESSAGES[locale].exportData.entities.provider_facts.length).toBeGreaterThan(5);
+    }
+    expect(EXPORT_CSV_ENTITIES).toContain('provider_facts');
   });
 });

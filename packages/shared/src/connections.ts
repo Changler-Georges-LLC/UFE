@@ -35,3 +35,11 @@ export type UserRevokeReason = (typeof USER_REVOKE_REASONS)[number];
 /** FR-232, AC-22.2: why a connection stopped reading until the person agrees again. */
 export const SUSPENSION_REASONS = ['terms_changed', 'notice_changed'] as const;
 export type SuspensionReason = (typeof SUSPENSION_REASONS)[number];
+
+/**
+ * US-106 / FR-233: whose an account is at the provider — a person's (cédula) or a business's (RNC).
+ * A business space's connection reads business accounts only; any other space's, personal ones only.
+ */
+export const ACCOUNT_HOLDERS = ['personal', 'business'] as const;
+export type AccountHolder = (typeof ACCOUNT_HOLDERS)[number];
+export const holderFor = (spaceKind: 'personal' | 'household' | 'business'): AccountHolder => (spaceKind === 'business' ? 'business' : 'personal');
