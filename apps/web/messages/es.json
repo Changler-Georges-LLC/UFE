@@ -3455,5 +3455,47 @@
     "payoffBasis": "Si pagas {perMonth} al mes, con las tasas de hoy.",
     "assetBasis": "Tu propia estimación del {date}; no es una tasación.",
     "netWorthBasis": "Valores que son estimaciones, no tasaciones: {count}."
+  },
+  "notifications": {
+    "link": "Avisos",
+    "linkCount": "Avisos ({n})",
+    "back": "← Inicio",
+    "title": "Avisos",
+    "lead": "Lo que cambió en todos tus espacios y lo que te pide. Toca uno para ir a lo que trata.",
+    "unread": "Sin leer: {n}",
+    "allRead": "Todo leído",
+    "readAll": "Marcar todo como leído",
+    "empty": "No tienes avisos.",
+    "when": {
+      "soon": "vence el {date}",
+      "today": "vence hoy",
+      "late": "ya venció"
+    },
+    "kinds": {
+      "obligation_due": {
+        "changed": "{label}: {amount} {when}",
+        "asks": "Págalo o márcalo como pagado."
+      },
+      "promise_due": {
+        "changed": "{label}: {amount} prometido, {when}",
+        "asks": "Regístralo cuando se pague, o cambia la fecha."
+      },
+      "document_expiring": {
+        "changed": "{label} ({target}) {when}",
+        "asks": "Renuévalo y sube la versión nueva."
+      },
+      "trial_ending": {
+        "changed": "Tu prueba de {plan} termina el {date}",
+        "asks": "Elige un plan, o sigue en Gratis con todo lo tuyo."
+      },
+      "charge_failed": {
+        "changed": "El cobro de {amount} no pasó",
+        "asks": "Revisa tu tarjeta para no perder el plan."
+      },
+      "member_joined": {
+        "changed": "{email} se unió al espacio",
+        "asks": "Revisa su rol y qué cuentas comparte."
+      }
+    }
   }
 }

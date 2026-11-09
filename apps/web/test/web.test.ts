@@ -3,6 +3,7 @@ import { NAV } from '@/lib/nav';
 import { PAGE_CAPABILITY, previewOn } from '@/lib/plans';
 import { ANCHORS, CARD_ERRORS, CHECKOUT_ERRORS } from '@/lib/pricing';
 import { GUIDANCE_AUDIENCES, GUIDANCE_CATEGORIES } from '@/lib/guidance';
+import { NOTIFICATION_KINDS, safeHref } from '@/lib/notifications';
 import { describe, expect, it } from 'vitest';
 import { RESTORE_ERRORS } from '@/components/RestoreArchive';
 import { AUDIT_FILTERS, AUDIT_OBJECTS, auditHref } from '@/lib/audit';
@@ -1135,5 +1136,22 @@ describe('US-081 guidance on the page', () => {
       expect(Object.keys(g.audiences)).toEqual([...GUIDANCE_AUDIENCES]);
       expect(g.stale).toContain('{date}');
     }
+  });
+});
+
+describe('US-083 the notification centre', () => {
+  it('says what changed and what it asks for every kind, in every language', () => {
+    for (const locale of LOCALES) {
+      const k = MESSAGES[locale].notifications.kinds;
+      expect(Object.keys(k).sort()).toEqual([...NOTIFICATION_KINDS].sort());
+      for (const kind of NOTIFICATION_KINDS) expect(k[kind].asks.length, `${locale} ${kind}`).toBeGreaterThan(10);
+    }
+  });
+
+  it('only ever leads to a page of this app', () => {
+    expect(safeHref('/compromisos#ob-1')).toBe('/compromisos#ob-1');
+    expect(safeHref('https://evil.test/')).toBe('/avisos');
+    expect(safeHref('//evil.test/')).toBe('/avisos');
+    expect(safeHref('/\\evil.test')).toBe('/avisos');
   });
 });

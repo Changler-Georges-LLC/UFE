@@ -34,7 +34,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
 
   const row = (d: AttachmentView) => (
-    <li key={d.id} className="entry-row sale-row">
+    <li key={d.id} id={`d-${d.id}`} className="entry-row sale-row">
       <span className="entry-main">
         <a href={fileUrl(spaceId, d.id, d.current.version)} target="_blank" rel="noopener" className="person-name">
           {d.label ?? d.current.filename}

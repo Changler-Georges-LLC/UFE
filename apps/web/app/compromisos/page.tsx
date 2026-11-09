@@ -125,7 +125,7 @@ export default async function CommitmentsPage() {
             ) : (
               <ul className="entries">
                 {o.obligations.map((ob) => (
-                  <li key={ob.id} className="entry-row">
+                  <li key={ob.id} id={`ob-${ob.id}`} className="entry-row">
                     <span className="entry-main">
                       <span className="person-name">
                         {ob.payee}
