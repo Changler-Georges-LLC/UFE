@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3501,5 +3501,87 @@ export const insuranceClaimStatuses = pgTable(
     check('insurance_claim_statuses_source_known', sql`${t.source} in ('insurer', 'user')`),
     // A person reports as themself; an insurer's report comes from no person in UFE.
     check('insurance_claim_statuses_reporter', sql`(${t.source} = 'user') = (${t.recordedBy} is not null)`),
+  ],
+);
+
+/**
+ * E25 / US-115 / FR-261: one month's pension contribution, as the person reported it or copied it from a
+ * statement — the source always recorded, the statement's date with it.
+ */
+export const retirementContributions = pgTable(
+  'retirement_contributions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    period: text('period').notNull(),
+    employer: text('employer').notNull(),
+    currency: text('currency').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    salaryMinor: bigint('salary_minor', { mode: 'bigint' }),
+    source: text('source').$type<RetirementSource>().notNull(),
+    statementOn: date('statement_on', { mode: 'string' }),
+    recordedBy: uuid('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('retirement_contributions_space_idx').on(t.spaceId, t.period),
+    check('retirement_contributions_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('retirement_contributions_source_known', sql`${t.source} in ('user_reported', 'statement')`),
+    check('retirement_contributions_statement_dated', sql`(${t.source} = 'statement') = (${t.statementOn} is not null)`),
+    check('retirement_contributions_amounts', sql`${t.amountMinor} > 0 and coalesce(${t.salaryMinor}, 0) >= 0`),
+  ],
+);
+
+/** FR-261: what the fund held on a day, with the same rule about its source. */
+export const retirementBalances = pgTable(
+  'retirement_balances',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    fund: text('fund').notNull(),
+    asOf: date('as_of', { mode: 'string' }).notNull(),
+    currency: text('currency').notNull(),
+    balanceMinor: bigint('balance_minor', { mode: 'bigint' }).notNull(),
+    source: text('source').$type<RetirementSource>().notNull(),
+    statementOn: date('statement_on', { mode: 'string' }),
+    recordedBy: uuid('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('retirement_balances_space_idx').on(t.spaceId, t.asOf),
+    check('retirement_balances_source_known', sql`${t.source} in ('user_reported', 'statement')`),
+    check('retirement_balances_statement_dated', sql`(${t.source} = 'statement') = (${t.statementOn} is not null)`),
+    check('retirement_balances_amount', sql`${t.balanceMinor} >= 0`),
+  ],
+);
+
+/** FR-262: the person's answer to the question a missing month asks — theirs, never a finding. */
+export const retirementGapAnswers = pgTable(
+  'retirement_gap_answers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    period: text('period').notNull(),
+    answer: text('answer').$type<GapAnswer>().notNull(),
+    note: text('note'),
+    answeredBy: uuid('answered_by')
+      .notNull()
+      .references(() => users.id),
+    answeredAt: timestamptz('answered_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('retirement_gap_answers_once').on(t.spaceId, t.period),
+    check('retirement_gap_answers_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('retirement_gap_answers_known', sql`${t.answer} in ('not_employed', 'employer_did_not_report', 'not_recorded_yet', 'other')`),
   ],
 );

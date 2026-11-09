@@ -3167,7 +3167,8 @@
       "guides": "Procedure guides",
       "connections": "Connections",
       "credit": "Credit",
-      "insurance": "Insurance"
+      "insurance": "Insurance",
+      "retirement": "Pension savings"
     }
   },
   "settings": {
@@ -3992,5 +3993,81 @@
       "generic": "Could not save. Try again."
     },
     "premiumOnly": "Premium: {amount}"
+  },
+  "retirement": {
+    "back": "← Home",
+    "title": "Pension savings",
+    "lead": "Your social security contributions month by month, what your fund holds, and the months with nothing recorded. We do not say what you are owed: the law and your fund manager decide that.",
+    "sources": {
+      "user_reported": "Recorded by you",
+      "statement": "From a statement"
+    },
+    "statementOn": "Statement of {date}",
+    "contributions": {
+      "title": "Contributions",
+      "none": "You have not recorded any contributions yet.",
+      "row": "{month} · {employer}",
+      "salary": "Salary: {amount}",
+      "remove": "Remove"
+    },
+    "balances": {
+      "title": "What your fund holds",
+      "none": "You have not recorded your fund's balance yet.",
+      "row": "{fund} · as of {date}"
+    },
+    "gaps": {
+      "title": "Months with no contribution recorded",
+      "lead": "These are questions, not conclusions: you may not have been working, the contribution may not be recorded here yet, or your employer may not have reported it. Only you and your fund manager know.",
+      "none": "No month is missing between your first contribution and last month.",
+      "questionOne": "What happened in {month}? No contribution is recorded for that month.",
+      "questionRange": "What happened between {from} and {to}? No contribution is recorded for those {n} months.",
+      "yourAnswer": "Your answer: {answer}",
+      "answer": "Answer",
+      "answerLabel": "What happened?",
+      "note": "Note (optional)",
+      "save": "Save my answer"
+    },
+    "answers": {
+      "not_employed": "I was not working",
+      "employer_did_not_report": "My employer did not report it",
+      "not_recorded_yet": "Not recorded here yet",
+      "other": "Something else"
+    },
+    "form": {
+      "contributionTitle": "Record a contribution",
+      "month": "Month",
+      "employer": "Employer",
+      "amount": "Total contribution for the month",
+      "salary": "Salary (optional)",
+      "source": "Where does it come from?",
+      "statementOn": "Statement date",
+      "save": "Save the contribution",
+      "balanceTitle": "Record the fund balance",
+      "fund": "Fund manager (AFP)",
+      "asOf": "Balance as of",
+      "balance": "Balance",
+      "saveBalance": "Save the balance",
+      "saving": "Saving…"
+    },
+    "projection": {
+      "title": "A projection, with its assumptions",
+      "lead": "How much your fund could accumulate if these assumptions held. It is an estimate, not a promise: it does not say what you would be paid or what you are owed.",
+      "years": "Over how many years?",
+      "returnPct": "Assumed yearly return (%)",
+      "monthly": "Assumed monthly contribution (empty: average of your last 12 months)",
+      "calculate": "Calculate",
+      "label": "Estimate",
+      "figure": "Estimated accumulated balance: {amount}",
+      "basis": "If you start with {start}{asOf}, contribute {monthly} each month for {years} years, and the fund earns {pct}% a year, compounded monthly. You would contribute {contributed} in all.",
+      "asOf": " (balance as of {date})"
+    },
+    "errors": {
+      "statement_date_required": "Give the statement's date.",
+      "period_future": "That month has not happened yet.",
+      "date_future": "That date is after today.",
+      "no_gap": "No month is missing in that range.",
+      "amount": "Check the amounts: positive numbers only.",
+      "generic": "Could not save. Try again."
+    }
   }
 }
