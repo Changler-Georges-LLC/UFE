@@ -3166,7 +3166,8 @@
       "plans": "Planes y precios",
       "guides": "Guías de trámites",
       "connections": "Conexiones",
-      "credit": "Crédito"
+      "credit": "Crédito",
+      "insurance": "Seguros"
     }
   },
   "settings": {
@@ -3503,6 +3504,10 @@
       "digest": {
         "changed": "Tu resumen semanal — avisos: {n}",
         "asks": "Ábrelo para ver lo que guardamos esta semana."
+      },
+      "policy_renewing": {
+        "changed": "{label}: la póliza {when}",
+        "asks": "Renuévala, o anota que la dejas terminar."
       }
     },
     "choose": "Elegir qué avisos recibo",
@@ -3886,5 +3891,106 @@
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
     }
+  },
+  "insurance": {
+    "back": "← Inicio",
+    "title": "Seguros",
+    "lead": "Tus pólizas, cuándo vencen y tus reclamaciones al seguro. UFE no calcula lo que te pagarían ni interpreta las exclusiones: para eso, tu póliza y tu aseguradora.",
+    "none": "Todavía no has anotado ninguna póliza.",
+    "kinds": {
+      "health": "Salud",
+      "life": "Vida",
+      "vehicle": "Vehículo",
+      "home": "Vivienda",
+      "business": "Negocio",
+      "travel": "Viaje",
+      "other": "Otro"
+    },
+    "states": {
+      "active": "Vigente",
+      "renewing_soon": "Vence pronto",
+      "lapsed": "Vencida",
+      "ended": "Terminada"
+    },
+    "cadences": {
+      "monthly": "mensual",
+      "quarterly": "trimestral",
+      "semiannual": "semestral",
+      "annual": "anual",
+      "single": "pago único"
+    },
+    "term": "Vigente del {start} al {end}",
+    "daysLeft": "Vence en {n} días",
+    "daysPast": "Venció hace {n} días",
+    "endedOn": "Terminada el {date}",
+    "number": "Póliza {number}",
+    "sumInsured": "Suma asegurada: {amount}",
+    "premium": "Prima: {amount} ({cadence})",
+    "coverage": "Cobertura, según la escribiste",
+    "coverageMine": "Lo escribiste tú",
+    "claims": {
+      "title": "Reclamaciones",
+      "none": "Sin reclamaciones.",
+      "incident": "Ocurrió el {date}",
+      "number": "Reclamación {number}",
+      "byInsurer": "Según la aseguradora",
+      "byUser": "Según tú",
+      "noInsurer": "Ninguna aseguradora conectada: aquí aparecerá lo que ella informe.",
+      "noneYet": "Sin estado todavía.",
+      "reported": "{status} · {date}"
+    },
+    "statuses": {
+      "filed": "Presentada",
+      "in_review": "En revisión",
+      "info_requested": "Piden más información",
+      "approved": "Aprobada",
+      "partially_approved": "Aprobada en parte",
+      "denied": "Negada",
+      "paid": "Pagada",
+      "closed": "Cerrada"
+    },
+    "form": {
+      "title": "Anotar una póliza",
+      "insurer": "Aseguradora",
+      "policyNumber": "Número de póliza (opcional)",
+      "kind": "Tipo",
+      "insured": "Qué o a quién asegura",
+      "coverage": "Cobertura, copiada de tu póliza (opcional)",
+      "sumInsured": "Suma asegurada (opcional)",
+      "premium": "Prima (opcional)",
+      "cadence": "Cada cuánto se paga",
+      "noCadence": "—",
+      "startsOn": "Desde",
+      "endsOn": "Hasta",
+      "save": "Guardar la póliza",
+      "saving": "Guardando…"
+    },
+    "actions": {
+      "title": "Renovar, terminar o reclamar",
+      "renewEnds": "La renovación vence el",
+      "renew": "Anotar la renovación",
+      "endedOn": "Terminó el",
+      "end": "La dejé terminar",
+      "claimTitle": "Nueva reclamación",
+      "claimNumber": "Número de reclamación (opcional)",
+      "incidentOn": "¿Cuándo ocurrió?",
+      "description": "¿Qué pasó?",
+      "status": "Estado",
+      "reportedOn": "Fecha",
+      "note": "Nota (opcional)",
+      "fileClaim": "Anotar la reclamación",
+      "statusTitle": "Anotar un estado (según tú)",
+      "addStatus": "Anotar el estado",
+      "saving": "Guardando…"
+    },
+    "errors": {
+      "term_order": "La fecha final debe ser después de la inicial.",
+      "date_future": "Esa fecha es después de hoy.",
+      "before_incident": "El estado no puede ser antes de lo ocurrido.",
+      "policy_ended": "Esta póliza ya terminó; anota una nueva.",
+      "amount": "Revisa los montos: solo números positivos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    },
+    "premiumOnly": "Prima: {amount}"
   }
 }

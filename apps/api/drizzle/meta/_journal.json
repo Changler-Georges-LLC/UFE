@@ -484,6 +484,13 @@
       "when": 1794211112586,
       "tag": "0068_credit_disputes",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1794212110824,
+      "tag": "0069_insurance",
+      "breakpoints": true
     }
   ]
 }
