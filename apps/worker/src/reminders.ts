@@ -37,3 +37,22 @@ export async function runDeletions(apiUrl: string, token: string, fetchFn: typeo
   if (!res.ok) throw new Error(`deletion run failed: HTTP ${res.status}`);
   return (await res.json()) as DeletionRunResult;
 }
+
+export interface ConnectionSyncResult {
+  read: number;
+  facts: number;
+  refused: number;
+}
+
+/**
+ * E22 / US-105: once a day, read what each live connection consented to. The API refuses any
+ * connection that is revoked, expired, or waiting for consent again; this only asks.
+ */
+export async function runConnectionSync(apiUrl: string, token: string, fetchFn: typeof fetch = fetch): Promise<ConnectionSyncResult> {
+  const res = await fetchFn(new URL('/v1/internal/connections/sync', apiUrl), {
+    method: 'POST',
+    headers: { 'x-internal-token': token },
+  });
+  if (!res.ok) throw new Error(`connection sync failed: HTTP ${res.status}`);
+  return (await res.json()) as ConnectionSyncResult;
+}

@@ -115,6 +115,8 @@ const UNREACHED: Record<string, string> = {
   'GET /v1/health': 'for the load balancer, not people',
   'POST /v1/internal/reminders/run': 'called by the worker',
   'POST /v1/internal/deletions/run': 'called by the worker',
+  'POST /v1/internal/connections/sync': 'called by the worker, once a day',
+  'POST /v1/internal/connections/:p/revoke': 'for a provider or the platform ending a connection, with the internal token',
   'POST /v1/me/notifications/:p/open': 'built:/v1/me/notifications/${id}/open',
   'GET /v1/internal/guidance': 'for guidance editors, with the internal token',
   'POST /v1/internal/guidance': 'for guidance editors, with the internal token',

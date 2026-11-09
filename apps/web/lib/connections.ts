@@ -32,6 +32,12 @@ export interface Connection {
   consentedAt: string;
   months: number;
   expiresAt: string;
+  /** US-105 / AC-22.2: the notice changed — nothing is read until it is agreed to again. */
+  reconsentRequired: boolean;
+  /** FR-236: how it stopped, when it has. */
+  ended: { kind: 'revoked' | 'suspended'; actor: 'user' | 'provider' | 'platform'; reason: string | null; at: string } | null;
+  lastReadAt: string | null;
+  facts: number;
   events: { kind: 'consented' | 'revoked' | 'suspended' | 'reconsented'; actor: string; actorEmail: string | null; noticeVersion: string; reason: string | null; at: string }[];
 }
 

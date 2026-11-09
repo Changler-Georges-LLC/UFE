@@ -1,11 +1,11 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { CONNECTION_SCOPES, type ConnectionMonths, type ConnectionScope, type ConnectionStatus, CONSENT_NOTICE_VERSION } from '@ufe/shared';
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { CONNECTION_SCOPES, type ConnectionActor, type ConnectionMonths, type ConnectionScope, type ConnectionStatus, CONSENT_NOTICE_VERSION, type UserRevokeReason } from '@ufe/shared';
+import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { can } from '../authz/permissions';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { connectionCredentials, connectionEvents, connections, memberships, type Role, users } from '../db/schema';
+import { connectionCredentials, connectionEvents, connectionFacts, connections, memberships, type Role, users } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { ConnectionProviders, type ProviderInfo } from './connection-provider';
 
@@ -36,8 +36,16 @@ export interface ConnectionView {
   consentedAt: string;
   months: number;
   expiresAt: string;
+  /** AC-22.2: the notice changed since this consent — nothing is read until the person agrees again. */
+  reconsentRequired: boolean;
+  /** FR-236: how it stopped — who, why, when — when it has. */
+  ended: { kind: 'revoked' | 'suspended'; actor: string; reason: string | null; at: string } | null;
+  lastReadAt: string | null;
+  facts: number;
   events: { kind: string; actor: string; actorEmail: string | null; noticeVersion: string; reason: string | null; at: string }[];
 }
+
+type Row = typeof connections.$inferSelect;
 
 /**
  * E22 / US-104: a connection is consent made specific — one provider, one space, the scopes named,
@@ -58,7 +66,7 @@ export class ConnectionsService {
   }
 
   /** FR-229: everything the consent screen states, from the request itself. */
-  async notice(userId: string, spaceId: string, input: { provider: string; scopes: ConnectionScope[]; months: ConnectionMonths }): Promise<ConsentNotice> {
+  async notice(userId: string, spaceId: string, input: { provider: string; scopes: ConnectionScope[]; months: ConnectionMonths; expiresAt?: Date }): Promise<ConsentNotice> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'space.connections');
     const provider = this.provider(input.provider);
     const scopes = this.scopesOf(provider, input.scopes);
@@ -77,7 +85,7 @@ export class ConnectionsService {
       scopes,
       frequency: provider.frequency,
       months: input.months,
-      expiresAt: this.expiryFrom(this.clock.now(), input.months).toISOString(),
+      expiresAt: (input.expiresAt ?? this.expiryFrom(this.clock.now(), input.months)).toISOString(),
       viewers,
     };
   }
@@ -120,27 +128,198 @@ export class ConnectionsService {
       .leftJoin(users, eq(users.id, connectionEvents.actorUserId))
       .where(inArray(connectionEvents.connectionId, rows.map((r) => r.c.id)))
       .orderBy(asc(connectionEvents.at));
+    const read = await this.db
+      .select({ id: connectionFacts.connectionId, n: sql<number>`count(*)::int`, last: sql<Date>`max(${connectionFacts.fetchedAt})` })
+      .from(connectionFacts)
+      .where(inArray(connectionFacts.connectionId, rows.map((r) => r.c.id)))
+      .groupBy(connectionFacts.connectionId);
     const now = this.clock.now();
     return rows.map(({ c, by }) => {
       const provider = this.providers.list().find((p) => p.key === c.provider);
+      const mine = events.filter(({ e }) => e.connectionId === c.id);
+      const stop = [...mine].reverse().find(({ e }) => e.kind === 'revoked' || e.kind === 'suspended');
+      const reconsentRequired = c.status === 'suspended' || (c.status === 'active' && (!provider || c.noticeVersion !== this.versionFor(provider)));
+      const r = read.find((x) => x.id === c.id);
       return {
         id: c.id,
         provider: { key: c.provider, name: provider?.name ?? c.provider, testMode: provider?.testMode ?? false },
         scopes: c.scopes,
-        status: c.status === 'active' && c.expiresAt <= now ? 'expired' : c.status,
+        status: c.status === 'revoked' ? 'revoked' : c.expiresAt <= now ? 'expired' : reconsentRequired ? 'suspended' : 'active',
         noticeVersion: c.noticeVersion,
         consentedBy: by,
         consentedAt: c.consentedAt.toISOString(),
         months: c.months,
         expiresAt: c.expiresAt.toISOString(),
-        events: events
-          .filter(({ e }) => e.connectionId === c.id)
-          .map(({ e, email }) => ({ kind: e.kind, actor: e.actor, actorEmail: email, noticeVersion: e.noticeVersion, reason: e.reason, at: e.at.toISOString() })),
+        reconsentRequired: reconsentRequired && c.status !== 'revoked' && c.expiresAt > now,
+        ended:
+          c.status === 'active' || !stop
+            ? null
+            : { kind: stop.e.kind as 'revoked' | 'suspended', actor: stop.e.actor, reason: stop.e.reason, at: stop.e.at.toISOString() },
+        lastReadAt: r ? new Date(r.last).toISOString() : null,
+        facts: r?.n ?? 0,
+        events: mine.map(({ e, email }) => ({ kind: e.kind, actor: e.actor, actorEmail: email, noticeVersion: e.noticeVersion, reason: e.reason, at: e.at.toISOString() })),
       };
     });
   }
 
+  // --- US-105: ending, suspending, agreeing again, and reading -----------------------------------
+
+  /** FR-231, US-105: one action — the grant is gone in the same request, and nothing more is read. */
+  async revoke(userId: string, spaceId: string, connectionId: string, reason: UserRevokeReason | null): Promise<ConnectionView> {
+    await this.spaces.requirePermission(userId, spaceId, 'space.connections');
+    const c = await this.inSpace(spaceId, connectionId);
+    await this.end(c, 'user', userId, reason);
+    return (await this.list(userId, spaceId)).find((x) => x.id === connectionId)!;
+  }
+
+  /** FR-236: the provider, or the platform on a security ground, ends it — with the reason, shown to the space. */
+  async revokeAs(actor: Exclude<ConnectionActor, 'user'>, connectionId: string, reason: string): Promise<void> {
+    const [c] = await this.db.select().from(connections).where(eq(connections.id, connectionId));
+    if (!c) throw new AppError(HttpStatus.NOT_FOUND, 'connection_not_found', 'No such connection.');
+    await this.end(c, actor, null, reason);
+  }
+
+  /** AC-22.2: the notice as it reads now, for the same scopes and the same end date. */
+  async reconsentNotice(userId: string, spaceId: string, connectionId: string): Promise<ConsentNotice> {
+    await this.spaces.requirePermission(userId, spaceId, 'space.connections');
+    const c = await this.reconsentable(spaceId, connectionId);
+    return this.notice(userId, spaceId, { provider: c.provider, scopes: c.scopes, months: c.months as ConnectionMonths, expiresAt: c.expiresAt });
+  }
+
+  /** FR-232: agreeing to the changed notice starts reading again — with a fresh grant. */
+  async reconsent(userId: string, spaceId: string, connectionId: string, noticeVersion: string): Promise<ConnectionView> {
+    const notice = await this.reconsentNotice(userId, spaceId, connectionId);
+    if (noticeVersion !== notice.version) {
+      throw new AppError(HttpStatus.CONFLICT, 'notice_changed', 'The notice changed since it was shown: read it again before agreeing.', { noticeVersion: notice.version });
+    }
+    const now = this.clock.now();
+    const grant = await this.providers.authorize(notice.provider.key, { scopes: notice.scopes, expiresAt: new Date(notice.expiresAt) });
+    await this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(connections)
+        .set({ status: 'active', noticeVersion: notice.version })
+        .where(and(eq(connections.id, connectionId), ne(connections.status, 'revoked')))
+        .returning({ id: connections.id });
+      if (!row) throw new AppError(HttpStatus.CONFLICT, 'connection_revoked', 'This connection was ended.');
+      await tx.delete(connectionCredentials).where(eq(connectionCredentials.connectionId, connectionId));
+      await tx.insert(connectionCredentials).values({ connectionId, grant, createdAt: now });
+      await tx.insert(connectionEvents).values({ spaceId, connectionId, kind: 'reconsented', actor: 'user', actorUserId: userId, noticeVersion: notice.version, at: now });
+    });
+    return (await this.list(userId, spaceId)).find((x) => x.id === connectionId)!;
+  }
+
+  /**
+   * One read of one connection. AC-22.3: revoked, expired or awaiting consent, it fails at once — and
+   * if it is ended while the provider is answering, what came back is dropped: no fact is written
+   * unless the grant is still there, under a lock the revocation has to wait for.
+   */
+  async read(connectionId: string): Promise<{ facts: number }> {
+    const [c] = await this.db.select().from(connections).where(eq(connections.id, connectionId));
+    if (!c) throw new AppError(HttpStatus.NOT_FOUND, 'connection_not_found', 'No such connection.');
+    const provider = await this.gate(c);
+    const [cred] = await this.db.select().from(connectionCredentials).where(eq(connectionCredentials.connectionId, c.id));
+    if (!cred) throw this.refusal('connection_revoked');
+    const now = this.clock.now();
+    const supplied = await this.providers.fetch(provider.key, { grant: cred.grant, scopes: c.scopes, asOf: now });
+    return this.db.transaction(async (tx) => {
+      const held = await tx.execute(sql`select 1 from connection_credentials where connection_id = ${c.id} and "grant" = ${cred.grant} for update`);
+      const [still] = await tx.select({ status: connections.status }).from(connections).where(eq(connections.id, c.id));
+      if (held.rows.length === 0 || still?.status !== 'active') throw this.refusal('connection_revoked');
+      // Only the scopes consented to, whatever the provider sent.
+      const facts = supplied.filter((f) => c.scopes.includes(f.scope));
+      if (facts.length === 0) return { facts: 0 };
+      const written = await tx
+        .insert(connectionFacts)
+        .values(facts.map((f) => ({ spaceId: c.spaceId, connectionId: c.id, provider: c.provider, scope: f.scope, providerRef: f.ref, payload: f.payload, fetchedAt: now })))
+        .onConflictDoNothing()
+        .returning({ id: connectionFacts.id });
+      return { facts: written.length };
+    });
+  }
+
+  /** The daily run: every live connection read once; those that may not be read are counted, not read. */
+  async sync(): Promise<{ read: number; facts: number; refused: number }> {
+    const live = await this.db.select({ id: connections.id }).from(connections).where(eq(connections.status, 'active'));
+    let read = 0;
+    let facts = 0;
+    let refused = 0;
+    for (const { id } of live) {
+      try {
+        facts += (await this.read(id)).facts;
+        read++;
+      } catch (err) {
+        if (!(err instanceof AppError)) throw err;
+        refused++;
+      }
+    }
+    return { read, facts, refused };
+  }
+
   // ---------------------------------------------------------------------------------------------
+
+  /** Whether this connection may be read now; on a changed notice it is suspended, with the event saying why (FR-232). */
+  private async gate(c: Row): Promise<ProviderInfo> {
+    if (c.status === 'revoked') throw this.refusal('connection_revoked');
+    if (c.expiresAt <= this.clock.now()) throw this.refusal('connection_expired');
+    if (c.status === 'suspended') throw this.refusal('reconsent_required');
+    const provider = this.providers.list().find((p) => p.key === c.provider);
+    if (!provider) throw this.refusal('reconsent_required');
+    const current = this.versionFor(provider);
+    if (c.noticeVersion !== current) {
+      const termsChanged = !c.noticeVersion.endsWith(`/${provider.key}@${provider.termsVersion}`);
+      const now = this.clock.now();
+      await this.db.transaction(async (tx) => {
+        const [row] = await tx.update(connections).set({ status: 'suspended' }).where(and(eq(connections.id, c.id), eq(connections.status, 'active'))).returning({ id: connections.id });
+        if (row) {
+          await tx.insert(connectionEvents).values({
+            spaceId: c.spaceId,
+            connectionId: c.id,
+            kind: 'suspended',
+            actor: termsChanged ? 'provider' : 'platform',
+            noticeVersion: c.noticeVersion,
+            reason: termsChanged ? 'terms_changed' : 'notice_changed',
+            at: now,
+          });
+        }
+      });
+      throw this.refusal('reconsent_required');
+    }
+    return provider;
+  }
+
+  /** Ends a connection once: grant deleted, status and date set, the event recorded — all together. */
+  private async end(c: Row, actor: ConnectionActor, userId: string | null, reason: string | null): Promise<void> {
+    const now = this.clock.now();
+    await this.db.transaction(async (tx) => {
+      await tx.delete(connectionCredentials).where(eq(connectionCredentials.connectionId, c.id));
+      const [row] = await tx
+        .update(connections)
+        .set({ status: 'revoked', revokedAt: now })
+        .where(and(eq(connections.id, c.id), ne(connections.status, 'revoked')))
+        .returning({ id: connections.id });
+      // Already ended: nothing more to record.
+      if (!row) return;
+      await tx.insert(connectionEvents).values({ spaceId: c.spaceId, connectionId: c.id, kind: 'revoked', actor, actorUserId: userId, noticeVersion: c.noticeVersion, reason, at: now });
+    });
+  }
+
+  private async inSpace(spaceId: string, connectionId: string): Promise<Row> {
+    const [c] = await this.db.select().from(connections).where(and(eq(connections.id, connectionId), eq(connections.spaceId, spaceId)));
+    if (!c) throw new AppError(HttpStatus.NOT_FOUND, 'connection_not_found', 'No such connection.');
+    return c;
+  }
+
+  private async reconsentable(spaceId: string, connectionId: string): Promise<Row> {
+    const c = await this.inSpace(spaceId, connectionId);
+    if (c.status === 'revoked') throw this.refusal('connection_revoked');
+    if (c.expiresAt <= this.clock.now()) throw this.refusal('connection_expired');
+    return c;
+  }
+
+  private refusal(code: 'connection_revoked' | 'connection_expired' | 'reconsent_required'): AppError {
+    const words = { connection_revoked: 'This connection was ended.', connection_expired: 'This connection reached its end date.', reconsent_required: 'The notice changed: nothing is read until it is agreed to again.' };
+    return new AppError(HttpStatus.CONFLICT, code, words[code]);
+  }
 
   private provider(key: string): ProviderInfo {
     const provider = this.providers.list().find((p) => p.key === key);

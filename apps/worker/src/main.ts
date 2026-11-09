@@ -3,7 +3,7 @@ import { EmailJob, QUEUES } from '@ufe/shared';
 import { Queue, Worker } from 'bullmq';
 import { loadEnv } from './env';
 import { createMailer } from './mailer';
-import { REMINDER_JOB, runDeletions, runReminders } from './reminders';
+import { REMINDER_JOB, runConnectionSync, runDeletions, runReminders } from './reminders';
 import { renderEmail } from './templates/render';
 
 const env = loadEnv();
@@ -43,6 +43,9 @@ const reminders =
             // US-068: deletions whose delay has passed, on the same daily run.
             const deletions = await runDeletions(apiUrl, token);
             console.log(`deletions: ${deletions.completed} completed, ${deletions.blocked} blocked, ${deletions.expired} expired`);
+            // US-105: each live connection is read once a day — never one that was revoked or awaits consent.
+            const sync = await runConnectionSync(apiUrl, token);
+            console.log(`connections: ${sync.read} read, ${sync.facts} facts, ${sync.refused} refused`);
           },
           { connection, concurrency: 1 },
         );

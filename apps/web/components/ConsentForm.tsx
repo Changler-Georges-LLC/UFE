@@ -3,6 +3,7 @@
 import { CONNECTION_MONTHS, type ConnectionScope, DEFAULT_CONNECTION_MONTHS } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
+import { ConsentNoticeView } from '@/components/ConsentNoticeView';
 import { CONSENT_ERRORS, type ConsentNotice, type Provider } from '@/lib/connections';
 import { format, type Messages } from '@/lib/i18n';
 
@@ -35,8 +36,6 @@ export function ConsentForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const c = t.consent;
-  const tag = locale === 'es' ? 'es-DO' : locale;
-  const day = (iso: string) => new Intl.DateTimeFormat(tag, { dateStyle: 'long', timeZone: 'America/Santo_Domingo' }).format(new Date(iso));
 
   // A different request is a different notice: it must be read — and agreed to — again.
   useEffect(() => {
@@ -120,36 +119,7 @@ export function ConsentForm({
           <h2 id={`${id}-notice`} className="visually-hidden">
             {format(c.title, { provider: notice.provider.name })}
           </h2>
-          <h3>{c.who}</h3>
-          <p>{format(c.whoText, { space: spaceLabel, provider: notice.provider.name })}</p>
-          {notice.provider.testMode && <p className="hint-text">{c.testModeText}</p>}
-          <h3>{c.what}</h3>
-          <ul>
-            {notice.scopes.map((s) => (
-              <li key={s}>{t.scopes[s].reads}</li>
-            ))}
-          </ul>
-          <h3>{c.how}</h3>
-          <p>{format(c.daily, { date: day(notice.expiresAt) })}</p>
-          <h3>{c.stored}</h3>
-          <ul>
-            {notice.scopes.map((s) => (
-              <li key={s}>{t.scopes[s].stores}</li>
-            ))}
-          </ul>
-          <p className="hint-text">{format(c.storedAfter, { space: spaceLabel, provider: notice.provider.name })}</p>
-          <h3>{c.sees}</h3>
-          <p className="hint-text">{c.seesLead}</p>
-          <ul>
-            {notice.viewers.map((v) => (
-              <li key={v.email}>
-                {v.email} · {roles[v.role] ?? v.role}
-              </li>
-            ))}
-          </ul>
-          <h3>{c.stop}</h3>
-          <p>{format(c.stopText, { date: day(notice.expiresAt) })}</p>
-          <p className="hint-text">{format(c.version, { version: notice.version })}</p>
+          <ConsentNoticeView notice={notice} spaceLabel={spaceLabel} locale={locale} t={t} roles={roles} />
           <div className="check-field">
             <input id={`${id}-accept`} type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
             <label htmlFor={`${id}-accept`}>{c.accept}</label>
