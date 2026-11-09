@@ -7,7 +7,7 @@ import { assertInternalToken } from '../common/internal-token';
 import { ENV, Env } from '../config/env';
 import type { ActiveSession } from '../auth/session.service';
 import type { ProviderInfo } from './connection-provider';
-import { ConnectionsService, ConnectionView, ConsentNotice } from './connections.service';
+import { ConnectionsService, ConnectionView, ConsentNotice, ProviderBalance } from './connections.service';
 
 const months = z.coerce
   .number()
@@ -95,6 +95,17 @@ export class ConnectionsController {
   @Post()
   async connect(@CurrentSession() auth: ActiveSession, @Param('spaceId', new ParseUUIDPipe({ version: '4' })) spaceId: string, @Body() body: ConnectDto): Promise<{ connection: ConnectionView }> {
     return { connection: await this.connections.connect(auth.user.id, spaceId, body) };
+  }
+}
+
+/** E23 / US-107: what providers say this space's accounts hold — each figure with its age and label. */
+@Controller('spaces/:spaceId/provider-balances')
+export class ProviderBalancesController {
+  constructor(private readonly connections: ConnectionsService) {}
+
+  @Get()
+  async list(@CurrentSession() auth: ActiveSession, @Param('spaceId', uuid) spaceId: string): Promise<{ balances: ProviderBalance[] }> {
+    return { balances: await this.connections.balances(auth.user.id, spaceId) };
   }
 }
 

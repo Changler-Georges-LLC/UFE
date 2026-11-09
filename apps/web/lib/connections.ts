@@ -46,3 +46,18 @@ export interface Connection {
 
 /** Which consent errors have their own words. */
 export const CONSENT_ERRORS = ['notice_changed', 'forbidden'] as const;
+
+/** US-107: GET /v1/spaces/:id/provider-balances — the latest balance per account, with age and label. */
+export interface ProviderBalance {
+  connectionId: string;
+  provider: { key: string; name: string; testMode: boolean };
+  connectionStatus: string;
+  account: { ref: string; name: string | null; type: string | null; last4: string | null };
+  amountMinor: string;
+  currency: string;
+  asOf: string;
+  fetchedAt: string;
+  freshUntil: string;
+  ageSeconds: number;
+  label: 'verified' | 'stale';
+}

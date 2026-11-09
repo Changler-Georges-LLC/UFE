@@ -2,13 +2,13 @@ import { Module } from '@nestjs/common';
 import { ENV, Env } from '../config/env';
 import { SpacesModule } from '../spaces/spaces.module';
 import { ConnectionProviders, FakeConnectionProviders, NoConnectionProviders } from './connection-provider';
-import { ConnectionsController, InternalConnectionsController, ProvidersController } from './connections.controller';
+import { ConnectionsController, InternalConnectionsController, ProviderBalancesController, ProvidersController } from './connections.controller';
 import { ConnectionsService } from './connections.service';
 
 /** E22: consent and connections. Until a provider agreement exists (B-04), production has none. */
 @Module({
   imports: [SpacesModule],
-  controllers: [ProvidersController, ConnectionsController, InternalConnectionsController],
+  controllers: [ProvidersController, ConnectionsController, ProviderBalancesController, InternalConnectionsController],
   providers: [
     ConnectionsService,
     {

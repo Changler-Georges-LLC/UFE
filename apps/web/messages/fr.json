@@ -3651,6 +3651,18 @@
     "holders": {
       "business": "Comptes d’entreprise",
       "personal": "Comptes personnels"
+    },
+    "balances": {
+      "title": "Soldes venant des banques",
+      "lead": "Ce que chaque banque a dit que vos comptes contiennent, avec l’heure de lecture. Passé son délai, un solde n’est plus celui du jour.",
+      "none": "Aucun solde n’a encore été reçu.",
+      "account": "{name} ••{last4}",
+      "asOf": "Solde au {date}",
+      "verified": "Vérifié par {provider}",
+      "stale": "Pas à jour",
+      "readAgo": "lu {age}",
+      "staleHint": "Ne le prenez pas pour le solde du jour : il n’a pas été lu depuis plus longtemps qu’il ne vaut.",
+      "unnamed": "Compte {ref} (sans nom : cette connexion ne lit pas les données du compte)"
     }
   }
 }

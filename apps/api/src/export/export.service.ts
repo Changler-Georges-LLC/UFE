@@ -206,7 +206,7 @@ export class ExportService {
         .where(eq(connectionFacts.spaceId, spaceId))
         .orderBy(asc(connectionFacts.fetchedAt), asc(connectionFacts.scope), asc(connectionFacts.providerRef));
       return csv([
-        ['source', 'provider', 'connection_id', 'connection_status', 'connection_ended_at', 'holder', 'scope', 'account_ref', 'provider_ref', 'fetched_at', 'data'],
+        ['source', 'provider', 'connection_id', 'connection_status', 'connection_ended_at', 'holder', 'scope', 'account_ref', 'provider_ref', 'fetched_at', 'fresh_until', 'data'],
         ...rows.map(({ f, status, revokedAt }) => [
           'provider',
           f.provider,
@@ -218,6 +218,7 @@ export class ExportService {
           safeText(f.accountRef),
           safeText(f.providerRef),
           f.fetchedAt.toISOString(),
+          f.freshUntil.toISOString(),
           safeText(JSON.stringify(f.payload)),
         ]),
       ]);

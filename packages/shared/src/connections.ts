@@ -43,3 +43,28 @@ export type SuspensionReason = (typeof SUSPENSION_REASONS)[number];
 export const ACCOUNT_HOLDERS = ['personal', 'business'] as const;
 export type AccountHolder = (typeof ACCOUNT_HOLDERS)[number];
 export const holderFor = (spaceKind: 'personal' | 'household' | 'business'): AccountHolder => (spaceKind === 'business' ? 'business' : 'personal');
+
+/**
+ * E23 / US-107 / FR-237: how long each kind of provider fact counts as current. A balance read once a
+ * day is current for a day and a half; an account's name and number change rarely.
+ */
+export const FRESHNESS_HOURS: Record<ConnectionScope, number> = {
+  accounts: 24 * 30,
+  balances: 36,
+  transactions: 36,
+  statements: 24 * 45,
+};
+
+/** FR-239: every figure carries one of five labels. US-107 settles the first two, for provider facts. */
+export const FIGURE_LABELS = ['verified', 'stale', 'user_recorded', 'computed', 'estimated'] as const;
+export type FigureLabel = (typeof FIGURE_LABELS)[number];
+
+/**
+ * FR-238, AC-23.1: a provider fact is verified only inside its window; past it, it is stale and shows its
+ * age. One function, so the API and every screen draw the line in the same place.
+ */
+export function freshnessOf(fact: { fetchedAt: string | Date; freshUntil: string | Date }, now: Date): { label: 'verified' | 'stale'; ageSeconds: number } {
+  const fetched = new Date(fact.fetchedAt).getTime();
+  const until = new Date(fact.freshUntil).getTime();
+  return { label: now.getTime() < until ? 'verified' : 'stale', ageSeconds: Math.max(0, Math.floor((now.getTime() - fetched) / 1000)) };
+}

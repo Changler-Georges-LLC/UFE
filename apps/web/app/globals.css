@@ -2725,3 +2725,12 @@ form[inert] {
 .consent-notice .check-field {
   margin: 18px 0 12px;
 }
+
+/* US-107: a provider figure's label — verified inside its window, stale (with its age) past it. */
+.tag-green {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+.figure-label {
+  white-space: normal;
+}

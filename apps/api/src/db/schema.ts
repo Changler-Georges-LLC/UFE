@@ -3199,11 +3199,14 @@ export const connectionFacts = pgTable(
     /** US-106: the provider account it is about, and whose that account is. */
     accountRef: text('account_ref').notNull(),
     holder: text('holder').$type<AccountHolder>().notNull(),
+    /** US-107 / FR-237: until when it counts as current — its kind's window, fixed when it was fetched. */
+    freshUntil: timestamptz('fresh_until').notNull(),
   },
   (t) => [
     uniqueIndex('connection_facts_once').on(t.connectionId, t.scope, t.providerRef),
     index('connection_facts_space_idx').on(t.spaceId, t.fetchedAt),
     check('connection_facts_scope_known', sql`${t.scope} in ('accounts', 'balances', 'transactions', 'statements')`),
     check('connection_facts_holder_known', sql`${t.holder} in ('personal', 'business')`),
+    check('connection_facts_window_after_fetch', sql`${t.freshUntil} > ${t.fetchedAt}`),
   ],
 );
