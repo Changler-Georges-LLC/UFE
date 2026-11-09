@@ -2789,7 +2789,33 @@
       "mapping_invalid": "A chosen column is not in the file.",
       "mapping_incomplete": "Choose the date, the description and the amount.",
       "generic": "Could not continue. Try again."
-    }
+    },
+    "institution": "Where is the file from?",
+    "institutionHelp": "If UFE knows your bank's format, it reads the file by itself. If not, you can still import it.",
+    "institutionNone": "A spreadsheet of my own",
+    "institutionOther": "Another bank or cooperative",
+    "sampleTag": "test format",
+    "templateRead": "Read with the {name} format, version {version}.",
+    "templatePrevious": "This is an older version of their file; UFE still reads it.",
+    "confidenceLabel": "Reading confidence: {confidence}",
+    "confidence": {
+      "typed": "typed by hand",
+      "mapped": "columns chosen by you",
+      "template_full": "format recognised, every line read",
+      "template_partial": "format recognised, some lines not read"
+    },
+    "fallback": {
+      "unsupported_institution": "UFE does not know this institution's format yet. No need to wait: choose below what each column holds, or record the movements by hand.",
+      "format_not_recognised": "This file matches no known version of this institution's format; they may have changed it. Choose below what each column holds, or record the movements by hand."
+    },
+    "fallbackCsv": "Choose the columns",
+    "historyTitle": "Earlier imports",
+    "historyRow": "{name} · {date}",
+    "historyRead": "Read with: {template}",
+    "historyTemplate": "{name}, version {version}",
+    "historySpreadsheet": "your columns",
+    "historyNotebook": "the notebook",
+    "historyCounts": "{written} written · {already} already there · {unreadable} not read"
   },
   "entryPage": {
     "title": "Entry",

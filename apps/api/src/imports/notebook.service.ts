@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { ParseConfidence } from '@ufe/shared';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { Clock } from '../common/clock';
@@ -8,6 +9,7 @@ import { Privacy } from '../db/privacy';
 import { Account, accounts, ImportBatch, importBatches, importRows, journalEntries, journalLines, User } from '../db/schema';
 import { dbRefusal, isControlAccount, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { parseTemplateVersion } from './templates';
 
 /** FR-123: which reading of a notebook page made these rows. */
 export const NOTEBOOK_TEMPLATE = 'notebook-v1';
@@ -47,7 +49,10 @@ export interface BatchView {
   source: string;
   status: 'running' | 'completed';
   templateVersion: string;
-  parseConfidence: string;
+  /** FR-268: how sure the reading was. */
+  parseConfidence: ParseConfidence;
+  /** US-117: the registered template behind `templateVersion`, when one read the file. */
+  template: { institution: string; version: number } | null;
   moneyAccountId: string | null;
   fileName: string | null;
   rowCount: number;
@@ -66,6 +71,7 @@ export const batchView = (b: ImportBatch): BatchView => ({
   status: b.status,
   templateVersion: b.templateVersion,
   parseConfidence: b.parseConfidence,
+  template: parseTemplateVersion(b.templateVersion),
   moneyAccountId: b.moneyAccountId,
   fileName: b.fileName,
   rowCount: b.rowCount,

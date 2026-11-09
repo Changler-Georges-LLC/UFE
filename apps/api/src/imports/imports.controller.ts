@@ -6,6 +6,8 @@ import type { ActiveSession } from '../auth/session.service';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { FileImportService, FilePreview } from './file-import.service';
 import { BatchView, NotebookPreview, NotebookService } from './notebook.service';
+import { INSTITUTIONS, TEMPLATES, templateVersion } from './templates';
+import { SpacesService } from '../spaces/spaces.service';
 import { Requires } from '../commercial/requires';
 
 export const NotebookSchema = z.object({
@@ -34,6 +36,11 @@ export const FileSchema = z.object({
     .object({ date: Column, description: Column, amount: Column, out: Column, in: Column, reference: Column, balance: Column })
     .partial()
     .optional(),
+  /** US-117: a registered institution's id, or `other`; any id the registry does not know takes the fallback. */
+  institution: z
+    .string()
+    .regex(/^[a-z_]{1,40}$/)
+    .optional(),
 });
 export class FileDto extends createZodDto(FileSchema) {}
 
@@ -46,7 +53,25 @@ export class ImportsController {
   constructor(
     private readonly notebook: NotebookService,
     private readonly files: FileImportService,
+    private readonly spaces: SpacesService,
   ) {}
+
+  /**
+   * US-117 / FR-265: the template registry — each institution UFE reads, and every version of its file it
+   * reads, old ones included. An institution not listed imports through the fallback (FR-266).
+   */
+  @Get('templates')
+  async templates(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string) {
+    await this.spaces.requirePermission(auth.user.id, spaceId, 'ledger.read');
+    return {
+      institutions: INSTITUTIONS.map((i) => ({
+        ...i,
+        versions: TEMPLATES.filter((t) => t.institution === i.id)
+          .sort((a, b) => b.version - a.version)
+          .map((t) => ({ version: t.version, status: t.status, templateVersion: templateVersion(t), headers: Object.values(t.columns) })),
+      })),
+    };
+  }
 
   @Get()
   async batches(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string): Promise<{ batches: BatchView[] }> {

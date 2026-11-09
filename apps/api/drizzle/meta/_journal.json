@@ -505,6 +505,13 @@
       "when": 1794221092540,
       "tag": "0071_payment_confirmations",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1794227866242,
+      "tag": "0072_statement_templates",
+      "breakpoints": true
     }
   ]
 }

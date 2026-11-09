@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { IMPORT_FALLBACK_PATHS, type ImportFallbackPath, type ImportFallbackReason, type ParseConfidence } from '@ufe/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { Clock } from '../common/clock';
@@ -9,6 +10,7 @@ import { ColumnMapping, COLUMNS, detectColumns, mappingComplete, parseTable, rea
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { BatchView, batchView, NotebookRow, NotebookService, RowRefusal } from './notebook.service';
+import { INSTITUTIONS, isSupported, matchTemplate, sameMapping, StatementTemplate, templateVersion } from './templates';
 
 /** FR-123: the template that reads a mapped spreadsheet or bank CSV. */
 export const SPREADSHEET_TEMPLATE = 'spreadsheet-v1';
@@ -20,11 +22,36 @@ export interface FileInput {
   moneyAccountId: string;
   csv: string;
   fileName?: string;
-  /** The person's own column choices; without them, the header decides. */
+  /** The person's own column choices; without them, the template or the header decides. */
   mapping?: ColumnMapping;
+  /** US-117: who issued the statement — a registered institution, or `other`. Left out, the file is read as a plain CSV. */
+  institution?: string;
 }
 
+/** FR-265: the registered version that read the file. */
+export interface TemplateView {
+  institution: string;
+  name: string;
+  version: number;
+  status: StatementTemplate['status'];
+  sample: boolean;
+  templateVersion: string;
+}
+
+const templateView = (t: StatementTemplate): TemplateView => {
+  const inst = INSTITUTIONS.find((i) => i.id === t.institution)!;
+  return { institution: t.institution, name: inst.name, version: t.version, status: t.status, sample: inst.sample, templateVersion: templateVersion(t) };
+};
+
 export interface FilePreview {
+  /** FR-265: the template that read the file, or null when it was read by a mapping. */
+  template: TemplateView | null;
+  /** FR-266: why no template read it, and the ways in that remain — said, not left to be guessed. */
+  fallback: { reason: ImportFallbackReason; offers: ImportFallbackPath[] } | null;
+  /** FR-268: what the import would record. Null until the file can be read. */
+  confidence: ParseConfidence | null;
+  /** FR-267: manual entry is offered whenever a line could not be read, or no template could read the file. */
+  manualOffered: boolean;
   header: string[];
   mapping: ColumnMapping;
   mappingComplete: boolean;
@@ -64,7 +91,7 @@ export class FileImportService {
     const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
     const [replay] = await this.db.select().from(importBatches).where(and(eq(importBatches.spaceId, spaceId), eq(importBatches.idempotencyKey, idempotencyKey)));
     if (replay) return batchView(replay);
-    const { preview, staged, keys, statuses } = await this.assess(actor.id, spaceId, space.timezone, input);
+    const { preview, staged, keys, statuses, template } = await this.assess(actor.id, spaceId, space.timezone, input);
     if (!preview.mappingComplete) throw new AppError(HttpStatus.BAD_REQUEST, 'mapping_incomplete', 'Map a date, a description and an amount before importing.');
 
     let batchId: string;
@@ -76,10 +103,10 @@ export class FileImportService {
           .insert(importBatches)
           .values({
             spaceId,
-            source: 'spreadsheet',
-            templateVersion: SPREADSHEET_TEMPLATE,
-            // Every field was read by a mapping the person confirmed against a sample.
-            parseConfidence: 'mapped',
+            // FR-268: a registered template's version and how much of the file it read, or the person's own mapping.
+            source: template ? 'statement' : 'spreadsheet',
+            templateVersion: template ? templateVersion(template) : SPREADSHEET_TEMPLATE,
+            parseConfidence: preview.confidence!,
             moneyAccountId: input.moneyAccountId,
             status: 'running',
             fileName: input.fileName ?? null,
@@ -252,13 +279,34 @@ export class FileImportService {
       if (err instanceof StatementFormatError) throw new AppError(HttpStatus.BAD_REQUEST, err.code, 'The file is empty.');
       throw err;
     }
-    const mapping: ColumnMapping = input.mapping ?? detectColumns(table.header);
+    // US-117 / FR-265, FR-266: the institution's template reads the file when one matches its header; otherwise
+    // the person maps the columns themselves, told why — and a template's reading the person changed is theirs.
+    let template: StatementTemplate | null = null;
+    let fallback: FilePreview['fallback'] = null;
+    let templateMapping: ColumnMapping | null = null;
+    if (input.institution !== undefined) {
+      const offers = [...IMPORT_FALLBACK_PATHS];
+      if (!isSupported(input.institution)) fallback = { reason: 'unsupported_institution', offers };
+      else {
+        const hit = matchTemplate(input.institution, table.header);
+        if (!hit) fallback = { reason: 'format_not_recognised', offers };
+        else if (!input.mapping || sameMapping(input.mapping, hit.mapping)) {
+          template = hit.template;
+          templateMapping = hit.mapping;
+        }
+      }
+    }
+    const mapping: ColumnMapping = templateMapping ?? input.mapping ?? detectColumns(table.header);
     for (const c of COLUMNS) {
       const i = mapping[c];
       if (i !== undefined && (i < 0 || i >= table.header.length)) throw new AppError(HttpStatus.BAD_REQUEST, 'mapping_invalid', 'A mapped column is not in the file.');
     }
     const complete = mappingComplete(mapping);
     const empty: FilePreview = {
+      template: template && templateView(template),
+      fallback,
+      confidence: null,
+      manualOffered: fallback !== null,
       header: table.header,
       mapping,
       mappingComplete: false,
@@ -268,7 +316,7 @@ export class FileImportService {
       refused: [],
       possibleDuplicates: [],
     };
-    if (!complete) return { preview: empty, staged: [], keys: [], statuses: [] };
+    if (!complete) return { preview: empty, staged: [], keys: [], statuses: [], template };
     const parsed = parseTable(table, mapping);
     if (parsed.rows.length + parsed.unreadable.length > MAX_FILE_ROWS) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'file_too_long', `A file holds at most ${MAX_FILE_ROWS} rows; split it by year.`);
@@ -285,6 +333,10 @@ export class FileImportService {
     const staged = rows.filter((_, i) => keep[i]);
     return {
       preview: {
+        template: template && templateView(template),
+        fallback,
+        confidence: (template ? (parsed.unreadable.length ? 'template_partial' : 'template_full') : 'mapped') satisfies ParseConfidence,
+        manualOffered: fallback !== null || parsed.unreadable.length > 0,
         header: table.header,
         mapping,
         mappingComplete: true,
@@ -307,6 +359,7 @@ export class FileImportService {
       staged,
       keys: keys.filter((_, i) => keep[i]),
       statuses: previews.filter((_, i) => keep[i]).map((p) => p.status),
+      template,
     };
   }
 }
