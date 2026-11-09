@@ -41,7 +41,7 @@ const article = (overrides: Record<string, unknown> = {}) => ({
 describe('US-081 plain-language guidance, sourced and reviewed', () => {
   it('FR-165: the five topics exist as drafts — and a draft reaches no one', async () => {
     const all = await drafts();
-    expect(new Set(all.map((g) => g.category))).toEqual(new Set(['registration', 'invoicing', 'contributions', 'complaints', 'common_errors']));
+    expect(new Set(all.map((g) => g.category))).toEqual(new Set(['registration', 'invoicing', 'contributions', 'complaints', 'common_errors', 'credit']));
     expect(all.every((g) => g.status === 'draft')).toBe(true);
     expect((await request('GET', '/v1/guidance')).json().guidance).toEqual([]);
     expect((await request('GET', '/v1/guidance/inscripcion-rnc')).statusCode).toBe(404);

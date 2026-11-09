@@ -3165,7 +3165,8 @@
       "settings": "Ajustes",
       "plans": "Planes y precios",
       "guides": "Guías de trámites",
-      "connections": "Conexiones"
+      "connections": "Conexiones",
+      "credit": "Crédito"
     }
   },
   "settings": {
@@ -3429,7 +3430,8 @@
       "invoicing": "Facturación",
       "contributions": "Aportes",
       "complaints": "Reclamaciones",
-      "common_errors": "Errores comunes"
+      "common_errors": "Errores comunes",
+      "credit": "Crédito"
     },
     "audiences": {
       "individual": "personas",
@@ -3716,6 +3718,91 @@
       "user_recorded": "Lo escribiste tú.",
       "computed": "Sale de sumar tus asientos.",
       "estimated": "Un cálculo con supuestos, no un dato."
+    }
+  },
+  "credit": {
+    "back": "← Inicio",
+    "title": "Crédito",
+    "lead": "Lo que dice tu reporte de crédito, anotado por ti, y qué significa cada parte. UFE no calcula puntajes, no dice si te aprobarán un préstamo ni recomienda entidades.",
+    "personalOnly": "Tu reporte de crédito es tuyo: se anota en tu espacio personal.",
+    "learn": {
+      "title": "Cómo leer un reporte de crédito",
+      "treatment": "Educación",
+      "intro": "Un reporte reúne lo que las entidades informan de tus créditos. Estas son sus partes:",
+      "terms": {
+        "lender": "Entidad: quién te prestó o te dio la tarjeta.",
+        "kind": "Tipo: tarjeta, préstamo, hipoteca, vehículo o línea de crédito.",
+        "balance": "Saldo: lo que debías el día del reporte.",
+        "limit": "Límite: lo máximo que la entidad te permite usar (en tarjetas y líneas).",
+        "daysLate": "Días de atraso: cuántos días pasaron sin el pago debido.",
+        "status": "Estado: cómo la entidad describe la cuenta (al día, atrasada, cerrada, en cobro, castigada o en disputa)."
+      },
+      "guide": "Cómo pedir tu reporte y corregirlo",
+      "guideMissing": "La guía para pedir tu reporte en la República Dominicana está en revisión profesional; la publicaremos cuando esté verificada.",
+      "noScore": "No calculamos puntajes ni opinamos sobre tu crédito: solo te ayudamos a guardar y entender lo que dice tu reporte."
+    },
+    "records": {
+      "title": "Lo que dice tu reporte",
+      "none": "Todavía no has anotado ningún reporte.",
+      "from": "{bureau} · reporte del {date}",
+      "keptUntil": "Se guarda hasta el {date}; después se borra.",
+      "note": "Nota: {note}",
+      "remove": "Borrar",
+      "removeConfirm": "¿Borrar este reporte anotado? No se puede deshacer.",
+      "removeYes": "Sí, borrar",
+      "cancel": "Cancelar",
+      "balance": "Saldo {amount}",
+      "limit": "límite {amount}",
+      "daysLate": "{n} días de atraso",
+      "noItems": "Sin cuentas anotadas."
+    },
+    "bureaus": {
+      "transunion": "TransUnion",
+      "datacredito": "DataCrédito",
+      "other": "Otra"
+    },
+    "kinds": {
+      "credit_card": "Tarjeta de crédito",
+      "loan": "Préstamo",
+      "mortgage": "Hipoteca",
+      "vehicle_loan": "Préstamo de vehículo",
+      "line_of_credit": "Línea de crédito",
+      "other": "Otro"
+    },
+    "statuses": {
+      "current": "Al día",
+      "late": "Atrasada",
+      "closed": "Cerrada",
+      "in_collection": "En cobro",
+      "written_off": "Castigada",
+      "disputed": "En disputa"
+    },
+    "form": {
+      "title": "Anotar un reporte",
+      "bureau": "¿De qué entidad es el reporte?",
+      "bureauName": "Nombre de la entidad",
+      "reportDate": "Fecha del reporte",
+      "retain": "¿Cuánto tiempo guardarlo?",
+      "retainOption": "{n} meses",
+      "note": "Nota (opcional)",
+      "items": "Cuentas que aparecen",
+      "addItem": "Añadir una cuenta",
+      "removeItem": "Quitar",
+      "lender": "Entidad",
+      "kind": "Tipo",
+      "status": "Estado según el reporte",
+      "balance": "Saldo (opcional)",
+      "limit": "Límite (opcional)",
+      "daysLate": "Días de atraso (opcional)",
+      "save": "Guardar lo que dice el reporte",
+      "saving": "Guardando…",
+      "saved": "Guardado.",
+      "errors": {
+        "report_date_future": "La fecha del reporte no puede ser después de hoy.",
+        "bureau_name_required": "Escribe el nombre de la entidad.",
+        "amount": "Revisa los montos: solo números positivos.",
+        "generic": "No se pudo guardar. Revisa los datos e intenta de nuevo."
+      }
     }
   }
 }

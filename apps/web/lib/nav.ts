@@ -40,6 +40,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { key: 'goals', href: '/metas' },
       { key: 'assets', href: '/bienes' },
       { key: 'netWorth', href: '/patrimonio' },
+      { key: 'credit', href: '/credito', when: (s) => s.kind === 'personal' },
     ],
   },
   {

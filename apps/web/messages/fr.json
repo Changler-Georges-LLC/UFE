@@ -3165,7 +3165,8 @@
       "settings": "Réglages",
       "plans": "Plans et prix",
       "guides": "Guides des démarches",
-      "connections": "Connexions"
+      "connections": "Connexions",
+      "credit": "Crédit"
     }
   },
   "settings": {
@@ -3429,7 +3430,8 @@
       "invoicing": "Facturation",
       "contributions": "Cotisations",
       "complaints": "Réclamations",
-      "common_errors": "Erreurs courantes"
+      "common_errors": "Erreurs courantes",
+      "credit": "Crédit"
     },
     "audiences": {
       "individual": "particuliers",
@@ -3716,6 +3718,91 @@
       "user_recorded": "Vous l’avez saisi.",
       "computed": "Fait la somme de vos écritures.",
       "estimated": "Un calcul sur des hypothèses, pas une donnée."
+    }
+  },
+  "credit": {
+    "back": "← Accueil",
+    "title": "Crédit",
+    "lead": "Ce que dit votre rapport de crédit, saisi par vous, et ce que signifie chaque partie. UFE ne calcule aucune note, ne dit pas si vous serez approuvé et ne recommande aucun prêteur.",
+    "personalOnly": "Votre rapport de crédit vous appartient : il se saisit dans votre espace personnel.",
+    "learn": {
+      "title": "Comment lire un rapport de crédit",
+      "treatment": "Éducation",
+      "intro": "Un rapport rassemble ce que les prêteurs déclarent sur vos crédits. Voici ses parties :",
+      "terms": {
+        "lender": "Prêteur : qui vous a prêté ou émis la carte.",
+        "kind": "Type : carte, prêt, hypothèque, prêt auto ou ligne de crédit.",
+        "balance": "Solde : ce que vous deviez à la date du rapport.",
+        "limit": "Plafond : le maximum que le prêteur vous permet d’utiliser (cartes et lignes).",
+        "daysLate": "Jours de retard : combien de jours sans le paiement dû.",
+        "status": "Statut : comment le prêteur décrit le compte (à jour, en retard, clôturé, en recouvrement, passé en perte ou contesté)."
+      },
+      "guide": "Comment demander votre rapport et le faire corriger",
+      "guideMissing": "Le guide pour demander votre rapport en République dominicaine est en révision professionnelle ; nous le publierons une fois vérifié.",
+      "noScore": "Nous ne calculons aucune note et ne donnons aucun avis sur votre crédit : nous vous aidons seulement à garder et comprendre ce que dit votre rapport."
+    },
+    "records": {
+      "title": "Ce que dit votre rapport",
+      "none": "Vous n’avez encore saisi aucun rapport.",
+      "from": "{bureau} · rapport du {date}",
+      "keptUntil": "Conservé jusqu’au {date} ; supprimé ensuite.",
+      "note": "Note : {note}",
+      "remove": "Supprimer",
+      "removeConfirm": "Supprimer ce rapport saisi ? C’est irréversible.",
+      "removeYes": "Oui, supprimer",
+      "cancel": "Annuler",
+      "balance": "Solde {amount}",
+      "limit": "plafond {amount}",
+      "daysLate": "{n} jours de retard",
+      "noItems": "Aucun compte saisi."
+    },
+    "bureaus": {
+      "transunion": "TransUnion",
+      "datacredito": "DataCrédito",
+      "other": "Autre"
+    },
+    "kinds": {
+      "credit_card": "Carte de crédit",
+      "loan": "Prêt",
+      "mortgage": "Hypothèque",
+      "vehicle_loan": "Prêt auto",
+      "line_of_credit": "Ligne de crédit",
+      "other": "Autre"
+    },
+    "statuses": {
+      "current": "À jour",
+      "late": "En retard",
+      "closed": "Clôturé",
+      "in_collection": "En recouvrement",
+      "written_off": "Passé en perte",
+      "disputed": "Contesté"
+    },
+    "form": {
+      "title": "Saisir un rapport",
+      "bureau": "De quel organisme est le rapport ?",
+      "bureauName": "Nom de l’organisme",
+      "reportDate": "Date du rapport",
+      "retain": "Combien de temps le garder ?",
+      "retainOption": "{n} mois",
+      "note": "Note (facultatif)",
+      "items": "Comptes figurant",
+      "addItem": "Ajouter un compte",
+      "removeItem": "Retirer",
+      "lender": "Prêteur",
+      "kind": "Type",
+      "status": "Statut selon le rapport",
+      "balance": "Solde (facultatif)",
+      "limit": "Plafond (facultatif)",
+      "daysLate": "Jours de retard (facultatif)",
+      "save": "Enregistrer ce que dit le rapport",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré.",
+      "errors": {
+        "report_date_future": "La date du rapport ne peut pas être après aujourd’hui.",
+        "bureau_name_required": "Écrivez le nom de l’organisme.",
+        "amount": "Vérifiez les montants : nombres positifs uniquement.",
+        "generic": "Impossible d’enregistrer. Vérifiez les données et réessayez."
+      }
     }
   }
 }

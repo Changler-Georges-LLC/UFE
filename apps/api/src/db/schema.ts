@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, ConflictDecision, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, ConflictDecision, CreditBureau, CreditItemKind, CreditItemStatus, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -2989,7 +2989,7 @@ export const promotions = pgTable('promotions', {
   createdAt: timestamptz('created_at').notNull(),
 });
 
-export const GUIDANCE_CATEGORIES = ['registration', 'invoicing', 'contributions', 'complaints', 'common_errors'] as const;
+export const GUIDANCE_CATEGORIES = ['registration', 'invoicing', 'contributions', 'complaints', 'common_errors', 'credit'] as const;
 export type GuidanceCategory = (typeof GUIDANCE_CATEGORIES)[number];
 export const GUIDANCE_AUDIENCES = ['individual', 'household', 'informal_business', 'formal_business'] as const;
 export type GuidanceAudience = (typeof GUIDANCE_AUDIENCES)[number];
@@ -3028,7 +3028,7 @@ export const guidanceArticles = pgTable(
   },
   (t) => [
     uniqueIndex('guidance_articles_slug_version').on(t.slug, t.version),
-    check('guidance_articles_category_known', sql`${t.category} in ('registration', 'invoicing', 'contributions', 'complaints', 'common_errors')`),
+    check('guidance_articles_category_known', sql`${t.category} in ('registration', 'invoicing', 'contributions', 'complaints', 'common_errors', 'credit')`),
     check('guidance_articles_status_known', sql`${t.status} in ('draft', 'published', 'withdrawn')`),
     // FR-167, in the database too: nothing is published without a source and a named reviewer.
     check(
@@ -3275,5 +3275,63 @@ export const figureConflictDecisions = pgTable(
     index('figure_conflict_decisions_idx').on(t.connectionId, t.accountRef, t.decidedAt),
     check('figure_conflict_decisions_known', sql`${t.decision} in ('provider_correct', 'mine_correct')`),
     check('figure_conflict_decisions_labels', sql`${t.providerLabel} in ('verified', 'stale') and ${t.mineLabel} = 'computed'`),
+  ],
+);
+
+/**
+ * E25 / US-112 / FR-253, FR-254: what a person's credit report says, as they recorded it — labelled as
+ * theirs, never verified, never scored. Kept until `retain_until`, then not shown and deleted (AC-25.2).
+ */
+export const creditRecords = pgTable(
+  'credit_records',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    bureau: text('bureau').$type<CreditBureau>().notNull(),
+    bureauName: text('bureau_name'),
+    reportDate: date('report_date', { mode: 'string' }).notNull(),
+    /** FR-254: recorded by the person. An authorised report from a bureau (FR-255) would be another source. */
+    source: text('source').$type<'user_recorded'>().notNull().default('user_recorded'),
+    note: text('note'),
+    retainUntil: date('retain_until', { mode: 'string' }).notNull(),
+    recordedBy: uuid('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('credit_records_space_idx').on(t.spaceId, t.reportDate),
+    check('credit_records_bureau_known', sql`${t.bureau} in ('transunion', 'datacredito', 'other')`),
+    check('credit_records_other_named', sql`${t.bureau} <> 'other' or (${t.bureauName} is not null and btrim(${t.bureauName}) <> '')`),
+    check('credit_records_source_known', sql`${t.source} in ('user_recorded')`),
+    check('credit_records_retained_after_report', sql`${t.retainUntil} > ${t.reportDate}`),
+  ],
+);
+
+/** One line of a recorded report: a lender, what kind of credit, and its status as the report states it. */
+export const creditRecordItems = pgTable(
+  'credit_record_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    recordId: uuid('record_id')
+      .notNull()
+      .references(() => creditRecords.id),
+    position: integer('position').notNull(),
+    lender: text('lender').notNull(),
+    kind: text('kind').$type<CreditItemKind>().notNull(),
+    status: text('status').$type<CreditItemStatus>().notNull(),
+    currency: text('currency').notNull(),
+    balanceMinor: bigint('balance_minor', { mode: 'bigint' }),
+    limitMinor: bigint('limit_minor', { mode: 'bigint' }),
+    daysLate: integer('days_late'),
+  },
+  (t) => [
+    uniqueIndex('credit_record_items_position').on(t.recordId, t.position),
+    check('credit_record_items_kind_known', sql`${t.kind} in ('credit_card', 'loan', 'mortgage', 'vehicle_loan', 'line_of_credit', 'other')`),
+    check('credit_record_items_status_known', sql`${t.status} in ('current', 'late', 'closed', 'in_collection', 'written_off', 'disputed')`),
+    check('credit_record_items_amounts', sql`coalesce(${t.balanceMinor}, 0) >= 0 and coalesce(${t.limitMinor}, 0) >= 0 and coalesce(${t.daysLate}, 0) >= 0`),
   ],
 );

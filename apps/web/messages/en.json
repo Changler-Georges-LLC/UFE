@@ -3165,7 +3165,8 @@
       "settings": "Settings",
       "plans": "Plans and prices",
       "guides": "Procedure guides",
-      "connections": "Connections"
+      "connections": "Connections",
+      "credit": "Credit"
     }
   },
   "settings": {
@@ -3429,7 +3430,8 @@
       "invoicing": "Invoicing",
       "contributions": "Contributions",
       "complaints": "Complaints",
-      "common_errors": "Common errors"
+      "common_errors": "Common errors",
+      "credit": "Credit"
     },
     "audiences": {
       "individual": "individuals",
@@ -3716,6 +3718,91 @@
       "user_recorded": "You typed it.",
       "computed": "Adds up your entries.",
       "estimated": "A calculation on assumptions, not a fact."
+    }
+  },
+  "credit": {
+    "back": "← Home",
+    "title": "Credit",
+    "lead": "What your credit report says, recorded by you, and what each part means. UFE calculates no scores, does not say whether you will be approved, and recommends no lender.",
+    "personalOnly": "Your credit report is yours: it is recorded in your personal space.",
+    "learn": {
+      "title": "How to read a credit report",
+      "treatment": "Education",
+      "intro": "A report gathers what lenders report about your credit. These are its parts:",
+      "terms": {
+        "lender": "Lender: who lent to you or issued the card.",
+        "kind": "Type: card, loan, mortgage, vehicle loan or line of credit.",
+        "balance": "Balance: what you owed on the report's date.",
+        "limit": "Limit: the most the lender lets you use (cards and lines).",
+        "daysLate": "Days late: how many days passed without a payment that was due.",
+        "status": "Status: how the lender describes the account (current, late, closed, in collection, written off or disputed)."
+      },
+      "guide": "How to request your report and correct it",
+      "guideMissing": "The guide to requesting your report in the Dominican Republic is under professional review; we will publish it once verified.",
+      "noScore": "We calculate no scores and give no opinion on your credit: we only help you keep and understand what your report says."
+    },
+    "records": {
+      "title": "What your report says",
+      "none": "You have not recorded any report yet.",
+      "from": "{bureau} · report of {date}",
+      "keptUntil": "Kept until {date}; deleted after that.",
+      "note": "Note: {note}",
+      "remove": "Delete",
+      "removeConfirm": "Delete this recorded report? This cannot be undone.",
+      "removeYes": "Yes, delete",
+      "cancel": "Cancel",
+      "balance": "Balance {amount}",
+      "limit": "limit {amount}",
+      "daysLate": "{n} days late",
+      "noItems": "No accounts recorded."
+    },
+    "bureaus": {
+      "transunion": "TransUnion",
+      "datacredito": "DataCrédito",
+      "other": "Other"
+    },
+    "kinds": {
+      "credit_card": "Credit card",
+      "loan": "Loan",
+      "mortgage": "Mortgage",
+      "vehicle_loan": "Vehicle loan",
+      "line_of_credit": "Line of credit",
+      "other": "Other"
+    },
+    "statuses": {
+      "current": "Current",
+      "late": "Late",
+      "closed": "Closed",
+      "in_collection": "In collection",
+      "written_off": "Written off",
+      "disputed": "Disputed"
+    },
+    "form": {
+      "title": "Record a report",
+      "bureau": "Which bureau is the report from?",
+      "bureauName": "Bureau name",
+      "reportDate": "Report date",
+      "retain": "How long to keep it?",
+      "retainOption": "{n} months",
+      "note": "Note (optional)",
+      "items": "Accounts listed",
+      "addItem": "Add an account",
+      "removeItem": "Remove",
+      "lender": "Lender",
+      "kind": "Type",
+      "status": "Status per the report",
+      "balance": "Balance (optional)",
+      "limit": "Limit (optional)",
+      "daysLate": "Days late (optional)",
+      "save": "Save what the report says",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "errors": {
+        "report_date_future": "The report date cannot be after today.",
+        "bureau_name_required": "Write the bureau's name.",
+        "amount": "Check the amounts: positive numbers only.",
+        "generic": "Could not save. Check the details and try again."
+      }
     }
   }
 }
