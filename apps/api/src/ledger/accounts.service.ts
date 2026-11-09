@@ -5,6 +5,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { Account, accounts, accountShares, AccountVisibility, journalEntries, journalLines, memberships, MoneyKind, User, users } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
+import { convertMinor, parseRate, SUPPORTED_CURRENCIES } from '@ufe/shared';
 import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
 import { initialVisibility } from './chart';
 import { Privacy } from '../db/privacy';
@@ -17,7 +18,13 @@ export interface CreateAccountInput {
   /** What is in the account (or owed on a card) when you start, in minor units. */
   openingBalanceMinor?: string;
   openingDate?: string;
+  /** FR-024: for an account in another currency, the rate its opening balance converts at, and its source. */
+  openingRate?: string;
+  openingRateSource?: string;
 }
+
+/** FR-024: money a business may hold in another currency — accounts, cash and savings, not cards. */
+const FOREIGN_KINDS: ReadonlySet<MoneyKind> = new Set(['bank', 'cash', 'savings']);
 
 /** The equity account an opening balance is set against, by space kind's chart. */
 const OPENING_EQUITY_KEYS = ['opening_balance', 'owner_capital'];
@@ -47,12 +54,13 @@ export class AccountsService {
     if (replay) return replay;
 
     const currency = input.currency ?? space.functionalCurrency;
-    if (currency !== space.functionalCurrency) {
-      // FR-024 brings accounts in other currencies, with their rate and rate source.
+    const foreign = currency !== space.functionalCurrency;
+    // FR-024: a business may hold money in another currency; everything else reports in the space's own.
+    if (foreign && (space.kind !== 'business' || !FOREIGN_KINDS.has(input.kind) || !(SUPPORTED_CURRENCIES as readonly string[]).includes(currency))) {
       throw new AppError(
         HttpStatus.BAD_REQUEST,
         'currency_not_supported',
-        `Accounts in ${currency} are not supported yet; this space reports in ${space.functionalCurrency}.`,
+        `A business can hold a bank, cash or savings account in ${SUPPORTED_CURRENCIES.join(', ')}; this one stays in ${space.functionalCurrency}.`,
       );
     }
 
@@ -66,6 +74,11 @@ export class AccountsService {
     if (!group || !equity) throw new Error(`space ${spaceId} chart is missing its ${type} group or opening equity`);
 
     const opening = BigInt(input.openingBalanceMinor ?? '0');
+    if (foreign && opening > 0n && (!input.openingRate || parseRate(input.openingRate) === null || !input.openingRateSource?.trim())) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'fx_rate_required', 'Say the rate the opening balance converts at, and where it came from.', { currency });
+    }
+    // The ledger is in the space's currency; a foreign opening balance enters at its rate and keeps its foreign amount.
+    const openingFunctional = foreign && opening > 0n ? convertMinor(opening, input.openingRate!) : opening;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
     const openingDate = input.openingDate ?? today;
 
@@ -97,8 +110,11 @@ export class AccountsService {
               spaceId,
               entryDate: openingDate,
               description: `Saldo inicial: ${input.name}`,
-              currency,
+              currency: space.functionalCurrency,
               source: 'manual',
+              transactionCurrency: foreign ? currency : null,
+              fxRate: foreign ? input.openingRate! : null,
+              rateSource: foreign ? input.openingRateSource!.trim() : null,
               idempotencyKey: `${creationKey}:opening`,
               requestHash: 'opening-balance',
               actorUserId: actor.id,
@@ -108,13 +124,13 @@ export class AccountsService {
           // What you have is debited; what you owe on a card is credited. Equity takes the other side.
           const accountSide = type === 'asset' ? 'debit' : 'credit';
           await tx.insert(journalLines).values([
-            { entryId: entry!.id, lineNo: 1, accountId: account!.id, direction: accountSide, amountMinor: opening },
+            { entryId: entry!.id, lineNo: 1, accountId: account!.id, direction: accountSide, amountMinor: openingFunctional, foreignAmountMinor: foreign ? opening : null },
             {
               entryId: entry!.id,
               lineNo: 2,
               accountId: equity.id,
               direction: accountSide === 'debit' ? 'credit' : 'debit',
-              amountMinor: opening,
+              amountMinor: openingFunctional,
             },
           ]);
         }

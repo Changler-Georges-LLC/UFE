@@ -152,6 +152,8 @@ export default async function LedgerPage({
                             {accountName(a, m.accountNames)}
                             {shared && a.visibility !== 'space' && <span className="tag tag-private">{m.moneyAccounts.privateTag}</span>}
                             {a.institution && <span className="hint-text block">{a.institution}</span>}
+                            {/* FR-024: an account in another currency shows its own balance; the books carry it in pesos. */}
+                            {a.foreignBalanceMinor != null && a.currency && <span className="hint-text block">{formatMinor(a.foreignBalanceMinor, a.currency, locale)}</span>}
                           </span>
                           <span className={`num ${a.balanceMinor.startsWith('-') ? 'negative' : ''}`}>
                             {money(a.balanceMinor)}

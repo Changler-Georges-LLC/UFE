@@ -46,4 +46,4 @@ export const ACCRUAL_ERRORS = [
 ] as const;
 
 /** Expenses and income UFE posts on its own — never offered as the other side of an accrual. */
-export const SYSTEM_CATEGORY_KEYS = new Set(['cost_of_sales', 'sales_discounts', 'bad_debts', 'inventory_shrinkage', 'cash_over_short', 'depreciation_expense', 'impairment_loss', 'disposal_loss', 'disposal_gain']);
+export const SYSTEM_CATEGORY_KEYS = new Set(['cost_of_sales', 'sales_discounts', 'bad_debts', 'inventory_shrinkage', 'cash_over_short', 'depreciation_expense', 'impairment_loss', 'disposal_loss', 'disposal_gain', 'fx_differences']);

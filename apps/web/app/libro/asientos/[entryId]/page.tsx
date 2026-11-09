@@ -128,6 +128,8 @@ export default async function EntryPage({ params }: { params: Promise<{ entryId:
           </section>
           <section className="card wide-card" aria-labelledby="lines-title">
             <h2 id="lines-title">{t.lines}</h2>
+            {/* FR-024, AC-02.8: the transaction currency, its rate and where the rate came from, kept on the entry. */}
+            {entry.fx && <p className="hint-text">{format(t.fx, { currency: entry.fx.currency, rate: entry.fx.rate, source: entry.fx.rateSource })}</p>}
             <ul className="entries">
               {entry.lines.map((l) => {
                 const account = accounts.get(l.accountId);
@@ -142,6 +144,7 @@ export default async function EntryPage({ params }: { params: Promise<{ entryId:
                         <span className="person-name">—</span>
                       )}
                       <span className="hint-text">{l.direction === 'debit' ? t.debit : t.credit}</span>
+                      {l.foreignAmountMinor !== undefined && entry.fx && <span className="hint-text">{formatMinor(l.foreignAmountMinor, entry.fx.currency, locale)}</span>}
                     </span>
                     <span className="num entry-amount">{money(l.amountMinor)}</span>
                   </li>

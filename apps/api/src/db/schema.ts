@@ -373,9 +373,24 @@ export const journalEntries = pgTable(
      * be income or spending (INV-06), because both lines sit on money accounts (checked in 0008).
      */
     isTransfer: boolean('is_transfer').notNull().default(false),
+    /**
+     * FR-024, AC-02.8: an entry touching an account held in another currency records that currency, the
+     * rate it was converted at (a decimal string, never a float) and where the rate came from. Its lines
+     * stay in the functional currency; each line on the foreign account also keeps its foreign amount.
+     */
+    transactionCurrency: text('transaction_currency'),
+    fxRate: text('fx_rate'),
+    rateSource: text('rate_source'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
+    check(
+      'journal_entries_fx_whole',
+      sql`(${t.transactionCurrency} is null) = (${t.fxRate} is null) and (${t.transactionCurrency} is null) = (${t.rateSource} is null)`,
+    ),
+    check('journal_entries_fx_currency', sql`${t.transactionCurrency} is null or (${t.transactionCurrency} ~ '^[A-Z]{3}$' and ${t.transactionCurrency} <> ${t.currency})`),
+    check('journal_entries_fx_rate', sql`${t.fxRate} is null or ${t.fxRate} ~ '^(0|[1-9][0-9]{0,6})([.][0-9]{1,6})?$'`),
+    check('journal_entries_rate_source', sql`${t.rateSource} is null or length(btrim(${t.rateSource})) > 0`),
     uniqueIndex('journal_entries_idempotency_key').on(t.spaceId, t.idempotencyKey),
     // An entry is reversed at most once; its correction is then visible, never doubled.
     uniqueIndex('journal_entries_one_reversal').on(t.reversesEntryId).where(sql`${t.reversesEntryId} is not null`),
@@ -412,8 +427,14 @@ export const journalLines = pgTable(
       .references(() => accounts.id),
     direction: text('direction').$type<'debit' | 'credit'>().notNull(),
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    /**
+     * FR-024: on a line of an account held in another currency, the amount in that currency. Set exactly
+     * on such lines (migration 0075). Zero on a revaluation, which moves the book value and not the dollars.
+     */
+    foreignAmountMinor: bigint('foreign_amount_minor', { mode: 'bigint' }),
   },
   (t) => [
+    check('journal_lines_foreign_not_negative', sql`${t.foreignAmountMinor} is null or ${t.foreignAmountMinor} >= 0`),
     uniqueIndex('journal_lines_entry_line_key').on(t.entryId, t.lineNo),
     index('journal_lines_account_idx').on(t.accountId),
     check('journal_lines_direction_known', sql`${t.direction} in ('debit', 'credit')`),
@@ -3850,3 +3871,89 @@ export const accrualReleases = pgTable(
   ],
 );
 export type AccrualRelease = typeof accrualReleases.$inferSelect;
+
+/**
+ * E27 / US-120 / FR-277: how a business revalues what it holds or owes in other currencies — the
+ * balances named one by one, where the closing rate comes from, and the account the difference is
+ * posted to. Versioned: a change is a new version, and each revaluation names the version it followed.
+ */
+export const fxPolicies = pgTable(
+  'fx_policies',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    version: integer('version').notNull(),
+    /** In the owner's words: "Banco Central, tasa de venta al cierre". */
+    rateSource: text('rate_source').notNull(),
+    postingAccountId: uuid('posting_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('fx_policies_version').on(t.spaceId, t.version),
+    check('fx_policies_version_positive', sql`${t.version} >= 1`),
+    check('fx_policies_rate_source', sql`length(btrim(${t.rateSource})) > 0`),
+  ],
+);
+export type FxPolicy = typeof fxPolicies.$inferSelect;
+
+/** FR-277, FR-278: the balances a policy version names — monetary, in another currency, and nothing else (0075). */
+export const fxPolicyAccounts = pgTable(
+  'fx_policy_accounts',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    policyId: uuid('policy_id')
+      .notNull()
+      .references(() => fxPolicies.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+  },
+  (t) => [primaryKey({ columns: [t.policyId, t.accountId] })],
+);
+
+/**
+ * FR-278, AC-27.4: one month's revaluation of one currency — the rate and its source, the policy version,
+ * each balance before and after, and the single new entry that moved them. History is never touched.
+ */
+export const fxRevaluations = pgTable(
+  'fx_revaluations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    policyId: uuid('policy_id')
+      .notNull()
+      .references(() => fxPolicies.id),
+    month: text('month').notNull(),
+    currency: text('currency').notNull(),
+    rate: text('rate').notNull(),
+    rateSource: text('rate_source').notNull(),
+    /** None when every balance already stood at the closing rate. */
+    entryId: uuid('entry_id').references(() => journalEntries.id),
+    lines: jsonb('lines')
+      .$type<{ accountId: string; foreignMinor: string; bookBeforeMinor: string; bookAfterMinor: string; adjustmentMinor: string }[]>()
+      .notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('fx_revaluations_month').on(t.spaceId, t.month, t.currency),
+    uniqueIndex('fx_revaluations_entry').on(t.entryId),
+    check('fx_revaluations_month_format', sql`${t.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('fx_revaluations_currency', sql`${t.currency} ~ '^[A-Z]{3}$'`),
+    check('fx_revaluations_rate', sql`${t.rate} ~ '^(0|[1-9][0-9]{0,6})([.][0-9]{1,6})?$'`),
+  ],
+);
+export type FxRevaluation = typeof fxRevaluations.$inferSelect;

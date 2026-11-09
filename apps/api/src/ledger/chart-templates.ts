@@ -103,6 +103,8 @@ const business: TemplateAccount[] = [
   { key: 'impairment_loss', code: '5650', type: 'expense', parent: 'group_expense' },
   { key: 'disposal_loss', code: '5700', type: 'expense', parent: 'group_expense' },
   { key: 'interest_expense', code: '5850', type: 'expense', parent: 'group_expense' },
+  // US-120 / RCP-29: what revaluing balances held in other currencies gained or lost — net, on one line.
+  { key: 'fx_differences', code: '5870', type: 'expense', parent: 'group_expense' },
   { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
   { key: 'cash_over_short', code: '5950', type: 'expense', parent: 'group_expense' },
 ];

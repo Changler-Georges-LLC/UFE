@@ -320,7 +320,8 @@
     "disposal_loss": "Loss on asset disposals",
     "prepaid_expenses": "Prepaid expenses",
     "accrued_liabilities": "Accrued liabilities",
-    "deferred_income": "Deferred income"
+    "deferred_income": "Deferred income",
+    "fx_differences": "Exchange differences"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -492,8 +493,9 @@
     "errors": {
       "name": "Enter a name of up to 80 characters.",
       "opening": "Enter a valid amount with up to two decimals, or leave it blank.",
-      "currency": "For now, accounts use the space currency. Dollar accounts are coming soon.",
-      "generic": "We could not save the account. Try again."
+      "currency": "This account cannot be held in another currency: only a business's bank, cash or savings accounts, in USD or EUR.",
+      "generic": "We could not save the account. Try again.",
+      "rate": "For an opening balance in another currency, give the rate and its source."
     },
     "privateTag": "Only you",
     "privateNote": "Accounts marked “Only you” are private: no one else in the household sees them, and they don't add to household totals.",
@@ -521,7 +523,12 @@
         "pick": "Tick at least one member.",
         "generic": "Couldn't save. Try again."
       }
-    }
+    },
+    "currency": "Currency",
+    "currencyHint": "An account in dollars or euros keeps its balance in that currency; the books carry it in pesos, at each movement's rate.",
+    "rate": "Rate (pesos per {currency})",
+    "rateSource": "Rate source",
+    "rateSourceHint": "Central Bank, selling rate"
   },
   "cashCount": {
     "title": "Count cash",
@@ -2857,7 +2864,8 @@
       "full": "This space has no room left for documents.",
       "same": "That file is already the current version.",
       "generic": "Could not upload. Try again."
-    }
+    },
+    "fx": "Made in {currency} at {rate} pesos per unit · source: {source}"
   },
   "evidence": {
     "link": "Package for the accountant",
@@ -3225,6 +3233,7 @@
       "inventory": "Inventory",
       "fixedAssets": "Fixed assets",
       "accruals": "Accruals and deferrals",
+      "fx": "Foreign currency",
       "pettyCash": "Petty cash",
       "reconciliation": "Reconciliation",
       "till": "Till count",
@@ -4360,5 +4369,78 @@
       "validation_failed": "Check the details.",
       "generic": "Could not save. Try again."
     }
+  },
+  "fx": {
+    "back": "← Home",
+    "title": "Foreign currency",
+    "lead": "What the business holds or owes in dollars or euros. Every movement keeps its rate and source; at a month's close, revaluation brings those balances to the day's rate with a new entry, touching none before it.",
+    "balancesTitle": "Balances in another currency",
+    "noAccounts": "No accounts in another currency yet. Add a bank, cash or savings account in USD or EUR from the ledger.",
+    "addAccount": "Add an account in another currency",
+    "balanceLine": "In the books: {book} · at {rate} per unit",
+    "movement": {
+      "title": "Record a movement in another currency",
+      "account": "Account",
+      "direction": "Movement",
+      "in": "In",
+      "out": "Out",
+      "amount": "Amount in {currency}",
+      "rate": "Rate (pesos per {currency})",
+      "rateSource": "Rate source",
+      "counter": "Against",
+      "counterHelp": "The income, expense or other peso account on the other side.",
+      "date": "Date",
+      "description": "Description",
+      "pesos": "In pesos: {amount}",
+      "submit": "Record",
+      "busy": "Saving…",
+      "done": "Recorded.",
+      "amountInvalid": "Enter a valid amount and rate."
+    },
+    "policy": {
+      "title": "Revaluation policy",
+      "none": "No policy yet: name the accounts, the rate source and the account the difference goes to.",
+      "current": "Version {version}: {count} accounts · source: {source} · difference to {account}",
+      "accounts": "Accounts to revalue",
+      "rateSource": "Closing rate source",
+      "rateSourceHint": "Central Bank, closing selling rate",
+      "posting": "Account for the difference",
+      "submit": "Save new version",
+      "busy": "Saving…",
+      "monetaryOnly": "Only monetary balances are revalued: money, receivables, payables, loans. Never stock, fixed assets or equity."
+    },
+    "revalue": {
+      "title": "Revalue at close",
+      "help": "Brings each balance in the policy to the month's closing rate with a new entry. Earlier entries do not change.",
+      "month": "Month",
+      "rate": "Closing rate {currency}",
+      "submit": "Revalue",
+      "busy": "Revaluing…"
+    },
+    "historyTitle": "Revaluations",
+    "historyRow": "{month} · {currency} at {rate} · policy v{version}",
+    "historySource": "Source: {source}",
+    "gain": "Exchange gain of {amount}",
+    "loss": "Exchange loss of {amount}",
+    "even": "No difference: the balances already stood at that rate.",
+    "line": "{account}: {foreign} · from {before} to {after}",
+    "errors": {
+      "fx_rate_required": "Give the rate and its source.",
+      "fx_amount_mismatch": "The peso amount does not match the rate.",
+      "foreign_amount_required": "This account is in another currency: record its amount in that currency, with the rate.",
+      "fx_one_currency": "A movement uses a single foreign currency.",
+      "non_monetary_item": "That account is not a monetary balance: stock, fixed assets, equity, income and expenses are never revalued.",
+      "not_foreign_currency": "That account is already in pesos: there is nothing to revalue.",
+      "posting_account_invalid": "Choose an income or expense account for the difference.",
+      "policy_required": "Save a policy with at least one account first.",
+      "rate_missing": "Give the closing rate for each currency.",
+      "month_not_over": "Only months that have ended are revalued.",
+      "later_revaluation_exists": "A later month is already revalued: revalue in order.",
+      "already_revalued": "That month is already revalued.",
+      "period_locked": "That month is closed.",
+      "validation_failed": "Check the details.",
+      "generic": "Could not save. Try again."
+    },
+    "entryLink": "See the entry"
   }
 }

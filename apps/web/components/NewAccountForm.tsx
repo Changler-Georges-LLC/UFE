@@ -1,6 +1,6 @@
 'use client';
 
-import type { Locale } from '@ufe/shared';
+import { type Locale, parseRate, SUPPORTED_CURRENCIES } from '@ufe/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
@@ -14,6 +14,7 @@ export function NewAccountForm({
   currency,
   privateToMe = false,
   stayHere = false,
+  foreignAllowed = false,
   today,
   locale,
   m,
@@ -24,12 +25,17 @@ export function NewAccountForm({
   privateToMe?: boolean;
   /** US-059: in onboarding, stay on the page and clear the form for the next account. */
   stayHere?: boolean;
+  /** FR-024: a business may hold a bank, cash or savings account in another currency. */
+  foreignAllowed?: boolean;
   today: string;
   locale: Locale;
   m: Messages['moneyAccounts'];
 }) {
   const router = useRouter();
-  const ids = { name: useId(), institution: useId(), opening: useId(), date: useId() };
+  const ids = { name: useId(), institution: useId(), opening: useId(), date: useId(), currency: useId(), rate: useId(), source: useId() };
+  const [accountCurrency, setAccountCurrency] = useState(currency);
+  const [rate, setRate] = useState('');
+  const [rateSource, setRateSource] = useState('');
   const [kind, setKind] = useState<MoneyKind>('bank');
   const [name, setName] = useState('');
   const [institution, setInstitution] = useState('');
@@ -40,13 +46,18 @@ export function NewAccountForm({
   const [submitting, setSubmitting] = useState(false);
   const key = useRef<string | null>(null);
 
+  const canBeForeign = foreignAllowed && (kind === 'bank' || kind === 'cash' || kind === 'savings');
+  const foreign = canBeForeign && accountCurrency !== currency;
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
-    const openingMinor = opening.trim() ? parseAmountToMinor(opening, locale, currency) : null;
+    const openingMinor = opening.trim() ? parseAmountToMinor(opening, locale, accountCurrency) : null;
     const next: typeof errors = {};
     if (!name.trim() || name.trim().length > 80) next.name = m.errors.name;
     if (opening.trim() && !openingMinor) next.opening = m.errors.opening;
+    // FR-024: a foreign opening balance enters the books at a stated rate, from a stated source.
+    if (foreign && openingMinor && (parseRate(rate.trim()) === null || !rateSource.trim())) next.opening = m.errors.rate;
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -60,7 +71,9 @@ export function NewAccountForm({
         kind,
         name: name.trim(),
         ...(institution.trim() ? { institution: institution.trim() } : {}),
+        ...(foreign ? { currency: accountCurrency } : {}),
         ...(openingMinor ? { openingBalanceMinor: openingMinor, openingDate: date } : {}),
+        ...(foreign && openingMinor ? { openingRate: rate.trim(), openingRateSource: rateSource.trim() } : {}),
       }),
     }).catch(() => null);
     setSubmitting(false);
@@ -136,10 +149,26 @@ export function NewAccountForm({
         </div>
       </div>
 
+      {canBeForeign && (
+        <div className="field">
+          <label htmlFor={ids.currency}>{m.currency}</label>
+          <div className="input-row">
+            <select id={ids.currency} value={accountCurrency} onChange={(e) => setAccountCurrency(e.target.value)}>
+              {SUPPORTED_CURRENCIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <span className="hint">{m.currencyHint}</span>
+        </div>
+      )}
+
       <div className="field-row">
         <div className="field">
           <label htmlFor={ids.opening}>
-            {kind === 'credit_card' ? m.openingCard : m.opening} ({currency === 'DOP' ? 'RD$' : currency})
+            {kind === 'credit_card' ? m.openingCard : m.opening} ({(foreign ? accountCurrency : currency) === 'DOP' ? 'RD$' : foreign ? accountCurrency : currency})
           </label>
           <div className="input-row" data-invalid={Boolean(errors.opening)}>
             <input
@@ -166,6 +195,23 @@ export function NewAccountForm({
           </div>
         </div>
       </div>
+
+      {foreign && (
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor={ids.rate}>{m.rate.replace('{currency}', accountCurrency)}</label>
+            <div className="input-row">
+              <input id={ids.rate} inputMode="decimal" autoComplete="off" className="num" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="60.25" />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor={ids.source}>{m.rateSource}</label>
+            <div className="input-row">
+              <input id={ids.source} maxLength={160} value={rateSource} onChange={(e) => setRateSource(e.target.value)} placeholder={m.rateSourceHint} />
+            </div>
+          </div>
+        </div>
+      )}
 
       <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
         {submitting ? m.submitting : m.submit}
