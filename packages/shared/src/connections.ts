@@ -2,7 +2,7 @@
  * E22 / US-104: what a connection to an outside provider may read. Each scope is asked for by name;
  * nothing outside the list is ever read (FR-227).
  */
-export const CONNECTION_SCOPES = ['accounts', 'balances', 'transactions', 'statements'] as const;
+export const CONNECTION_SCOPES = ['accounts', 'balances', 'transactions', 'statements', 'payment_confirmations'] as const;
 export type ConnectionScope = (typeof CONNECTION_SCOPES)[number];
 
 /** FR-230: how long the person agrees to; continuous access defaults to twelve months. */
@@ -53,6 +53,8 @@ export const FRESHNESS_HOURS: Record<ConnectionScope, number> = {
   balances: 36,
   transactions: 36,
   statements: 24 * 45,
+  // A confirmation is about something that already happened; it does not go out of date in a day.
+  payment_confirmations: 24 * 30,
 };
 
 /** FR-239: every figure carries one of five labels. US-107 settles the first two, for provider facts. */
@@ -72,3 +74,13 @@ export function freshnessOf(fact: { fetchedAt: string | Date; freshUntil: string
 /** US-108 / FR-242: what a person decides about a disagreement — recorded with both figures as they stood. */
 export const CONFLICT_DECISIONS = ['provider_correct', 'mine_correct'] as const;
 export type ConflictDecision = (typeof CONFLICT_DECISIONS)[number];
+
+/**
+ * E26 / US-116: what a payment provider says happened to a payment. Only `confirmed` is a verified
+ * response; the others are shown as the provider's word for where things stand, never as paid (FR-269).
+ */
+export const PAYMENT_CONFIRMATION_STATUSES = ['confirmed', 'pending', 'failed', 'reversed'] as const;
+export type PaymentConfirmationStatus = (typeof PAYMENT_CONFIRMATION_STATUSES)[number];
+
+/** FR-264: a confirmed payment is recorded with this label — and UFE never initiates, changes or retries one. */
+export const PROVIDER_VERIFIED = 'provider_verified' as const;

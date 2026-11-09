@@ -1034,6 +1034,7 @@
     "settledTitle": "Resuelto hace poco",
     "paidLedger": "Pagado el {date}",
     "paidReported": "Pagado por fuera el {date} (lo dijiste tú)",
+    "paidVerified": "Pagado el {date} — confirmado por el proveedor de pagos",
     "skipped": "Saltado: {reason}",
     "amended": "Cambiado este mes",
     "actions": {
@@ -1131,7 +1132,44 @@
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
     },
-    "documentsLink": "Documentos"
+    "documentsLink": "Documentos",
+    "confirmations": {
+      "title": "Confirmaciones de pago",
+      "lead": "Lo que tu proveedor de pagos dice que ya pagaste. Anótalo contra la factura que pagó, sin volver a escribirlo. UFE solo lee estas confirmaciones: nunca hace, cambia ni repite un pago.",
+      "verified": "Verificado por el proveedor",
+      "code": "Código {code}",
+      "paidOn": "Pagado el {date}",
+      "dated": "Fecha: {date}",
+      "status": {
+        "confirmed": "Confirmado",
+        "pending": "Pendiente",
+        "failed": "No se completó",
+        "reversed": "Reversado"
+      },
+      "statusText": {
+        "pending": "El proveedor todavía no lo confirma. No se anota como pagado hasta que lo haga.",
+        "failed": "El proveedor dice que este pago no se completó. No se anota como pagado.",
+        "reversed": "El proveedor reversó este pago. No se anota como pagado."
+      },
+      "history": "Lo que dijo el proveedor: {list}",
+      "recorded": "Anotado: pagó {payee} del {date}",
+      "recordedBill": "una factura",
+      "noCandidates": "No hay una factura pendiente cerca de esa fecha. Si la anotas en Compromisos, aparecerá aquí.",
+      "bill": "¿Qué factura pagó?",
+      "billOption": "{payee} · {date} · {amount}",
+      "sameAmount": "mismo monto",
+      "post": "Anotar también el gasto en mis libros",
+      "postHint": "Sin marcar, la factura queda pagada y no se asienta nada. Marcado, se asienta el gasto con el monto y la fecha del proveedor.",
+      "account": "Pagado desde",
+      "submit": "Anotar como pagado",
+      "submitting": "Anotando…",
+      "errors": {
+        "confirmation_not_verified": "El proveedor ya no lo da por confirmado, así que no se anota como pagado.",
+        "confirmation_already_recorded": "Esta confirmación ya pagó una factura.",
+        "already_settled": "Esa factura ya estaba resuelta.",
+        "generic": "No se pudo anotar. Intenta de nuevo."
+      }
+    }
   },
   "debts": {
     "link": "Deudas",
@@ -3578,6 +3616,10 @@
       "statements": {
         "reads": "Los estados de cuenta mensuales",
         "stores": "El archivo de cada estado de cuenta"
+      },
+      "payment_confirmations": {
+        "reads": "Las confirmaciones de los pagos que hiciste con ese proveedor: a quién, cuánto, cuándo y si se completó",
+        "stores": "Cada confirmación como llegó, con su estado y la hora en que se leyó — nunca un pago nuevo"
       }
     },
     "consent": {
@@ -3614,7 +3656,8 @@
       "holder": {
         "business": "Solo cuentas del negocio (a nombre de su RNC). Nunca cuentas personales.",
         "personal": "Solo cuentas personales (a nombre de una cédula). Nunca cuentas de un negocio."
-      }
+      },
+      "testModePaymentsText": "Es un proveedor de pagos de prueba: no lee pagos reales."
     },
     "providersTitle": "Conectar un proveedor",
     "lastRead": "Última lectura: {date} · datos traídos: {n}",

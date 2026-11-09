@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { InstanceRow, ObligationForm, StopObligation } from '@/components/ObligationControls';
+import { RecordConfirmation } from '@/components/RecordConfirmation';
 import { ReminderToggle } from '@/components/ReminderToggle';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
-import { bpsToPercentText, countryName, type ObligationsOutlook, type ObligationView } from '@/lib/obligations';
+import { bpsToPercentText, countryName, type ObligationsOutlook, type ObligationView, type PaymentConfirmation } from '@/lib/obligations';
 import { SharesEditor } from '@/components/SharesEditor';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
@@ -27,11 +28,12 @@ export default async function CommitmentsPage() {
   const m = MESSAGES[locale];
   const t = m.obligations;
 
-  const [detail, accountsRes, outlookRes, prefsRes] = await Promise.all([
+  const [detail, accountsRes, outlookRes, prefsRes, confirmationsRes] = await Promise.all([
     apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<ObligationsOutlook>(`/v1/spaces/${spaceId}/obligations?days=${DUE_DAYS}`),
     apiGet<{ dueReminders: boolean }>('/v1/me/preferences'),
+    apiGet<{ confirmations: PaymentConfirmation[] }>(`/v1/spaces/${spaceId}/payment-confirmations`),
   ]);
   if (!detail.ok || !accountsRes.ok || !outlookRes.ok) redirect('/inicio');
   const { space, permissions } = detail.data;
@@ -42,6 +44,10 @@ export default async function CommitmentsPage() {
     new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   const cadence = (ob: ObligationView) =>
     format(t.cadences[ob.cadence], { day: String(ob.dayOfMonth ?? ''), date: day(ob.startsOn) });
+  // US-116: what a payment provider reported — newest first; the ones already recorded are shown once.
+  const confirmations = confirmationsRes.ok ? confirmationsRes.data.confirmations : [];
+  const c = t.confirmations;
+  const billOf = (rec: NonNullable<PaymentConfirmation['recorded']>) => o.obligations.find((ob) => ob.id === rec.obligationId)?.payee ?? c.recordedBill;
   const rowProps = {
     spaceId,
     accounts,
@@ -118,6 +124,39 @@ export default async function CommitmentsPage() {
             )}
           </section>
 
+          {confirmations.length > 0 && (
+            <section className="card wide-card" aria-labelledby="confirmations-title">
+              <h2 id="confirmations-title">{c.title}</h2>
+              <p className="hint-text">{c.lead}</p>
+              <ul className="entries">
+                {confirmations.map((p) => (
+                  <li key={p.id} className="expected-row">
+                    <div className="expected-line">
+                      <span className="entry-main">
+                        <span className="person-name">
+                          {p.payee}{' '}
+                          {p.label === 'provider_verified' ? <span className="tag tag-green">{c.verified}</span> : <span className="tag tag-orange">{c.status[p.status]}</span>}
+                        </span>
+                        <span className="hint-text">
+                          {/* FR-269: only a confirmed payment is said to be paid. */}
+                          {format(p.status === 'confirmed' ? c.paidOn : c.dated, { date: day(p.paidOn) })}
+                          {p.confirmationCode && ` · ${format(c.code, { code: p.confirmationCode })}`}
+                        </span>
+                        {p.status !== 'confirmed' && <span className="hint-text block">{c.statusText[p.status]}</span>}
+                        {p.history.length > 1 && <span className="hint-text block">{format(c.history, { list: p.history.map((h) => c.status[h.status]).join(' → ') })}</span>}
+                        {p.recorded && <span className="hint-text block">{format(c.recorded, { payee: billOf(p.recorded), date: day(p.recorded.scheduledOn) })}</span>}
+                      </span>
+                      <span className="num entry-amount">{formatMinor(p.amountMinor, p.currency, locale)}</span>
+                    </div>
+                    {permissions.canPost && p.status === 'confirmed' && !p.recorded && (
+                      <RecordConfirmation spaceId={spaceId} confirmation={p} accounts={accounts} locale={locale} m={c} names={m.accountNames} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="card wide-card" aria-labelledby="all-title">
             <h2 id="all-title">{t.listTitle}</h2>
             {o.obligations.length === 0 ? (
@@ -179,7 +218,9 @@ export default async function CommitmentsPage() {
                           ? format(t.skipped, { reason: i.skipReason ?? '' })
                           : i.provenance === 'user_reported'
                             ? format(t.paidReported, { date: day(i.paidOn!) })
-                            : format(t.paidLedger, { date: day(i.paidOn!) })}
+                            : i.provenance === 'provider_verified'
+                              ? format(t.paidVerified, { date: day(i.paidOn!) })
+                              : format(t.paidLedger, { date: day(i.paidOn!) })}
                       </span>
                     </span>
                     <span className={`num entry-amount ${i.state === 'skipped' ? 'muted' : ''}`}>{money(i.amountMinor)}</span>

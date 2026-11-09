@@ -1034,6 +1034,7 @@
     "settledTitle": "Recently resolved",
     "paidLedger": "Paid on {date}",
     "paidReported": "Paid elsewhere on {date} (you said so)",
+    "paidVerified": "Paid on {date} — confirmed by the payment provider",
     "skipped": "Skipped: {reason}",
     "amended": "Changed this month",
     "actions": {
@@ -1131,7 +1132,44 @@
         "generic": "Couldn't save. Try again."
       }
     },
-    "documentsLink": "Documents"
+    "documentsLink": "Documents",
+    "confirmations": {
+      "title": "Payment confirmations",
+      "lead": "What your payment provider says you already paid. Record it against the bill it paid, without typing it again. UFE only reads these confirmations: it never makes, changes or retries a payment.",
+      "verified": "Verified by the provider",
+      "code": "Code {code}",
+      "paidOn": "Paid on {date}",
+      "dated": "Date: {date}",
+      "status": {
+        "confirmed": "Confirmed",
+        "pending": "Pending",
+        "failed": "Did not go through",
+        "reversed": "Reversed"
+      },
+      "statusText": {
+        "pending": "The provider has not confirmed it yet. It is not recorded as paid until it does.",
+        "failed": "The provider says this payment did not go through. It is not recorded as paid.",
+        "reversed": "The provider reversed this payment. It is not recorded as paid."
+      },
+      "history": "What the provider said: {list}",
+      "recorded": "Recorded: paid {payee} due {date}",
+      "recordedBill": "a bill",
+      "noCandidates": "No open bill is due near that date. Add it in Commitments and it will show here.",
+      "bill": "Which bill did it pay?",
+      "billOption": "{payee} · {date} · {amount}",
+      "sameAmount": "same amount",
+      "post": "Also record the expense in my books",
+      "postHint": "Unticked, the bill is marked paid and nothing is posted. Ticked, the expense is posted with the provider’s amount and date.",
+      "account": "Paid from",
+      "submit": "Record as paid",
+      "submitting": "Recording…",
+      "errors": {
+        "confirmation_not_verified": "The provider no longer reports it as confirmed, so it is not recorded as paid.",
+        "confirmation_already_recorded": "This confirmation already paid a bill.",
+        "already_settled": "That bill was already settled.",
+        "generic": "It could not be recorded. Try again."
+      }
+    }
   },
   "debts": {
     "link": "Debts",
@@ -3578,6 +3616,10 @@
       "statements": {
         "reads": "The monthly statements",
         "stores": "The file of each statement"
+      },
+      "payment_confirmations": {
+        "reads": "Confirmations of payments you made through that provider: to whom, how much, when, and whether it went through",
+        "stores": "Each confirmation as it arrived, with its status and when it was read — never a new payment"
       }
     },
     "consent": {
@@ -3614,7 +3656,8 @@
       "holder": {
         "business": "Business accounts only (held under its RNC). Never personal accounts.",
         "personal": "Personal accounts only (held under a cédula). Never a business's accounts."
-      }
+      },
+      "testModePaymentsText": "This is a test payment provider: it reads no real payments."
     },
     "providersTitle": "Connect a provider",
     "lastRead": "Last read: {date} · facts brought in: {n}",

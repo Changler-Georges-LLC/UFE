@@ -14,7 +14,7 @@ export interface ConsentNotice {
   /** FR-228: the version recorded with the consent; a connection is refused if it is not the one shown. */
   version: string;
   /** Who asks: UFE, for this space, reading from this provider. */
-  provider: { key: string; name: string; testMode: boolean };
+  provider: { key: string; name: string; kind: 'bank' | 'payments'; testMode: boolean };
   space: { id: string; kind: string; name: string | null };
   /** US-106 / FR-233: whose accounts — a business space reads business accounts only; any other, personal ones only. */
   holder: AccountHolder;
@@ -31,7 +31,7 @@ export interface ConsentNotice {
 
 export interface ConnectionView {
   id: string;
-  provider: { key: string; name: string; testMode: boolean };
+  provider: { key: string; name: string; kind: 'bank' | 'payments'; testMode: boolean };
   holder: AccountHolder;
   scopes: ConnectionScope[];
   status: ConnectionStatus;
@@ -68,7 +68,7 @@ function fingerprintOf(provider: string, fact: SuppliedFact, all: SuppliedFact[]
 /** US-107: the latest balance a provider gave for one account — with how old it is, and whether it is still current. */
 export interface ProviderBalance {
   connectionId: string;
-  provider: { key: string; name: string; testMode: boolean };
+  provider: { key: string; name: string; kind: 'bank' | 'payments'; testMode: boolean };
   connectionStatus: ConnectionStatus;
   account: { ref: string; name: string | null; type: string | null; last4: string | null };
   amountMinor: string;
@@ -115,7 +115,7 @@ export class ConnectionsService {
     ).filter((v) => can(v.role, 'ledger.read'));
     return {
       version: this.versionFor(provider),
-      provider: { key: provider.key, name: provider.name, testMode: provider.testMode },
+      provider: { key: provider.key, name: provider.name, kind: provider.kind, testMode: provider.testMode },
       space: { id: space.id, kind: space.kind, name: space.name },
       holder: holderFor(space.kind),
       scopes,
@@ -178,7 +178,7 @@ export class ConnectionsService {
       const r = read.find((x) => x.id === c.id);
       return {
         id: c.id,
-        provider: { key: c.provider, name: provider?.name ?? c.provider, testMode: provider?.testMode ?? false },
+        provider: { key: c.provider, name: provider?.name ?? c.provider, kind: provider?.kind ?? 'bank', testMode: provider?.testMode ?? false },
         holder: c.holder,
         scopes: c.scopes,
         status: c.status === 'revoked' ? 'revoked' : c.expiresAt <= now ? 'expired' : reconsentRequired ? 'suspended' : 'active',
