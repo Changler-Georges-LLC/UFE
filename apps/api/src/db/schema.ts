@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, ConflictDecision, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3201,6 +3201,10 @@ export const connectionFacts = pgTable(
     holder: text('holder').$type<AccountHolder>().notNull(),
     /** US-107 / FR-237: until when it counts as current — its kind's window, fixed when it was fetched. */
     freshUntil: timestamptz('fresh_until').notNull(),
+    /** US-108 / FR-243: a transaction's content and its place in that read — the same twice is one transaction. */
+    fingerprint: text('fingerprint'),
+    /** The fact this one repeats under another reference: kept and shown, never dropped. */
+    duplicateOf: uuid('duplicate_of').references((): AnyPgColumn => connectionFacts.id),
   },
   (t) => [
     uniqueIndex('connection_facts_once').on(t.connectionId, t.scope, t.providerRef),
@@ -3208,5 +3212,68 @@ export const connectionFacts = pgTable(
     check('connection_facts_scope_known', sql`${t.scope} in ('accounts', 'balances', 'transactions', 'statements')`),
     check('connection_facts_holder_known', sql`${t.holder} in ('personal', 'business')`),
     check('connection_facts_window_after_fetch', sql`${t.freshUntil} > ${t.fetchedAt}`),
+    index('connection_facts_fingerprint_idx').on(t.spaceId, t.fingerprint),
+  ],
+);
+
+/**
+ * US-108 / FR-241: "this bank account is my account X" — so the two figures can be compared. A link
+ * changes nothing in either: the provider's fact stays as supplied, the books as recorded.
+ */
+export const providerAccountLinks = pgTable(
+  'provider_account_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => connections.id),
+    accountRef: text('account_ref').notNull(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    linkedBy: uuid('linked_by')
+      .notNull()
+      .references(() => users.id),
+    linkedAt: timestamptz('linked_at').notNull(),
+  },
+  (t) => [uniqueIndex('provider_account_links_once').on(t.connectionId, t.accountRef), uniqueIndex('provider_account_links_one_per_account').on(t.accountId)],
+);
+
+/**
+ * US-108 / FR-240, FR-242: a decision about a disagreement, with both figures, their sources and labels
+ * as they stood — so the labels outlive the decision. Never rewritten.
+ */
+export const figureConflictDecisions = pgTable(
+  'figure_conflict_decisions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => connections.id),
+    accountRef: text('account_ref').notNull(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    providerFactId: uuid('provider_fact_id')
+      .notNull()
+      .references(() => connectionFacts.id),
+    providerAmountMinor: bigint('provider_amount_minor', { mode: 'bigint' }).notNull(),
+    providerLabel: text('provider_label').$type<'verified' | 'stale'>().notNull(),
+    mineAmountMinor: bigint('mine_amount_minor', { mode: 'bigint' }).notNull(),
+    mineLabel: text('mine_label').$type<'computed'>().notNull(),
+    asOf: date('as_of', { mode: 'string' }).notNull(),
+    decision: text('decision').$type<ConflictDecision>().notNull(),
+    note: text('note'),
+    decidedBy: uuid('decided_by')
+      .notNull()
+      .references(() => users.id),
+    decidedAt: timestamptz('decided_at').notNull(),
+  },
+  (t) => [
+    index('figure_conflict_decisions_idx').on(t.connectionId, t.accountRef, t.decidedAt),
+    check('figure_conflict_decisions_known', sql`${t.decision} in ('provider_correct', 'mine_correct')`),
+    check('figure_conflict_decisions_labels', sql`${t.providerLabel} in ('verified', 'stale') and ${t.mineLabel} = 'computed'`),
   ],
 );

@@ -3663,6 +3663,59 @@
       "readAgo": "leído {age}",
       "staleHint": "No lo tomes como el saldo de hoy: lleva más tiempo sin leerse del que vale.",
       "unnamed": "Cuenta {ref} (sin nombre: esta conexión no lee los datos de la cuenta)"
+    },
+    "transactions": {
+      "title": "Movimientos traídos",
+      "lead": "Lo que los bancos enviaron como movimientos, cada uno una sola vez.",
+      "none": "Todavía no ha llegado ningún movimiento.",
+      "repeat": "También llegó como {ref} · no se cuenta dos veces"
+    },
+    "link": {
+      "label": "En tus libros es",
+      "none": "Sin enlazar",
+      "save": "Enlazar",
+      "saved": "Enlazada.",
+      "error": "No se pudo enlazar. Revisa que la cuenta no esté enlazada a otra.",
+      "unlink": "Quitar enlace"
+    },
+    "compare": {
+      "title": "Banco frente a tus libros",
+      "lead": "Cada cuenta enlazada, con lo que dice el banco junto a lo que dicen tus asientos el mismo día. Ninguno reemplaza al otro.",
+      "none": "Enlaza una cuenta del banco con una de tus cuentas para compararlas.",
+      "provider": "Según {provider}",
+      "mine": "Según tus asientos",
+      "entries": "tus asientos",
+      "difference": "Diferencia: {amount}",
+      "agrees": "Coinciden.",
+      "ifProvider": "Si el banco tiene razón: a tus libros les falta registrar {amount}; la cuenta quedaría en {balance}.",
+      "ifProviderOver": "Si el banco tiene razón: en tus libros sobran {amount}; la cuenta quedaría en {balance}.",
+      "ifMine": "Si tus libros tienen razón: no cambia nada en ellos; el banco está desviado en {amount}.",
+      "note": "Nota (opcional)",
+      "decided": "Decidido: {decision} · {date}",
+      "reopened": "Llegó una cifra nueva: vuelve a mirarla.",
+      "changed": "Llegó una cifra nueva mientras decidías. Mírala de nuevo.",
+      "error": "No se pudo guardar la decisión.",
+      "decisions": {
+        "provider_correct": "El banco tiene razón",
+        "mine_correct": "Mis libros tienen razón"
+      },
+      "providerNext": "Registra el ajuste en el libro para que coincidan; el dato del banco se queda como llegó."
+    }
+  },
+  "figureLabels": {
+    "labels": {
+      "verified": "Verificado",
+      "stale": "Desactualizado",
+      "user_recorded": "Registrado por ti",
+      "computed": "Calculado",
+      "estimated": "Estimado"
+    },
+    "help": {
+      "verified": "Lo trajo un proveedor y está dentro de su plazo.",
+      "stale": "Lo trajo un proveedor, pero ya pasó su plazo.",
+      "user_recorded": "Lo escribiste tú.",
+      "computed": "Sale de sumar tus asientos.",
+      "estimated": "Un cálculo con supuestos, no un dato."
     }
   }
 }

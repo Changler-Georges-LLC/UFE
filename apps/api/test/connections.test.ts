@@ -20,7 +20,7 @@ afterEach(async () => {
   await t.close();
 });
 
-function request(method: 'GET' | 'POST', url: string, payload?: unknown, cookie?: string, headers: Record<string, string> = {}) {
+function request(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: unknown, cookie?: string, headers: Record<string, string> = {}) {
   return t.app.inject({ method, url, ...(payload === undefined ? {} : { payload: payload as object }), headers: { ...(cookie ? { cookie: `${SESSION_COOKIE}=${cookie}` } : {}), ...headers } });
 }
 
@@ -278,9 +278,9 @@ describe('US-106 a business connection never reaches a personal account', () => 
     const ndjson = files.get('data/connection_facts.ndjson')!.toString('utf8').trim().split('\n');
     expect(ndjson).toHaveLength(5);
     const lines = files.get('csv/provider_facts.csv')!.toString('utf8').replace(/^\uFEFF/, '').trim().split('\r\n');
-    expect(lines[0]).toBe('source,provider,connection_id,connection_status,connection_ended_at,holder,scope,account_ref,provider_ref,fetched_at,fresh_until,data');
+    expect(lines[0]).toBe('source,label,provider,connection_id,connection_status,connection_ended_at,holder,scope,account_ref,provider_ref,fetched_at,fresh_until,duplicate_of,data');
     expect(lines).toHaveLength(6);
-    for (const line of lines.slice(1)) expect(line).toMatch(new RegExp(`^provider,fake_bank,${b.id},revoked,2026-11-15T15:00:00.000Z,business,(accounts|balances|transactions),acc-3,`));
+    for (const line of lines.slice(1)) expect(line).toMatch(new RegExp(`^provider,(verified|stale),fake_bank,${b.id},revoked,2026-11-15T15:00:00.000Z,business,(accounts|balances|transactions),acc-3,`));
     expect(lines.filter((l) => l.includes(',2026-11-14T15:00:00.000Z,'))).toHaveLength(3);
     // On its own, too.
     expect((await request('POST', `/v1/spaces/${b.shop}/export/provider_facts.csv`, {}, cookie)).statusCode).toBe(200);
@@ -342,5 +342,100 @@ describe('US-107 how old a balance is', () => {
     const fact = { fetchedAt: '2026-11-14T15:00:00Z', freshUntil: '2026-11-16T03:00:00Z' };
     expect(freshnessOf(fact, new Date('2026-11-16T02:59:59Z')).label).toBe('verified');
     expect(freshnessOf(fact, new Date('2026-11-16T03:00:00Z'))).toEqual({ label: 'stale', ageSeconds: 36 * 3600 });
+  });
+});
+
+/** Ana's business, connected, with the books' bank account holding RD$870,000.00 on the 14th. */
+async function booked() {
+  const b = await business();
+  const accounts = (await request('GET', `/v1/spaces/${b.shop}/accounts`, undefined, b.ana)).json().accounts as { id: string; templateKey: string | null }[];
+  const ids = Object.fromEntries(accounts.filter((a) => a.templateKey).map((a) => [a.templateKey, a.id])) as Record<string, string>;
+  const posted = await request(
+    'POST',
+    `/v1/spaces/${b.shop}/entries`,
+    { date: '2026-11-14', description: 'Saldo inicial', lines: [{ accountId: ids.bank, direction: 'debit', amountMinor: '87000000' }, { accountId: ids.owner_capital, direction: 'credit', amountMinor: '87000000' }] },
+    b.ana,
+    { 'idempotency-key': 'provenance-opening-0001' },
+  );
+  expect(posted.statusCode).toBe(201);
+  await sync();
+  return { ...b, ids };
+}
+type Comparison = { link: { id: string }; providerFactId: string; provider: { amountMinor: string; label: string; source: string }; mine: { amountMinor: string; label: string; source: string }; differenceMinor: string; agrees: boolean; effects: unknown; decision: unknown; open: boolean };
+const comparisons = async (spaceId: string, cookie: string) => (await request('GET', `/v1/spaces/${spaceId}/figure-conflicts`, undefined, cookie)).json().comparisons as Comparison[];
+const link = (b: { shop: string; id: string; ana: string }, accountId: string, ref = 'acc-3') => request('PUT', `/v1/spaces/${b.shop}/connections/${b.id}/links/${ref}`, { accountId }, b.ana);
+
+describe('US-108 every figure labelled by its source', () => {
+  it('FR-243, AC-23.4: a transaction sent again under another reference is kept, named, and listed once', async () => {
+    const b = await business();
+    await sync();
+    b.fake.refSuffix = '-posted'; // the bank re-sends today's transaction under a new reference
+    expect(await sync()).toMatchObject({ facts: 1 });
+    const list = (await request('GET', `/v1/spaces/${b.shop}/provider-transactions`, undefined, b.ana)).json().transactions;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ providerRef: 'tx-2026-11-14-3', description: 'DEPOSITO CLIENTE', label: 'verified', duplicates: [{ providerRef: 'tx-2026-11-14-3-posted' }] });
+    // Never silently dropped: both are held, the repeat pointing at the original.
+    const rows = (await t.db.execute(sql`select provider_ref, duplicate_of is not null as repeat from connection_facts where connection_id = ${b.id} and scope = 'transactions' order by provider_ref`)).rows;
+    expect(rows).toEqual([
+      { provider_ref: 'tx-2026-11-14-3', repeat: false },
+      { provider_ref: 'tx-2026-11-14-3-posted', repeat: true },
+    ]);
+    // Tomorrow's is a new transaction, not a repeat.
+    t.clock.advance(1 * DAY);
+    b.fake.refSuffix = '';
+    await sync();
+    expect((await request('GET', `/v1/spaces/${b.shop}/provider-transactions`, undefined, await again('ana@example.com'))).json().transactions).toHaveLength(2);
+  });
+
+  it('FR-241, FR-242, AC-23.2: a bank figure and the books disagree — both shown, each with its source, label and what it would mean', async () => {
+    const b = await booked();
+    expect((await link(b, b.ids.owner_capital!)).json().error.code).toBe('account_not_linkable');
+    expect((await link(b, b.ids.bank!, 'acc-1')).json().error.code).toBe('provider_account_not_found');
+    expect((await link(b, b.ids.bank!)).statusCode).toBe(204);
+    const [c] = await comparisons(b.shop, b.ana);
+    expect(c).toMatchObject({
+      provider: { amountMinor: '87500000', label: 'verified', source: 'Banco de Prueba', asOf: '2026-11-14' },
+      mine: { amountMinor: '87000000', label: 'computed', source: 'entries', asOf: '2026-11-14' },
+      differenceMinor: '500000',
+      agrees: false,
+      effects: { providerCorrect: { correctionMinor: '500000', balanceMinor: '87500000' }, mineCorrect: { correctionMinor: '0', bankOffByMinor: '-500000', balanceMinor: '87000000' } },
+      decision: null,
+      open: true,
+    });
+    // Neither overwrote the other: the books still say what was recorded, the fact what was supplied.
+    const bank = (await request('GET', `/v1/spaces/${b.shop}/accounts`, undefined, b.ana)).json().accounts.find((a: { id: string }) => a.id === b.ids.bank);
+    expect(bank.balanceMinor).toBe('87000000');
+    expect((await t.db.execute(sql`select payload->>'amountMinor' as v from connection_facts where id = ${c!.providerFactId}`)).rows[0]).toEqual({ v: '87500000' });
+  });
+
+  it('FR-240: a decision keeps both figures and their labels as they stood; a new figure reopens the question', async () => {
+    const b = await booked();
+    await link(b, b.ids.bank!);
+    const [c] = await comparisons(b.shop, b.ana);
+    const decide = (body: Record<string, unknown>, cookie = b.ana) => request('POST', `/v1/spaces/${b.shop}/figure-conflicts`, { linkId: c!.link.id, providerFactId: c!.providerFactId, decision: 'mine_correct', ...body }, cookie);
+    expect((await decide({ providerFactId: b.id })).json().error.code).toBe('conflict_changed');
+    const done = await decide({ note: 'El depósito del cliente entra mañana.' });
+    expect(done.json().comparison).toMatchObject({ open: false, decision: { decision: 'mine_correct', note: 'El depósito del cliente entra mañana.' } });
+
+    t.clock.advance(2 * DAY); // the bank figure it was decided on is now stale
+    const cookie = await again('ana@example.com');
+    const [row] = (await t.db.execute(sql`select provider_amount_minor::text as p, provider_label, mine_amount_minor::text as m, mine_label from figure_conflict_decisions`)).rows;
+    expect(row).toEqual({ p: '87500000', provider_label: 'verified', m: '87000000', mine_label: 'computed' });
+    await expect(t.db.execute(sql`update figure_conflict_decisions set provider_label = 'stale'`)).rejects.toThrow();
+    // A new read: a new figure, and the question is open again.
+    await sync();
+    expect((await comparisons(b.shop, cookie))[0]).toMatchObject({ decision: null, open: true, provider: { label: 'verified' } });
+  });
+
+  it('AC-23.3: after disconnecting, the export labels every provider figure with its label as of the export, and its time', async () => {
+    const b = await business();
+    await sync();
+    await request('POST', `/v1/spaces/${b.shop}/connections/${b.id}/revoke`, {}, b.ana);
+    const csvAt = async (cookie: string) => (await request('POST', `/v1/spaces/${b.shop}/export/provider_facts.csv`, {}, cookie)).body.replace(/^\uFEFF/, '').trim().split('\r\n').slice(1);
+    for (const line of await csvAt(b.ana)) expect(line).toMatch(/^provider,verified,fake_bank,.*,2026-11-14T15:00:00\.000Z,/);
+    t.clock.advance(2 * DAY);
+    const later = await csvAt(await again('ana@example.com'));
+    // The account's details are good for a month; its balance and transaction were not read again.
+    expect(later.map((l) => l.split(',')[1]).sort()).toEqual(['stale', 'stale', 'verified']);
   });
 });

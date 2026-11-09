@@ -18,7 +18,7 @@ export function Treatment({ kind, label, title }: { kind: TreatmentKind; label: 
 export function Estimate({ label, basis, children }: { label: string; basis: string; children: ReactNode }) {
   if (!basis.trim()) return null;
   return (
-    <span className="estimate" data-treatment="estimate" role="group" aria-label={label}>
+    <span className="estimate" data-treatment="estimate" data-label="estimated" role="group" aria-label={label}>
       <span className={TREATMENT_CLASS.estimate}>{label}</span>
       <span className="estimate-figure">≈ {children}</span>
       <span className="estimate-basis">{basis}</span>

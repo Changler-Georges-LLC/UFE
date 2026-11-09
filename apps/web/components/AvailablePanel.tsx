@@ -53,7 +53,7 @@ export function AvailablePanel({
       </div>
 
       {/* AC-03.5: shown as it is, negative included; never clamped to zero. */}
-      <p className={`num available-figure ${negative ? 'is-negative' : ''}`}>{fmt(money.totalMinor)}</p>
+      <p className={`num available-figure ${negative ? 'is-negative' : ''}`} data-label="computed">{fmt(money.totalMinor)}</p>
       <p className="lead">
         {money.horizon === 'month' && money.through ? format(m.captions.month, { date: day(money.through) }) : m.captions[money.horizon]}
       </p>

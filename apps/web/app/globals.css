@@ -2734,3 +2734,19 @@ form[inert] {
 .figure-label {
   white-space: normal;
 }
+.tag-estimated {
+  background: var(--orange-soft);
+  color: var(--ink-2);
+  border: 1px dashed var(--line-strong);
+}
+.compare-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 8px 0;
+}
+.compare-side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

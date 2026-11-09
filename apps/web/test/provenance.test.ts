@@ -39,3 +39,28 @@ describe('US-107 a stale figure is never shown as current', () => {
     expect(ageText(3 * 86_400, 'fr')).toBe('il y a 3 jours');
   });
 });
+
+describe('US-108 five labels, one way everywhere', () => {
+  it('FR-239: each figure says what it is — five labels, each with a name and a meaning, in every language', async () => {
+    const { FIGURE_LABELS } = await import('@ufe/shared');
+    const { FigureLabel } = await import('@/components/FigureLabel');
+    for (const locale of LOCALES) {
+      const m = MESSAGES[locale].figureLabels;
+      expect(Object.keys(m.labels)).toEqual([...FIGURE_LABELS]);
+      expect(Object.keys(m.help)).toEqual([...FIGURE_LABELS]);
+      expect(new Set(Object.values(m.labels)).size).toBe(5);
+      for (const label of FIGURE_LABELS) {
+        const html = renderToStaticMarkup(createElement(FigureLabel, { label, m }));
+        expect(html).toContain(`data-label="${label}"`);
+        expect(html.match(/data-label="/g)).toHaveLength(1);
+      }
+    }
+  });
+
+  it('an estimate and the available figure carry their labels too', async () => {
+    const { Estimate } = await import('@/components/Treatment');
+    expect(renderToStaticMarkup(createElement(Estimate, { label: 'Estimado', basis: 'Si pagas lo mismo.', children: 'RD$1.00' }))).toContain('data-label="estimated"');
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync(`${__dirname}/../components/AvailablePanel.tsx`, 'utf8')).toContain('data-label="computed"');
+  });
+});

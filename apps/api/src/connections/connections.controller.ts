@@ -1,13 +1,15 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import { CONNECTION_MONTHS, CONNECTION_SCOPES, DEFAULT_CONNECTION_MONTHS, USER_REVOKE_REASONS } from '@ufe/shared';
+import { Body, Controller, Delete, Get, Headers, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
+import { CONFLICT_DECISIONS, CONNECTION_MONTHS, CONNECTION_SCOPES, DEFAULT_CONNECTION_MONTHS, USER_REVOKE_REASONS } from '@ufe/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession, Public } from '../auth/session.guard';
 import { assertInternalToken } from '../common/internal-token';
+import { AppError } from '../common/errors';
 import { ENV, Env } from '../config/env';
 import type { ActiveSession } from '../auth/session.service';
 import type { ProviderInfo } from './connection-provider';
 import { ConnectionsService, ConnectionView, ConsentNotice, ProviderBalance } from './connections.service';
+import { Comparison, ProvenanceService, ProviderTransaction } from './provenance.service';
 
 const months = z.coerce
   .number()
@@ -45,6 +47,15 @@ class ReconsentDto extends createZodDto(ReconsentSchema) {}
 const RevokeAsSchema = z.object({ actor: z.enum(['provider', 'platform']), reason: z.string().trim().min(3).max(200) });
 class RevokeAsDto extends createZodDto(RevokeAsSchema) {}
 const uuid = new ParseUUIDPipe({ version: '4' });
+const LinkSchema = z.object({ accountId: z.string().uuid() });
+class LinkDto extends createZodDto(LinkSchema) {}
+const DecideSchema = z.object({ linkId: z.string().uuid(), providerFactId: z.string().uuid(), decision: z.enum(CONFLICT_DECISIONS), note: z.string().trim().max(500).nullable().default(null) });
+class DecideDto extends createZodDto(DecideSchema) {}
+/** A provider's own account reference, as it arrived. */
+const ref = (value: string) => {
+  if (!/^[A-Za-z0-9._:@-]{1,128}$/.test(value)) throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Bad account reference.');
+  return value;
+};
 
 /** E22: GET /v1/connections/providers — what can be connected at all. */
 @Controller('connections')
@@ -106,6 +117,43 @@ export class ProviderBalancesController {
   @Get()
   async list(@CurrentSession() auth: ActiveSession, @Param('spaceId', uuid) spaceId: string): Promise<{ balances: ProviderBalance[] }> {
     return { balances: await this.connections.balances(auth.user.id, spaceId) };
+  }
+}
+
+/** E23 / US-108: provenance — what providers sent, linked to the books, and where the two disagree. */
+@Controller('spaces/:spaceId')
+export class ProvenanceController {
+  constructor(private readonly provenance: ProvenanceService) {}
+
+  /** FR-243, AC-23.4: each transaction once, its repeats named beside it. */
+  @Get('provider-transactions')
+  async transactions(@CurrentSession() auth: ActiveSession, @Param('spaceId', uuid) spaceId: string): Promise<{ transactions: ProviderTransaction[] }> {
+    return { transactions: await this.provenance.transactions(auth.user.id, spaceId) };
+  }
+
+  /** FR-241: "this bank account is my account X". */
+  @Put('connections/:connectionId/links/:accountRef')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async link(@CurrentSession() auth: ActiveSession, @Param('spaceId', uuid) spaceId: string, @Param('connectionId', uuid) connectionId: string, @Param('accountRef') accountRef: string, @Body() body: LinkDto): Promise<void> {
+    await this.provenance.link(auth.user.id, spaceId, connectionId, ref(accountRef), body.accountId);
+  }
+
+  @Delete('connections/:connectionId/links/:accountRef')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async unlink(@CurrentSession() auth: ActiveSession, @Param('spaceId', uuid) spaceId: string, @Param('connectionId', uuid) connectionId: string, @Param('accountRef') accountRef: string): Promise<void> {
+    await this.provenance.unlink(auth.user.id, spaceId, connectionId, ref(accountRef));
+  }
+
+  /** FR-242, AC-23.2: both figures, their sources, labels and effects. */
+  @Get('figure-conflicts')
+  async comparisons(@CurrentSession() auth: ActiveSession, @Param('spaceId', uuid) spaceId: string): Promise<{ comparisons: Comparison[] }> {
+    return { comparisons: await this.provenance.comparisons(auth.user.id, spaceId) };
+  }
+
+  @Post('figure-conflicts')
+  @HttpCode(HttpStatus.OK)
+  async decide(@CurrentSession() auth: ActiveSession, @Param('spaceId', uuid) spaceId: string, @Body() body: DecideDto): Promise<{ comparison: Comparison }> {
+    return { comparison: await this.provenance.decide(auth.user.id, spaceId, body) };
   }
 }
 
