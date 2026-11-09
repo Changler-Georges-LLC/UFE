@@ -3167,7 +3167,8 @@
       "guides": "Guides des démarches",
       "connections": "Connexions",
       "credit": "Crédit",
-      "insurance": "Assurances"
+      "insurance": "Assurances",
+      "retirement": "Retraite"
     }
   },
   "settings": {
@@ -3992,5 +3993,81 @@
       "generic": "Impossible d’enregistrer. Réessayez."
     },
     "premiumOnly": "Prime : {amount}"
+  },
+  "retirement": {
+    "back": "← Accueil",
+    "title": "Retraite",
+    "lead": "Vos cotisations sociales mois par mois, ce que contient votre fonds, et les mois sans rien d’enregistré. Nous ne disons pas à quoi vous avez droit : c’est la loi et votre gestionnaire qui le déterminent.",
+    "sources": {
+      "user_reported": "Saisi par vous",
+      "statement": "D’un relevé"
+    },
+    "statementOn": "Relevé du {date}",
+    "contributions": {
+      "title": "Cotisations",
+      "none": "Vous n’avez encore saisi aucune cotisation.",
+      "row": "{month} · {employer}",
+      "salary": "Salaire : {amount}",
+      "remove": "Retirer"
+    },
+    "balances": {
+      "title": "Ce que contient votre fonds",
+      "none": "Vous n’avez pas encore saisi le solde de votre fonds.",
+      "row": "{fund} · au {date}"
+    },
+    "gaps": {
+      "title": "Mois sans cotisation enregistrée",
+      "lead": "Ce sont des questions, pas des conclusions : vous ne travailliez peut-être pas, la cotisation n’est peut-être pas encore saisie, ou votre employeur ne l’a pas déclarée. Seuls vous et votre gestionnaire le savez.",
+      "none": "Aucun mois ne manque entre votre première cotisation et le mois dernier.",
+      "questionOne": "Que s’est-il passé en {month} ? Aucune cotisation n’est enregistrée pour ce mois.",
+      "questionRange": "Que s’est-il passé entre {from} et {to} ? Aucune cotisation n’est enregistrée pour ces {n} mois.",
+      "yourAnswer": "Votre réponse : {answer}",
+      "answer": "Répondre",
+      "answerLabel": "Que s’est-il passé ?",
+      "note": "Note (facultatif)",
+      "save": "Enregistrer ma réponse"
+    },
+    "answers": {
+      "not_employed": "Je ne travaillais pas",
+      "employer_did_not_report": "Mon employeur ne l’a pas déclarée",
+      "not_recorded_yet": "Pas encore saisie ici",
+      "other": "Autre chose"
+    },
+    "form": {
+      "contributionTitle": "Saisir une cotisation",
+      "month": "Mois",
+      "employer": "Employeur",
+      "amount": "Cotisation totale du mois",
+      "salary": "Salaire (facultatif)",
+      "source": "D’où vient-elle ?",
+      "statementOn": "Date du relevé",
+      "save": "Enregistrer la cotisation",
+      "balanceTitle": "Saisir le solde du fonds",
+      "fund": "Gestionnaire (AFP)",
+      "asOf": "Solde au",
+      "balance": "Solde",
+      "saveBalance": "Enregistrer le solde",
+      "saving": "Enregistrement…"
+    },
+    "projection": {
+      "title": "Une projection, avec ses hypothèses",
+      "lead": "Ce que votre fonds pourrait accumuler si ces hypothèses se vérifiaient. C’est une estimation, pas une promesse : elle ne dit ni ce que vous toucheriez ni à quoi vous avez droit.",
+      "years": "Sur combien d’années ?",
+      "returnPct": "Rendement annuel supposé (%)",
+      "monthly": "Cotisation mensuelle supposée (vide : moyenne de vos 12 derniers mois)",
+      "calculate": "Calculer",
+      "label": "Estimation",
+      "figure": "Solde accumulé estimé : {amount}",
+      "basis": "Si vous partez de {start}{asOf}, cotisez {monthly} chaque mois pendant {years} ans et que le fonds rapporte {pct} % par an, composé chaque mois. Vous cotiseriez {contributed} au total.",
+      "asOf": " (solde au {date})"
+    },
+    "errors": {
+      "statement_date_required": "Indiquez la date du relevé.",
+      "period_future": "Ce mois n’est pas encore passé.",
+      "date_future": "Cette date est après aujourd’hui.",
+      "no_gap": "Aucun mois ne manque dans cette période.",
+      "amount": "Vérifiez les montants : nombres positifs uniquement.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    }
   }
 }

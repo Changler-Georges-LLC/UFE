@@ -20,6 +20,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { ConnectionsModule } from './connections/connections.module';
 import { CreditModule } from './credit/credit.module';
 import { InsuranceModule } from './insurance/insurance.module';
+import { RetirementModule } from './retirement/retirement.module';
 import { ImportsModule } from './imports/imports.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { PeriodsModule } from './periods/periods.module';
@@ -33,7 +34,7 @@ import { SpacesModule } from './spaces/spaces.module';
 import { SpendingModule } from './spending/spending.module';
 
 @Module({
-  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, CommercialModule],
+  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, RetirementModule, CommercialModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

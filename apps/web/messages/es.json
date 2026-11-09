@@ -3167,7 +3167,8 @@
       "guides": "Guías de trámites",
       "connections": "Conexiones",
       "credit": "Crédito",
-      "insurance": "Seguros"
+      "insurance": "Seguros",
+      "retirement": "Pensión"
     }
   },
   "settings": {
@@ -3992,5 +3993,81 @@
       "generic": "No se pudo guardar. Intenta de nuevo."
     },
     "premiumOnly": "Prima: {amount}"
+  },
+  "retirement": {
+    "back": "← Inicio",
+    "title": "Pensión",
+    "lead": "Tus aportes a la seguridad social mes a mes, lo que tiene tu fondo, y los meses donde no hay nada anotado. No decimos a qué tienes derecho: eso lo determina la ley y tu administradora.",
+    "sources": {
+      "user_reported": "Lo anotaste tú",
+      "statement": "De un estado de cuenta"
+    },
+    "statementOn": "Estado de cuenta del {date}",
+    "contributions": {
+      "title": "Aportes",
+      "none": "Todavía no has anotado aportes.",
+      "row": "{month} · {employer}",
+      "salary": "Salario: {amount}",
+      "remove": "Quitar"
+    },
+    "balances": {
+      "title": "Lo que tiene tu fondo",
+      "none": "Todavía no has anotado el saldo de tu fondo.",
+      "row": "{fund} · al {date}"
+    },
+    "gaps": {
+      "title": "Meses sin aportes anotados",
+      "lead": "Son preguntas, no conclusiones: puede que no trabajaras, que el aporte falte por anotar o que tu empleador no lo reportara. Solo tú y tu administradora lo saben.",
+      "none": "No hay meses sin aportes entre tu primer aporte y el mes pasado.",
+      "questionOne": "¿Qué pasó en {month}? No hay aportes anotados para ese mes.",
+      "questionRange": "¿Qué pasó entre {from} y {to}? No hay aportes anotados para esos {n} meses.",
+      "yourAnswer": "Tu respuesta: {answer}",
+      "answer": "Responder",
+      "answerLabel": "¿Qué pasó?",
+      "note": "Nota (opcional)",
+      "save": "Guardar mi respuesta"
+    },
+    "answers": {
+      "not_employed": "No estaba trabajando",
+      "employer_did_not_report": "Mi empleador no lo reportó",
+      "not_recorded_yet": "Falta anotarlo aquí",
+      "other": "Otra cosa"
+    },
+    "form": {
+      "contributionTitle": "Anotar un aporte",
+      "month": "Mes",
+      "employer": "Empleador",
+      "amount": "Aporte total del mes",
+      "salary": "Salario (opcional)",
+      "source": "¿De dónde sale?",
+      "statementOn": "Fecha del estado de cuenta",
+      "save": "Guardar el aporte",
+      "balanceTitle": "Anotar el saldo del fondo",
+      "fund": "Administradora (AFP)",
+      "asOf": "Saldo al",
+      "balance": "Saldo",
+      "saveBalance": "Guardar el saldo",
+      "saving": "Guardando…"
+    },
+    "projection": {
+      "title": "Una proyección, con sus supuestos",
+      "lead": "Cuánto podría acumular tu fondo si se cumplieran estos supuestos. Es un estimado, no una promesa: no dice cuánto cobrarías ni a qué tienes derecho.",
+      "years": "¿En cuántos años?",
+      "returnPct": "Rendimiento anual supuesto (%)",
+      "monthly": "Aporte mensual supuesto (vacío: promedio de tus últimos 12 meses)",
+      "calculate": "Calcular",
+      "label": "Estimado",
+      "figure": "Saldo acumulado estimado: {amount}",
+      "basis": "Si empiezas con {start}{asOf}, aportas {monthly} cada mes durante {years} años y el fondo rinde {pct} % al año, compuesto cada mes. Aportarías {contributed} en total.",
+      "asOf": " (saldo al {date})"
+    },
+    "errors": {
+      "statement_date_required": "Indica la fecha del estado de cuenta.",
+      "period_future": "Ese mes todavía no ha pasado.",
+      "date_future": "Esa fecha es después de hoy.",
+      "no_gap": "No hay meses sin aportes en ese rango.",
+      "amount": "Revisa los montos: solo números positivos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
   }
 }
