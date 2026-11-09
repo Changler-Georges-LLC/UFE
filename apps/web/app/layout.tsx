@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LogoMark } from '@/components/Logo';
 import { SpaceIcon } from '@/components/SpaceIcon';
+import { format } from '@/lib/i18n';
 import { getMessages } from '@/lib/locale.server';
 import { apiGet, getCurrentSession, getSpaces } from '@/lib/session.server';
 import './globals.css';
@@ -45,6 +46,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const active = session ? (await getSpaces()).find((s) => s.isActive) : undefined;
   // US-074: the active space's plan, for the trial line and the preview notice.
   const planRes = active ? await apiGet<{ plan: SpacePlan }>(`/v1/spaces/${active.id}/plan`) : null;
+  // US-083: what is waiting in the notification centre, on every screen.
+  const unreadRes = session ? await apiGet<{ unread: number }>('/v1/me/notifications/unread') : null;
+  const unread = unreadRes?.ok ? unreadRes.data.unread : 0;
   return (
     <html lang={locale === 'es' ? 'es-DO' : locale} className={`${inter.variable} ${bricolage.variable}`}>
       <body>
@@ -56,6 +60,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             </Link>
             {session && (
               <nav className="topbar-links" aria-label={m.nav.label}>
+                <Link href="/avisos" className={unread > 0 ? 'has-unread' : undefined}>
+                  {unread > 0 ? format(m.notifications.linkCount, { n: String(unread) }) : m.notifications.link}
+                </Link>
                 <Link href="/menu">{m.settings.menu}</Link>
                 <Link href="/ajustes">{m.settings.settings}</Link>
               </nav>

@@ -96,7 +96,7 @@ export function AgreementRow({
   };
 
   return (
-    <li className={`expected-row agreement-row is-${a.state}`}>
+    <li id={`a-${a.id}`} className={`expected-row agreement-row is-${a.state}`}>
       <div className="expected-line">
         <span className="entry-main">
           <span className="person-name">

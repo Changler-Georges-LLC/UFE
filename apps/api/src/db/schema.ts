@@ -3036,3 +3036,35 @@ export const guidanceArticles = pgTable(
     ),
   ],
 );
+
+export const NOTIFICATION_KINDS = ['obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined'] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+/**
+ * US-083 / FR-170, FR-172: one notification centre across a person's spaces. Each notification comes
+ * from an event, says what changed and what it asks (its kind and details), and leads to its object.
+ * One per event per person — the pair is unique, so a retried delivery adds nothing (AC-15.5).
+ */
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    /** The space the object lives in; null for what is about the person alone. No foreign key: a deleted space leaves its notices behind until they are read. */
+    subjectSpaceId: uuid('subject_space_id'),
+    eventKey: text('event_key').notNull(),
+    kind: text('kind').$type<NotificationKind>().notNull(),
+    /** Where it leads: the object itself (AC-15.4). */
+    href: text('href').notNull(),
+    details: jsonb('details').$type<Record<string, string>>().notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+    readAt: timestamptz('read_at'),
+  },
+  (t) => [
+    uniqueIndex('notifications_once').on(t.userId, t.eventKey),
+    index('notifications_user_idx').on(t.userId, t.createdAt),
+    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined')`),
+  ],
+);

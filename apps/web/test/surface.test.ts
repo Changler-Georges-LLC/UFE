@@ -37,6 +37,7 @@ const NOT_IN_MENU: Record<string, string> = {
   '/espacio/eliminar': 'in Ajustes',
   '/libro/cuentas/nueva': 'from the ledger, beside the accounts',
   '/planes/pagar': 'from the price page and Ajustes',
+  '/avisos': 'from the header, on every screen',
 };
 
 describe('US-070 the web is the full surface', () => {
@@ -113,6 +114,7 @@ const UNREACHED: Record<string, string> = {
   'GET /v1/health': 'for the load balancer, not people',
   'POST /v1/internal/reminders/run': 'called by the worker',
   'POST /v1/internal/deletions/run': 'called by the worker',
+  'POST /v1/me/notifications/:p/open': 'built:/v1/me/notifications/${id}/open',
   'GET /v1/internal/guidance': 'for guidance editors, with the internal token',
   'POST /v1/internal/guidance': 'for guidance editors, with the internal token',
   'PUT /v1/internal/guidance/:p': 'for guidance editors, with the internal token',

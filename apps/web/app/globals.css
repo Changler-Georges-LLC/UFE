@@ -2535,13 +2535,14 @@ progress {
 .topbar-links a {
   color: inherit;
   text-decoration: none;
+  white-space: nowrap;
 }
 .topbar-links a:hover {
   text-decoration: underline;
 }
 @media (max-width: 480px) {
   /* On a phone, Ajustes is in the menu; the header keeps room for the space's name. */
-  .topbar-links a + a {
+  .topbar-links a:last-child {
     display: none;
   }
 }
@@ -2673,4 +2674,22 @@ form[inert] {
   font-size: 13px;
   color: var(--muted);
   font-style: normal;
+}
+
+/* US-083: the notification centre. */
+.notice-link {
+  color: inherit;
+  text-decoration: none;
+  display: grid;
+  gap: 2px;
+}
+.notice-row.is-unread .notice-link {
+  border-left: 3px solid var(--accent, #2346d8);
+  padding-left: 10px;
+}
+.notice-row.is-read {
+  opacity: 0.7;
+}
+.topbar-links a.has-unread {
+  color: var(--accent, #2346d8);
 }

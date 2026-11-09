@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { DueItem, ExpiringItem, Locale } from '@ufe/shared';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Env, ENV } from '../config/env';
@@ -11,6 +11,7 @@ import { dueReminders, memberships, spaces, User, users } from '../db/schema';
 import { AttachmentsService } from '../documents/attachments.service';
 import { addDays } from '../income/schedule';
 import { MailQueue } from '../mail/mail-queue';
+import { NotificationsService } from '../notifications/notifications.service';
 import { agreementsDue } from '../obligations/informal.service';
 import { instancesBetween } from '../obligations/instances';
 
@@ -51,6 +52,7 @@ export class RemindersService {
     private readonly clock: Clock,
     private readonly mail: MailQueue,
     private readonly requestDb: RequestDb,
+    private readonly notifications: NotificationsService,
     private readonly attachments: AttachmentsService,
   ) {}
 
@@ -79,8 +81,8 @@ export class RemindersService {
             eq(memberships.spaceId, space.id),
             eq(memberships.status, 'active'),
             inArray(memberships.role, ['owner', 'administrator']),
-            eq(users.dueReminders, true),
             isNotNull(users.emailVerifiedAt),
+            isNull(users.deletedAt),
           ),
         );
       for (const { user } of people) {
@@ -88,9 +90,12 @@ export class RemindersService {
         const sent = await this.requestDb.asUser(user.id, async () => {
           const today = this.today(space.timezone);
           const candidates = await this.candidates(space.id, today);
+          const documents = await this.documentCandidates(space.id, today);
+          // US-083: the notification centre hears of every item, whatever the email preference — once each.
+          await this.notifyItems(user.id, space, candidates, documents);
+          if (!user.dueReminders) return 0;
           const due = candidates.length === 0 ? 0 : await this.tell(user, space, candidates);
           // US-064 / FR-126: documents about to expire, in an email of their own.
-          const documents = await this.documentCandidates(space.id, today);
           return due + (documents.length === 0 ? 0 : await this.tellDocuments(user, space, documents));
         });
         if (sent > 0) {
@@ -229,6 +234,35 @@ export class RemindersService {
       preferencesUrl: new URL('/compromisos#avisos', this.env.WEB_URL).toString(),
     });
     return fresh.length;
+  }
+
+  /**
+   * US-083 / FR-170: one notification per item and per turn (coming, today, lapsed) — each leading to
+   * its object, saying what is due and when. Delivered by key, so a rerun adds nothing (FR-172).
+   */
+  private async notifyItems(userId: string, space: typeof spaces.$inferSelect, due: Candidate[], documents: ExpiringCandidate[]): Promise<void> {
+    for (const c of due) {
+      const [type, id] = c.key.split(':') as [string, string];
+      await this.notifications.notify({
+        userId,
+        eventKey: `due:${c.key}:${c.when}`,
+        kind: type === 'a' ? 'promise_due' : 'obligation_due',
+        spaceId: space.id,
+        href: type === 'a' ? `/deudas#a-${id}` : `/compromisos#ob-${id}`,
+        details: { label: c.label, date: c.dueOn, when: c.when, amountMinor: c.amountMinor, currency: space.functionalCurrency },
+      });
+    }
+    for (const d of documents) {
+      const id = d.key.split(':')[1]!;
+      await this.notifications.notify({
+        userId,
+        eventKey: `due:${d.key}:${d.when}`,
+        kind: 'document_expiring',
+        spaceId: space.id,
+        href: `/documentos#d-${id}`,
+        details: { label: d.label, target: d.target, date: d.expiresOn, when: d.when },
+      });
+    }
   }
 
   private today(timezone: string): string {

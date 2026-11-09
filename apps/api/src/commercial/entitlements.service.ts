@@ -7,6 +7,7 @@ import { Database, DB } from '../db/database';
 import { spacePlans, spaces, type SpaceKind, subscriptions, users } from '../db/schema';
 import { ENV, Env } from '../config/env';
 import { MailQueue } from '../mail/mail-queue';
+import { NotificationsService } from '../notifications/notifications.service';
 
 export interface SpacePlanView {
   /** What the space is on now: its paid plan while the trial lasts, Gratis after. */
@@ -46,6 +47,7 @@ export class EntitlementsService {
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
     private readonly mail: MailQueue,
+    private readonly notifications: NotificationsService,
   ) {}
 
   /**
@@ -62,7 +64,7 @@ export class EntitlementsService {
       .returning({ spaceId: spacePlans.spaceId, plan: spacePlans.plan, endsAt: spacePlans.trialEndsAt });
     for (const c of claimed) {
       const [row] = await this.db
-        .select({ kind: spaces.kind, name: spaces.name, email: users.email, locale: users.locale, deletedAt: users.deletedAt })
+        .select({ kind: spaces.kind, name: spaces.name, email: users.email, locale: users.locale, deletedAt: users.deletedAt, ownerId: users.id })
         .from(spaces)
         .innerJoin(users, eq(users.id, spaces.ownerUserId))
         .where(eq(spaces.id, c.spaceId));
@@ -76,6 +78,15 @@ export class EntitlementsService {
         spaceLabel: row.kind === 'personal' ? SPACE_WORDS[locale] : (row.name ?? SPACE_WORDS[locale]),
         endsAt: c.endsAt!.toISOString(),
         url: new URL('/ajustes', this.env.WEB_URL).toString(),
+      });
+      // US-083: and in the notification centre, leading to the plan.
+      await this.notifications.notify({
+        userId: row.ownerId,
+        eventKey: `trial:${c.spaceId}`,
+        kind: 'trial_ending',
+        spaceId: c.spaceId,
+        href: '/ajustes#plan',
+        details: { plan: c.plan, date: c.endsAt!.toISOString().slice(0, 10) },
       });
     }
     return claimed.length;

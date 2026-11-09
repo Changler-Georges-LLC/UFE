@@ -3455,5 +3455,47 @@
     "payoffBasis": "Si vous payez {perMonth} par mois, aux taux d'aujourd'hui.",
     "assetBasis": "Votre propre estimation du {date} ; ce n'est pas une expertise.",
     "netWorthBasis": "Valeurs qui sont des estimations, pas des expertises : {count}."
+  },
+  "notifications": {
+    "link": "Avis",
+    "linkCount": "Avis ({n})",
+    "back": "← Accueil",
+    "title": "Avis",
+    "lead": "Ce qui a changé dans tous vos espaces et ce que cela vous demande. Touchez-en un pour aller à ce qu'il concerne.",
+    "unread": "Non lus : {n}",
+    "allRead": "Tout est lu",
+    "readAll": "Tout marquer comme lu",
+    "empty": "Vous n'avez aucun avis.",
+    "when": {
+      "soon": "échéance le {date}",
+      "today": "échéance aujourd'hui",
+      "late": "en retard"
+    },
+    "kinds": {
+      "obligation_due": {
+        "changed": "{label} : {amount} {when}",
+        "asks": "Payez-le, ou marquez-le comme payé."
+      },
+      "promise_due": {
+        "changed": "{label} : {amount} promis, {when}",
+        "asks": "Enregistrez-le quand il est payé, ou changez la date."
+      },
+      "document_expiring": {
+        "changed": "{label} ({target}) {when}",
+        "asks": "Renouvelez-le et téléversez la nouvelle version."
+      },
+      "trial_ending": {
+        "changed": "Votre essai {plan} se termine le {date}",
+        "asks": "Choisissez un plan, ou restez sur Gratis avec tout ce qui est à vous."
+      },
+      "charge_failed": {
+        "changed": "Le prélèvement de {amount} n'est pas passé",
+        "asks": "Vérifiez votre carte pour ne pas perdre le plan."
+      },
+      "member_joined": {
+        "changed": "{email} a rejoint l'espace",
+        "asks": "Vérifiez son rôle et les comptes partagés."
+      }
+    }
   }
 }

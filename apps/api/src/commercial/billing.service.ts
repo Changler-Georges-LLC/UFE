@@ -8,6 +8,7 @@ import { charges, spacePlans, spaces, subscriptions } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { PaymentProvider } from './payment-provider';
 import { CommercialEventsService } from './events.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { type Anchor, type ChargeSlot, periodAt, schedule } from './schedule';
 
 export interface SlotView {
@@ -40,6 +41,7 @@ export class BillingService {
     private readonly spaces: SpacesService,
     private readonly provider: PaymentProvider,
     private readonly events: CommercialEventsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   info(): { provider: string; testMode: boolean; connected: boolean } {
@@ -186,6 +188,15 @@ export class BillingService {
         await this.db.update(charges).set({ status: 'failed', providerRef: outcome.providerRef, failureReason: outcome.reason, settledAt: now }).where(eq(charges.id, claimed.id));
         await this.db.update(subscriptions).set({ status: 'past_due' }).where(eq(subscriptions.id, sub.id));
         this.logger.warn(`charge failed for subscription ${sub.id}: ${outcome.reason}`);
+        // US-083: the owner who bought it hears of it once, and is taken to the plan's page.
+        await this.notifications.notify({
+          userId: sub.consent.userId,
+          eventKey: `charge:${claimed.id}`,
+          kind: 'charge_failed',
+          spaceId: sub.spaceId,
+          href: '/planes/pagar',
+          details: { amountMinor: slot.amountMinor.toString(), currency: sub.currency, date: slot.dueOn },
+        });
       }
     }
     return charged;

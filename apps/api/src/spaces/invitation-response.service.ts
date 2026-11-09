@@ -5,6 +5,7 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { EntitlementsService } from '../commercial/entitlements.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { Invitation, invitations, memberships, Role, Space, spaces, User, users } from '../db/schema';
 
 /** What the invitee sees before choosing; `state` folds expiry into the status. */
@@ -32,6 +33,7 @@ export class InvitationResponseService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly entitlements: EntitlementsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async preview(token: string): Promise<InvitationPreview> {
@@ -59,7 +61,7 @@ export class InvitationResponseService {
     // the trial cannot add a member once it is over. Checked before the transaction, as the guard would.
     const [pending] = await this.db.select({ spaceId: invitations.spaceId }).from(invitations).where(eq(invitations.tokenHash, hashToken(token)));
     if (pending) await this.entitlements.require(pending.spaceId, 'members');
-    return this.db.transaction(async (tx) => {
+    const accepted = await this.db.transaction(async (tx) => {
       const invitation = await this.lockOpen(tx, token);
       if (invitation.email !== user.email) {
         throw new AppError(
@@ -95,6 +97,19 @@ export class InvitationResponseService {
         .where(eq(invitations.id, invitation.id));
       return { spaceId: invitation.spaceId, role: invitation.role };
     });
+    // US-083: the space's owner hears that someone joined — once, and is taken to its members.
+    const [space] = await this.db.select({ ownerId: spaces.ownerUserId, name: spaces.name }).from(spaces).where(eq(spaces.id, accepted.spaceId));
+    if (space && space.ownerId !== user.id) {
+      await this.notifications.notify({
+        userId: space.ownerId,
+        eventKey: `joined:${accepted.spaceId}:${user.id}:${this.clock.now().toISOString()}`,
+        kind: 'member_joined',
+        spaceId: accepted.spaceId,
+        href: `/espacios/${accepted.spaceId}/miembros`,
+        details: { email: user.email, role: accepted.role, space: space.name ?? '' },
+      });
+    }
+    return accepted;
   }
 
   /** Declining needs only the link: someone without an account can still say no. */

@@ -3455,5 +3455,47 @@
     "payoffBasis": "If you pay {perMonth} a month, at today's rates.",
     "assetBasis": "Your own estimate of {date}; not an appraisal.",
     "netWorthBasis": "Values that are estimates, not appraisals: {count}."
+  },
+  "notifications": {
+    "link": "Notices",
+    "linkCount": "Notices ({n})",
+    "back": "← Home",
+    "title": "Notices",
+    "lead": "What changed across all your spaces and what it asks of you. Tap one to go to what it is about.",
+    "unread": "Unread: {n}",
+    "allRead": "All read",
+    "readAll": "Mark all as read",
+    "empty": "You have no notices.",
+    "when": {
+      "soon": "due {date}",
+      "today": "due today",
+      "late": "overdue"
+    },
+    "kinds": {
+      "obligation_due": {
+        "changed": "{label}: {amount} {when}",
+        "asks": "Pay it, or mark it as paid."
+      },
+      "promise_due": {
+        "changed": "{label}: {amount} promised, {when}",
+        "asks": "Record it when it is paid, or change the date."
+      },
+      "document_expiring": {
+        "changed": "{label} ({target}) {when}",
+        "asks": "Renew it and upload the new version."
+      },
+      "trial_ending": {
+        "changed": "Your {plan} trial ends on {date}",
+        "asks": "Choose a plan, or stay on Gratis with everything that is yours."
+      },
+      "charge_failed": {
+        "changed": "The {amount} charge did not go through",
+        "asks": "Check your card so the plan is not lost."
+      },
+      "member_joined": {
+        "changed": "{email} joined the space",
+        "asks": "Check their role and which accounts are shared."
+      }
+    }
   }
 }
