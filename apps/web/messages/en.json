@@ -3651,6 +3651,18 @@
     "holders": {
       "business": "Business accounts",
       "personal": "Personal accounts"
+    },
+    "balances": {
+      "title": "Balances from banks",
+      "lead": "What each bank said your accounts hold, with when it was read. Past its window, a balance is no longer today's.",
+      "none": "No balance has been brought in yet.",
+      "account": "{name} ••{last4}",
+      "asOf": "Balance as of {date}",
+      "verified": "Verified by {provider}",
+      "stale": "Out of date",
+      "readAgo": "read {age}",
+      "staleHint": "Don't take it as today's balance: it has gone unread for longer than it is good for.",
+      "unnamed": "Account {ref} (unnamed: this connection does not read account details)"
     }
   }
 }

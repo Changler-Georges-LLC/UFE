@@ -4,6 +4,7 @@ import { SESSION_COOKIE } from '../src/auth/session.service';
 import { ConnectionProviders, FakeConnectionProviders } from '../src/connections/connection-provider';
 import { ConnectionsService } from '../src/connections/connections.service';
 import { unzip } from '../src/documents/zip';
+import { freshnessOf } from '@ufe/shared';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
@@ -277,11 +278,69 @@ describe('US-106 a business connection never reaches a personal account', () => 
     const ndjson = files.get('data/connection_facts.ndjson')!.toString('utf8').trim().split('\n');
     expect(ndjson).toHaveLength(5);
     const lines = files.get('csv/provider_facts.csv')!.toString('utf8').replace(/^\uFEFF/, '').trim().split('\r\n');
-    expect(lines[0]).toBe('source,provider,connection_id,connection_status,connection_ended_at,holder,scope,account_ref,provider_ref,fetched_at,data');
+    expect(lines[0]).toBe('source,provider,connection_id,connection_status,connection_ended_at,holder,scope,account_ref,provider_ref,fetched_at,fresh_until,data');
     expect(lines).toHaveLength(6);
     for (const line of lines.slice(1)) expect(line).toMatch(new RegExp(`^provider,fake_bank,${b.id},revoked,2026-11-15T15:00:00.000Z,business,(accounts|balances|transactions),acc-3,`));
     expect(lines.filter((l) => l.includes(',2026-11-14T15:00:00.000Z,'))).toHaveLength(3);
     // On its own, too.
     expect((await request('POST', `/v1/spaces/${b.shop}/export/provider_facts.csv`, {}, cookie)).statusCode).toBe(200);
+  });
+});
+
+const HOUR = 3_600_000;
+type Balance = { connectionId: string; account: { ref: string; name: string | null; last4: string | null }; amountMinor: string; asOf: string; fetchedAt: string; freshUntil: string; ageSeconds: number; label: string; connectionStatus: string };
+const balancesOf = async (spaceId: string, cookie: string) => (await request('GET', `/v1/spaces/${spaceId}/provider-balances`, undefined, cookie)).json().balances as Balance[];
+
+describe('US-107 how old a balance is', () => {
+  it('FR-237: every fact records its provider, its fetch time, and a window for its kind — fixed when fetched', async () => {
+    const b = await business();
+    await sync();
+    const rows = (await t.db.execute(sql`select scope, provider, extract(epoch from fresh_until - fetched_at)::int / 3600 as hours from connection_facts where connection_id = ${b.id} order by scope`)).rows;
+    expect(rows).toEqual([
+      { scope: 'accounts', provider: 'fake_bank', hours: 720 },
+      { scope: 'balances', provider: 'fake_bank', hours: 36 },
+      { scope: 'transactions', provider: 'fake_bank', hours: 36 },
+    ]);
+  });
+
+  it('FR-238, AC-23.1: past its window a balance shows its age and is never verified; a new read makes it current again', async () => {
+    const b = await business();
+    await sync();
+    expect(await balancesOf(b.shop, b.ana)).toEqual([
+      expect.objectContaining({
+        connectionId: b.id,
+        account: { ref: 'acc-3', name: 'Cuenta empresarial', type: 'checking', last4: '3310' },
+        amountMinor: '87500000',
+        currency: 'DOP',
+        asOf: '2026-11-14',
+        fetchedAt: '2026-11-14T15:00:00.000Z',
+        freshUntil: '2026-11-16T03:00:00.000Z',
+        ageSeconds: 0,
+        label: 'verified',
+      }),
+    ]);
+    t.clock.advance(37 * HOUR); // no read since
+    let [bal] = await balancesOf(b.shop, await again('ana@example.com'));
+    expect(bal).toMatchObject({ label: 'stale', ageSeconds: 37 * 3600, fetchedAt: '2026-11-14T15:00:00.000Z' });
+    await sync();
+    [bal] = await balancesOf(b.shop, await again('ana@example.com'));
+    expect(bal).toMatchObject({ label: 'verified', ageSeconds: 0, asOf: '2026-11-16' });
+  });
+
+  it('a disconnected bank’s last balance stays listed — and only grows older', async () => {
+    const b = await business();
+    await sync();
+    await request('POST', `/v1/spaces/${b.shop}/connections/${b.id}/revoke`, {}, b.ana);
+    t.clock.advance(2 * DAY);
+    const [bal] = await balancesOf(b.shop, await again('ana@example.com'));
+    expect(bal).toMatchObject({ connectionStatus: 'revoked', label: 'stale', ageSeconds: 2 * 86_400 });
+    // Not someone else's to read.
+    expect((await request('GET', `/v1/spaces/${b.shop}/provider-balances`, undefined, await signedIn('luis@example.com'))).statusCode).toBe(403);
+  });
+
+  it('the line is drawn at the window’s end: from that instant on, stale', () => {
+    const fact = { fetchedAt: '2026-11-14T15:00:00Z', freshUntil: '2026-11-16T03:00:00Z' };
+    expect(freshnessOf(fact, new Date('2026-11-16T02:59:59Z')).label).toBe('verified');
+    expect(freshnessOf(fact, new Date('2026-11-16T03:00:00Z'))).toEqual({ label: 'stale', ageSeconds: 36 * 3600 });
   });
 });

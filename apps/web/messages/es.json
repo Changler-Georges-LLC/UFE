@@ -3651,6 +3651,18 @@
     "holders": {
       "business": "Cuentas del negocio",
       "personal": "Cuentas personales"
+    },
+    "balances": {
+      "title": "Saldos traídos de bancos",
+      "lead": "Lo que cada banco dijo que tienen tus cuentas, con la hora en que se leyó. Pasado su plazo, un saldo deja de ser el de hoy.",
+      "none": "Todavía no se ha traído ningún saldo.",
+      "account": "{name} ••{last4}",
+      "asOf": "Saldo al {date}",
+      "verified": "Verificado por {provider}",
+      "stale": "Desactualizado",
+      "readAgo": "leído {age}",
+      "staleHint": "No lo tomes como el saldo de hoy: lleva más tiempo sin leerse del que vale.",
+      "unnamed": "Cuenta {ref} (sin nombre: esta conexión no lee los datos de la cuenta)"
     }
   }
 }

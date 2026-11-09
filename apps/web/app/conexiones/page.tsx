@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { DisconnectButton } from '@/components/DisconnectButton';
-import type { Connection, Provider } from '@/lib/connections';
+import { FreshnessLabel } from '@/components/FreshnessLabel';
+import type { Connection, Provider, ProviderBalance } from '@/lib/connections';
+import { formatMinor } from '@/lib/money';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
@@ -17,11 +19,15 @@ export default async function ConnectionsPage() {
   const locale = await getLocale();
   const m = MESSAGES[locale];
   const t = m.connections;
-  const [detail, list, providers] = await Promise.all([
+  const [detail, list, providers, balanceRes] = await Promise.all([
     apiGet<{ space: Omit<SpaceSummary, 'isActive'> }>(`/v1/spaces/${spaceId}`),
     apiGet<{ connections: Connection[] }>(`/v1/spaces/${spaceId}/connections`),
     apiGet<{ providers: Provider[] }>('/v1/connections/providers'),
+    apiGet<{ balances: ProviderBalance[] }>(`/v1/spaces/${spaceId}/provider-balances`),
   ]);
+  const balances = balanceRes.ok ? balanceRes.data.balances : [];
+  // One instant for every label on the page.
+  const now = new Date();
   if (!detail.ok) redirect('/inicio');
   const manages = detail.data.space.role === 'owner' || detail.data.space.role === 'administrator';
   const connections = list.ok ? list.data.connections : [];
@@ -87,6 +93,30 @@ export default async function ConnectionsPage() {
             </ul>
           )}
         </section>
+        {connections.length > 0 && (
+          <section className="card wide-card" aria-labelledby="balances-title">
+            <h2 id="balances-title">{t.balances.title}</h2>
+            <p className="hint-text">{t.balances.lead}</p>
+            {balances.length === 0 ? (
+              <p className="hint-text">{t.balances.none}</p>
+            ) : (
+              <ul className="entries">
+                {balances.map((b) => (
+                  <li key={`${b.connectionId}:${b.account.ref}`} className="entry-row">
+                    <div className="entry-main">
+                      <span className="person-name">{b.account.name ? format(t.balances.account, { name: b.account.name, last4: b.account.last4 ?? '' }) : format(t.balances.unnamed, { ref: b.account.ref })}</span>
+                      <span className="hint-text">
+                        {b.provider.name} · {format(t.balances.asOf, { date: day(`${b.asOf}T12:00:00Z`) })}
+                      </span>
+                      <FreshnessLabel fact={b} provider={b.provider.name} now={now} locale={locale} t={t.balances} />
+                    </div>
+                    <span className="entry-amount">{formatMinor(b.amountMinor, b.currency, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
         <section className="card" aria-labelledby="providers-title">
           <h2 id="providers-title">{t.providersTitle}</h2>
           {!providers.ok || providers.data.providers.length === 0 ? (

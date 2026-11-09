@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { type AccountHolder, CONNECTION_SCOPES, type ConnectionActor, holderFor, type ConnectionMonths, type ConnectionScope, type ConnectionStatus, CONSENT_NOTICE_VERSION, type UserRevokeReason } from '@ufe/shared';
+import { type AccountHolder, CONNECTION_SCOPES, type ConnectionActor, FRESHNESS_HOURS, freshnessOf, holderFor, type ConnectionMonths, type ConnectionScope, type ConnectionStatus, CONSENT_NOTICE_VERSION, type UserRevokeReason } from '@ufe/shared';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { can } from '../authz/permissions';
 import { Clock } from '../common/clock';
@@ -49,6 +49,23 @@ export interface ConnectionView {
 }
 
 type Row = typeof connections.$inferSelect;
+
+/** US-107: the latest balance a provider gave for one account — with how old it is, and whether it is still current. */
+export interface ProviderBalance {
+  connectionId: string;
+  provider: { key: string; name: string; testMode: boolean };
+  connectionStatus: ConnectionStatus;
+  account: { ref: string; name: string | null; type: string | null; last4: string | null };
+  amountMinor: string;
+  currency: string;
+  /** The day the provider said it was the balance of. */
+  asOf: string;
+  fetchedAt: string;
+  freshUntil: string;
+  ageSeconds: number;
+  /** FR-238: verified inside its window, stale past it — never verified when stale. */
+  label: 'verified' | 'stale';
+}
 
 /**
  * E22 / US-104: a connection is consent made specific — one provider, one space, the scopes named,
@@ -167,6 +184,48 @@ export class ConnectionsService {
     });
   }
 
+  /**
+   * US-107 / FR-237, FR-238, AC-23.1: each account's latest balance from every connection this space has
+   * had — ended ones too, whose figures only grow older — with its age and its label.
+   */
+  async balances(userId: string, spaceId: string): Promise<ProviderBalance[]> {
+    await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const latest = (
+      await this.db.execute(sql`
+        select distinct on (f.connection_id, f.account_ref)
+               f.connection_id, f.account_ref, f.payload, f.fetched_at, f.fresh_until,
+               (select a.payload from connection_facts a
+                 where a.connection_id = f.connection_id and a.scope = 'accounts' and a.account_ref = f.account_ref
+                 order by a.fetched_at desc limit 1) as account
+          from connection_facts f
+         where f.space_id = ${spaceId} and f.scope = 'balances'
+         order by f.connection_id, f.account_ref, f.fetched_at desc
+      `)
+    ).rows as { connection_id: string; account_ref: string; payload: Record<string, string>; fetched_at: string | Date; fresh_until: string | Date; account: Record<string, string> | null }[];
+    if (latest.length === 0) return [];
+    const views = new Map((await this.list(userId, spaceId)).map((c) => [c.id, c]));
+    const now = this.clock.now();
+    return latest
+      .map((r) => {
+        const c = views.get(r.connection_id)!;
+        const fetchedAt = new Date(r.fetched_at);
+        const freshUntil = new Date(r.fresh_until);
+        return {
+          connectionId: r.connection_id,
+          provider: c.provider,
+          connectionStatus: c.status,
+          account: { ref: r.account_ref, name: r.account?.name ?? null, type: r.account?.type ?? null, last4: r.account?.last4 ?? null },
+          amountMinor: String(r.payload.amountMinor),
+          currency: String(r.payload.currency),
+          asOf: String(r.payload.asOf),
+          fetchedAt: fetchedAt.toISOString(),
+          freshUntil: freshUntil.toISOString(),
+          ...freshnessOf({ fetchedAt, freshUntil }, now),
+        };
+      })
+      .sort((a, b) => a.provider.name.localeCompare(b.provider.name) || a.account.ref.localeCompare(b.account.ref));
+  }
+
   // --- US-105: ending, suspending, agreeing again, and reading -----------------------------------
 
   /** FR-231, US-105: one action — the grant is gone in the same request, and nothing more is read. */
@@ -247,7 +306,7 @@ export class ConnectionsService {
       if (facts.length === 0) return { facts: 0 };
       const written = await tx
         .insert(connectionFacts)
-        .values(facts.map((f) => ({ spaceId: c.spaceId, connectionId: c.id, provider: c.provider, scope: f.scope, providerRef: f.ref, accountRef: f.accountRef, holder: f.holder, payload: f.payload, fetchedAt: now })))
+        .values(facts.map((f) => ({ spaceId: c.spaceId, connectionId: c.id, provider: c.provider, scope: f.scope, providerRef: f.ref, accountRef: f.accountRef, holder: f.holder, payload: f.payload, fetchedAt: now, freshUntil: new Date(now.getTime() + FRESHNESS_HOURS[f.scope] * 3_600_000) })))
         .onConflictDoNothing()
         .returning({ id: connectionFacts.id });
       return { facts: written.length };
