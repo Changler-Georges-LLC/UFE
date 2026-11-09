@@ -179,6 +179,8 @@ export class ObligationsService {
     obligationId: string,
     scheduledOn: string,
     input: { paymentAccountId: string; paidOn?: string; amountMinor?: string; principalMinor?: string },
+    /** US-116: the provider confirmation this payment is — never from a request body, only from {@link confirm}. */
+    confirmationFactId?: string,
   ): Promise<DueInstance> {
     const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
     const today = this.today(space);
@@ -202,7 +204,8 @@ export class ObligationsService {
     const settleWith = (link: { spendId?: string; repaymentId?: string }) => async (tx: SettleTx) => {
       const settle = {
         state: 'paid' as const,
-        provenance: 'ledger' as const,
+        provenance: confirmationFactId ? ('provider_verified' as const) : ('ledger' as const),
+        confirmationFactId: confirmationFactId ?? null,
         ...link,
         paidOn,
         actorUserId: actor.id,
@@ -281,6 +284,27 @@ export class ObligationsService {
     });
   }
 
+  /**
+   * US-116 / FR-264: paid, as a payment provider confirmed. With an account, the purchase is posted from the
+   * confirmation's amount and date as UFE's own payment would be; without one, nothing is posted — like a
+   * payment reported elsewhere, but verified. Only a confirmed confirmation can do this (the database checks).
+   */
+  async confirm(
+    actor: User,
+    spaceId: string,
+    obligationId: string,
+    scheduledOn: string,
+    c: { factId: string; paidOn: string; amountMinor: string; paymentAccountId?: string },
+  ): Promise<DueInstance> {
+    if (c.paymentAccountId) {
+      return this.pay(actor, spaceId, `confirmation:${c.factId}`, obligationId, scheduledOn, { paymentAccountId: c.paymentAccountId, paidOn: c.paidOn, amountMinor: c.amountMinor }, c.factId);
+    }
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    const today = this.today(space);
+    const o = await this.obligation(spaceId, obligationId);
+    return this.settle(o, scheduledOn, today, actor, { state: 'paid', provenance: 'provider_verified', paidOn: c.paidOn, confirmationFactId: c.factId });
+  }
+
   /** AC-05.5: skipped, with its reason — never quietly treated as paid. */
   async skip(actor: User, spaceId: string, obligationId: string, scheduledOn: string, reason: string): Promise<DueInstance> {
     const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
@@ -334,7 +358,7 @@ export class ObligationsService {
     scheduledOn: string,
     today: string,
     actor: User,
-    outcome: { state: 'paid' | 'skipped'; provenance?: 'user_reported'; paidOn?: string; note?: string | null; skipReason?: string },
+    outcome: { state: 'paid' | 'skipped'; provenance?: 'user_reported' | 'provider_verified'; paidOn?: string; note?: string | null; skipReason?: string; confirmationFactId?: string },
   ): Promise<DueInstance> {
     const current = await this.instance(o, scheduledOn, today);
     if (!isOpen(current)) throw alreadySettled();

@@ -1,4 +1,4 @@
-import type { AccountHolder, ConnectionScope } from '@ufe/shared';
+import type { AccountHolder, ConnectionScope, PaymentConfirmationStatus } from '@ufe/shared';
 
 /**
  * E22: an outside source of facts — a bank, a processor — whoever it is. Each provider says what it
@@ -7,7 +7,8 @@ import type { AccountHolder, ConnectionScope } from '@ufe/shared';
 export interface ProviderInfo {
   key: string;
   name: string;
-  kind: 'bank';
+  /** US-116: a bank holds accounts; a payment provider only reports payments made through it. */
+  kind: 'bank' | 'payments';
   /** Shown to the person, so a test provider is never mistaken for a real bank. */
   testMode: boolean;
   scopes: readonly ConnectionScope[];
@@ -27,6 +28,10 @@ export interface SuppliedFact {
   payload: Record<string, unknown>;
 }
 
+/**
+ * FR-264, AC-26.1: this is the whole of what UFE can ask a provider — list, authorize, read. There is no
+ * way here to start, change, cancel or retry a payment, and nothing in UFE adds one.
+ */
 export abstract class ConnectionProviders {
   abstract list(): readonly ProviderInfo[];
   /** Exchanges consent for a grant; the grant is stored apart and never shown. */
@@ -49,14 +54,20 @@ export class FakeConnectionProviders extends ConnectionProviders {
   leaky = false;
   /** Re-sends the day's transactions under new references, as a bank does when a pending item posts (US-108). */
   refSuffix = '';
+  /** US-116: what the pretend payment provider says about the day's second payment. */
+  secondPaymentStatus: PaymentConfirmationStatus = 'pending';
   list(): readonly ProviderInfo[] {
-    return [{ key: 'fake_bank', name: 'Banco de Prueba', kind: 'bank', testMode: true, scopes: ['accounts', 'balances', 'transactions', 'statements'], frequency: 'daily', termsVersion: this.termsVersion }];
+    return [
+      { key: 'fake_bank', name: 'Banco de Prueba', kind: 'bank', testMode: true, scopes: ['accounts', 'balances', 'transactions', 'statements'], frequency: 'daily', termsVersion: this.termsVersion },
+      { key: 'fake_payments', name: 'Pagos de Prueba', kind: 'payments', testMode: true, scopes: ['payment_confirmations'], frequency: 'daily', termsVersion: this.termsVersion },
+    ];
   }
   async authorize(): Promise<string> {
     return `fake_grant_${++this.grants}`;
   }
-  async fetch(_provider: string, input: { grant: string; scopes: ConnectionScope[]; holder: AccountHolder; asOf: Date }): Promise<SuppliedFact[]> {
+  async fetch(provider: string, input: { grant: string; scopes: ConnectionScope[]; holder: AccountHolder; asOf: Date }): Promise<SuppliedFact[]> {
     if (!input.grant.startsWith('fake_grant_')) throw new Error('unknown grant');
+    if (provider === 'fake_payments') return this.payments(input);
     const day = input.asOf.toISOString().slice(0, 10);
     const all = [
       { ref: 'acc-1', holder: 'personal' as const, name: 'Cuenta corriente', type: 'checking', last4: '4821', currency: 'DOP', balanceMinor: '4520000' },
@@ -76,6 +87,34 @@ export class FakeConnectionProviders extends ConnectionProviders {
         }
         if (a.ref === 'acc-3') fact('transactions', `tx-${day}-3${this.refSuffix}`, a, { accountRef: a.ref, date: day, amountMinor: '2300000', currency: 'DOP', description: 'DEPOSITO CLIENTE' });
       }
+    }
+    if (this.duringFetch) await this.duringFetch();
+    return out;
+  }
+  /**
+   * US-116: one pretend payment provider — a wallet per holder, and two bill payments a day through each:
+   * one the provider confirmed, and one whose status a test sets (pending until it says otherwise). A new
+   * status is a new fact under its own reference, so what the provider said before is kept.
+   */
+  private async payments(input: { scopes: ConnectionScope[]; holder: AccountHolder; asOf: Date }): Promise<SuppliedFact[]> {
+    if (!input.scopes.includes('payment_confirmations')) return [];
+    const day = input.asOf.toISOString().slice(0, 10);
+    const wallets = [
+      { ref: 'wal-1', holder: 'personal' as const, payee: 'EDESUR', amountMinor: '245000', second: { payee: 'CLARO', amountMinor: '180000' } },
+      { ref: 'wal-2', holder: 'business' as const, payee: 'CAASD', amountMinor: '512000', second: { payee: 'ALTICE', amountMinor: '399000' } },
+    ].filter((w) => this.leaky || w.holder === input.holder);
+    const out: SuppliedFact[] = [];
+    for (const w of wallets) {
+      const fact = (n: number, status: PaymentConfirmationStatus, payee: string, amountMinor: string) =>
+        out.push({
+          scope: 'payment_confirmations',
+          ref: `pay-${w.ref}-${day}-${n}:${status}`,
+          accountRef: w.ref,
+          holder: w.holder,
+          payload: { paymentRef: `pay-${w.ref}-${day}-${n}`, status, payee, amountMinor, currency: 'DOP', paidOn: day, confirmationCode: `PP${day.replaceAll('-', '')}${n}${w.ref.slice(-1)}` },
+        });
+      fact(1, 'confirmed', w.payee, w.amountMinor);
+      fact(2, this.secondPaymentStatus, w.second.payee, w.second.amountMinor);
     }
     if (this.duringFetch) await this.duringFetch();
     return out;

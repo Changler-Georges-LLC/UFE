@@ -1023,8 +1023,13 @@ export const obligationInstances = pgTable(
     amendedAmountMinor: bigint('amended_amount_minor', { mode: 'bigint' }),
     amendedDueOn: date('amended_due_on', { mode: 'string' }),
     state: text('state').$type<InstanceState>().notNull(),
-    /** For a paid instance: `ledger` when UFE posted the payment, `user_reported` when it was paid elsewhere. */
-    provenance: text('provenance').$type<'ledger' | 'user_reported'>(),
+    /**
+     * For a paid instance: `ledger` when UFE posted the payment, `user_reported` when it was paid elsewhere,
+     * `provider_verified` when a payment provider confirmed it (US-116) — with or without a posting.
+     */
+    provenance: text('provenance').$type<'ledger' | 'user_reported' | 'provider_verified'>(),
+    /** US-116 / FR-264: the provider's confirmation that paid it — only ever a confirmed one (the database checks). */
+    confirmationFactId: uuid('confirmation_fact_id').references((): AnyPgColumn => connectionFacts.id),
     spendId: uuid('spend_id').references(() => spends.id),
     /** US-024: for an instalment paid through UFE, the split repayment that paid it. */
     repaymentId: uuid('repayment_id').references((): AnyPgColumn => debtRepayments.id),
@@ -1048,10 +1053,13 @@ export const obligationInstances = pgTable(
       'obligation_instances_paid_shape',
       sql`(${t.state} = 'paid') = (${t.provenance} is not null and ${t.paidOn} is not null)
           and (${t.provenance} is distinct from 'ledger' or ((${t.spendId} is not null) <> (${t.repaymentId} is not null)))
-          and (${t.provenance} is distinct from 'user_reported' or (${t.spendId} is null and ${t.repaymentId} is null))`,
+          and (${t.provenance} is distinct from 'user_reported' or (${t.spendId} is null and ${t.repaymentId} is null))
+          and ((${t.provenance} is not distinct from 'provider_verified') = (${t.confirmationFactId} is not null))
+          and (${t.provenance} is distinct from 'provider_verified' or ${t.spendId} is null or ${t.repaymentId} is null)`,
     ),
+    uniqueIndex('obligation_instances_confirmation').on(t.confirmationFactId),
     uniqueIndex('obligation_instances_repayment').on(t.repaymentId),
-    check('obligation_instances_provenance_known', sql`${t.provenance} is null or ${t.provenance} in ('ledger', 'user_reported')`),
+    check('obligation_instances_provenance_known', sql`${t.provenance} is null or ${t.provenance} in ('ledger', 'user_reported', 'provider_verified')`),
     // AC-05.5: a skip always has its reason, and only a skip has one.
     check('obligation_instances_skip_reason', sql`(${t.state} = 'skipped') = (${t.skipReason} is not null)`),
     check('obligation_instances_settled_at', sql`(${t.state} = 'open') = (${t.settledAt} is null)`),
@@ -3209,7 +3217,7 @@ export const connectionFacts = pgTable(
   (t) => [
     uniqueIndex('connection_facts_once').on(t.connectionId, t.scope, t.providerRef),
     index('connection_facts_space_idx').on(t.spaceId, t.fetchedAt),
-    check('connection_facts_scope_known', sql`${t.scope} in ('accounts', 'balances', 'transactions', 'statements')`),
+    check('connection_facts_scope_known', sql`${t.scope} in ('accounts', 'balances', 'transactions', 'statements', 'payment_confirmations')`),
     check('connection_facts_holder_known', sql`${t.holder} in ('personal', 'business')`),
     check('connection_facts_window_after_fetch', sql`${t.freshUntil} > ${t.fetchedAt}`),
     index('connection_facts_fingerprint_idx').on(t.spaceId, t.fingerprint),

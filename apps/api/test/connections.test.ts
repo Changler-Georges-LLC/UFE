@@ -54,7 +54,7 @@ const connect = (spaceId: string, cookie: string, body: Record<string, unknown>)
 describe('US-104 consent that says exactly what, for how long, and for which space', () => {
   it('FR-229: the notice says who asks, what is read, how often, for how long, and who will see it', async () => {
     const h = await household();
-    expect((await request('GET', '/v1/connections/providers', undefined, h.ana)).json().providers).toMatchObject([{ key: 'fake_bank', testMode: true, frequency: 'daily' }]);
+    expect((await request('GET', '/v1/connections/providers', undefined, h.ana)).json().providers).toMatchObject([{ key: 'fake_bank', kind: 'bank', testMode: true, frequency: 'daily' }, { key: 'fake_payments', kind: 'payments', testMode: true, scopes: ['payment_confirmations'] }]);
     const n = (await notice(h.casa, h.ana)).json().notice;
     expect(n).toMatchObject({
       provider: { key: 'fake_bank', name: 'Banco de Prueba', testMode: true },

@@ -215,6 +215,7 @@ export class RestoreService {
       const info = schema.get(name)!;
       let lines = a.rows.get(name)!.map((line) => this.remapRow(name, line, remap));
       lines = this.parentsFirst(info, lines);
+      if (name === 'obligation_instances') lines = lines.map(unverified);
       if (info.identity.length) {
         // Postgres numbers these itself; the order they were numbered in is kept.
         const col = info.identity[0]!;
@@ -329,4 +330,15 @@ export class RestoreService {
     restored.balancesChecked = a.manifest.balances.length;
     restored.documentsChecked = stored.length;
   }
+}
+
+/**
+ * US-116: provider facts never travel into a restored space, so a bill a provider's confirmation paid
+ * cannot point at it there. It comes back as what can still be shown: posted through UFE if it was, else
+ * reported paid. Its date and purchase are kept. Done on the text, since a row may hold bigints.
+ */
+function unverified(line: string): string {
+  if (!/"provenance":\s*"provider_verified"/.test(line)) return line;
+  const posted = !/"spend_id":\s*null/.test(line) || !/"repayment_id":\s*null/.test(line);
+  return line.replace(/"provenance":\s*"provider_verified"/, `"provenance": "${posted ? 'ledger' : 'user_reported'}"`).replace(/"confirmation_fact_id":\s*"[0-9a-f-]+"/, '"confirmation_fact_id": null');
 }

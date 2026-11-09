@@ -11,7 +11,9 @@ export interface DueInstance {
   amountMinor: string;
   amended: boolean;
   state: 'upcoming' | 'due' | 'lapsed' | 'paid' | 'skipped';
-  provenance: 'ledger' | 'user_reported' | null;
+  provenance: 'ledger' | 'user_reported' | 'provider_verified' | null;
+  /** US-116: the provider's confirmation that paid it. */
+  confirmationFactId: string | null;
   paidOn: string | null;
   spendId: string | null;
   skipReason: string | null;
@@ -117,3 +119,29 @@ export function percentTextToBps(text: string): number | null {
   const bps = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
   return bps >= 1 && bps <= 10000 ? bps : null;
 }
+
+/**
+ * US-116: GET /v1/spaces/:id/payment-confirmations — a payment as its provider reported it. Only a confirmed
+ * one carries the provider-verified label, and only that one can be recorded as paid (FR-269).
+ */
+export interface PaymentConfirmation {
+  id: string;
+  connectionId: string;
+  provider: string;
+  accountRef: string;
+  paymentRef: string;
+  payee: string;
+  amountMinor: string;
+  currency: string;
+  paidOn: string;
+  confirmationCode: string | null;
+  status: 'confirmed' | 'pending' | 'failed' | 'reversed';
+  label: 'provider_verified' | null;
+  reportedAt: string;
+  history: { status: PaymentConfirmation['status']; reportedAt: string }[];
+  recorded: { obligationId: string; scheduledOn: string; spendId: string | null } | null;
+  candidates: { obligationId: string; scheduledOn: string; dueOn: string; payee: string; amountMinor: string; sameAmount: boolean }[];
+}
+
+/** Which recording errors have their own words. */
+export const CONFIRMATION_ERRORS = ['confirmation_not_verified', 'confirmation_already_recorded', 'already_settled'] as const;

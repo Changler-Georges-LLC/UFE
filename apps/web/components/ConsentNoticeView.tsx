@@ -14,7 +14,7 @@ export function ConsentNoticeView({ notice, spaceLabel, locale, t, roles }: { no
     <>
       <h3>{c.who}</h3>
       <p>{format(c.whoText, { space: spaceLabel, provider: notice.provider.name })}</p>
-      {notice.provider.testMode && <p className="hint-text">{c.testModeText}</p>}
+      {notice.provider.testMode && <p className="hint-text">{notice.provider.kind === 'payments' ? c.testModePaymentsText : c.testModeText}</p>}
       <h3>{c.what}</h3>
       <p>{c.holder[notice.holder]}</p>
       <ul>

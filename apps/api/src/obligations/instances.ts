@@ -21,8 +21,13 @@ export interface DueInstance {
    * and `skipped` are settled.
    */
   state: 'upcoming' | 'due' | 'lapsed' | 'paid' | 'skipped';
-  /** For a paid instance: posted through UFE (`ledger`) or reported paid elsewhere (`user_reported`, AC-05.4). */
-  provenance: 'ledger' | 'user_reported' | null;
+  /**
+   * For a paid instance: posted through UFE (`ledger`), reported paid elsewhere (`user_reported`, AC-05.4),
+   * or confirmed by a payment provider (`provider_verified`, US-116).
+   */
+  provenance: 'ledger' | 'user_reported' | 'provider_verified' | null;
+  /** US-116: the provider's confirmation that paid it. */
+  confirmationFactId: string | null;
   paidOn: string | null;
   spendId: string | null;
   /** US-024: for an instalment paid through UFE, the split repayment. */
@@ -93,6 +98,7 @@ export function toView(o: Obligation, scheduledOn: string, row: ObligationInstan
     amended: Boolean(row && (row.amendedAmountMinor !== null || row.amendedDueOn !== null)),
     state,
     provenance: row?.provenance ?? null,
+    confirmationFactId: row?.confirmationFactId ?? null,
     paidOn: row?.paidOn ?? null,
     spendId: row?.spendId ?? null,
     repaymentId: row?.repaymentId ?? null,

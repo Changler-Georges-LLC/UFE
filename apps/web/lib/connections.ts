@@ -4,7 +4,8 @@ import type { AccountHolder, ConnectionScope, ConnectionStatus } from '@ufe/shar
 export interface Provider {
   key: string;
   name: string;
-  kind: 'bank';
+  /** US-116: a bank, or a payment provider that only reports payments made through it. */
+  kind: 'bank' | 'payments';
   testMode: boolean;
   scopes: ConnectionScope[];
   frequency: 'daily';
@@ -13,7 +14,7 @@ export interface Provider {
 /** US-104 / FR-229: the consent screen, for exactly this request. */
 export interface ConsentNotice {
   version: string;
-  provider: { key: string; name: string; testMode: boolean };
+  provider: { key: string; name: string; kind: 'bank' | 'payments'; testMode: boolean };
   space: { id: string; kind: 'personal' | 'household' | 'business'; name: string | null };
   /** US-106: whose accounts. */
   holder: AccountHolder;

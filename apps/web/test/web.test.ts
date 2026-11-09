@@ -644,6 +644,7 @@ describe('US-027 what comes due, on the home page', () => {
     amended: false,
     state: 'upcoming' as const,
     provenance: null,
+    confirmationFactId: null,
     paidOn: null,
     spendId: null,
     skipReason: null,

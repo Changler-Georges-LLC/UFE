@@ -1034,6 +1034,7 @@
     "settledTitle": "Réglé récemment",
     "paidLedger": "Payé le {date}",
     "paidReported": "Payé ailleurs le {date} (selon vous)",
+    "paidVerified": "Payé le {date} — confirmé par le prestataire de paiement",
     "skipped": "Sauté : {reason}",
     "amended": "Modifié cette fois",
     "actions": {
@@ -1131,7 +1132,44 @@
         "generic": "Enregistrement impossible. Réessayez."
       }
     },
-    "documentsLink": "Documents"
+    "documentsLink": "Documents",
+    "confirmations": {
+      "title": "Confirmations de paiement",
+      "lead": "Ce que votre prestataire de paiement dit que vous avez déjà payé. Enregistrez-le sur la facture qu’il a réglée, sans le ressaisir. UFE ne fait que lire ces confirmations : il n’effectue, ne modifie ni ne relance jamais un paiement.",
+      "verified": "Vérifié par le prestataire",
+      "code": "Code {code}",
+      "paidOn": "Payé le {date}",
+      "dated": "Date : {date}",
+      "status": {
+        "confirmed": "Confirmé",
+        "pending": "En attente",
+        "failed": "Non abouti",
+        "reversed": "Annulé"
+      },
+      "statusText": {
+        "pending": "Le prestataire ne l’a pas encore confirmé. Il n’est pas enregistré comme payé avant.",
+        "failed": "Le prestataire indique que ce paiement n’a pas abouti. Il n’est pas enregistré comme payé.",
+        "reversed": "Le prestataire a annulé ce paiement. Il n’est pas enregistré comme payé."
+      },
+      "history": "Ce qu’a dit le prestataire : {list}",
+      "recorded": "Enregistré : a payé {payee} du {date}",
+      "recordedBill": "une facture",
+      "noCandidates": "Aucune facture ouverte n’arrive à échéance près de cette date. Ajoutez-la dans Engagements et elle apparaîtra ici.",
+      "bill": "Quelle facture a-t-il payée ?",
+      "billOption": "{payee} · {date} · {amount}",
+      "sameAmount": "même montant",
+      "post": "Enregistrer aussi la dépense dans mes comptes",
+      "postHint": "Non coché, la facture est marquée payée et rien n’est comptabilisé. Coché, la dépense est comptabilisée avec le montant et la date du prestataire.",
+      "account": "Payé depuis",
+      "submit": "Enregistrer comme payé",
+      "submitting": "Enregistrement…",
+      "errors": {
+        "confirmation_not_verified": "Le prestataire ne le donne plus comme confirmé ; il n’est donc pas enregistré comme payé.",
+        "confirmation_already_recorded": "Cette confirmation a déjà réglé une facture.",
+        "already_settled": "Cette facture était déjà réglée.",
+        "generic": "L’enregistrement a échoué. Réessayez."
+      }
+    }
   },
   "debts": {
     "link": "Dettes",
@@ -3578,6 +3616,10 @@
       "statements": {
         "reads": "Les relevés mensuels",
         "stores": "Le fichier de chaque relevé"
+      },
+      "payment_confirmations": {
+        "reads": "Les confirmations des paiements faits via ce prestataire : à qui, combien, quand, et s’ils ont abouti",
+        "stores": "Chaque confirmation telle que reçue, avec son statut et l’heure de lecture — jamais un nouveau paiement"
       }
     },
     "consent": {
@@ -3614,7 +3656,8 @@
       "holder": {
         "business": "Comptes de l’entreprise uniquement (à son RNC). Jamais de comptes personnels.",
         "personal": "Comptes personnels uniquement (à une cédula). Jamais les comptes d’une entreprise."
-      }
+      },
+      "testModePaymentsText": "C’est un prestataire de paiement de test : il ne lit aucun paiement réel."
     },
     "providersTitle": "Connecter un fournisseur",
     "lastRead": "Dernière lecture : {date} · données reçues : {n}",
