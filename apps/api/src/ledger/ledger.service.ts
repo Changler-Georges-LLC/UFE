@@ -158,9 +158,13 @@ function requestHash(input: EntryInput): string {
  * bill, so each always equals its open items. A hand-written line to either would break that. US-047:
  * inventory likewise moves only with stock.
  */
-export const isControlAccount = (a: Account): boolean => a.templateKey === 'receivables' || a.templateKey === 'payables' || a.templateKey === 'inventory';
+const CONTROL_KEYS: ReadonlySet<string> = new Set(['receivables', 'payables', 'inventory', 'fixed_assets', 'accumulated_depreciation']);
+/** US-118: fixed assets and their accumulated depreciation likewise move only through the asset register. */
+export const isControlAccount = (a: Account): boolean => CONTROL_KEYS.has(a.templateKey ?? '');
 export const controlAccountRefusal = (accountId: string) =>
-  new AppError(HttpStatus.BAD_REQUEST, 'control_account', 'Receivables, payables and inventory move only through invoices, bills and stock.', { accountId });
+  new AppError(HttpStatus.BAD_REQUEST, 'control_account', 'Receivables, payables, inventory and fixed assets move only through invoices, bills, stock and the asset register.', {
+    accountId,
+  });
 
 @Injectable()
 export class LedgerService {

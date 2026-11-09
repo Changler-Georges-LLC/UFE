@@ -512,6 +512,13 @@
       "when": 1794227866242,
       "tag": "0072_statement_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1794246585672,
+      "tag": "0073_fixed_assets",
+      "breakpoints": true
     }
   ]
 }

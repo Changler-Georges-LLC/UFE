@@ -72,11 +72,16 @@ const business: TemplateAccount[] = [
   { key: 'bank', code: '1200', type: 'asset', parent: 'group_asset', moneyKind: 'bank' },
   { key: 'receivables', code: '1300', type: 'asset', parent: 'group_asset' },
   { key: 'inventory', code: '1400', type: 'asset', parent: 'group_asset' },
+  // US-118 / FR-270: what the business owns to use, and how much of it has been used up — moved only by the asset register.
+  { key: 'fixed_assets', code: '1500', type: 'asset', parent: 'group_asset' },
+  { key: 'accumulated_depreciation', code: '1590', type: 'asset', parent: 'group_asset' },
   { key: 'payables', code: '2100', type: 'liability', parent: 'group_liability' },
   { key: 'loans', code: '2200', type: 'liability', parent: 'group_liability' },
   { key: 'owner_capital', code: '3100', type: 'equity', parent: 'group_equity' },
   { key: 'owner_drawings', code: '3200', type: 'equity', parent: 'group_equity' },
   { key: 'sales', code: '4100', type: 'income', parent: 'group_income' },
+  // US-118 / FR-273: selling an asset for more than its book value.
+  { key: 'disposal_gain', code: '4800', type: 'income', parent: 'group_income' },
   { key: 'cost_of_sales', code: '5100', type: 'expense', parent: 'group_expense' },
   // US-042 / FR-094: an early-settlement discount, its own line — never netted silently into a payment.
   { key: 'sales_discounts', code: '5150', type: 'expense', parent: 'group_expense' },
@@ -88,6 +93,10 @@ const business: TemplateAccount[] = [
   { key: 'utilities', code: '5300', type: 'expense', parent: 'group_expense' },
   { key: 'wages', code: '5400', type: 'expense', parent: 'group_expense' },
   { key: 'bank_fees', code: '5500', type: 'expense', parent: 'group_expense' },
+  // US-118 / FR-271, FR-273, FR-274: the month's share of an asset's cost, a judged loss of value, and selling below book value.
+  { key: 'depreciation_expense', code: '5600', type: 'expense', parent: 'group_expense' },
+  { key: 'impairment_loss', code: '5650', type: 'expense', parent: 'group_expense' },
+  { key: 'disposal_loss', code: '5700', type: 'expense', parent: 'group_expense' },
   { key: 'interest_expense', code: '5850', type: 'expense', parent: 'group_expense' },
   { key: 'other_expense', code: '5900', type: 'expense', parent: 'group_expense' },
   { key: 'cash_over_short', code: '5950', type: 'expense', parent: 'group_expense' },
