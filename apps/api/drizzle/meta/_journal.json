@@ -519,6 +519,13 @@
       "when": 1794246585672,
       "tag": "0073_fixed_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1794247979918,
+      "tag": "0074_accruals",
+      "breakpoints": true
     }
   ]
 }

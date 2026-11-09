@@ -17,6 +17,7 @@ const RECORDS: Record<Capability, readonly { kind: string; table: string; scope?
     { kind: 'reconciliations', table: 'reconciliations' },
     { kind: 'period_closes', table: 'period_closes' },
     { kind: 'fixed_assets', table: 'fixed_assets' },
+    { kind: 'accrual_items', table: 'accrual_items' },
   ],
   imports: [
     { kind: 'import_batches', table: 'import_batches' },

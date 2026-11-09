@@ -158,11 +158,14 @@ function requestHash(input: EntryInput): string {
  * bill, so each always equals its open items. A hand-written line to either would break that. US-047:
  * inventory likewise moves only with stock.
  */
-const CONTROL_KEYS: ReadonlySet<string> = new Set(['receivables', 'payables', 'inventory', 'fixed_assets', 'accumulated_depreciation']);
-/** US-118: fixed assets and their accumulated depreciation likewise move only through the asset register. */
+const CONTROL_KEYS: ReadonlySet<string> = new Set(['receivables', 'payables', 'inventory', 'fixed_assets', 'accumulated_depreciation', 'prepaid_expenses', 'accrued_liabilities', 'deferred_income']);
+/**
+ * US-118: fixed assets and their accumulated depreciation likewise move only through the asset register.
+ * US-119: prepaid expenses, accrued liabilities and deferred income only through their schedules.
+ */
 export const isControlAccount = (a: Account): boolean => CONTROL_KEYS.has(a.templateKey ?? '');
 export const controlAccountRefusal = (accountId: string) =>
-  new AppError(HttpStatus.BAD_REQUEST, 'control_account', 'Receivables, payables, inventory and fixed assets move only through invoices, bills, stock and the asset register.', {
+  new AppError(HttpStatus.BAD_REQUEST, 'control_account', 'Receivables, payables, inventory, fixed assets, accruals and deferrals move only through invoices, bills, stock, the asset register and their schedules.', {
     accountId,
   });
 

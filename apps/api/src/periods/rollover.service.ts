@@ -8,7 +8,7 @@ import { AccountType, MoneyKind } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 
 /** How an account counts in what is carried forward. Income and spending do not carry: they end in the month's result. */
-export type CarryGroup = 'money' | 'owed_to_you' | 'stock' | 'fixed_assets' | 'cards' | 'owed_by_you' | 'equity';
+export type CarryGroup = 'money' | 'owed_to_you' | 'stock' | 'prepaid' | 'fixed_assets' | 'cards' | 'owed_by_you' | 'equity';
 
 export interface RolloverAccount {
   id: string;
@@ -41,13 +41,15 @@ export interface RolloverView {
   resultMinor: string;
 }
 
-const GROUP_ORDER: CarryGroup[] = ['money', 'owed_to_you', 'stock', 'fixed_assets', 'cards', 'owed_by_you', 'equity'];
+const GROUP_ORDER: CarryGroup[] = ['money', 'owed_to_you', 'stock', 'prepaid', 'fixed_assets', 'cards', 'owed_by_you', 'equity'];
 
 function groupOf(type: AccountType, moneyKind: MoneyKind | null, templateKey: string | null): CarryGroup | null {
   if (type === 'asset') {
     // Cash, bank, savings, debit and prepaid cards, payment wallets: all money you hold.
     if (moneyKind) return 'money';
     if (templateKey === 'inventory') return 'stock';
+    // US-119: paid ahead, not yet used — not money anyone owes.
+    if (templateKey === 'prepaid_expenses') return 'prepaid';
     // US-118: what the business owns to use, net of what it has used up.
     if (templateKey === 'fixed_assets' || templateKey === 'accumulated_depreciation') return 'fixed_assets';
     // Every other asset in a chart is money someone owes: invoices, a member's shares, a loan you gave.
