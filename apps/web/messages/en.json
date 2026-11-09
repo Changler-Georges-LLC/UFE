@@ -317,7 +317,10 @@
     "disposal_gain": "Gain on asset disposals",
     "depreciation_expense": "Depreciation expense",
     "impairment_loss": "Impairment loss",
-    "disposal_loss": "Loss on asset disposals"
+    "disposal_loss": "Loss on asset disposals",
+    "prepaid_expenses": "Prepaid expenses",
+    "accrued_liabilities": "Accrued liabilities",
+    "deferred_income": "Deferred income"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -2402,6 +2405,7 @@
       "money": "Money",
       "owed_to_you": "Owed to you",
       "stock": "Stock",
+      "prepaid": "Paid in advance",
       "fixed_assets": "Fixed assets (net)",
       "cards": "Cards",
       "owed_by_you": "You owe",
@@ -3220,6 +3224,7 @@
       "suppliers": "Suppliers",
       "inventory": "Inventory",
       "fixedAssets": "Fixed assets",
+      "accruals": "Accruals and deferrals",
       "pettyCash": "Petty cash",
       "reconciliation": "Reconciliation",
       "till": "Till count",
@@ -4255,6 +4260,102 @@
       "depreciation_behind": "First post depreciation up to {month}.",
       "disposal_before_posted_month": "Depreciation is already posted for that month or later: the disposal comes after it.",
       "asset_disposed": "This asset has already been disposed of.",
+      "period_locked": "That date falls in a closed month.",
+      "validation_failed": "Check the details.",
+      "generic": "Could not save. Try again."
+    }
+  },
+  "accruals": {
+    "back": "← Home",
+    "title": "Accruals and deferrals",
+    "lead": "Expenses that already happened but whose bill has not arrived, payments made in advance and income received in advance. Each is spread over months that sum exactly to its amount; an accrual reverses on its own when the bill comes in.",
+    "listTitle": "Items",
+    "empty": "No accruals or deferrals yet.",
+    "kinds": {
+      "accrual": "Accrued expense",
+      "prepayment": "Prepayment",
+      "deferred_income": "Income received in advance"
+    },
+    "kindHelp": {
+      "accrual": "An expense of these months whose bill comes later: estimated now and corrected when it arrives.",
+      "prepayment": "You paid now for several months: it is expensed month by month.",
+      "deferred_income": "You were paid now for something you deliver over several months: it is earned month by month."
+    },
+    "states": {
+      "releasing": "Running",
+      "awaiting_receipt": "Waiting for the bill",
+      "settled": "Closed"
+    },
+    "line": "{amount} over {months} months from {month}",
+    "released": "Posted: {amount} of {total}",
+    "schedule": "Schedule",
+    "posted": "posted",
+    "planned": "planned",
+    "cancelled": "cancelled",
+    "row": "{month}: {amount}",
+    "unexplained": "{count} differences between estimate and actual are waiting for an explanation.",
+    "unexplainedOne": "One difference between estimate and actual is waiting for an explanation.",
+    "difference": "Estimated {estimate} · actual {actual} · difference {difference}",
+    "differenceNote": "Explanation: {note}",
+    "reversal": "What was accrued ({amount}) was reversed on {date}, in a linked entry.",
+    "noBill": "The bill did not come: everything accrued was reversed.",
+    "release": {
+      "title": "Post the months",
+      "help": "One entry per item per month, up to the month you choose. Only months that have ended; a month already posted is never posted twice.",
+      "through": "Up to the month",
+      "submit": "Post",
+      "busy": "Posting…",
+      "done": "{count} months posted for {amount}.",
+      "nothing": "No months were waiting up to that month.",
+      "refused": "{count} items could not be posted from {month}: that period is closed."
+    },
+    "form": {
+      "title": "Add an item",
+      "kind": "Type",
+      "description": "What it is",
+      "amount": "Amount",
+      "counter": "Category",
+      "counterExpense": "Expense",
+      "counterIncome": "Income",
+      "money": "Money account",
+      "moneyHelpPrepay": "Where the payment came from.",
+      "moneyHelpDeferred": "Where the money went in.",
+      "recognizedOn": "Date",
+      "recognizedHelpAccrual": "When you record it.",
+      "recognizedHelpCash": "When the money moved.",
+      "firstMonth": "First month",
+      "months": "Months",
+      "submit": "Add",
+      "busy": "Saving…",
+      "amountInvalid": "Enter a valid amount."
+    },
+    "receipt": {
+      "title": "The bill came in",
+      "help": "What was accrued is reversed on its own, in a linked entry, and the actual is posted. If it differs from the estimate, the difference stays in view. Enter 0 if the bill will not come.",
+      "date": "Date",
+      "actual": "Actual amount",
+      "account": "Paid from",
+      "submit": "Record the bill",
+      "busy": "Saving…"
+    },
+    "explain": {
+      "label": "Explain the difference",
+      "submit": "Save explanation",
+      "busy": "Saving…"
+    },
+    "errors": {
+      "date_in_future": "The date is in the future.",
+      "counter_account_invalid": "Choose an expense category (or an income one, for income received in advance).",
+      "money_account_invalid": "Choose the money account (only for prepayments and income received in advance).",
+      "first_month_before_payment": "The first month cannot be before the month the money moved.",
+      "amount_too_small": "The amount is too small for that many months.",
+      "month_not_over": "Only months that have ended are posted.",
+      "not_an_accrual": "Only an accrued expense waits for a bill.",
+      "accrual_settled": "This accrual's bill is already recorded.",
+      "before_recognition": "The bill cannot be dated before the accrual.",
+      "payment_account_invalid": "Choose the account it was paid from.",
+      "no_difference": "There is no difference to explain.",
+      "difference_explained": "This difference is already explained.",
       "period_locked": "That date falls in a closed month.",
       "validation_failed": "Check the details.",
       "generic": "Could not save. Try again."

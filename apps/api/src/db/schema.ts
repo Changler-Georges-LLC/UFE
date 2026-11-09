@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3754,3 +3754,99 @@ export const assetImpairments = pgTable(
   ],
 );
 export type AssetImpairment = typeof assetImpairments.$inferSelect;
+
+/**
+ * E27 / US-119 / FR-275, FR-276: an accrual, prepayment or deferred item and its release schedule — the
+ * amount spread over months, summing exactly. An accrual's bill, when it comes, settles it: the posted
+ * accrual is reversed, the actual is posted, and the difference is kept and shown until it is explained.
+ */
+export const accrualItems = pgTable(
+  'accrual_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    kind: text('kind').$type<AccrualKind>().notNull(),
+    description: text('description').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    /** The expense it is (accrual, prepayment) or the income it is (deferred income). */
+    counterAccountId: uuid('counter_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    /** The money account the prepayment was paid from or the deferred income received into; none for an accrual. */
+    moneyAccountId: uuid('money_account_id').references(() => accounts.id),
+    /** When it was recorded — for a prepayment or deferral, the day the money moved. */
+    recognizedOn: date('recognized_on', { mode: 'string' }).notNull(),
+    /** The entry that moved the money; none for an accrual. */
+    openingEntryId: uuid('opening_entry_id').references(() => journalEntries.id),
+    firstMonth: text('first_month').notNull(),
+    months: integer('months').notNull(),
+    /** FR-276: an accrual's bill — what it really came to, and the difference from the estimate. */
+    settledOn: date('settled_on', { mode: 'string' }),
+    actualMinor: bigint('actual_minor', { mode: 'bigint' }),
+    differenceMinor: bigint('difference_minor', { mode: 'bigint' }),
+    paymentAccountId: uuid('payment_account_id').references(() => accounts.id),
+    /** The entry reversing what was accrued, linked here; none when nothing had been posted yet. */
+    reversalEntryId: uuid('reversal_entry_id').references(() => journalEntries.id),
+    actualEntryId: uuid('actual_entry_id').references(() => journalEntries.id),
+    /** AC-27.6: a difference stays in view until someone explains it, in their words. */
+    differenceNote: text('difference_note'),
+    differenceNotedAt: timestamptz('difference_noted_at'),
+    differenceNotedBy: uuid('difference_noted_by').references(() => users.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('accrual_items_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('accrual_items_space_idx').on(t.spaceId),
+    check('accrual_items_kind_known', sql`${t.kind} in ('accrual', 'prepayment', 'deferred_income')`),
+    check('accrual_items_description', sql`length(btrim(${t.description})) > 0`),
+    check('accrual_items_amount', sql`${t.amountMinor} > 0`),
+    check('accrual_items_month', sql`${t.firstMonth} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('accrual_items_months', sql`${t.months} between 1 and 120`),
+    check('accrual_items_money', sql`(${t.kind} = 'accrual') = (${t.moneyAccountId} is null) and (${t.kind} = 'accrual') = (${t.openingEntryId} is null)`),
+    check(
+      'accrual_items_settlement',
+      sql`(${t.settledOn} is null) = (${t.actualMinor} is null) and (${t.settledOn} is null) = (${t.differenceMinor} is null) and (${t.settledOn} is null or ${t.kind} = 'accrual')`,
+    ),
+    check('accrual_items_actual', sql`${t.actualMinor} is null or ${t.actualMinor} >= 0`),
+    check('accrual_items_payment', sql`(coalesce(${t.actualMinor}, 0) > 0) = (${t.paymentAccountId} is not null) and (coalesce(${t.actualMinor}, 0) > 0) = (${t.actualEntryId} is not null)`),
+    check('accrual_items_note', sql`(${t.differenceNote} is null) = (${t.differenceNotedAt} is null) and (${t.differenceNote} is null or ${t.settledOn} is not null)`),
+  ],
+);
+export type AccrualItem = typeof accrualItems.$inferSelect;
+
+/** FR-275: one month of an item's schedule, posted — never more in total than the item's amount. */
+export const accrualReleases = pgTable(
+  'accrual_releases',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => accrualItems.id),
+    period: text('period').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('accrual_releases_month').on(t.itemId, t.period),
+    uniqueIndex('accrual_releases_entry').on(t.entryId),
+    check('accrual_releases_month_format', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('accrual_releases_amount', sql`${t.amountMinor} > 0`),
+  ],
+);
+export type AccrualRelease = typeof accrualReleases.$inferSelect;

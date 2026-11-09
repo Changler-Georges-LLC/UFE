@@ -317,7 +317,10 @@
     "disposal_gain": "Ganancia en venta de activos",
     "depreciation_expense": "Gasto de depreciación",
     "impairment_loss": "Pérdida por deterioro",
-    "disposal_loss": "Pérdida en venta de activos"
+    "disposal_loss": "Pérdida en venta de activos",
+    "prepaid_expenses": "Gastos pagados por adelantado",
+    "accrued_liabilities": "Gastos acumulados por pagar",
+    "deferred_income": "Ingresos diferidos"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -2402,6 +2405,7 @@
       "money": "Dinero",
       "owed_to_you": "Te deben",
       "stock": "Inventario",
+      "prepaid": "Pagado por adelantado",
       "fixed_assets": "Activos fijos (neto)",
       "cards": "Tarjetas",
       "owed_by_you": "Debes",
@@ -3220,6 +3224,7 @@
       "suppliers": "Proveedores",
       "inventory": "Inventario",
       "fixedAssets": "Activos fijos",
+      "accruals": "Devengos y diferidos",
       "pettyCash": "Caja chica",
       "reconciliation": "Conciliación",
       "till": "Cuadre de caja",
@@ -4255,6 +4260,102 @@
       "depreciation_behind": "Primero registra la depreciación hasta {month}.",
       "disposal_before_posted_month": "Ya hay depreciación registrada para ese mes o después: la baja va después.",
       "asset_disposed": "Este activo ya fue dado de baja.",
+      "period_locked": "Esa fecha cae en un mes cerrado.",
+      "validation_failed": "Revisa los datos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
+  },
+  "accruals": {
+    "back": "← Inicio",
+    "title": "Devengos y diferidos",
+    "lead": "Gastos que ya ocurrieron pero cuya factura no ha llegado, pagos por adelantado y cobros por adelantado. Cada uno se reparte en meses que suman exactamente su monto; un devengo se revierte solo cuando llega la factura.",
+    "listTitle": "Partidas",
+    "empty": "Todavía no hay devengos ni diferidos.",
+    "kinds": {
+      "accrual": "Gasto devengado",
+      "prepayment": "Pago por adelantado",
+      "deferred_income": "Cobro por adelantado"
+    },
+    "kindHelp": {
+      "accrual": "Un gasto de estos meses cuya factura llega después: se estima ahora y se corrige cuando llegue.",
+      "prepayment": "Pagaste ahora por varios meses: se gasta mes a mes.",
+      "deferred_income": "Cobraste ahora por algo que entregas en varios meses: se gana mes a mes."
+    },
+    "states": {
+      "releasing": "En curso",
+      "awaiting_receipt": "Esperando la factura",
+      "settled": "Cerrado"
+    },
+    "line": "{amount} en {months} meses desde {month}",
+    "released": "Registrado: {amount} de {total}",
+    "schedule": "Calendario",
+    "posted": "registrado",
+    "planned": "previsto",
+    "cancelled": "cancelado",
+    "row": "{month}: {amount}",
+    "unexplained": "{count} diferencias entre lo estimado y lo real esperan explicación.",
+    "unexplainedOne": "Una diferencia entre lo estimado y lo real espera explicación.",
+    "difference": "Estimado {estimate} · real {actual} · diferencia {difference}",
+    "differenceNote": "Explicación: {note}",
+    "reversal": "Se revirtió lo devengado ({amount}) el {date}, en un asiento vinculado.",
+    "noBill": "La factura no llegó: se revirtió todo lo devengado.",
+    "release": {
+      "title": "Registrar los meses",
+      "help": "Un asiento por partida y por mes, hasta el mes que elijas. Solo meses ya terminados; un mes ya registrado no se repite.",
+      "through": "Hasta el mes",
+      "submit": "Registrar",
+      "busy": "Registrando…",
+      "done": "{count} meses registrados por {amount}.",
+      "nothing": "No había meses pendientes hasta ese mes.",
+      "refused": "{count} partidas no se pudieron registrar desde {month}: ese periodo está cerrado."
+    },
+    "form": {
+      "title": "Agregar una partida",
+      "kind": "Tipo",
+      "description": "Qué es",
+      "amount": "Monto",
+      "counter": "Categoría",
+      "counterExpense": "Gasto",
+      "counterIncome": "Ingreso",
+      "money": "Cuenta de dinero",
+      "moneyHelpPrepay": "De dónde salió el pago.",
+      "moneyHelpDeferred": "Dónde entró el cobro.",
+      "recognizedOn": "Fecha",
+      "recognizedHelpAccrual": "Cuando lo registras.",
+      "recognizedHelpCash": "Cuando se movió el dinero.",
+      "firstMonth": "Primer mes",
+      "months": "Meses",
+      "submit": "Agregar",
+      "busy": "Guardando…",
+      "amountInvalid": "Escribe un monto válido."
+    },
+    "receipt": {
+      "title": "Llegó la factura",
+      "help": "Lo devengado se revierte solo, en un asiento vinculado, y se registra lo real. Si es distinto de lo estimado, la diferencia queda a la vista. Escribe 0 si la factura no llegará.",
+      "date": "Fecha",
+      "actual": "Monto real",
+      "account": "Pagado desde",
+      "submit": "Registrar la factura",
+      "busy": "Guardando…"
+    },
+    "explain": {
+      "label": "Explica la diferencia",
+      "submit": "Guardar explicación",
+      "busy": "Guardando…"
+    },
+    "errors": {
+      "date_in_future": "La fecha es futura.",
+      "counter_account_invalid": "Elige una categoría de gasto (o de ingreso, para un cobro por adelantado).",
+      "money_account_invalid": "Elige la cuenta de dinero (solo para pagos y cobros por adelantado).",
+      "first_month_before_payment": "El primer mes no puede ser anterior al mes en que se movió el dinero.",
+      "amount_too_small": "El monto es muy pequeño para tantos meses.",
+      "month_not_over": "Solo se registran meses que ya terminaron.",
+      "not_an_accrual": "Solo un gasto devengado espera una factura.",
+      "accrual_settled": "La factura de este devengo ya está registrada.",
+      "before_recognition": "La factura no puede ser anterior al devengo.",
+      "payment_account_invalid": "Elige la cuenta desde la que se pagó.",
+      "no_difference": "No hay diferencia que explicar.",
+      "difference_explained": "Esta diferencia ya está explicada.",
       "period_locked": "Esa fecha cae en un mes cerrado.",
       "validation_failed": "Revisa los datos.",
       "generic": "No se pudo guardar. Intenta de nuevo."

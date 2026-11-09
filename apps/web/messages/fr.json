@@ -317,7 +317,10 @@
     "disposal_gain": "Plus-values de cession",
     "depreciation_expense": "Dotations aux amortissements",
     "impairment_loss": "Pertes de valeur",
-    "disposal_loss": "Moins-values de cession"
+    "disposal_loss": "Moins-values de cession",
+    "prepaid_expenses": "Charges constatées d’avance",
+    "accrued_liabilities": "Charges à payer",
+    "deferred_income": "Produits constatés d’avance"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -2402,6 +2405,7 @@
       "money": "Argent",
       "owed_to_you": "On vous doit",
       "stock": "Stock",
+      "prepaid": "Charges constatées d’avance",
       "fixed_assets": "Immobilisations (nettes)",
       "cards": "Cartes",
       "owed_by_you": "Vous devez",
@@ -3220,6 +3224,7 @@
       "suppliers": "Fournisseurs",
       "inventory": "Stock",
       "fixedAssets": "Immobilisations",
+      "accruals": "Charges à payer et PCA",
       "pettyCash": "Petite caisse",
       "reconciliation": "Rapprochement",
       "till": "Comptage de caisse",
@@ -4255,6 +4260,102 @@
       "depreciation_behind": "Comptabilisez d’abord l’amortissement jusqu’à {month}.",
       "disposal_before_posted_month": "Un amortissement est déjà comptabilisé pour ce mois ou après : la sortie vient après.",
       "asset_disposed": "Cette immobilisation est déjà sortie du registre.",
+      "period_locked": "Cette date tombe dans un mois clôturé.",
+      "validation_failed": "Vérifiez les informations.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    }
+  },
+  "accruals": {
+    "back": "← Accueil",
+    "title": "Charges à payer et produits constatés d’avance",
+    "lead": "Des charges déjà engagées dont la facture n’est pas arrivée, des paiements d’avance et des encaissements d’avance. Chacun est réparti sur des mois dont la somme fait exactement son montant ; une charge à payer est extournée d’elle-même à l’arrivée de la facture.",
+    "listTitle": "Éléments",
+    "empty": "Aucun élément pour l’instant.",
+    "kinds": {
+      "accrual": "Charge à payer",
+      "prepayment": "Charge constatée d’avance",
+      "deferred_income": "Produit constaté d’avance"
+    },
+    "kindHelp": {
+      "accrual": "Une charge de ces mois dont la facture arrive plus tard : estimée maintenant et corrigée à son arrivée.",
+      "prepayment": "Vous avez payé maintenant pour plusieurs mois : la charge est répartie mois par mois.",
+      "deferred_income": "Vous avez été payé maintenant pour une prestation sur plusieurs mois : le produit est acquis mois par mois."
+    },
+    "states": {
+      "releasing": "En cours",
+      "awaiting_receipt": "En attente de la facture",
+      "settled": "Clos"
+    },
+    "line": "{amount} sur {months} mois à partir de {month}",
+    "released": "Comptabilisé : {amount} sur {total}",
+    "schedule": "Échéancier",
+    "posted": "comptabilisé",
+    "planned": "prévu",
+    "cancelled": "annulé",
+    "row": "{month} : {amount}",
+    "unexplained": "{count} écarts entre estimation et réel attendent une explication.",
+    "unexplainedOne": "Un écart entre estimation et réel attend une explication.",
+    "difference": "Estimé {estimate} · réel {actual} · écart {difference}",
+    "differenceNote": "Explication : {note}",
+    "reversal": "Le montant comptabilisé ({amount}) a été extourné le {date}, dans une écriture liée.",
+    "noBill": "La facture n’est pas venue : tout le montant comptabilisé a été extourné.",
+    "release": {
+      "title": "Comptabiliser les mois",
+      "help": "Une écriture par élément et par mois, jusqu’au mois choisi. Seulement des mois terminés ; un mois déjà comptabilisé ne l’est jamais deux fois.",
+      "through": "Jusqu’au mois",
+      "submit": "Comptabiliser",
+      "busy": "En cours…",
+      "done": "{count} mois comptabilisés pour {amount}.",
+      "nothing": "Aucun mois en attente jusqu’à ce mois.",
+      "refused": "{count} éléments n’ont pas pu être comptabilisés à partir de {month} : cette période est clôturée."
+    },
+    "form": {
+      "title": "Ajouter un élément",
+      "kind": "Type",
+      "description": "Ce que c’est",
+      "amount": "Montant",
+      "counter": "Catégorie",
+      "counterExpense": "Charge",
+      "counterIncome": "Produit",
+      "money": "Compte",
+      "moneyHelpPrepay": "D’où est parti le paiement.",
+      "moneyHelpDeferred": "Où est entré l’encaissement.",
+      "recognizedOn": "Date",
+      "recognizedHelpAccrual": "Quand vous l’enregistrez.",
+      "recognizedHelpCash": "Quand l’argent a bougé.",
+      "firstMonth": "Premier mois",
+      "months": "Mois",
+      "submit": "Ajouter",
+      "busy": "Enregistrement…",
+      "amountInvalid": "Saisissez un montant valide."
+    },
+    "receipt": {
+      "title": "La facture est arrivée",
+      "help": "Le montant comptabilisé est extourné de lui-même, dans une écriture liée, et le réel est comptabilisé. S’il diffère de l’estimation, l’écart reste visible. Saisissez 0 si la facture ne viendra pas.",
+      "date": "Date",
+      "actual": "Montant réel",
+      "account": "Payé depuis",
+      "submit": "Enregistrer la facture",
+      "busy": "Enregistrement…"
+    },
+    "explain": {
+      "label": "Expliquez l’écart",
+      "submit": "Enregistrer l’explication",
+      "busy": "Enregistrement…"
+    },
+    "errors": {
+      "date_in_future": "La date est dans le futur.",
+      "counter_account_invalid": "Choisissez une catégorie de charge (ou de produit, pour un produit constaté d’avance).",
+      "money_account_invalid": "Choisissez le compte (seulement pour les paiements et encaissements d’avance).",
+      "first_month_before_payment": "Le premier mois ne peut pas précéder le mois où l’argent a bougé.",
+      "amount_too_small": "Le montant est trop faible pour autant de mois.",
+      "month_not_over": "Seuls les mois terminés sont comptabilisés.",
+      "not_an_accrual": "Seule une charge à payer attend une facture.",
+      "accrual_settled": "La facture de cette charge est déjà enregistrée.",
+      "before_recognition": "La facture ne peut pas précéder la charge à payer.",
+      "payment_account_invalid": "Choisissez le compte depuis lequel elle a été payée.",
+      "no_difference": "Il n’y a pas d’écart à expliquer.",
+      "difference_explained": "Cet écart est déjà expliqué.",
       "period_locked": "Cette date tombe dans un mois clôturé.",
       "validation_failed": "Vérifiez les informations.",
       "generic": "Impossible d’enregistrer. Réessayez."
