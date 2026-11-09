@@ -1,7 +1,7 @@
 import type { MoneyKind } from '@/lib/ledger';
 
 /** US-052: how an account counts in what a month carries forward. */
-export const CARRY_GROUPS = ['money', 'owed_to_you', 'stock', 'cards', 'owed_by_you', 'equity'] as const;
+export const CARRY_GROUPS = ['money', 'owed_to_you', 'stock', 'fixed_assets', 'cards', 'owed_by_you', 'equity'] as const;
 export type CarryGroup = (typeof CARRY_GROUPS)[number];
 
 export interface RolloverAccount {

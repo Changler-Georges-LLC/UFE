@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3596,3 +3596,161 @@ export const retirementGapAnswers = pgTable(
     check('retirement_gap_answers_known', sql`${t.answer} in ('not_employed', 'employer_did_not_report', 'not_recorded_yet', 'other')`),
   ],
 );
+
+/**
+ * E27 / US-118 / FR-270: a business's asset register — what it owns to use, where it is, what it cost
+ * and, once it goes, when and for how much. Its acquisition is an entry; so is its disposal. Nothing
+ * here is edited once written except that a disposal is recorded, once.
+ */
+export const fixedAssets = pgTable(
+  'fixed_assets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    location: text('location'),
+    acquiredOn: date('acquired_on', { mode: 'string' }).notNull(),
+    costMinor: bigint('cost_minor', { mode: 'bigint' }).notNull(),
+    /** What paid for it: a money account, a loan, the owner's capital. */
+    fundingAccountId: uuid('funding_account_id')
+      .notNull()
+      .references(() => accounts.id),
+    acquisitionEntryId: uuid('acquisition_entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    disposedOn: date('disposed_on', { mode: 'string' }),
+    /** FR-273: what it was sold for; zero when scrapped or given away. */
+    proceedsMinor: bigint('proceeds_minor', { mode: 'bigint' }),
+    proceedsAccountId: uuid('proceeds_account_id').references(() => accounts.id),
+    /** Proceeds less net book value: positive a gain, negative a loss. */
+    gainLossMinor: bigint('gain_loss_minor', { mode: 'bigint' }),
+    disposalEntryId: uuid('disposal_entry_id').references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('fixed_assets_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('fixed_assets_acquisition_entry').on(t.acquisitionEntryId),
+    uniqueIndex('fixed_assets_disposal_entry').on(t.disposalEntryId),
+    index('fixed_assets_space_idx').on(t.spaceId),
+    check('fixed_assets_name_present', sql`length(btrim(${t.name})) > 0`),
+    check('fixed_assets_cost_positive', sql`${t.costMinor} > 0`),
+    check('fixed_assets_proceeds_not_negative', sql`${t.proceedsMinor} is null or ${t.proceedsMinor} >= 0`),
+    check(
+      'fixed_assets_disposal_whole',
+      sql`(${t.disposedOn} is null) = (${t.proceedsMinor} is null) and (${t.disposedOn} is null) = (${t.gainLossMinor} is null) and (${t.disposedOn} is null) = (${t.disposalEntryId} is null)`,
+    ),
+    check('fixed_assets_proceeds_account', sql`(coalesce(${t.proceedsMinor}, 0) > 0) = (${t.proceedsAccountId} is not null)`),
+    check('fixed_assets_disposed_after_acquired', sql`${t.disposedOn} is null or ${t.disposedOn} >= ${t.acquiredOn}`),
+  ],
+);
+export type FixedAsset = typeof fixedAssets.$inferSelect;
+
+/**
+ * FR-271, FR-272: the policy an asset is depreciated by, versioned. A change is a new version effective
+ * from the first month not yet posted — never earlier — so what was posted stays as it was.
+ */
+export const depreciationPolicies = pgTable(
+  'depreciation_policies',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => fixedAssets.id),
+    version: integer('version').notNull(),
+    /** The first month (`YYYY-MM`) this version applies to. */
+    effectiveFrom: text('effective_from').notNull(),
+    method: text('method').$type<DepreciationMethod>().notNull(),
+    /** Counted from the month of acquisition, not from the change. */
+    usefulLifeMonths: integer('useful_life_months').notNull(),
+    residualMinor: bigint('residual_minor', { mode: 'bigint' }).notNull(),
+    /** Why the policy changed, in the owner's words; none for the first version. */
+    reason: text('reason'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('depreciation_policies_version').on(t.assetId, t.version),
+    check('depreciation_policies_version_positive', sql`${t.version} >= 1`),
+    check('depreciation_policies_month', sql`${t.effectiveFrom} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('depreciation_policies_method_known', sql`${t.method} in ('straight_line', 'declining_balance')`),
+    check('depreciation_policies_life', sql`${t.usefulLifeMonths} between 1 and 1200`),
+    check('depreciation_policies_residual', sql`${t.residualMinor} >= 0`),
+    check('depreciation_policies_reason', sql`(${t.version} = 1) = (${t.reason} is null)`),
+  ],
+);
+export type DepreciationPolicy = typeof depreciationPolicies.$inferSelect;
+
+/** FR-271: one month's depreciation of one asset, posted — the entry it wrote and the policy version it followed. */
+export const depreciationPostings = pgTable(
+  'depreciation_postings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => fixedAssets.id),
+    period: text('period').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    policyVersion: integer('policy_version').notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('depreciation_postings_month').on(t.assetId, t.period),
+    uniqueIndex('depreciation_postings_entry').on(t.entryId),
+    check('depreciation_postings_month_format', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('depreciation_postings_amount', sql`${t.amountMinor} > 0`),
+  ],
+);
+export type DepreciationPosting = typeof depreciationPostings.$inferSelect;
+
+/** FR-274: a loss of value the owner judged, in their own words — recorded and labelled as a judgement. */
+export const assetImpairments = pgTable(
+  'asset_impairments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    assetId: uuid('asset_id')
+      .notNull()
+      .references(() => fixedAssets.id),
+    impairedOn: date('impaired_on', { mode: 'string' }).notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    basis: text('basis').notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('asset_impairments_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('asset_impairments_entry').on(t.entryId),
+    check('asset_impairments_amount', sql`${t.amountMinor} > 0`),
+    check('asset_impairments_basis', sql`length(btrim(${t.basis})) >= 10`),
+  ],
+);
+export type AssetImpairment = typeof assetImpairments.$inferSelect;
