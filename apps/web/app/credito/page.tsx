@@ -1,10 +1,12 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CreditRecordForm } from '@/components/CreditRecordForm';
+import { DisputeActions } from '@/components/DisputeActions';
+import { OpenDisputeForm } from '@/components/OpenDisputeForm';
 import { FigureLabel } from '@/components/FigureLabel';
 import { RemoveCreditRecord } from '@/components/RemoveCreditRecord';
 import { Treatment } from '@/components/Treatment';
-import type { CreditRecord } from '@/lib/credit';
+import type { CreditRecord, Dispute } from '@/lib/credit';
 import type { Guidance } from '@/lib/guidance';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
@@ -24,10 +26,13 @@ export default async function CreditPage() {
   const spaces = await getSpaces();
   const active = spaces.find((s) => s.isActive) ?? spaces[0];
   const personal = active?.kind === 'personal' ? active : null;
-  const [records, guides] = await Promise.all([
+  const [records, guides, disputeRes] = await Promise.all([
     personal ? apiGet<{ records: CreditRecord[] }>(`/v1/spaces/${personal.id}/credit`) : Promise.resolve(null),
     apiGet<{ guidance: Guidance[] }>('/v1/guidance'),
+    personal ? apiGet<{ disputes: Dispute[] }>(`/v1/spaces/${personal.id}/credit/disputes`) : Promise.resolve(null),
   ]);
+  const disputes = disputeRes?.ok ? disputeRes.data.disputes : [];
+  const d = t.disputes;
   const guide = guides.ok ? guides.data.guidance.find((g) => g.category === 'credit') : undefined;
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`));
@@ -108,6 +113,64 @@ export default async function CreditPage() {
                   ))}
                 </ul>
               )}
+            </section>
+            <section className="card wide-card" aria-labelledby="disputes-title">
+              <h2 id="disputes-title">{d.title}</h2>
+              <p className="hint-text">{d.lead}</p>
+              {disputes.length === 0 ? (
+                <p className="hint-text">{d.none}</p>
+              ) : (
+                <ul className="entries">
+                  {disputes.map((x) => (
+                    <li key={x.id} className="entry-row">
+                      <div className="entry-main">
+                        <span className="person-name">
+                          {format(d.about, { lender: x.lender, claim: d.claims[x.claimKind] })} <span className={x.status === 'open' ? 'tag tag-blue' : 'tag'}>{d.status[x.status]}</span>
+                        </span>
+                        <span className="hint-text">
+                          {x.outcome ? format(d.closedOn, { outcome: d.outcomes[x.outcome.outcome], date: day(x.outcome.on) }) : format(d.openedOn, { date: day(x.openedOn) })}
+                        </span>
+                        {x.waiting && (
+                          <span className={x.waiting.overdue ? 'notice notice-error' : 'notice notice-info'}>
+                            {x.waiting.overdue && x.waiting.expectedBy
+                              ? format(d.overdue, { until: day(x.waiting.expectedBy) })
+                              : x.waiting.expectedBy
+                                ? format(d.waitingUntil, { date: day(x.waiting.since), until: day(x.waiting.expectedBy) })
+                                : format(d.waiting, { date: day(x.waiting.since) })}
+                          </span>
+                        )}
+                        <ol className="dispute-timeline">
+                          {x.events.map((e) => (
+                            <li key={e.id}>
+                              <span className="hint-text">
+                                {day(e.occurredOn)} · {d.kinds[e.kind]}
+                                {e.party && e.party !== 'me' ? ` · ${format(d.withParty, { party: d.parties[e.party] })}` : ''}
+                                {e.expectedBy ? ` · ${format(d.expectedBy, { date: day(e.expectedBy) })}` : ''}
+                              </span>
+                              <span>{e.summary}</span>
+                              {e.document && (
+                                <a href={`/v1/spaces/${personal.id}/credit/disputes/${x.id}/events/${e.id}/file`} target="_blank" rel="noopener">
+                                  {d.file}: {e.document.filename}
+                                </a>
+                              )}
+                            </li>
+                          ))}
+                        </ol>
+                        <DisputeActions spaceId={personal.id} disputeId={x.id} closed={x.status === 'closed'} today={today} t={d} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <details className="dispute-actions">
+                <summary>{d.open.title}</summary>
+                <OpenDisputeForm
+                  spaceId={personal.id}
+                  today={today}
+                  records={list.map((r) => ({ id: r.id, label: format(t.records.from, { bureau: r.bureau === 'other' ? (r.bureauName ?? '') : t.bureaus[r.bureau], date: day(r.reportDate) }), lenders: r.items.map((i) => i.lender) }))}
+                  t={d}
+                />
+              </details>
             </section>
             <section className="card wide-card" aria-labelledby="record-form-title">
               <h2 id="record-form-title">{t.form.title}</h2>

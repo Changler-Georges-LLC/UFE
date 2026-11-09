@@ -3803,6 +3803,88 @@
         "amount": "Revisa los montos: solo números positivos.",
         "generic": "No se pudo guardar. Revisa los datos e intenta de nuevo."
       }
+    },
+    "disputes": {
+      "title": "Reclamaciones",
+      "lead": "Si algo de tu reporte está mal, reclama y anota cada paso: qué enviaste, qué te respondieron y cómo terminó. Así una corrección se sigue, no se espera.",
+      "none": "No tienes reclamaciones.",
+      "claims": {
+        "not_mine": "No es mío",
+        "wrong_balance": "Saldo equivocado",
+        "wrong_status": "Estado equivocado",
+        "already_paid": "Ya lo pagué",
+        "duplicate": "Aparece dos veces",
+        "other": "Otra cosa"
+      },
+      "kinds": {
+        "opened": "Abriste la reclamación",
+        "sent": "Enviado",
+        "received": "Recibido",
+        "evidence": "Prueba",
+        "note": "Nota",
+        "outcome": "Resultado"
+      },
+      "parties": {
+        "me": "Yo",
+        "bureau": "La entidad del reporte",
+        "lender": "La entidad que informó",
+        "other": "Otro"
+      },
+      "outcomes": {
+        "corrected": "Corregido",
+        "partly_corrected": "Corregido en parte",
+        "rejected": "Rechazado",
+        "withdrawn": "Retirado por mí"
+      },
+      "status": {
+        "open": "Abierta",
+        "closed": "Cerrada"
+      },
+      "about": "{lender} · {claim}",
+      "openedOn": "Abierta el {date}",
+      "closedOn": "{outcome} el {date}",
+      "waiting": "Esperando respuesta desde el {date}",
+      "waitingUntil": "Esperando respuesta desde el {date}; debería llegar antes del {until}.",
+      "overdue": "Sin respuesta: pasó el {until}. Considera volver a escribir o llamar.",
+      "expectedBy": "respuesta esperada antes del {date}",
+      "withParty": "con {party}",
+      "file": "Ver archivo",
+      "open": {
+        "title": "Abrir una reclamación",
+        "fromRecord": "¿De qué reporte?",
+        "noRecord": "Ninguno en particular",
+        "lender": "Entidad de la cuenta",
+        "claimKind": "¿Qué está mal?",
+        "claim": "Explícalo con tus palabras",
+        "openedOn": "Fecha",
+        "submit": "Abrir la reclamación",
+        "saving": "Abriendo…"
+      },
+      "add": {
+        "title": "Añadir un paso",
+        "kind": "¿Qué pasó?",
+        "occurredOn": "Fecha",
+        "party": "¿Con quién?",
+        "summary": "Qué dice",
+        "expectedBy": "¿Cuándo esperas respuesta? (opcional)",
+        "submit": "Añadir al historial",
+        "evidence": "Subir una prueba (foto o PDF)",
+        "evidenceSummary": "Qué es (opcional)",
+        "upload": "Subir",
+        "close": "Anotar el resultado",
+        "outcome": "Resultado",
+        "closeSubmit": "Cerrar con este resultado",
+        "saving": "Guardando…"
+      },
+      "errors": {
+        "date_future": "Esa fecha es después de hoy.",
+        "before_opening": "Eso pasó antes de abrir la reclamación.",
+        "expected_before_sent": "La respuesta no puede esperarse antes del envío.",
+        "dispute_closed": "Esta reclamación ya tiene resultado: solo puedes añadir notas.",
+        "unsupported_type": "La prueba debe ser una foto (JPEG, PNG, WebP, HEIC) o un PDF.",
+        "too_large": "El archivo puede pesar hasta 5 MB.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
     }
   }
 }
