@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { EntryDimensions } from '@/components/DimensionForms';
 import { ExpiryControl } from '@/components/DocumentControls';
+import type { DimensionsView } from '@/lib/dimensions';
 import { AttachToEntry, ReplaceDocument } from '@/components/EntryDocuments';
 import { type AttachmentView, fileUrl, sizeText, type StorageUsage } from '@/lib/documents';
 import { format, MESSAGES } from '@/lib/i18n';
@@ -37,6 +39,11 @@ export default async function EntryPage({ params }: { params: Promise<{ entryId:
   const entry = entryRes.data.entry;
   const accounts = new Map((accountsRes.ok ? accountsRes.data.accounts : []).map((a) => [a.id, a]));
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
+  // US-121: in a business, an entry with income or expense can be put in a cost centre and a project.
+  const hasResults = entry.lines.some((l) => ['income', 'expense'].includes(accounts.get(l.accountId)?.type ?? ''));
+  const dims =
+    space.kind === 'business' && permissions.canPost && hasResults ? await apiGet<DimensionsView>(`/v1/spaces/${spaceId}/dimensions?month=${entry.date.slice(0, 7)}`) : null;
+  const dimensionValues = dims?.ok ? dims.data.values : [];
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
   // A moment (an upload), not a date: read in the space's own clock, or an evening upload shows as tomorrow.
@@ -152,6 +159,9 @@ export default async function EntryPage({ params }: { params: Promise<{ entryId:
               })}
             </ul>
           </section>
+          {dimensionValues.length > 0 && (
+            <EntryDimensions spaceId={spaceId} entryId={entry.id} values={dimensionValues} current={entry.dimensions ?? { costCentreId: null, projectId: null }} m={m.dimensions} />
+          )}
         </div>
       </div>
     </div>

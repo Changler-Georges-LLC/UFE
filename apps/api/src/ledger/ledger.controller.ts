@@ -39,6 +39,8 @@ export const PostEntrySchema = z.object({
     .object({ currency: z.enum(SUPPORTED_CURRENCIES), rate: z.string().regex(RATE_PATTERN), rateSource: z.string().trim().min(1).max(160) })
     .strict()
     .optional(),
+  /** US-121 / FR-279: the cost centre and project its income and expense lines belong to. */
+  dimensions: z.object({ costCentreId: z.uuid().optional(), projectId: z.uuid().optional() }).strict().optional(),
 });
 export class PostEntryDto extends createZodDto(PostEntrySchema) {}
 

@@ -47,6 +47,8 @@ export interface LedgerEntry {
   isTransfer?: boolean;
   /** FR-024, AC-02.8: an entry made in another currency keeps that currency, its rate and the rate's source. */
   fx?: { currency: string; rate: string; rateSource: string } | null;
+  /** US-121: the cost centre and project its income and expense lines are in. */
+  dimensions?: { costCentreId: string | null; projectId: string | null };
   lines: { lineNo: number; accountId: string; direction: 'debit' | 'credit'; amountMinor: string; foreignAmountMinor?: string }[];
 }
 

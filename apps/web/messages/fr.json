@@ -3234,6 +3234,7 @@
       "fixedAssets": "Immobilisations",
       "accruals": "Charges à payer et PCA",
       "fx": "Devises",
+      "dimensions": "Centres de coûts",
       "pettyCash": "Petite caisse",
       "reconciliation": "Rapprochement",
       "till": "Comptage de caisse",
@@ -4442,5 +4443,96 @@
       "generic": "Impossible d’enregistrer. Réessayez."
     },
     "entryLink": "Voir l’écriture"
+  },
+  "dimensions": {
+    "back": "← Accueil",
+    "title": "Centres de coûts et projets",
+    "lead": "Quelle partie de l’entreprise gagne et laquelle dépense. Placez chaque écriture dans un centre de coûts (la boutique, l’atelier) et, si vous le souhaitez, dans un projet ; chacun a son propre budget. Les engagements apparaissent face au budget, mais jamais comme des dettes.",
+    "month": "Mois",
+    "kinds": {
+      "cost_centre": "Centres de coûts",
+      "project": "Projets"
+    },
+    "kindOne": {
+      "cost_centre": "Centre de coûts",
+      "project": "Projet"
+    },
+    "none": "Non affecté",
+    "noValues": "Aucun pour l’instant.",
+    "archived": "archivé",
+    "row": "Produits {income} · charges {expense}",
+    "result": "Résultat {result}",
+    "budgetLine": "Budget de dépenses {budget} · engagé {committed} · reste {remaining}",
+    "incomeTarget": "Objectif de produits {target}",
+    "noBudget": "Pas de budget ce mois-ci.",
+    "committedOnly": "Engagé {committed}",
+    "totals": "Total du mois : produits {income} · charges {expense} · résultat {result}",
+    "untaggedHelp": "Ce qui n’est pas affecté reste ici pour que la somme corresponde au mois. Affectez-le depuis chaque écriture du grand livre.",
+    "add": {
+      "title": "Ajouter",
+      "kind": "Type",
+      "name": "Nom",
+      "submit": "Ajouter",
+      "busy": "Enregistrement…"
+    },
+    "archive": "Archiver",
+    "unarchive": "Réactiver",
+    "budget": {
+      "title": "Budget",
+      "expense": "Plafond de dépenses",
+      "income": "Objectif de produits",
+      "submit": "Enregistrer",
+      "busy": "Enregistrement…",
+      "saved": "Enregistré."
+    },
+    "commitments": {
+      "title": "Engagements",
+      "lead": "Commandes et travaux convenus sans facture pour l’instant. Ils comptent face au budget mais ne sont pas des dettes : ils ne touchent ni le grand livre ni les fournisseurs.",
+      "empty": "Aucun engagement.",
+      "row": "{description} · {amount} · pour le {date}",
+      "supplier": "Fournisseur : {name}",
+      "states": {
+        "open": "ouvert",
+        "billed": "facturé",
+        "cancelled": "annulé"
+      },
+      "form": {
+        "title": "Enregistrer un engagement",
+        "description": "Ce qui a été commandé",
+        "amount": "Montant",
+        "expectedOn": "Pour quand",
+        "supplier": "Fournisseur (facultatif)",
+        "noSupplier": "— aucun —",
+        "submit": "Enregistrer",
+        "busy": "Enregistrement…"
+      },
+      "billed": "La facture est arrivée",
+      "bill": "Facture",
+      "noBill": "— non liée —",
+      "cancel": "Annuler l’engagement",
+      "note": "Note (facultatif)",
+      "closeSubmit": "Clore",
+      "busy": "Enregistrement…"
+    },
+    "entry": {
+      "title": "Centre de coûts et projet",
+      "help": "Classe les produits et charges de cette écriture. Le montant ne change pas ; si elle est extournée, l’extourne va au même endroit.",
+      "submit": "Enregistrer",
+      "busy": "Enregistrement…",
+      "saved": "Enregistré."
+    },
+    "errors": {
+      "name_taken": "Il en existe déjà un avec ce nom.",
+      "dimension_required": "Choisissez un centre de coûts ou un projet.",
+      "dimension_kind_mismatch": "Cette valeur n’est pas de ce type.",
+      "dimension_archived": "Celui-ci est archivé ; réactivez-le pour l’utiliser.",
+      "nothing_to_tag": "Cette écriture n’a ni produits ni charges à classer.",
+      "commitment_closed": "Cet engagement est déjà clos.",
+      "bill_not_found": "Facture introuvable.",
+      "supplier_not_found": "Fournisseur introuvable.",
+      "dimension_invalid": "Ce centre de coûts ou projet n’appartient pas à cette entreprise.",
+      "validation_failed": "Vérifiez les informations.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    }
   }
 }

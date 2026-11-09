@@ -3234,6 +3234,7 @@
       "fixedAssets": "Fixed assets",
       "accruals": "Accruals and deferrals",
       "fx": "Foreign currency",
+      "dimensions": "Cost centres",
       "pettyCash": "Petty cash",
       "reconciliation": "Reconciliation",
       "till": "Till count",
@@ -4442,5 +4443,96 @@
       "generic": "Could not save. Try again."
     },
     "entryLink": "See the entry"
+  },
+  "dimensions": {
+    "back": "← Home",
+    "title": "Cost centres and projects",
+    "lead": "Which part of the business earns and which spends. Put each entry in a cost centre (the shop, the workshop) and, if you like, a project; each has its own budget. Commitments show against the budget, but never as debts.",
+    "month": "Month",
+    "kinds": {
+      "cost_centre": "Cost centres",
+      "project": "Projects"
+    },
+    "kindOne": {
+      "cost_centre": "Cost centre",
+      "project": "Project"
+    },
+    "none": "Unassigned",
+    "noValues": "None yet.",
+    "archived": "archived",
+    "row": "Income {income} · expenses {expense}",
+    "result": "Result {result}",
+    "budgetLine": "Spending budget {budget} · committed {committed} · left {remaining}",
+    "incomeTarget": "Income target {target}",
+    "noBudget": "No budget this month.",
+    "committedOnly": "Committed {committed}",
+    "totals": "Month total: income {income} · expenses {expense} · result {result}",
+    "untaggedHelp": "What has no assignment stays here so the sum matches the month. Assign it from each entry in the ledger.",
+    "add": {
+      "title": "Add",
+      "kind": "Type",
+      "name": "Name",
+      "submit": "Add",
+      "busy": "Saving…"
+    },
+    "archive": "Archive",
+    "unarchive": "Reactivate",
+    "budget": {
+      "title": "Budget",
+      "expense": "Spending limit",
+      "income": "Income target",
+      "submit": "Save",
+      "busy": "Saving…",
+      "saved": "Saved."
+    },
+    "commitments": {
+      "title": "Commitments",
+      "lead": "Orders and agreed jobs with no bill yet. They count against the budget but are not debts: they touch neither the ledger nor payables.",
+      "empty": "No commitments.",
+      "row": "{description} · {amount} · due {date}",
+      "supplier": "Supplier: {name}",
+      "states": {
+        "open": "open",
+        "billed": "billed",
+        "cancelled": "cancelled"
+      },
+      "form": {
+        "title": "Record a commitment",
+        "description": "What was ordered",
+        "amount": "Amount",
+        "expectedOn": "Expected by",
+        "supplier": "Supplier (optional)",
+        "noSupplier": "— none —",
+        "submit": "Record",
+        "busy": "Saving…"
+      },
+      "billed": "The bill came in",
+      "bill": "Bill",
+      "noBill": "— not linked —",
+      "cancel": "Cancel the commitment",
+      "note": "Note (optional)",
+      "closeSubmit": "Close",
+      "busy": "Saving…"
+    },
+    "entry": {
+      "title": "Cost centre and project",
+      "help": "Classifies this entry's income and expenses. The amount does not change; if it is reversed, the reversal goes to the same place.",
+      "submit": "Save",
+      "busy": "Saving…",
+      "saved": "Saved."
+    },
+    "errors": {
+      "name_taken": "There is already one by that name.",
+      "dimension_required": "Choose a cost centre or a project.",
+      "dimension_kind_mismatch": "That value is not of that kind.",
+      "dimension_archived": "That one is archived; reactivate it to use it.",
+      "nothing_to_tag": "This entry has no income or expenses to classify.",
+      "commitment_closed": "That commitment is already closed.",
+      "bill_not_found": "That bill was not found.",
+      "supplier_not_found": "That supplier was not found.",
+      "dimension_invalid": "That cost centre or project is not this business's.",
+      "validation_failed": "Check the details.",
+      "generic": "Could not save. Try again."
+    }
   }
 }

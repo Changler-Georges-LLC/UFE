@@ -3234,6 +3234,7 @@
       "fixedAssets": "Activos fijos",
       "accruals": "Devengos y diferidos",
       "fx": "Moneda extranjera",
+      "dimensions": "Centros de costo",
       "pettyCash": "Caja chica",
       "reconciliation": "Conciliación",
       "till": "Cuadre de caja",
@@ -4442,5 +4443,96 @@
       "generic": "No se pudo guardar. Intenta de nuevo."
     },
     "entryLink": "Ver el asiento"
+  },
+  "dimensions": {
+    "back": "← Inicio",
+    "title": "Centros de costo y proyectos",
+    "lead": "Qué parte del negocio gana y cuál gasta. Pon cada asiento en un centro de costo (la tienda, el taller) y, si quieres, en un proyecto; cada uno tiene su propio presupuesto. Los compromisos se ven contra el presupuesto, pero nunca como deudas.",
+    "month": "Mes",
+    "kinds": {
+      "cost_centre": "Centros de costo",
+      "project": "Proyectos"
+    },
+    "kindOne": {
+      "cost_centre": "Centro de costo",
+      "project": "Proyecto"
+    },
+    "none": "Sin asignar",
+    "noValues": "Todavía no hay ninguno.",
+    "archived": "archivado",
+    "row": "Ingresos {income} · gastos {expense}",
+    "result": "Resultado {result}",
+    "budgetLine": "Presupuesto de gasto {budget} · comprometido {committed} · queda {remaining}",
+    "incomeTarget": "Meta de ingresos {target}",
+    "noBudget": "Sin presupuesto este mes.",
+    "committedOnly": "Comprometido {committed}",
+    "totals": "Total del mes: ingresos {income} · gastos {expense} · resultado {result}",
+    "untaggedHelp": "Lo que no tiene asignación queda aquí para que la suma cuadre con el mes. Asígnalo desde cada asiento en el libro.",
+    "add": {
+      "title": "Agregar",
+      "kind": "Tipo",
+      "name": "Nombre",
+      "submit": "Agregar",
+      "busy": "Guardando…"
+    },
+    "archive": "Archivar",
+    "unarchive": "Reactivar",
+    "budget": {
+      "title": "Presupuesto",
+      "expense": "Gasto máximo",
+      "income": "Meta de ingresos",
+      "submit": "Guardar",
+      "busy": "Guardando…",
+      "saved": "Guardado."
+    },
+    "commitments": {
+      "title": "Compromisos",
+      "lead": "Órdenes y trabajos acordados que todavía no tienen factura. Cuentan contra el presupuesto, pero no son deudas: no tocan el libro ni las cuentas por pagar.",
+      "empty": "Sin compromisos.",
+      "row": "{description} · {amount} · para el {date}",
+      "supplier": "Proveedor: {name}",
+      "states": {
+        "open": "abierto",
+        "billed": "facturado",
+        "cancelled": "cancelado"
+      },
+      "form": {
+        "title": "Registrar un compromiso",
+        "description": "Qué se encargó",
+        "amount": "Monto",
+        "expectedOn": "Para cuándo",
+        "supplier": "Proveedor (opcional)",
+        "noSupplier": "— ninguno —",
+        "submit": "Registrar",
+        "busy": "Guardando…"
+      },
+      "billed": "Llegó la factura",
+      "bill": "Factura",
+      "noBill": "— sin vincular —",
+      "cancel": "Cancelar el compromiso",
+      "note": "Nota (opcional)",
+      "closeSubmit": "Cerrar",
+      "busy": "Guardando…"
+    },
+    "entry": {
+      "title": "Centro de costo y proyecto",
+      "help": "Clasifica los ingresos y gastos de este asiento. El monto no cambia; si se revierte, la reversión va al mismo lugar.",
+      "submit": "Guardar",
+      "busy": "Guardando…",
+      "saved": "Guardado."
+    },
+    "errors": {
+      "name_taken": "Ya hay uno con ese nombre.",
+      "dimension_required": "Elige un centro de costo o un proyecto.",
+      "dimension_kind_mismatch": "Ese valor no es de ese tipo.",
+      "dimension_archived": "Ese está archivado; reactívalo para usarlo.",
+      "nothing_to_tag": "Este asiento no tiene ingresos ni gastos que clasificar.",
+      "commitment_closed": "Ese compromiso ya está cerrado.",
+      "bill_not_found": "No se encontró esa factura.",
+      "supplier_not_found": "No se encontró ese proveedor.",
+      "dimension_invalid": "Ese centro de costo o proyecto no es de este negocio.",
+      "validation_failed": "Revisa los datos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
   }
 }
