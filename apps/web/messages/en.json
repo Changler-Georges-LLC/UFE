@@ -3663,6 +3663,59 @@
       "readAgo": "read {age}",
       "staleHint": "Don't take it as today's balance: it has gone unread for longer than it is good for.",
       "unnamed": "Account {ref} (unnamed: this connection does not read account details)"
+    },
+    "transactions": {
+      "title": "Transactions from banks",
+      "lead": "What banks sent as transactions, each one once.",
+      "none": "No transaction has arrived yet.",
+      "repeat": "Also arrived as {ref} · not counted twice"
+    },
+    "link": {
+      "label": "In your books it is",
+      "none": "Not linked",
+      "save": "Link",
+      "saved": "Linked.",
+      "error": "Could not link. Check the account isn't linked to another one.",
+      "unlink": "Remove link"
+    },
+    "compare": {
+      "title": "Bank versus your books",
+      "lead": "Each linked account, with what the bank says beside what your entries say for the same day. Neither replaces the other.",
+      "none": "Link a bank account to one of your accounts to compare them.",
+      "provider": "According to {provider}",
+      "mine": "According to your entries",
+      "entries": "your entries",
+      "difference": "Difference: {amount}",
+      "agrees": "They agree.",
+      "ifProvider": "If the bank is right: your books are missing {amount}; the account would read {balance}.",
+      "ifProviderOver": "If the bank is right: your books hold {amount} too much; the account would read {balance}.",
+      "ifMine": "If your books are right: nothing in them changes; the bank is off by {amount}.",
+      "note": "Note (optional)",
+      "decided": "Decided: {decision} · {date}",
+      "reopened": "A new figure arrived: look at it again.",
+      "changed": "A new figure arrived while you were deciding. Look again.",
+      "error": "Could not save the decision.",
+      "decisions": {
+        "provider_correct": "The bank is right",
+        "mine_correct": "My books are right"
+      },
+      "providerNext": "Record the adjustment in the ledger so they match; the bank's figure stays as it arrived."
+    }
+  },
+  "figureLabels": {
+    "labels": {
+      "verified": "Verified",
+      "stale": "Out of date",
+      "user_recorded": "Recorded by you",
+      "computed": "Computed",
+      "estimated": "Estimated"
+    },
+    "help": {
+      "verified": "Brought in by a provider, within its window.",
+      "stale": "Brought in by a provider, past its window.",
+      "user_recorded": "You typed it.",
+      "computed": "Adds up your entries.",
+      "estimated": "A calculation on assumptions, not a fact."
     }
   }
 }

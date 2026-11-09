@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type AccountHolder, CONNECTION_SCOPES, type ConnectionActor, FRESHNESS_HOURS, freshnessOf, holderFor, type ConnectionMonths, type ConnectionScope, type ConnectionStatus, CONSENT_NOTICE_VERSION, type UserRevokeReason } from '@ufe/shared';
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { can } from '../authz/permissions';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
@@ -49,6 +50,20 @@ export interface ConnectionView {
 }
 
 type Row = typeof connections.$inferSelect;
+
+/** Lower case, no accents, single spaces: how a description is compared. */
+const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/**
+ * US-108 / FR-243: what a transaction is — its account, day, amount and description — and which of its
+ * kind it is in this read. Two identical coffees in one read are two; the same one sent again is one.
+ */
+function fingerprintOf(provider: string, fact: SuppliedFact, all: SuppliedFact[]): string {
+  const p = fact.payload as { date?: string; amountMinor?: string; description?: string };
+  const base = createHash('sha256').update(JSON.stringify([provider, fact.accountRef, p.date ?? '', p.amountMinor ?? '', fold(p.description ?? '')])).digest('hex');
+  const same = all.filter((f) => f.scope === 'transactions' && f.accountRef === fact.accountRef && JSON.stringify([(f.payload as typeof p).date, (f.payload as typeof p).amountMinor, fold((f.payload as typeof p).description ?? '')]) === JSON.stringify([p.date, p.amountMinor, fold(p.description ?? '')]));
+  return `${base}#${same.indexOf(fact) + 1}`;
+}
 
 /** US-107: the latest balance a provider gave for one account — with how old it is, and whether it is still current. */
 export interface ProviderBalance {
@@ -302,11 +317,37 @@ export class ConnectionsService {
       const [still] = await tx.select({ status: connections.status }).from(connections).where(eq(connections.id, c.id));
       if (held.rows.length === 0 || still?.status !== 'active') throw this.refusal('connection_revoked');
       // Only the scopes consented to, whatever the provider sent.
-      const facts = supplied.filter((f) => c.scopes.includes(f.scope));
+      const facts = supplied.filter((f) => c.scopes.includes(f.scope)).map((f, _, all) => ({ ...f, fingerprint: f.scope === 'transactions' ? fingerprintOf(c.provider, f, all) : null }));
       if (facts.length === 0) return { facts: 0 };
+      // FR-243: the same transaction under another reference repeats one already held — kept, and linked to it.
+      const prints = facts.map((f) => f.fingerprint).filter((x): x is string => x !== null);
+      const originals = prints.length
+        ? await tx
+            .select({ id: connectionFacts.id, fingerprint: connectionFacts.fingerprint, connectionId: connectionFacts.connectionId, ref: connectionFacts.providerRef })
+            .from(connectionFacts)
+            .where(and(eq(connectionFacts.spaceId, c.spaceId), inArray(connectionFacts.fingerprint, prints), isNull(connectionFacts.duplicateOf)))
+        : [];
       const written = await tx
         .insert(connectionFacts)
-        .values(facts.map((f) => ({ spaceId: c.spaceId, connectionId: c.id, provider: c.provider, scope: f.scope, providerRef: f.ref, accountRef: f.accountRef, holder: f.holder, payload: f.payload, fetchedAt: now, freshUntil: new Date(now.getTime() + FRESHNESS_HOURS[f.scope] * 3_600_000) })))
+        .values(
+          facts.map((f) => {
+            const original = f.fingerprint ? originals.find((o) => o.fingerprint === f.fingerprint && !(o.connectionId === c.id && o.ref === f.ref)) : undefined;
+            return {
+              spaceId: c.spaceId,
+              connectionId: c.id,
+              provider: c.provider,
+              scope: f.scope,
+              providerRef: f.ref,
+              accountRef: f.accountRef,
+              holder: f.holder,
+              payload: f.payload,
+              fetchedAt: now,
+              freshUntil: new Date(now.getTime() + FRESHNESS_HOURS[f.scope] * 3_600_000),
+              fingerprint: f.fingerprint,
+              duplicateOf: original?.id ?? null,
+            };
+          }),
+        )
         .onConflictDoNothing()
         .returning({ id: connectionFacts.id });
       return { facts: written.length };

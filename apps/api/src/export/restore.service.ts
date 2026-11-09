@@ -19,13 +19,13 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
  * Who belongs and who was asked: the person restoring becomes the only member, so these start anew.
  * The audit trail too: the restore writes its own (US-067), naming who restored and when.
  */
-const SKIP = new Set(['memberships', 'invitations', 'access_audit', 'audit_events', 'space_plans', 'checkout_offers', 'subscriptions', 'charges', 'connections', 'connection_events', 'connection_credentials', 'connection_facts']);
+const SKIP = new Set(['memberships', 'invitations', 'access_audit', 'audit_events', 'space_plans', 'checkout_offers', 'subscriptions', 'charges', 'connections', 'connection_events', 'connection_credentials', 'connection_facts', 'provider_account_links', 'figure_conflict_decisions']);
 /** Closing a month locks it, so closes go in after every entry they cover. */
 const LAST = ['period_closes'];
 /** Text kept byte for byte: a close's snapshot is checked against its hash (FR-112), so its old ids stay. */
 const VERBATIM: Record<string, string[]> = { period_closes: ['statements'] };
 /** What a personal space holds before anything is recorded in it. */
-const FRESH_ALLOWED = new Set(['accounts', 'memberships', 'onboarding_progress', 'due_reminders', 'audit_events', 'space_plans', 'checkout_offers', 'subscriptions', 'charges', 'connections', 'connection_events', 'connection_credentials', 'connection_facts']);
+const FRESH_ALLOWED = new Set(['accounts', 'memberships', 'onboarding_progress', 'due_reminders', 'audit_events', 'space_plans', 'checkout_offers', 'subscriptions', 'charges', 'connections', 'connection_events', 'connection_credentials', 'connection_facts', 'provider_account_links', 'figure_conflict_decisions']);
 
 interface Manifest {
   format: string;

@@ -68,3 +68,7 @@ export function freshnessOf(fact: { fetchedAt: string | Date; freshUntil: string
   const until = new Date(fact.freshUntil).getTime();
   return { label: now.getTime() < until ? 'verified' : 'stale', ageSeconds: Math.max(0, Math.floor((now.getTime() - fetched) / 1000)) };
 }
+
+/** US-108 / FR-242: what a person decides about a disagreement — recorded with both figures as they stood. */
+export const CONFLICT_DECISIONS = ['provider_correct', 'mine_correct'] as const;
+export type ConflictDecision = (typeof CONFLICT_DECISIONS)[number];

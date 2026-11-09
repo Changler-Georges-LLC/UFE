@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
+import { freshnessOf } from '@ufe/shared';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
@@ -205,10 +206,13 @@ export class ExportService {
         .innerJoin(connections, eq(connections.id, connectionFacts.connectionId))
         .where(eq(connectionFacts.spaceId, spaceId))
         .orderBy(asc(connectionFacts.fetchedAt), asc(connectionFacts.scope), asc(connectionFacts.providerRef));
+      const now = this.clock.now();
       return csv([
-        ['source', 'provider', 'connection_id', 'connection_status', 'connection_ended_at', 'holder', 'scope', 'account_ref', 'provider_ref', 'fetched_at', 'fresh_until', 'data'],
+        ['source', 'label', 'provider', 'connection_id', 'connection_status', 'connection_ended_at', 'holder', 'scope', 'account_ref', 'provider_ref', 'fetched_at', 'fresh_until', 'duplicate_of', 'data'],
         ...rows.map(({ f, status, revokedAt }) => [
           'provider',
+          // FR-240, AC-23.3: the label as of this export — verified only inside the fact's window.
+          freshnessOf(f, now).label,
           f.provider,
           f.connectionId,
           status,
@@ -219,6 +223,7 @@ export class ExportService {
           safeText(f.providerRef),
           f.fetchedAt.toISOString(),
           f.freshUntil.toISOString(),
+          f.duplicateOf ?? '',
           safeText(JSON.stringify(f.payload)),
         ]),
       ]);

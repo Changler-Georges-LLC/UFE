@@ -47,6 +47,8 @@ export class FakeConnectionProviders extends ConnectionProviders {
   /** Runs after the provider answered and before UFE writes anything (a test's way into the race). */
   duringFetch: (() => Promise<void>) | null = null;
   leaky = false;
+  /** Re-sends the day's transactions under new references, as a bank does when a pending item posts (US-108). */
+  refSuffix = '';
   list(): readonly ProviderInfo[] {
     return [{ key: 'fake_bank', name: 'Banco de Prueba', kind: 'bank', testMode: true, scopes: ['accounts', 'balances', 'transactions', 'statements'], frequency: 'daily', termsVersion: this.termsVersion }];
   }
@@ -69,10 +71,10 @@ export class FakeConnectionProviders extends ConnectionProviders {
     if (input.scopes.includes('transactions')) {
       for (const a of accounts) {
         if (a.ref === 'acc-1') {
-          fact('transactions', `tx-${day}-1`, a, { accountRef: a.ref, date: day, amountMinor: '-125000', currency: 'DOP', description: 'SUPERMERCADO NACIONAL' });
-          fact('transactions', `tx-${day}-2`, a, { accountRef: a.ref, date: day, amountMinor: '-35000', currency: 'DOP', description: 'FARMACIA CAROL' });
+          fact('transactions', `tx-${day}-1${this.refSuffix}`, a, { accountRef: a.ref, date: day, amountMinor: '-125000', currency: 'DOP', description: 'SUPERMERCADO NACIONAL' });
+          fact('transactions', `tx-${day}-2${this.refSuffix}`, a, { accountRef: a.ref, date: day, amountMinor: '-35000', currency: 'DOP', description: 'FARMACIA CAROL' });
         }
-        if (a.ref === 'acc-3') fact('transactions', `tx-${day}-3`, a, { accountRef: a.ref, date: day, amountMinor: '2300000', currency: 'DOP', description: 'DEPOSITO CLIENTE' });
+        if (a.ref === 'acc-3') fact('transactions', `tx-${day}-3${this.refSuffix}`, a, { accountRef: a.ref, date: day, amountMinor: '2300000', currency: 'DOP', description: 'DEPOSITO CLIENTE' });
       }
     }
     if (this.duringFetch) await this.duringFetch();

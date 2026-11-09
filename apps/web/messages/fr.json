@@ -3663,6 +3663,59 @@
       "readAgo": "lu {age}",
       "staleHint": "Ne le prenez pas pour le solde du jour : il n’a pas été lu depuis plus longtemps qu’il ne vaut.",
       "unnamed": "Compte {ref} (sans nom : cette connexion ne lit pas les données du compte)"
+    },
+    "transactions": {
+      "title": "Opérations venant des banques",
+      "lead": "Ce que les banques ont envoyé comme opérations, chacune une seule fois.",
+      "none": "Aucune opération n’est encore arrivée.",
+      "repeat": "Aussi arrivée comme {ref} · pas comptée deux fois"
+    },
+    "link": {
+      "label": "Dans vos livres, c’est",
+      "none": "Non lié",
+      "save": "Lier",
+      "saved": "Lié.",
+      "error": "Impossible de lier. Vérifiez que le compte n’est pas lié à un autre.",
+      "unlink": "Retirer le lien"
+    },
+    "compare": {
+      "title": "La banque face à vos livres",
+      "lead": "Chaque compte lié, avec ce que dit la banque à côté de ce que disent vos écritures le même jour. Aucun ne remplace l’autre.",
+      "none": "Liez un compte bancaire à l’un de vos comptes pour les comparer.",
+      "provider": "Selon {provider}",
+      "mine": "Selon vos écritures",
+      "entries": "vos écritures",
+      "difference": "Écart : {amount}",
+      "agrees": "Ils concordent.",
+      "ifProvider": "Si la banque a raison : il manque {amount} dans vos livres ; le compte serait à {balance}.",
+      "ifProviderOver": "Si la banque a raison : vos livres comptent {amount} de trop ; le compte serait à {balance}.",
+      "ifMine": "Si vos livres ont raison : rien n’y change ; la banque est décalée de {amount}.",
+      "note": "Note (facultatif)",
+      "decided": "Décidé : {decision} · {date}",
+      "reopened": "Un nouveau chiffre est arrivé : regardez-le de nouveau.",
+      "changed": "Un nouveau chiffre est arrivé pendant votre décision. Regardez de nouveau.",
+      "error": "Impossible d’enregistrer la décision.",
+      "decisions": {
+        "provider_correct": "La banque a raison",
+        "mine_correct": "Mes livres ont raison"
+      },
+      "providerNext": "Enregistrez l’ajustement dans le grand livre pour qu’ils concordent ; le chiffre de la banque reste tel quel."
+    }
+  },
+  "figureLabels": {
+    "labels": {
+      "verified": "Vérifié",
+      "stale": "Pas à jour",
+      "user_recorded": "Saisi par vous",
+      "computed": "Calculé",
+      "estimated": "Estimé"
+    },
+    "help": {
+      "verified": "Fourni par un fournisseur, dans son délai.",
+      "stale": "Fourni par un fournisseur, délai dépassé.",
+      "user_recorded": "Vous l’avez saisi.",
+      "computed": "Fait la somme de vos écritures.",
+      "estimated": "Un calcul sur des hypothèses, pas une donnée."
     }
   }
 }

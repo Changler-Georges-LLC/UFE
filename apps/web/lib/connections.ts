@@ -61,3 +61,33 @@ export interface ProviderBalance {
   ageSeconds: number;
   label: 'verified' | 'stale';
 }
+
+/** US-108 / FR-243: GET /v1/spaces/:id/provider-transactions — each once, its repeats named. */
+export interface ProviderTransaction {
+  id: string;
+  connectionId: string;
+  provider: string;
+  providerRef: string;
+  accountRef: string;
+  date: string;
+  amountMinor: string;
+  currency: string;
+  description: string;
+  fetchedAt: string;
+  freshUntil: string;
+  label: 'verified' | 'stale';
+  duplicates: { id: string; providerRef: string; fetchedAt: string }[];
+}
+
+/** US-108 / FR-242: GET /v1/spaces/:id/figure-conflicts — a bank figure beside the books'. */
+export interface Comparison {
+  link: { id: string; connectionId: string; accountRef: string; accountId: string; accountName: string };
+  providerFactId: string;
+  provider: { amountMinor: string; label: 'verified' | 'stale'; source: string; asOf: string; fetchedAt: string; freshUntil: string };
+  mine: { amountMinor: string; label: 'computed'; source: string; asOf: string };
+  differenceMinor: string;
+  agrees: boolean;
+  effects: { providerCorrect: { correctionMinor: string; balanceMinor: string }; mineCorrect: { correctionMinor: '0'; bankOffByMinor: string; balanceMinor: string } };
+  decision: { decision: 'provider_correct' | 'mine_correct'; note: string | null; decidedAt: string } | null;
+  open: boolean;
+}
