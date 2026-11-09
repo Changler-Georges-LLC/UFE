@@ -3124,9 +3124,12 @@ export const connections = pgTable(
     months: integer('months').notNull(),
     expiresAt: timestamptz('expires_at').notNull(),
     createdAt: timestamptz('created_at').notNull(),
+    /** US-105: ended for good — by the person, the provider, or the platform (the event says who and why). */
+    revokedAt: timestamptz('revoked_at'),
   },
   (t) => [
     index('connections_space_idx').on(t.spaceId, t.createdAt),
+    check('connections_revoked_dated', sql`(${t.status} = 'revoked') = (${t.revokedAt} is not null)`),
     check('connections_status_known', sql`${t.status} in ('active', 'suspended', 'revoked')`),
     // AC-22.1, in the database too: never without a scope.
     check('connections_scoped', sql`jsonb_typeof(${t.scopes}) = 'array' and jsonb_array_length(${t.scopes}) > 0`),
@@ -3170,3 +3173,30 @@ export const connectionCredentials = pgTable('connection_credentials', {
   grant: text('grant').notNull(),
   createdAt: timestamptz('created_at').notNull(),
 });
+
+/**
+ * US-105: what a provider supplied, as it supplied it — one row per fact, labelled with its provider,
+ * scope and fetch time, never rewritten, and kept when the connection ends (FR-235). E23 builds
+ * freshness and labels on these; E24 turns transactions into proposals.
+ */
+export const connectionFacts = pgTable(
+  'connection_facts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => connections.id),
+    provider: text('provider').notNull(),
+    scope: text('scope').$type<ConnectionScope>().notNull(),
+    /** The provider's own reference: the same fact read twice is one fact. */
+    providerRef: text('provider_ref').notNull(),
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    fetchedAt: timestamptz('fetched_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('connection_facts_once').on(t.connectionId, t.scope, t.providerRef),
+    index('connection_facts_space_idx').on(t.spaceId, t.fetchedAt),
+    check('connection_facts_scope_known', sql`${t.scope} in ('accounts', 'balances', 'transactions', 'statements')`),
+  ],
+);

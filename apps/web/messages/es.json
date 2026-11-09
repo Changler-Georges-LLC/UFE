@@ -3603,6 +3603,45 @@
         "generic": "No se pudo conectar. Intenta de nuevo."
       }
     },
-    "providersTitle": "Conectar un proveedor"
+    "providersTitle": "Conectar un proveedor",
+    "lastRead": "Última lectura: {date} · datos traídos: {n}",
+    "neverRead": "Todavía no se ha leído nada.",
+    "endedBy": {
+      "user": "Desconectada por {who}",
+      "provider": "Terminada por el proveedor",
+      "platform": "Terminada por UFE por seguridad"
+    },
+    "suspendedBy": {
+      "provider": "Suspendida: el proveedor cambió sus condiciones",
+      "platform": "Suspendida: UFE cambió el aviso"
+    },
+    "someone": "una persona del espacio",
+    "reasons": {
+      "not_needed": "Ya no la necesito",
+      "privacy": "Por privacidad",
+      "wrong_account": "Conecté la cuenta equivocada",
+      "other": "Otra razón",
+      "terms_changed": "El proveedor cambió sus condiciones",
+      "notice_changed": "Cambió el aviso de UFE"
+    },
+    "reconsentLink": "Leer el aviso nuevo y aceptar",
+    "kept": "Lo que ya llegó se queda en tus registros y en tu exportación.",
+    "disconnect": {
+      "button": "Desconectar",
+      "reason": "¿Por qué? (opcional)",
+      "noReason": "Prefiero no decir",
+      "confirm": "¿Desconectar {provider}? El permiso se borra ahora mismo y no se lee nada más. Lo que ya llegó se queda.",
+      "yes": "Sí, desconectar",
+      "working": "Desconectando…",
+      "cancel": "Cancelar",
+      "error": "No se pudo desconectar. Intenta de nuevo."
+    },
+    "reconsent": {
+      "title": "Aviso nuevo de {provider}",
+      "lead": "Esta conexión está en pausa: el aviso cambió. Léelo; nada se lee hasta que aceptes. Si no estás de acuerdo, desconéctala.",
+      "submit": "Aceptar y seguir leyendo",
+      "submitting": "Guardando…",
+      "unavailable": "Esta conexión ya terminó: no hay nada que aceptar."
+    }
   }
 }

@@ -3603,6 +3603,45 @@
         "generic": "Connexion impossible. Réessayez."
       }
     },
-    "providersTitle": "Connecter un fournisseur"
+    "providersTitle": "Connecter un fournisseur",
+    "lastRead": "Dernière lecture : {date} · données reçues : {n}",
+    "neverRead": "Rien n’a encore été lu.",
+    "endedBy": {
+      "user": "Déconnectée par {who}",
+      "provider": "Terminée par le fournisseur",
+      "platform": "Terminée par UFE pour raison de sécurité"
+    },
+    "suspendedBy": {
+      "provider": "En pause : le fournisseur a changé ses conditions",
+      "platform": "En pause : UFE a changé son avis"
+    },
+    "someone": "une personne de l’espace",
+    "reasons": {
+      "not_needed": "Je n’en ai plus besoin",
+      "privacy": "Par confidentialité",
+      "wrong_account": "J’ai connecté le mauvais compte",
+      "other": "Une autre raison",
+      "terms_changed": "Le fournisseur a changé ses conditions",
+      "notice_changed": "L’avis d’UFE a changé"
+    },
+    "reconsentLink": "Lire le nouvel avis et accepter",
+    "kept": "Ce qui est déjà arrivé reste dans vos registres et votre export.",
+    "disconnect": {
+      "button": "Déconnecter",
+      "reason": "Pourquoi ? (facultatif)",
+      "noReason": "Je préfère ne pas le dire",
+      "confirm": "Déconnecter {provider} ? L’autorisation est effacée tout de suite et plus rien n’est lu. Ce qui est déjà arrivé reste.",
+      "yes": "Oui, déconnecter",
+      "working": "Déconnexion…",
+      "cancel": "Annuler",
+      "error": "Impossible de déconnecter. Réessayez."
+    },
+    "reconsent": {
+      "title": "Nouvel avis de {provider}",
+      "lead": "Cette connexion est en pause : l’avis a changé. Lisez-le ; rien n’est lu tant que vous n’acceptez pas. Si vous n’êtes pas d’accord, déconnectez-la.",
+      "submit": "Accepter et continuer la lecture",
+      "submitting": "Enregistrement…",
+      "unavailable": "Cette connexion est terminée : il n’y a rien à accepter."
+    }
   }
 }

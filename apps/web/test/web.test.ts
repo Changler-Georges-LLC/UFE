@@ -1,3 +1,4 @@
+import { SUSPENSION_REASONS, USER_REVOKE_REASONS } from '@ufe/shared';
 import { CONNECTION_SCOPES, CONNECTION_STATUSES, DELIVERY_MODES, NOTIFICATION_CATEGORIES, categoriesFor } from '@ufe/shared';
 import { CONSENT_ERRORS } from '@/lib/connections';
 import { CADENCES, CAPABILITIES, CAPABILITY_KINDS, type Capability, DENOMINATIONS, DISCLOSURES, PAYMENT_METHODS, denominationTotal, LOCALES, NEVER_GATED, PLANS, RETAINED_AFTER_DELETION } from '@ufe/shared';
@@ -1189,6 +1190,18 @@ describe('US-104 the consent screen', () => {
       // Who asks, what is read, how often, what is kept, who sees it, how to stop.
       for (const h of [t.consent.who, t.consent.what, t.consent.how, t.consent.stored, t.consent.sees, t.consent.stop]) expect(h.length).toBeGreaterThan(3);
       expect(t.consent.stopText).toContain('{date}');
+    }
+  });
+});
+
+describe('US-105 ending and pausing a connection', () => {
+  it('FR-236: every reason a connection ends or pauses, and who did it, has words in every language', () => {
+    for (const locale of LOCALES) {
+      const t = MESSAGES[locale].connections;
+      expect(Object.keys(t.reasons).sort()).toEqual([...USER_REVOKE_REASONS, ...SUSPENSION_REASONS].sort());
+      expect(Object.keys(t.endedBy)).toEqual(['user', 'provider', 'platform']);
+      expect(t.endedBy.user).toContain('{who}');
+      expect(t.disconnect.confirm).toContain('{provider}');
     }
   });
 });

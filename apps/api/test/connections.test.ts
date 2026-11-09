@@ -1,22 +1,25 @@
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
+import { ConnectionProviders, FakeConnectionProviders } from '../src/connections/connection-provider';
+import { ConnectionsService } from '../src/connections/connections.service';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
 const DAY = 86_400_000;
+const TOKEN = 'internal-test-token-0123456789';
 
 let t: TestApp;
 
 beforeEach(async () => {
-  t = await createTestApp();
+  t = await createTestApp({ INTERNAL_TOKEN: TOKEN });
 });
 afterEach(async () => {
   await t.close();
 });
 
-function request(method: 'GET' | 'POST', url: string, payload?: unknown, cookie?: string) {
-  return t.app.inject({ method, url, ...(payload === undefined ? {} : { payload: payload as object }), headers: cookie ? { cookie: `${SESSION_COOKIE}=${cookie}` } : {} });
+function request(method: 'GET' | 'POST', url: string, payload?: unknown, cookie?: string, headers: Record<string, string> = {}) {
+  return t.app.inject({ method, url, ...(payload === undefined ? {} : { payload: payload as object }), headers: { ...(cookie ? { cookie: `${SESSION_COOKIE}=${cookie}` } : {}), ...headers } });
 }
 
 async function signedIn(email: string): Promise<string> {
@@ -27,6 +30,8 @@ async function signedIn(email: string): Promise<string> {
   const res = await request('POST', '/v1/auth/session', { email, password: PASSWORD });
   return res.cookies.find((c) => c.name === SESSION_COOKIE)!.value;
 }
+
+const again = async (email: string) => (await request('POST', '/v1/auth/session', { email, password: PASSWORD })).cookies.find((c) => c.name === SESSION_COOKIE)!.value;
 
 /** Ana's household, with Luis in it as a contributor. */
 async function household() {
@@ -132,5 +137,83 @@ describe('US-104 consent that says exactly what, for how long, and for which spa
     t.clock.advance(31 * DAY);
     const again = (await request('POST', '/v1/auth/session', { email: 'ana@example.com', password: PASSWORD })).cookies.find((c) => c.name === SESSION_COOKIE)!.value;
     expect((await request('GET', `/v1/spaces/${h.casa}/connections`, undefined, again)).json().connections[0].status).toBe('expired');
+  });
+});
+
+type View = { id: string; status: string; reconsentRequired: boolean; ended: { kind: string; actor: string; reason: string | null } | null; facts: number; events: { kind: string; actor: string; reason: string | null }[] };
+const views = async (spaceId: string, cookie: string) => (await request('GET', `/v1/spaces/${spaceId}/connections`, undefined, cookie)).json().connections as View[];
+const sync = async () => (await request('POST', '/v1/internal/connections/sync', undefined, undefined, { 'x-internal-token': TOKEN })).json() as { read: number; facts: number; refused: number };
+const factCount = async (id: string) => ((await t.db.execute(sql`select count(*)::int as n from connection_facts where connection_id = ${id}`)).rows[0] as { n: number }).n;
+
+/** Ana's household, connected to read balances and transactions. */
+async function connected() {
+  const h = await household();
+  const version = (await notice(h.casa, h.ana)).json().notice.version;
+  const id: string = (await connect(h.casa, h.ana, { noticeVersion: version, scopes: ['balances', 'transactions'] })).json().connection.id;
+  return { ...h, id, fake: t.app.get(ConnectionProviders) as FakeConnectionProviders };
+}
+
+describe('US-105 ending a connection in one action', () => {
+  it('FR-231, AC-22.3: revoked, the grant is gone in that request — the next read fails at once and writes nothing; what came before stays', async () => {
+    const c = await connected();
+    expect(await sync()).toEqual({ read: 1, facts: 4, refused: 0 }); // two balances, two transactions — no accounts: not asked for
+    expect(await sync()).toEqual({ read: 1, facts: 0, refused: 0 }); // the same facts again are the same facts
+
+    const res = await request('POST', `/v1/spaces/${c.casa}/connections/${c.id}/revoke`, { reason: 'privacy' }, c.ana);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().connection).toMatchObject({ status: 'revoked', reconsentRequired: false, ended: { kind: 'revoked', actor: 'user', reason: 'privacy' }, facts: 4 });
+    expect((await t.db.execute(sql`select count(*)::int as n from connection_credentials where connection_id = ${c.id}`)).rows[0]).toEqual({ n: 0 });
+
+    await expect(t.app.get(ConnectionsService).read(c.id)).rejects.toMatchObject({ response: { error: { code: 'connection_revoked' } } });
+    t.clock.advance(1 * DAY);
+    expect(await sync()).toEqual({ read: 0, facts: 0, refused: 0 });
+    expect(await factCount(c.id)).toBe(4);
+    // Ending it again records nothing more.
+    await request('POST', `/v1/spaces/${c.casa}/connections/${c.id}/revoke`, {}, await again('ana@example.com'));
+    expect((await views(c.casa, await again('ana@example.com')))[0]!.events.filter((e) => e.kind === 'revoked')).toHaveLength(1);
+  });
+
+  it('AC-22.3: ended while the provider is answering, what it sent is dropped — no fact is written', async () => {
+    const c = await connected();
+    const service = t.app.get(ConnectionsService);
+    // (Called on the service: the test database has one connection, so a second request could not run alongside.)
+    c.fake.duringFetch = async () => {
+      c.fake.duringFetch = null;
+      await service.revokeAs('platform', c.id, 'Credenciales comprometidas');
+    };
+    expect(await service.sync()).toEqual({ read: 0, facts: 0, refused: 1 });
+    expect(await factCount(c.id)).toBe(0);
+  });
+
+  it('FR-232, AC-22.2: when the provider’s terms change, the connection is suspended — no read until the person agrees to the new notice', async () => {
+    const c = await connected();
+    c.fake.termsVersion = '2026-12-01';
+    expect((await views(c.casa, c.ana))[0]).toMatchObject({ status: 'suspended', reconsentRequired: true });
+    expect(await sync()).toEqual({ read: 0, facts: 0, refused: 1 });
+    expect((await views(c.casa, c.ana))[0]).toMatchObject({ status: 'suspended', ended: { kind: 'suspended', actor: 'provider', reason: 'terms_changed' } });
+    await expect(t.app.get(ConnectionsService).read(c.id)).rejects.toMatchObject({ response: { error: { code: 'reconsent_required' } } });
+    expect(await factCount(c.id)).toBe(0);
+
+    const fresh = (await request('GET', `/v1/spaces/${c.casa}/connections/${c.id}/notice`, undefined, c.ana)).json().notice;
+    expect(fresh.version).toContain('fake_bank@2026-12-01');
+    expect(fresh.scopes).toEqual(['balances', 'transactions']);
+    expect((await request('POST', `/v1/spaces/${c.casa}/connections/${c.id}/reconsent`, { noticeVersion: 'old', accepted: true }, c.ana)).json().error.code).toBe('notice_changed');
+    const back = await request('POST', `/v1/spaces/${c.casa}/connections/${c.id}/reconsent`, { noticeVersion: fresh.version, accepted: true }, c.ana);
+    expect(back.json().connection).toMatchObject({ status: 'active', reconsentRequired: false, ended: null });
+    expect(back.json().connection.events.map((e: { kind: string }) => e.kind)).toEqual(['consented', 'suspended', 'reconsented']);
+    expect(await sync()).toEqual({ read: 1, facts: 4, refused: 0 });
+  });
+
+  it('FR-236: the provider, or the platform on a security ground, can end it — the reason is recorded and shown; those who only contribute cannot', async () => {
+    const c = await connected();
+    expect((await request('POST', `/v1/spaces/${c.casa}/connections/${c.id}/revoke`, {}, c.luis)).statusCode).toBe(403);
+    const internal = (body: unknown, token = TOKEN) => request('POST', `/v1/internal/connections/${c.id}/revoke`, body, undefined, { 'x-internal-token': token });
+    expect((await internal({ actor: 'platform', reason: 'Credenciales comprometidas' }, 'wrong-token-0123456789x')).statusCode).toBe(401);
+    expect((await internal({ actor: 'platform' })).statusCode).toBe(400);
+    expect((await internal({ actor: 'platform', reason: 'Credenciales comprometidas' })).statusCode).toBe(204);
+    const [v] = await views(c.casa, c.luis);
+    expect(v).toMatchObject({ status: 'revoked', ended: { kind: 'revoked', actor: 'platform', reason: 'Credenciales comprometidas' } });
+    // Ended is ended: there is nothing to agree to again.
+    expect((await request('GET', `/v1/spaces/${c.casa}/connections/${c.id}/notice`, undefined, c.ana)).json().error.code).toBe('connection_revoked');
   });
 });

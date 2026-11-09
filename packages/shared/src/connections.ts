@@ -27,3 +27,11 @@ export type ConnectionActor = (typeof CONNECTION_ACTORS)[number];
  * every connection consented under the old one needs consent again (AC-22.2).
  */
 export const CONSENT_NOTICE_VERSION = '2026-11-08';
+
+/** US-105 / FR-236: why a person ended a connection — optional, and shown back. */
+export const USER_REVOKE_REASONS = ['not_needed', 'privacy', 'wrong_account', 'other'] as const;
+export type UserRevokeReason = (typeof USER_REVOKE_REASONS)[number];
+
+/** FR-232, AC-22.2: why a connection stopped reading until the person agrees again. */
+export const SUSPENSION_REASONS = ['terms_changed', 'notice_changed'] as const;
+export type SuspensionReason = (typeof SUSPENSION_REASONS)[number];

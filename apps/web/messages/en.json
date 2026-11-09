@@ -3603,6 +3603,45 @@
         "generic": "Could not connect. Try again."
       }
     },
-    "providersTitle": "Connect a provider"
+    "providersTitle": "Connect a provider",
+    "lastRead": "Last read: {date} · facts brought in: {n}",
+    "neverRead": "Nothing has been read yet.",
+    "endedBy": {
+      "user": "Disconnected by {who}",
+      "provider": "Ended by the provider",
+      "platform": "Ended by UFE on security grounds"
+    },
+    "suspendedBy": {
+      "provider": "Paused: the provider changed its terms",
+      "platform": "Paused: UFE changed its notice"
+    },
+    "someone": "someone in this space",
+    "reasons": {
+      "not_needed": "I no longer need it",
+      "privacy": "For privacy",
+      "wrong_account": "I connected the wrong account",
+      "other": "Another reason",
+      "terms_changed": "The provider changed its terms",
+      "notice_changed": "UFE's notice changed"
+    },
+    "reconsentLink": "Read the new notice and agree",
+    "kept": "What already arrived stays in your records and your export.",
+    "disconnect": {
+      "button": "Disconnect",
+      "reason": "Why? (optional)",
+      "noReason": "I'd rather not say",
+      "confirm": "Disconnect {provider}? The permission is erased right now and nothing more is read. What already arrived stays.",
+      "yes": "Yes, disconnect",
+      "working": "Disconnecting…",
+      "cancel": "Cancel",
+      "error": "Could not disconnect. Try again."
+    },
+    "reconsent": {
+      "title": "New notice from {provider}",
+      "lead": "This connection is paused: the notice changed. Read it; nothing is read until you agree. If you don't agree, disconnect it.",
+      "submit": "Agree and keep reading",
+      "submitting": "Saving…",
+      "unavailable": "This connection has ended: there is nothing to agree to."
+    }
   }
 }
