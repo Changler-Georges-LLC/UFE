@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, ConflictDecision, CreditBureau, CreditItemKind, CreditItemStatus, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, ConflictDecision, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3333,5 +3333,70 @@ export const creditRecordItems = pgTable(
     check('credit_record_items_kind_known', sql`${t.kind} in ('credit_card', 'loan', 'mortgage', 'vehicle_loan', 'line_of_credit', 'other')`),
     check('credit_record_items_status_known', sql`${t.status} in ('current', 'late', 'closed', 'in_collection', 'written_off', 'disputed')`),
     check('credit_record_items_amounts', sql`coalesce(${t.balanceMinor}, 0) >= 0 and coalesce(${t.limitMinor}, 0) >= 0 and coalesce(${t.daysLate}, 0) >= 0`),
+  ],
+);
+
+/**
+ * E25 / US-113 / FR-256: a dispute over what a report says — tracked, not hoped for. It keeps the lender
+ * it is about even after the recorded report it came from is deleted at the end of its retention.
+ */
+export const creditDisputes = pgTable(
+  'credit_disputes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    recordId: uuid('record_id').references(() => creditRecords.id, { onDelete: 'set null' }),
+    lender: text('lender').notNull(),
+    bureau: text('bureau').$type<CreditBureau>(),
+    bureauName: text('bureau_name'),
+    claimKind: text('claim_kind').$type<DisputeClaim>().notNull(),
+    claim: text('claim').notNull(),
+    openedOn: date('opened_on', { mode: 'string' }).notNull(),
+    outcome: text('outcome').$type<DisputeOutcome>(),
+    outcomeOn: date('outcome_on', { mode: 'string' }),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('credit_disputes_space_idx').on(t.spaceId, t.openedOn),
+    check('credit_disputes_claim_known', sql`${t.claimKind} in ('not_mine', 'wrong_balance', 'wrong_status', 'already_paid', 'duplicate', 'other')`),
+    check('credit_disputes_outcome_known', sql`${t.outcome} is null or ${t.outcome} in ('corrected', 'partly_corrected', 'rejected', 'withdrawn')`),
+    check('credit_disputes_outcome_dated', sql`(${t.outcome} is null) = (${t.outcomeOn} is null)`),
+    check('credit_disputes_outcome_after_opening', sql`${t.outcomeOn} is null or ${t.outcomeOn} >= ${t.openedOn}`),
+  ],
+);
+
+/** FR-256: one step of a dispute — sent, received, evidence, a note, its opening and its outcome. Never rewritten. */
+export const creditDisputeEvents = pgTable(
+  'credit_dispute_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    disputeId: uuid('dispute_id')
+      .notNull()
+      .references(() => creditDisputes.id),
+    position: integer('position').notNull(),
+    kind: text('kind').$type<DisputeEventKind>().notNull(),
+    occurredOn: date('occurred_on', { mode: 'string' }).notNull(),
+    party: text('party').$type<DisputeParty>(),
+    summary: text('summary').notNull(),
+    /** For what was sent: when a reply is expected — so silence shows. */
+    expectedBy: date('expected_by', { mode: 'string' }),
+    documentId: uuid('document_id').references(() => documents.id),
+    recordedBy: uuid('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    recordedAt: timestamptz('recorded_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('credit_dispute_events_position').on(t.disputeId, t.position),
+    check('credit_dispute_events_kind_known', sql`${t.kind} in ('opened', 'sent', 'received', 'evidence', 'note', 'outcome')`),
+    check('credit_dispute_events_party_known', sql`${t.party} is null or ${t.party} in ('me', 'bureau', 'lender', 'other')`),
+    check('credit_dispute_events_expected_on_sent', sql`${t.expectedBy} is null or (${t.kind} = 'sent' and ${t.expectedBy} >= ${t.occurredOn})`),
+    check('credit_dispute_events_evidence_has_file', sql`(${t.kind} = 'evidence') = (${t.documentId} is not null)`),
   ],
 );

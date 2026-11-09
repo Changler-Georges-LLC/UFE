@@ -111,3 +111,82 @@ describe('US-112 what my credit report says — recorded by me, explained, never
     expect((await request('GET', `/v1/spaces/${a.personal}/credit`, undefined, a.cookie)).json().records).toEqual([]);
   });
 });
+
+const PDF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
+type Dispute = { id: string; recordId: string | null; lender: string; status: string; outcome: unknown; waiting: { since: string; party: string; expectedBy: string | null; overdue: boolean } | null; events: { id: string; kind: string; occurredOn: string; party: string | null; summary: string; expectedBy: string | null; document: { filename: string; contentType: string } | null }[] };
+
+/** Ana, with a recorded report and a dispute opened about one of its accounts. */
+async function disputed() {
+  const a = await ana();
+  const record: string = (await request('POST', `/v1/spaces/${a.personal}/credit`, report, a.cookie)).json().record.id;
+  const res = await request('POST', `/v1/spaces/${a.personal}/credit/disputes`, { recordId: record, lender: 'Cooperativa La Unión', bureau: 'transunion', claimKind: 'not_mine', claim: 'Ese préstamo no es mío: nunca tuve cuenta en esa cooperativa.', openedOn: '2026-11-14' }, a.cookie);
+  expect(res.statusCode).toBe(201);
+  return { ...a, record, id: (res.json().dispute as Dispute).id, base: `/v1/spaces/${a.personal}/credit/disputes` };
+}
+const step = (d: { base: string; id: string; cookie: string }, body: Record<string, unknown>, cookie = d.cookie) => request('POST', `${d.base}/${d.id}/events`, body, cookie);
+
+describe('US-113 a dispute is a timeline — tracked, not hoped for', () => {
+  it('FR-256: opened, sent with a reply date, evidence, the reply, the outcome — each dated, in order; silence shows', async () => {
+    const d = await disputed();
+    let v = (await step(d, { kind: 'sent', occurredOn: '2026-11-14', party: 'bureau', summary: 'Carta de reclamación por el portal.', expectedBy: '2026-11-28' })).json().dispute as Dispute;
+    expect(v.waiting).toEqual({ since: '2026-11-14', party: 'bureau', expectedBy: '2026-11-28', overdue: false });
+
+    const up = await t.app.inject({
+      method: 'POST',
+      url: `${d.base}/${d.id}/evidence`,
+      payload: PDF,
+      headers: { cookie: `${SESSION_COOKIE}=${d.cookie}`, 'content-type': 'application/pdf', 'x-filename': 'acuse.pdf', 'x-occurred-on': '2026-11-14', 'x-summary': encodeURIComponent('Acuse de recibo') },
+    });
+    expect(up.statusCode).toBe(201);
+    const evidence = (up.json().dispute as Dispute).events.find((e) => e.kind === 'evidence')!;
+    expect(evidence).toMatchObject({ summary: 'Acuse de recibo', document: { filename: 'acuse.pdf', contentType: 'application/pdf' } });
+    const file = await request('GET', `${d.base}/${d.id}/events/${evidence.id}/file`, undefined, d.cookie);
+    expect(file.rawPayload.equals(PDF)).toBe(true);
+
+    t.clock.advance(16 * DAY); // 30 November: no reply by the 28th
+    const cookie = await again('ana@example.com');
+    v = (await request('GET', d.base, undefined, cookie)).json().disputes[0];
+    expect(v.waiting).toMatchObject({ overdue: true });
+    v = (await step(d, { kind: 'received', occurredOn: '2026-11-30', party: 'bureau', summary: 'Abrieron una investigación.' }, cookie)).json().dispute;
+    expect(v.waiting).toBeNull();
+
+    v = (await request('POST', `${d.base}/${d.id}/outcome`, { outcome: 'corrected', occurredOn: '2026-11-30', summary: 'Retiraron el préstamo del reporte.' }, cookie)).json().dispute;
+    expect(v).toMatchObject({ status: 'closed', outcome: { outcome: 'corrected', on: '2026-11-30' } });
+    expect(v.events.map((e) => e.kind)).toEqual(['opened', 'sent', 'evidence', 'received', 'outcome']);
+    // Settled: only notes from here on.
+    expect((await step(d, { kind: 'sent', occurredOn: '2026-11-30', party: 'lender', summary: 'Otra carta.' }, cookie)).json().error.code).toBe('dispute_closed');
+    expect((await step(d, { kind: 'note', occurredOn: '2026-11-30', summary: 'Pedir el reporte de nuevo en enero.' }, cookie)).statusCode).toBe(201);
+  });
+
+  it('each step is dated sensibly, carries the right fields, and is never rewritten', async () => {
+    const d = await disputed();
+    expect((await step(d, { kind: 'note', occurredOn: '2026-11-20', summary: 'x' })).json().error.code).toBe('date_future');
+    expect((await step(d, { kind: 'note', occurredOn: '2026-11-01', summary: 'x' })).json().error.code).toBe('before_opening');
+    expect((await step(d, { kind: 'note', occurredOn: '2026-11-14', summary: 'x', expectedBy: '2026-11-30' })).json().error.code).toBe('expected_only_when_sent');
+    expect((await step(d, { kind: 'sent', occurredOn: '2026-11-14', summary: 'x', expectedBy: '2026-11-10' })).json().error.code).toBe('expected_before_sent');
+    expect((await step(d, { kind: 'outcome', occurredOn: '2026-11-14', summary: 'x' })).statusCode).toBe(400);
+    const bad = await t.app.inject({ method: 'POST', url: `${d.base}/${d.id}/evidence`, payload: Buffer.from('not a pdf'), headers: { cookie: `${SESSION_COOKIE}=${d.cookie}`, 'content-type': 'application/pdf', 'x-occurred-on': '2026-11-14' } });
+    expect(bad.statusCode).toBe(415);
+    await expect(t.db.execute(sql`update credit_dispute_events set summary = 'otra cosa' where dispute_id = ${d.id}`)).rejects.toThrow();
+    await expect(t.db.execute(sql`delete from credit_dispute_events where dispute_id = ${d.id}`)).rejects.toThrow();
+  });
+
+  it('a dispute outlives the recorded report it came from — its lender kept when the report is deleted at retention', async () => {
+    const d = await disputed();
+    await request('DELETE', `/v1/spaces/${d.personal}/credit/${d.record}`, undefined, d.cookie);
+    const [v] = (await request('GET', d.base, undefined, d.cookie)).json().disputes as Dispute[];
+    expect(v).toMatchObject({ recordId: null, lender: 'Cooperativa La Unión', status: 'open' });
+  });
+
+  it('personal only, and someone else’s report cannot be disputed here', async () => {
+    const a = await ana();
+    const casa: string = (await request('POST', '/v1/spaces', { kind: 'household', name: 'Casa' }, a.cookie)).json().space.id;
+    const body = { lender: 'X', claimKind: 'other', claim: 'Algo está mal.', openedOn: '2026-11-14' };
+    expect((await request('POST', `/v1/spaces/${casa}/credit/disputes`, body, a.cookie)).json().error.code).toBe('personal_space_only');
+    const luis = await signedIn('luis@example.com');
+    const luisPersonal: string = (await request('GET', '/v1/spaces', undefined, luis)).json().spaces[0].id;
+    const lrec: string = (await request('POST', `/v1/spaces/${luisPersonal}/credit`, report, luis)).json().record.id;
+    expect((await request('POST', `/v1/spaces/${a.personal}/credit/disputes`, { ...body, recordId: lrec }, a.cookie)).json().error.code).toBe('credit_record_not_found');
+    expect((await request('GET', `/v1/spaces/${a.personal}/credit/disputes`, undefined, luis)).statusCode).toBe(403);
+  });
+});

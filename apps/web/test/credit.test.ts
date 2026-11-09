@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { CREDIT_BUREAUS, CREDIT_ITEM_KINDS, CREDIT_ITEM_STATUSES, FORBIDDEN_CREDIT_TERMS, LOCALES } from '@ufe/shared';
+import { CREDIT_BUREAUS, CREDIT_ITEM_KINDS, CREDIT_ITEM_STATUSES, DISPUTE_CLAIMS, DISPUTE_EVENT_KINDS, DISPUTE_OUTCOMES, DISPUTE_PARTIES, FORBIDDEN_CREDIT_TERMS, LOCALES } from '@ufe/shared';
+import { DISPUTE_ERRORS } from '@/lib/credit';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '@/lib/i18n';
 import { NAV } from '@/lib/nav';
@@ -46,5 +47,20 @@ describe('US-112 credit: recorded, explained, never scored', () => {
     const item = NAV.flatMap((g) => g.items).find((i) => i.key === 'credit')!;
     expect(item.when!({ id: 'x', kind: 'personal', role: 'owner' } as never)).toBe(true);
     expect(item.when!({ id: 'x', kind: 'household', role: 'owner' } as never)).toBe(false);
+  });
+});
+
+describe('US-113 disputes as timelines', () => {
+  it('FR-256: every claim, step, party and outcome has its words in every language — and silence is named', () => {
+    for (const locale of LOCALES) {
+      const d = MESSAGES[locale].credit.disputes;
+      expect(Object.keys(d.claims)).toEqual([...DISPUTE_CLAIMS]);
+      expect(Object.keys(d.kinds)).toEqual([...DISPUTE_EVENT_KINDS]);
+      expect(Object.keys(d.parties)).toEqual([...DISPUTE_PARTIES]);
+      expect(Object.keys(d.outcomes)).toEqual([...DISPUTE_OUTCOMES]);
+      for (const k of DISPUTE_ERRORS) expect(d.errors[k].length).toBeGreaterThan(10);
+      expect(d.overdue).toContain('{until}');
+      expect(d.waitingUntil).toContain('{until}');
+    }
   });
 });

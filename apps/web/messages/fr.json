@@ -3803,6 +3803,88 @@
         "amount": "Vérifiez les montants : nombres positifs uniquement.",
         "generic": "Impossible d’enregistrer. Vérifiez les données et réessayez."
       }
+    },
+    "disputes": {
+      "title": "Réclamations",
+      "lead": "Si quelque chose est faux dans votre rapport, contestez-le et notez chaque étape : ce que vous avez envoyé, la réponse, et l’issue. Ainsi une correction se suit au lieu de s’espérer.",
+      "none": "Vous n’avez aucune réclamation.",
+      "claims": {
+        "not_mine": "Pas à moi",
+        "wrong_balance": "Solde erroné",
+        "wrong_status": "Statut erroné",
+        "already_paid": "Déjà payé",
+        "duplicate": "Figure deux fois",
+        "other": "Autre chose"
+      },
+      "kinds": {
+        "opened": "Vous avez ouvert la réclamation",
+        "sent": "Envoyé",
+        "received": "Reçu",
+        "evidence": "Preuve",
+        "note": "Note",
+        "outcome": "Issue"
+      },
+      "parties": {
+        "me": "Moi",
+        "bureau": "L’organisme du rapport",
+        "lender": "Le prêteur qui l’a déclaré",
+        "other": "Autre"
+      },
+      "outcomes": {
+        "corrected": "Corrigé",
+        "partly_corrected": "Corrigé en partie",
+        "rejected": "Rejeté",
+        "withdrawn": "Retiré par moi"
+      },
+      "status": {
+        "open": "Ouverte",
+        "closed": "Close"
+      },
+      "about": "{lender} · {claim}",
+      "openedOn": "Ouverte le {date}",
+      "closedOn": "{outcome} le {date}",
+      "waiting": "En attente de réponse depuis le {date}",
+      "waitingUntil": "En attente de réponse depuis le {date} ; elle devrait arriver avant le {until}.",
+      "overdue": "Pas de réponse : le {until} est passé. Pensez à écrire ou appeler de nouveau.",
+      "expectedBy": "réponse attendue avant le {date}",
+      "withParty": "avec {party}",
+      "file": "Voir le fichier",
+      "open": {
+        "title": "Ouvrir une réclamation",
+        "fromRecord": "Quel rapport ?",
+        "noRecord": "Aucun en particulier",
+        "lender": "Prêteur du compte",
+        "claimKind": "Qu’est-ce qui est faux ?",
+        "claim": "Expliquez-le avec vos mots",
+        "openedOn": "Date",
+        "submit": "Ouvrir la réclamation",
+        "saving": "Ouverture…"
+      },
+      "add": {
+        "title": "Ajouter une étape",
+        "kind": "Que s’est-il passé ?",
+        "occurredOn": "Date",
+        "party": "Avec qui ?",
+        "summary": "Ce que ça dit",
+        "expectedBy": "Quand attendez-vous une réponse ? (facultatif)",
+        "submit": "Ajouter à l’historique",
+        "evidence": "Téléverser une preuve (photo ou PDF)",
+        "evidenceSummary": "Ce que c’est (facultatif)",
+        "upload": "Téléverser",
+        "close": "Noter l’issue",
+        "outcome": "Issue",
+        "closeSubmit": "Clore avec cette issue",
+        "saving": "Enregistrement…"
+      },
+      "errors": {
+        "date_future": "Cette date est après aujourd’hui.",
+        "before_opening": "C’est arrivé avant l’ouverture de la réclamation.",
+        "expected_before_sent": "Une réponse ne peut être attendue avant l’envoi.",
+        "dispute_closed": "Cette réclamation a son issue : vous ne pouvez ajouter que des notes.",
+        "unsupported_type": "La preuve doit être une photo (JPEG, PNG, WebP, HEIC) ou un PDF.",
+        "too_large": "Le fichier peut peser jusqu’à 5 Mo.",
+        "generic": "Impossible d’enregistrer. Réessayez."
+      }
     }
   }
 }

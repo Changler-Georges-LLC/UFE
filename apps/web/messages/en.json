@@ -3803,6 +3803,88 @@
         "amount": "Check the amounts: positive numbers only.",
         "generic": "Could not save. Check the details and try again."
       }
+    },
+    "disputes": {
+      "title": "Disputes",
+      "lead": "If something in your report is wrong, dispute it and record each step: what you sent, what came back, and how it ended. That way a correction is tracked, not hoped for.",
+      "none": "You have no disputes.",
+      "claims": {
+        "not_mine": "Not mine",
+        "wrong_balance": "Wrong balance",
+        "wrong_status": "Wrong status",
+        "already_paid": "Already paid",
+        "duplicate": "Listed twice",
+        "other": "Something else"
+      },
+      "kinds": {
+        "opened": "You opened the dispute",
+        "sent": "Sent",
+        "received": "Received",
+        "evidence": "Evidence",
+        "note": "Note",
+        "outcome": "Outcome"
+      },
+      "parties": {
+        "me": "Me",
+        "bureau": "The reporting bureau",
+        "lender": "The lender that reported it",
+        "other": "Other"
+      },
+      "outcomes": {
+        "corrected": "Corrected",
+        "partly_corrected": "Partly corrected",
+        "rejected": "Rejected",
+        "withdrawn": "Withdrawn by me"
+      },
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "about": "{lender} · {claim}",
+      "openedOn": "Opened on {date}",
+      "closedOn": "{outcome} on {date}",
+      "waiting": "Waiting for a reply since {date}",
+      "waitingUntil": "Waiting for a reply since {date}; it should arrive by {until}.",
+      "overdue": "No reply: {until} has passed. Consider writing or calling again.",
+      "expectedBy": "reply expected by {date}",
+      "withParty": "with {party}",
+      "file": "See file",
+      "open": {
+        "title": "Open a dispute",
+        "fromRecord": "Which report?",
+        "noRecord": "None in particular",
+        "lender": "The account's lender",
+        "claimKind": "What is wrong?",
+        "claim": "Explain it in your words",
+        "openedOn": "Date",
+        "submit": "Open the dispute",
+        "saving": "Opening…"
+      },
+      "add": {
+        "title": "Add a step",
+        "kind": "What happened?",
+        "occurredOn": "Date",
+        "party": "With whom?",
+        "summary": "What it says",
+        "expectedBy": "When do you expect a reply? (optional)",
+        "submit": "Add to the timeline",
+        "evidence": "Upload evidence (photo or PDF)",
+        "evidenceSummary": "What it is (optional)",
+        "upload": "Upload",
+        "close": "Record the outcome",
+        "outcome": "Outcome",
+        "closeSubmit": "Close with this outcome",
+        "saving": "Saving…"
+      },
+      "errors": {
+        "date_future": "That date is after today.",
+        "before_opening": "That happened before the dispute was opened.",
+        "expected_before_sent": "A reply cannot be expected before it was sent.",
+        "dispute_closed": "This dispute has its outcome: you can only add notes.",
+        "unsupported_type": "Evidence must be a photo (JPEG, PNG, WebP, HEIC) or a PDF.",
+        "too_large": "The file can be up to 5 MB.",
+        "generic": "Could not save. Try again."
+      }
     }
   }
 }
