@@ -1,13 +1,13 @@
 'use client';
 
-import type { Locale } from '@ufe/shared';
+import { type Locale, OTHER_INSTITUTION } from '@ufe/shared';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
 import { format, type Messages } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
 import { formatMinor } from '@/lib/money';
-import { type BatchView, type FilePreview, MAPPED_COLUMNS, type Mapping } from '@/lib/notebook';
+import { type BatchView, type FilePreview, type Institution, MAPPED_COLUMNS, type Mapping } from '@/lib/notebook';
 
 type M = Messages['fileImport'];
 
@@ -48,8 +48,10 @@ export function FileImporter({
   locale,
   m,
   names,
+  institutions,
 }: {
   spaceId: string;
+  institutions: Institution[];
   money: LedgerAccount[];
   currency: string;
   locale: Locale;
@@ -61,6 +63,8 @@ export function FileImporter({
   const [account, setAccount] = useState(money.find((a) => a.moneyKind === 'bank')?.id ?? money[0]?.id ?? '');
   const [csv, setCsv] = useState('');
   const [fileName, setFileName] = useState('');
+  // US-117: who issued the file. Empty: a spreadsheet of the person's own, read as it always was.
+  const [institution, setInstitution] = useState('');
   const [mapping, setMapping] = useState<Mapping | null>(null);
   const [preview, setPreview] = useState<FilePreview | null>(null);
   const [progress, setProgress] = useState<BatchView | null>(null);
@@ -77,6 +81,7 @@ export function FileImporter({
       moneyAccountId: account,
       csv,
       ...(fileName ? { fileName } : {}),
+      ...(institution ? { institution } : {}),
       ...(withMapping ? { mapping: withMapping } : {}),
     });
     setBusy(false);
@@ -91,7 +96,7 @@ export function FileImporter({
     setBusy(true);
     const res = await call<{ batch: BatchView }>(
       `/v1/spaces/${spaceId}/imports/file`,
-      { moneyAccountId: account, csv, ...(fileName ? { fileName } : {}), mapping },
+      { moneyAccountId: account, csv, ...(fileName ? { fileName } : {}), ...(institution ? { institution } : {}), mapping },
       key.current,
     );
     if (!res.ok) {
@@ -125,6 +130,29 @@ export function FileImporter({
         </div>
       </div>
       <div className="field">
+        <label htmlFor={`${id}-institution`}>{m.institution}</label>
+        <div className="input-row">
+          <select
+            id={`${id}-institution`}
+            value={institution}
+            onChange={(e) => {
+              setInstitution(e.target.value);
+              setPreview(null);
+              setMapping(null);
+            }}
+          >
+            <option value="">{m.institutionNone}</option>
+            {institutions.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.sample ? `${i.name} (${m.sampleTag})` : i.name}
+              </option>
+            ))}
+            <option value={OTHER_INSTITUTION}>{m.institutionOther}</option>
+          </select>
+        </div>
+        <span className="hint-text">{m.institutionHelp}</span>
+      </div>
+      <div className="field">
         <label htmlFor={`${id}-file`}>{m.file}</label>
         <input
           id={`${id}-file`}
@@ -150,8 +178,31 @@ export function FileImporter({
 
       {preview && mapping && (
         <>
+          {/* US-117 / FR-265: which template read the file, and which version of it. */}
+          {preview.template && (
+            <div className="notice notice-ok">
+              {format(m.templateRead, { name: preview.template.name, version: String(preview.template.version) })}
+              {preview.template.status === 'previous' && ` ${m.templatePrevious}`}
+            </div>
+          )}
+          {/* FR-266 / AC-26.2: no template reads it — why, and the two ways in that remain. */}
+          {preview.fallback && (
+            <div className="notice notice-info stack">
+              <p>{m.fallback[preview.fallback.reason]}</p>
+              <div className="confirm-actions">
+                <a href={`#${id}-mapping`} className="btn btn-ghost btn-small">
+                  {m.fallbackCsv}
+                </a>
+                <Link href="/cuaderno" className="btn btn-ghost btn-small">
+                  {m.manual}
+                </Link>
+              </div>
+            </div>
+          )}
+          {/* FR-268: what the import will record about how sure the reading was. */}
+          {preview.confidence && <p className="hint-text">{format(m.confidenceLabel, { confidence: m.confidence[preview.confidence] })}</p>}
           {/* US-061: the person confirms what each column holds before anything is read for real. */}
-          <h3>{m.mappingTitle}</h3>
+          <h3 id={`${id}-mapping`}>{m.mappingTitle}</h3>
           <p className="hint-text">{m.mappingHelp}</p>
           <div className="mapping-grid">
             {MAPPED_COLUMNS.map((c) => (

@@ -2789,7 +2789,33 @@
       "mapping_invalid": "Una columna elegida no está en el archivo.",
       "mapping_incomplete": "Elige la fecha, la descripción y el monto.",
       "generic": "No se pudo continuar. Intenta de nuevo."
-    }
+    },
+    "institution": "¿De dónde es el archivo?",
+    "institutionHelp": "Si UFE conoce el formato de tu banco, lo lee solo. Si no, igual puedes importarlo.",
+    "institutionNone": "Una hoja de cálculo mía",
+    "institutionOther": "Otro banco o cooperativa",
+    "sampleTag": "formato de prueba",
+    "templateRead": "Leído con el formato de {name}, versión {version}.",
+    "templatePrevious": "Es una versión anterior de su archivo; UFE la sigue leyendo.",
+    "confidenceLabel": "Confianza de la lectura: {confidence}",
+    "confidence": {
+      "typed": "escrito a mano",
+      "mapped": "columnas elegidas por ti",
+      "template_full": "formato reconocido, todas las líneas leídas",
+      "template_partial": "formato reconocido, algunas líneas sin leer"
+    },
+    "fallback": {
+      "unsupported_institution": "UFE todavía no conoce el formato de esta institución. No hace falta esperar: elige abajo qué hay en cada columna, o registra los movimientos a mano.",
+      "format_not_recognised": "Este archivo no coincide con ninguna versión conocida del formato de esta institución; quizás lo cambió. Elige abajo qué hay en cada columna, o registra los movimientos a mano."
+    },
+    "fallbackCsv": "Elegir las columnas",
+    "historyTitle": "Importaciones anteriores",
+    "historyRow": "{name} · {date}",
+    "historyRead": "Leído con: {template}",
+    "historyTemplate": "{name}, versión {version}",
+    "historySpreadsheet": "tus columnas",
+    "historyNotebook": "el cuaderno",
+    "historyCounts": "{written} escritas · {already} ya estaban · {unreadable} sin leer"
   },
   "entryPage": {
     "title": "Asiento",

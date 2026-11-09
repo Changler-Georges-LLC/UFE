@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -2579,7 +2579,7 @@ export const onboardingProgress = pgTable(
 );
 export type OnboardingProgress = typeof onboardingProgress.$inferSelect;
 
-export const IMPORT_SOURCES = ['notebook', 'spreadsheet'] as const;
+export const IMPORT_SOURCES = ['notebook', 'spreadsheet', 'statement'] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
 
 /**
@@ -2595,8 +2595,8 @@ export const importBatches = pgTable(
       .references(() => spaces.id),
     source: text('source').$type<ImportSource>().notNull(),
     templateVersion: text('template_version').notNull(),
-    /** `typed`: a person entered each field, nothing was guessed. */
-    parseConfidence: text('parse_confidence').notNull(),
+    /** FR-268: how sure the reading was — see PARSE_CONFIDENCES. `typed`: a person entered each field, nothing was guessed. */
+    parseConfidence: text('parse_confidence').$type<ParseConfidence>().notNull(),
     moneyAccountId: uuid('money_account_id').references(() => accounts.id),
     /** US-061 / FR-128: a large file is written in chunks; `running` until every confirmed row is done. */
     status: text('status').$type<'running' | 'completed'>().notNull().default('completed'),
@@ -2619,7 +2619,10 @@ export const importBatches = pgTable(
   },
   (t) => [
     uniqueIndex('import_batches_idempotency_key').on(t.spaceId, t.idempotencyKey),
-    check('import_batches_source_known', sql`${t.source} in ('notebook', 'spreadsheet')`),
+    check('import_batches_source_known', sql`${t.source} in ('notebook', 'spreadsheet', 'statement')`),
+    check('import_batches_confidence_known', sql`${t.parseConfidence} in ('typed', 'mapped', 'template_full', 'template_partial')`),
+    // US-117 / FR-265, FR-268: a statement is read by a registered template, and only a template's reading is a template's confidence.
+    check('import_batches_template_confidence', sql`(${t.source} = 'statement') = (${t.parseConfidence} in ('template_full', 'template_partial'))`),
     check('import_batches_status_known', sql`${t.status} in ('running', 'completed')`),
     check('import_batches_counts', sql`${t.writtenCount} + ${t.alreadyRecordedCount} <= ${t.rowCount}`),
     check('import_batches_completed_counts', sql`${t.status} <> 'completed' or ${t.writtenCount} + ${t.alreadyRecordedCount} = ${t.rowCount}`),
