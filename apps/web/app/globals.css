@@ -2709,3 +2709,19 @@ form[inert] {
 .pref-space .field {
   margin-bottom: 10px;
 }
+
+/* US-104: the consent notice — six plain statements, each under its own heading. */
+.consent-notice h3 {
+  margin: 18px 0 6px;
+  font-size: 15px;
+}
+.consent-notice h3:first-of-type {
+  margin-top: 0;
+}
+.consent-notice ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+.consent-notice .check-field {
+  margin: 18px 0 12px;
+}

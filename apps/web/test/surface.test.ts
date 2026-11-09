@@ -38,6 +38,7 @@ const NOT_IN_MENU: Record<string, string> = {
   '/libro/cuentas/nueva': 'from the ledger, beside the accounts',
   '/planes/pagar': 'from the price page and Ajustes',
   '/avisos': 'from the header, on every screen',
+  '/conexiones/nueva': 'the consent screen, reached from a provider on /conexiones',
 };
 
 describe('US-070 the web is the full surface', () => {

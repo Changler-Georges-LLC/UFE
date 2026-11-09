@@ -3163,7 +3163,8 @@
       "exportData": "Exporter mes données",
       "settings": "Réglages",
       "plans": "Plans et prix",
-      "guides": "Guides des démarches"
+      "guides": "Guides des démarches",
+      "connections": "Connexions"
     }
   },
   "settings": {
@@ -3526,5 +3527,82 @@
       "saved": "Enregistré.",
       "error": "Impossible d’enregistrer. Réessayez."
     }
+  },
+  "connections": {
+    "back": "← Accueil",
+    "title": "Connexions",
+    "lead": "Ce que cet espace laisse lire aux banques et autres fournisseurs : quoi, d’où et jusqu’à quand.",
+    "none": "Cet espace n’a aucune connexion.",
+    "noProviders": "Aucun fournisseur n’est encore disponible.",
+    "connect": "Connecter {provider}",
+    "onlyManagers": "Seuls ceux qui gèrent cet espace peuvent le connecter.",
+    "testMode": "Test",
+    "scopesLabel": "Lit",
+    "until": "Jusqu’au {date}",
+    "consentedBy": "Accepté par {email} le {date}",
+    "notice": "Avis {version}",
+    "status": {
+      "active": "Active",
+      "suspended": "Suspendue",
+      "revoked": "Déconnectée",
+      "expired": "Expirée"
+    },
+    "events": {
+      "consented": "A accepté",
+      "revoked": "A déconnecté",
+      "suspended": "Suspendue",
+      "reconsented": "A accepté de nouveau"
+    },
+    "scopes": {
+      "accounts": {
+        "reads": "Vos comptes à la banque : nom, type et 4 derniers chiffres",
+        "stores": "Le nom, le type et les 4 derniers chiffres de chaque compte"
+      },
+      "balances": {
+        "reads": "Le solde de ces comptes",
+        "stores": "Chaque solde, avec l’heure de lecture"
+      },
+      "transactions": {
+        "reads": "Les opérations de ces comptes",
+        "stores": "Date, montant, libellé et référence de chaque opération — comme propositions, jamais passées seules"
+      },
+      "statements": {
+        "reads": "Les relevés mensuels",
+        "stores": "Le fichier de chaque relevé"
+      }
+    },
+    "consent": {
+      "back": "← Connexions",
+      "title": "Connecter {provider}",
+      "lead": "Avant d’accepter, lisez ce que demande cette connexion. Rien d’autre que ce que vous cochez n’est lu.",
+      "chooseScopes": "Que peut-elle lire ?",
+      "chooseScopesHint": "Cochez au moins un élément.",
+      "months": "Pour combien de temps ?",
+      "monthsOption": "{n} mois",
+      "monthsOne": "1 mois",
+      "monthsDefault": "{n} mois (l’habituel)",
+      "who": "Qui demande",
+      "whoText": "UFE, pour {space}, en lisant chez {provider}.",
+      "testModeText": "C’est une banque de test : elle ne lit aucun compte réel.",
+      "what": "Ce qui est lu",
+      "how": "À quelle fréquence",
+      "daily": "Une fois par jour, jusqu’au {date}.",
+      "stored": "Ce qui est conservé",
+      "storedAfter": "C’est conservé dans {space}. Si vous déconnectez, ce qui est déjà arrivé reste dans vos registres et votre export, marqué comme venant de {provider}.",
+      "sees": "Qui le voit",
+      "seesLead": "Les personnes de cet espace qui peuvent voir ses livres :",
+      "stop": "Comment l’arrêter",
+      "stopText": "Déconnectez en une étape depuis Connexions, quand vous voulez. La déconnexion efface l’autorisation sur-le-champ et plus rien n’est lu. Sans action de votre part, elle prend fin le {date}.",
+      "version": "Version de l’avis : {version}",
+      "accept": "J’ai lu cet avis et j’accepte",
+      "submit": "Connecter",
+      "submitting": "Connexion…",
+      "errors": {
+        "notice_changed": "L’avis a changé pendant votre lecture. Relisez-le avant d’accepter.",
+        "forbidden": "Seuls ceux qui gèrent cet espace peuvent le connecter.",
+        "generic": "Connexion impossible. Réessayez."
+      }
+    },
+    "providersTitle": "Connecter un fournisseur"
   }
 }

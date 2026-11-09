@@ -3163,7 +3163,8 @@
       "exportData": "Exportar mis datos",
       "settings": "Ajustes",
       "plans": "Planes y precios",
-      "guides": "Guías de trámites"
+      "guides": "Guías de trámites",
+      "connections": "Conexiones"
     }
   },
   "settings": {
@@ -3526,5 +3527,82 @@
       "saved": "Guardado.",
       "error": "No se pudo guardar. Intenta de nuevo."
     }
+  },
+  "connections": {
+    "back": "← Inicio",
+    "title": "Conexiones",
+    "lead": "Lo que este espacio deja leer a bancos y otros proveedores: qué, de dónde y hasta cuándo.",
+    "none": "Este espacio no tiene conexiones.",
+    "noProviders": "Todavía no hay proveedores disponibles para conectar.",
+    "connect": "Conectar con {provider}",
+    "onlyManagers": "Solo quien administra este espacio puede conectarlo.",
+    "testMode": "De prueba",
+    "scopesLabel": "Lee",
+    "until": "Hasta el {date}",
+    "consentedBy": "Aceptado por {email} el {date}",
+    "notice": "Aviso {version}",
+    "status": {
+      "active": "Activa",
+      "suspended": "Suspendida",
+      "revoked": "Desconectada",
+      "expired": "Vencida"
+    },
+    "events": {
+      "consented": "Aceptó",
+      "revoked": "Desconectó",
+      "suspended": "Suspendida",
+      "reconsented": "Volvió a aceptar"
+    },
+    "scopes": {
+      "accounts": {
+        "reads": "Tus cuentas en el banco: nombre, tipo y los últimos 4 dígitos",
+        "stores": "El nombre, el tipo y los últimos 4 dígitos de cada cuenta"
+      },
+      "balances": {
+        "reads": "El saldo de esas cuentas",
+        "stores": "Cada saldo, con la hora en que se leyó"
+      },
+      "transactions": {
+        "reads": "Los movimientos de esas cuentas",
+        "stores": "Fecha, monto, descripción y referencia de cada movimiento — como propuestas, nunca asentadas solas"
+      },
+      "statements": {
+        "reads": "Los estados de cuenta mensuales",
+        "stores": "El archivo de cada estado de cuenta"
+      }
+    },
+    "consent": {
+      "back": "← Conexiones",
+      "title": "Conectar con {provider}",
+      "lead": "Antes de aceptar, lee qué pide esta conexión. Nada fuera de lo que marques se lee.",
+      "chooseScopes": "¿Qué puede leer?",
+      "chooseScopesHint": "Marca al menos una cosa.",
+      "months": "¿Por cuánto tiempo?",
+      "monthsOption": "{n} meses",
+      "monthsOne": "1 mes",
+      "monthsDefault": "{n} meses (lo normal)",
+      "who": "Quién lo pide",
+      "whoText": "UFE, para {space}, leyendo de {provider}.",
+      "testModeText": "Es un banco de prueba: no lee cuentas reales.",
+      "what": "Qué se lee",
+      "how": "Con qué frecuencia",
+      "daily": "Una vez al día, hasta el {date}.",
+      "stored": "Qué se guarda",
+      "storedAfter": "Se guarda en {space}. Si desconectas, lo que ya llegó se queda en tus registros y en tu exportación, marcado como traído de {provider}.",
+      "sees": "Quién lo ve",
+      "seesLead": "Las personas de este espacio que pueden ver sus libros:",
+      "stop": "Cómo detenerlo",
+      "stopText": "Desconecta en un solo paso desde Conexiones, cuando quieras. Al desconectar, el permiso se borra en ese momento y no se lee nada más. Si no haces nada, termina el {date}.",
+      "version": "Versión del aviso: {version}",
+      "accept": "Leí este aviso y acepto",
+      "submit": "Conectar",
+      "submitting": "Conectando…",
+      "errors": {
+        "notice_changed": "El aviso cambió mientras lo leías. Léelo de nuevo antes de aceptar.",
+        "forbidden": "Solo quien administra este espacio puede conectarlo.",
+        "generic": "No se pudo conectar. Intenta de nuevo."
+      }
+    },
+    "providersTitle": "Conectar un proveedor"
   }
 }

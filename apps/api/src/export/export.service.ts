@@ -10,7 +10,7 @@ import { minorToDecimal, safeText } from '../ledger/csv';
 import { SpacesService } from '../spaces/spaces.service';
 
 /** Never exported: who can sign in and how is not data about money, and is no one else's business. */
-const NEVER = new Set(['users', 'sessions', 'auth_attempts', 'email_verification_tokens', 'password_reset_tokens', 'spaces']);
+const NEVER = new Set(['users', 'sessions', 'auth_attempts', 'email_verification_tokens', 'password_reset_tokens', 'spaces', 'connection_credentials']);
 /** Columns that hold a secret wherever they appear. */
 const SECRET = /token|password/i;
 
