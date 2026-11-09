@@ -21,6 +21,8 @@ export const ACTIONS = [
   'space.delete',
   // US-075: paying for a space's plan is its owner's decision.
   'space.billing',
+  // US-104 / FR-227: letting an outside provider read into a space is for those who run it.
+  'space.connections',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -38,6 +40,7 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'audit.read',
     'space.delete',
     'space.billing',
+    'space.connections',
   ],
   administrator: [
     'space.read',
@@ -48,6 +51,7 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'ledger.post',
     'ledger.accounts',
     'period.close',
+    'space.connections',
   ],
   contributor: ['space.read', 'ledger.read', 'ledger.post'],
   viewer: ['space.read', 'ledger.read'],

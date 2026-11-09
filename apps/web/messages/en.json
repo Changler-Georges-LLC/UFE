@@ -3163,7 +3163,8 @@
       "exportData": "Export my data",
       "settings": "Settings",
       "plans": "Plans and prices",
-      "guides": "Procedure guides"
+      "guides": "Procedure guides",
+      "connections": "Connections"
     }
   },
   "settings": {
@@ -3526,5 +3527,82 @@
       "saved": "Saved.",
       "error": "Could not save. Try again."
     }
+  },
+  "connections": {
+    "back": "← Home",
+    "title": "Connections",
+    "lead": "What this space lets banks and other providers read: what, from where, and until when.",
+    "none": "This space has no connections.",
+    "noProviders": "No providers are available to connect yet.",
+    "connect": "Connect {provider}",
+    "onlyManagers": "Only those who run this space can connect it.",
+    "testMode": "Test",
+    "scopesLabel": "Reads",
+    "until": "Until {date}",
+    "consentedBy": "Agreed by {email} on {date}",
+    "notice": "Notice {version}",
+    "status": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "revoked": "Disconnected",
+      "expired": "Expired"
+    },
+    "events": {
+      "consented": "Agreed",
+      "revoked": "Disconnected",
+      "suspended": "Suspended",
+      "reconsented": "Agreed again"
+    },
+    "scopes": {
+      "accounts": {
+        "reads": "Your accounts at the bank: name, type and last 4 digits",
+        "stores": "The name, type and last 4 digits of each account"
+      },
+      "balances": {
+        "reads": "The balance of those accounts",
+        "stores": "Each balance, with the time it was read"
+      },
+      "transactions": {
+        "reads": "The transactions on those accounts",
+        "stores": "Date, amount, description and reference of each transaction — as proposals, never posted on their own"
+      },
+      "statements": {
+        "reads": "The monthly statements",
+        "stores": "The file of each statement"
+      }
+    },
+    "consent": {
+      "back": "← Connections",
+      "title": "Connect {provider}",
+      "lead": "Before you agree, read what this connection asks for. Nothing beyond what you tick is read.",
+      "chooseScopes": "What may it read?",
+      "chooseScopesHint": "Tick at least one.",
+      "months": "For how long?",
+      "monthsOption": "{n} months",
+      "monthsOne": "1 month",
+      "monthsDefault": "{n} months (the usual)",
+      "who": "Who asks",
+      "whoText": "UFE, for {space}, reading from {provider}.",
+      "testModeText": "This is a test bank: it reads no real accounts.",
+      "what": "What is read",
+      "how": "How often",
+      "daily": "Once a day, until {date}.",
+      "stored": "What is kept",
+      "storedAfter": "It is kept in {space}. If you disconnect, what already arrived stays in your records and your export, marked as brought from {provider}.",
+      "sees": "Who sees it",
+      "seesLead": "The people of this space who can see its books:",
+      "stop": "How to stop it",
+      "stopText": "Disconnect in one step from Connections, whenever you like. Disconnecting erases the permission at that moment and nothing more is read. If you do nothing, it ends on {date}.",
+      "version": "Notice version: {version}",
+      "accept": "I have read this notice and agree",
+      "submit": "Connect",
+      "submitting": "Connecting…",
+      "errors": {
+        "notice_changed": "The notice changed while you were reading it. Read it again before agreeing.",
+        "forbidden": "Only those who run this space can connect it.",
+        "generic": "Could not connect. Try again."
+      }
+    },
+    "providersTitle": "Connect a provider"
   }
 }

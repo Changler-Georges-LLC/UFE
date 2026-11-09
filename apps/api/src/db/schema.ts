@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3099,3 +3099,74 @@ export const notificationPreferences = pgTable(
     check('notification_preferences_plan_on', sql`not (${t.category} = 'plan' and ${t.mode} = 'off')`),
   ],
 );
+
+/**
+ * E22 / US-104 / FR-227–FR-230, FR-233: a connection to an outside provider — for one space only, with
+ * the scopes the person named, the notice they were shown, and an end date. `expired` is read from
+ * `expires_at`, never stored.
+ */
+export const connections = pgTable(
+  'connections',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    provider: text('provider').notNull(),
+    scopes: jsonb('scopes').$type<ConnectionScope[]>().notNull(),
+    status: text('status').$type<'active' | 'suspended' | 'revoked'>().notNull(),
+    /** FR-228: what was shown when the person said yes. */
+    noticeVersion: text('notice_version').notNull(),
+    consentedBy: uuid('consented_by')
+      .notNull()
+      .references(() => users.id),
+    consentedAt: timestamptz('consented_at').notNull(),
+    months: integer('months').notNull(),
+    expiresAt: timestamptz('expires_at').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('connections_space_idx').on(t.spaceId, t.createdAt),
+    check('connections_status_known', sql`${t.status} in ('active', 'suspended', 'revoked')`),
+    // AC-22.1, in the database too: never without a scope.
+    check('connections_scoped', sql`jsonb_typeof(${t.scopes}) = 'array' and jsonb_array_length(${t.scopes}) > 0`),
+    check('connections_months_known', sql`${t.months} in (1, 3, 6, 12)`),
+    check('connections_expiry_after_consent', sql`${t.expiresAt} > ${t.consentedAt}`),
+  ],
+);
+
+/** FR-234: every connection event, with who did it, the notice in force, and when. Never rewritten. */
+export const connectionEvents = pgTable(
+  'connection_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => connections.id),
+    kind: text('kind').$type<ConnectionEventKind>().notNull(),
+    actor: text('actor').$type<ConnectionActor>().notNull(),
+    actorUserId: uuid('actor_user_id').references(() => users.id),
+    noticeVersion: text('notice_version').notNull(),
+    reason: text('reason'),
+    at: timestamptz('at').notNull(),
+  },
+  (t) => [
+    index('connection_events_connection_idx').on(t.connectionId, t.at),
+    check('connection_events_kind_known', sql`${t.kind} in ('consented', 'revoked', 'suspended', 'reconsented')`),
+    check('connection_events_actor_known', sql`${t.actor} in ('user', 'provider', 'platform')`),
+    check('connection_events_user_acts_as_user', sql`(${t.actor} = 'user') = (${t.actorUserId} is not null)`),
+  ],
+);
+
+/**
+ * The provider's grant for a connection. Kept apart from the connection so that ending access is one
+ * delete (FR-231, US-105), and never exported, restored or shown.
+ */
+export const connectionCredentials = pgTable('connection_credentials', {
+  connectionId: uuid('connection_id')
+    .primaryKey()
+    .references(() => connections.id),
+  grant: text('grant').notNull(),
+  createdAt: timestamptz('created_at').notNull(),
+});

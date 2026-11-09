@@ -1,4 +1,5 @@
-import { DELIVERY_MODES, NOTIFICATION_CATEGORIES, categoriesFor } from '@ufe/shared';
+import { CONNECTION_SCOPES, CONNECTION_STATUSES, DELIVERY_MODES, NOTIFICATION_CATEGORIES, categoriesFor } from '@ufe/shared';
+import { CONSENT_ERRORS } from '@/lib/connections';
 import { CADENCES, CAPABILITIES, CAPABILITY_KINDS, type Capability, DENOMINATIONS, DISCLOSURES, PAYMENT_METHODS, denominationTotal, LOCALES, NEVER_GATED, PLANS, RETAINED_AFTER_DELETION } from '@ufe/shared';
 import { NAV } from '@/lib/nav';
 import { PAGE_CAPABILITY, previewOn } from '@/lib/plans';
@@ -1171,5 +1172,23 @@ describe('US-084 choosing which notices come', () => {
   it('a personal space has no one to join it — so no such choice there', () => {
     expect(categoriesFor('personal')).not.toContain('members');
     expect(categoriesFor('household')).toContain('members');
+  });
+});
+
+describe('US-104 the consent screen', () => {
+  it('FR-229: for every scope, what is read and what is kept — and every heading — in every language', () => {
+    for (const locale of LOCALES) {
+      const t = MESSAGES[locale].connections;
+      expect(Object.keys(t.scopes)).toEqual([...CONNECTION_SCOPES]);
+      for (const s of CONNECTION_SCOPES) {
+        expect(t.scopes[s].reads.length, `${locale} ${s}`).toBeGreaterThan(10);
+        expect(t.scopes[s].stores.length, `${locale} ${s}`).toBeGreaterThan(10);
+      }
+      expect(Object.keys(t.status)).toEqual([...CONNECTION_STATUSES]);
+      for (const k of CONSENT_ERRORS) expect(t.consent.errors[k].length).toBeGreaterThan(10);
+      // Who asks, what is read, how often, what is kept, who sees it, how to stop.
+      for (const h of [t.consent.who, t.consent.what, t.consent.how, t.consent.stored, t.consent.sees, t.consent.stop]) expect(h.length).toBeGreaterThan(3);
+      expect(t.consent.stopText).toContain('{date}');
+    }
   });
 });
