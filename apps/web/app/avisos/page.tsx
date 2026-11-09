@@ -11,13 +11,16 @@ import { apiGet, getCurrentSession } from '@/lib/session.server';
  * US-083 / FR-170: every notification, across every space, newest first — each saying what changed and
  * what it asks, and opening onto the thing itself.
  */
-export default async function NoticesPage() {
+export default async function NoticesPage({ searchParams }: { searchParams: Promise<{ resumen?: string }> }) {
   const session = await getCurrentSession();
   if (!session) redirect('/entrar');
   const locale = await getLocale();
   const m = MESSAGES[locale];
   const t = m.notifications;
-  const res = await apiGet<{ notifications: Notification[]; unread: number }>('/v1/me/notifications');
+  // US-084: `?resumen=YYYY-MM-DD` is what one week's digest carried.
+  const { resumen } = await searchParams;
+  const week = resumen && /^\d{4}-\d{2}-\d{2}$/.test(resumen) ? resumen : null;
+  const res = await apiGet<{ notifications: Notification[]; unread: number }>(week ? `/v1/me/notifications?digest=${week}` : '/v1/me/notifications');
   const list = res.ok ? res.data.notifications : [];
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
@@ -26,7 +29,8 @@ export default async function NoticesPage() {
   const what = (n: Notification): { changed: string; asks: string } => {
     const d = n.details;
     const amount = d.amountMinor ? formatMinor(d.amountMinor, d.currency ?? 'DOP', locale) : '';
-    const when = d.when === 'late' ? t.when.late : d.when === 'today' ? t.when.today : format(t.when.soon, { date: day(d.date ?? '') });
+    // A digest has no date of its own.
+    const when = !d.date ? '' : d.when === 'late' ? t.when.late : d.when === 'today' ? t.when.today : format(t.when.soon, { date: day(d.date ?? '') });
     switch (n.kind) {
       case 'obligation_due':
         return { changed: format(t.kinds.obligation_due.changed, { label: d.label ?? '', amount, when }), asks: t.kinds.obligation_due.asks };
@@ -40,23 +44,34 @@ export default async function NoticesPage() {
         return { changed: format(t.kinds.charge_failed.changed, { amount }), asks: t.kinds.charge_failed.asks };
       case 'member_joined':
         return { changed: format(t.kinds.member_joined.changed, { email: d.email ?? '' }), asks: t.kinds.member_joined.asks };
+      case 'digest':
+        return { changed: format(t.kinds.digest.changed, { n: d.count ?? '0' }), asks: t.kinds.digest.asks };
     }
   };
 
   return (
     <div className="dash">
       <div className="page-head">
-        <Link href="/inicio" className="back-link">
-          {t.back}
+        <Link href={week ? '/avisos' : '/inicio'} className="back-link">
+          {week ? t.digest.back : t.back}
         </Link>
-        <h1>{t.title}</h1>
-        <p className="hint-text">{t.lead}</p>
+        <h1>{week ? format(t.digest.title, { date: day(week) }) : t.title}</h1>
+        <p className="hint-text">{week ? t.digest.lead : t.lead}</p>
+        <p>
+          <Link href="/ajustes#avisos-espacios">{t.choose}</Link>
+        </p>
       </div>
       <section className="card wide-card" aria-labelledby="notices-title">
-        <div className="card-head">
-          <h2 id="notices-title">{res.ok && res.data.unread > 0 ? format(t.unread, { n: String(res.data.unread) }) : t.allRead}</h2>
-          {res.ok && res.data.unread > 0 && <ReadAllButton label={t.readAll} />}
-        </div>
+        {week ? (
+          <h2 id="notices-title" className="visually-hidden">
+            {format(t.digest.title, { date: day(week) })}
+          </h2>
+        ) : (
+          <div className="card-head">
+            <h2 id="notices-title">{res.ok && res.data.unread > 0 ? format(t.unread, { n: String(res.data.unread) }) : t.allRead}</h2>
+            {res.ok && res.data.unread > 0 && <ReadAllButton label={t.readAll} />}
+          </div>
+        )}
         {list.length === 0 ? (
           <p className="hint-text">{t.empty}</p>
         ) : (
@@ -64,12 +79,12 @@ export default async function NoticesPage() {
             {list.map((n) => {
               const w = what(n);
               return (
-                <li key={n.id} className={`entry-row notice-row ${n.read ? 'is-read' : 'is-unread'}`}>
+                <li key={n.id} className={`entry-row notice-row ${n.read || n.delivery === 'digest' ? 'is-read' : 'is-unread'}`}>
                   <a href={`/avisos/abrir/${n.id}`} className="entry-main notice-link">
                     <span className="person-name">{w.changed}</span>
                     <span className="hint-text">{w.asks}</span>
                     <span className="hint-text">
-                      {[spaceLabel(n), moment(n.createdAt)].filter(Boolean).join(' · ')}
+                      {[spaceLabel(n), moment(n.createdAt), !week && n.delivery === 'digest' ? t.held : ''].filter(Boolean).join(' · ')}
                     </span>
                   </a>
                 </li>

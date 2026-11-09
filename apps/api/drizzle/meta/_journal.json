@@ -428,6 +428,13 @@
       "when": 1794181616486,
       "tag": "0060_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1794184633431,
+      "tag": "0061_notification_preferences",
+      "breakpoints": true
     }
   ]
 }

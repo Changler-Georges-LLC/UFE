@@ -1,3 +1,4 @@
+import { DELIVERY_MODES, NOTIFICATION_CATEGORIES, categoriesFor } from '@ufe/shared';
 import { CADENCES, CAPABILITIES, CAPABILITY_KINDS, type Capability, DENOMINATIONS, DISCLOSURES, PAYMENT_METHODS, denominationTotal, LOCALES, NEVER_GATED, PLANS, RETAINED_AFTER_DELETION } from '@ufe/shared';
 import { NAV } from '@/lib/nav';
 import { PAGE_CAPABILITY, previewOn } from '@/lib/plans';
@@ -1153,5 +1154,22 @@ describe('US-083 the notification centre', () => {
     expect(safeHref('https://evil.test/')).toBe('/avisos');
     expect(safeHref('//evil.test/')).toBe('/avisos');
     expect(safeHref('/\\evil.test')).toBe('/avisos');
+  });
+});
+
+describe('US-084 choosing which notices come', () => {
+  it('FR-171: names every category and every way of getting it, in every language', () => {
+    for (const locale of LOCALES) {
+      const p = MESSAGES[locale].notifications.prefs;
+      expect(Object.keys(p.categories)).toEqual([...NOTIFICATION_CATEGORIES]);
+      expect(Object.keys(p.modes)).toEqual([...DELIVERY_MODES]);
+      expect(MESSAGES[locale].notifications.digest.title).toContain('{date}');
+      expect(MESSAGES[locale].notifications.kinds.digest.changed).toContain('{n}');
+    }
+  });
+
+  it('a personal space has no one to join it — so no such choice there', () => {
+    expect(categoriesFor('personal')).not.toContain('members');
+    expect(categoriesFor('household')).toContain('members');
   });
 });

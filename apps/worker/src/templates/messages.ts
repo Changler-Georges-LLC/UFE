@@ -1,4 +1,4 @@
-import type { Locale, RetainedItem } from '@ufe/shared';
+import type { Locale, NotificationCategory, RetainedItem } from '@ufe/shared';
 
 /** Ends a sentence with one period, even when it already ends in an abbreviation such as "p. m.". */
 export function sentence(text: string): string {
@@ -73,6 +73,15 @@ export interface EmailMessages {
     intro: (space: string) => string;
     when: { soon: (date: string) => string; today: string; late: (date: string) => string };
     on: (target: string) => string;
+    button: string;
+    why: string;
+    stop: string;
+  };
+  digest: {
+    subject: (count: number) => string;
+    intro: (week: string) => string;
+    categories: Record<NotificationCategory, (n: number) => string>;
+    yours: string;
     button: string;
     why: string;
     stop: string;
@@ -152,7 +161,7 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       total: (amount) => `En total: ${amount}.`,
       button: 'Ver mis compromisos',
       why: 'Te escribimos porque tienes activados los avisos de pagos en UFE.',
-      stop: 'Puedes apagarlos desde tus compromisos:',
+      stop: 'Elige qué avisos recibes, por espacio, en tus ajustes:',
     },
     documentsExpiring: {
       subject: (count, space) => (count === 1 ? `1 documento vence pronto en ${space}` : `${count} documentos vencen pronto en ${space}`),
@@ -161,7 +170,21 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       on: (target) => `de «${target}»`,
       button: 'Ver mis documentos',
       why: 'Te escribimos porque tienes activados los avisos en UFE.',
-      stop: 'Puedes apagarlos desde tus compromisos:',
+      stop: 'Elige qué avisos recibes, por espacio, en tus ajustes:',
+    },
+    digest: {
+      subject: (count) => (count === 1 ? 'Tu resumen semanal: 1 aviso' : `Tu resumen semanal: ${count} avisos`),
+      intro: (week) => `Lo que guardamos para tu resumen desde antes del ${week}:`,
+      categories: {
+        due: (n) => (n === 1 ? '1 pago por vencer' : `${n} pagos por vencer`),
+        documents: (n) => (n === 1 ? '1 documento por vencer' : `${n} documentos por vencer`),
+        plan: (n) => (n === 1 ? '1 aviso de tu plan' : `${n} avisos de tu plan`),
+        members: (n) => (n === 1 ? '1 persona nueva' : `${n} personas nuevas`),
+      },
+      yours: 'Tuyo',
+      button: 'Ver mis avisos',
+      why: 'Te escribimos porque elegiste recibir estos avisos en un resumen semanal.',
+      stop: 'Elige qué avisos recibes, por espacio, en tus ajustes:',
     },
     invitation: {
       subject: (space) => `Te invitaron a ${space} en UFE`,
@@ -237,7 +260,7 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       total: (amount) => `In all: ${amount}.`,
       button: 'See my commitments',
       why: 'You are getting this because payment reminders are on in UFE.',
-      stop: 'You can turn them off from your commitments:',
+      stop: 'Choose which notices you get, per space, in your settings:',
     },
     documentsExpiring: {
       subject: (count, space) => (count === 1 ? `1 document expires soon in ${space}` : `${count} documents expire soon in ${space}`),
@@ -246,7 +269,21 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       on: (target) => `for "${target}"`,
       button: 'See my documents',
       why: 'You are getting this because reminders are on in UFE.',
-      stop: 'You can turn them off from your commitments:',
+      stop: 'Choose which notices you get, per space, in your settings:',
+    },
+    digest: {
+      subject: (count) => (count === 1 ? 'Your weekly digest: 1 notice' : `Your weekly digest: ${count} notices`),
+      intro: (week) => `What we held for your digest from before ${week}:`,
+      categories: {
+        due: (n) => (n === 1 ? '1 payment coming due' : `${n} payments coming due`),
+        documents: (n) => (n === 1 ? '1 document expiring' : `${n} documents expiring`),
+        plan: (n) => (n === 1 ? '1 notice about your plan' : `${n} notices about your plan`),
+        members: (n) => (n === 1 ? '1 new person' : `${n} new people`),
+      },
+      yours: 'Yours',
+      button: 'See my notices',
+      why: 'You are getting this because you chose a weekly digest for these notices.',
+      stop: 'Choose which notices you get, per space, in your settings:',
     },
     invitation: {
       subject: (space) => `You are invited to ${space} on UFE`,
@@ -321,7 +358,7 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       total: (amount) => `Au total : ${amount}.`,
       button: 'Voir mes engagements',
       why: 'Vous recevez ce message car les rappels de paiement sont activés dans UFE.',
-      stop: 'Vous pouvez les désactiver depuis vos engagements :',
+      stop: 'Choisissez vos avis, par espace, dans vos réglages :',
     },
     documentsExpiring: {
       subject: (count, space) => (count === 1 ? `1 document expire bientôt dans ${space}` : `${count} documents expirent bientôt dans ${space}`),
@@ -330,7 +367,21 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       on: (target) => `pour « ${target} »`,
       button: 'Voir mes documents',
       why: 'Vous recevez ce message car les rappels sont activés dans UFE.',
-      stop: 'Vous pouvez les désactiver depuis vos engagements :',
+      stop: 'Choisissez vos avis, par espace, dans vos réglages :',
+    },
+    digest: {
+      subject: (count) => (count === 1 ? 'Votre résumé hebdomadaire : 1 avis' : `Votre résumé hebdomadaire : ${count} avis`),
+      intro: (week) => `Ce que nous avons gardé pour votre résumé, d’avant le ${week} :`,
+      categories: {
+        due: (n) => (n === 1 ? '1 paiement à échéance' : `${n} paiements à échéance`),
+        documents: (n) => (n === 1 ? '1 document qui expire' : `${n} documents qui expirent`),
+        plan: (n) => (n === 1 ? '1 avis sur votre formule' : `${n} avis sur votre formule`),
+        members: (n) => (n === 1 ? '1 nouvelle personne' : `${n} nouvelles personnes`),
+      },
+      yours: 'À vous',
+      button: 'Voir mes avis',
+      why: 'Vous recevez ce message car vous avez choisi un résumé hebdomadaire pour ces avis.',
+      stop: 'Choisissez vos avis, par espace, dans vos réglages :',
     },
     invitation: {
       subject: (space) => `Vous êtes invité à ${space} sur UFE`,

@@ -1,3 +1,4 @@
+import type { NotificationCategory } from './notifications';
 import type { Locale } from './locale';
 
 /** BullMQ queue names shared by the API (producer) and the worker (consumer). */
@@ -121,4 +122,14 @@ export type EmailJob =
       deletedAt: string;
       retained: RetainedItem[];
       retentionYears: number;
+    }
+  | {
+      /** US-084 / FR-171: the week's held notices, in one email — counted per space and per category. */
+      kind: 'notifications-digest';
+      to: string;
+      locale: Locale;
+      weekOf: string;
+      groups: { spaceLabel: string; counts: Partial<Record<NotificationCategory, number>> }[];
+      url: string;
+      preferencesUrl: string;
     };

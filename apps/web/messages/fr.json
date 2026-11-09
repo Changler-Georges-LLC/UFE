@@ -3495,7 +3495,36 @@
       "member_joined": {
         "changed": "{email} a rejoint l'espace",
         "asks": "Vérifiez son rôle et les comptes partagés."
+      },
+      "digest": {
+        "changed": "Votre résumé hebdomadaire — avis : {n}",
+        "asks": "Ouvrez-le pour voir ce que nous avons gardé cette semaine."
       }
+    },
+    "choose": "Choisir les avis que je reçois",
+    "held": "Dans votre résumé hebdomadaire",
+    "digest": {
+      "title": "Résumé de la semaine du {date}",
+      "lead": "Ce que vous avez choisi de recevoir en résumé, gardé jusqu’au lundi.",
+      "back": "← Tous les avis"
+    },
+    "prefs": {
+      "title": "Les avis que vous recevez",
+      "help": "Pour chaque espace, choisissez ce que nous vous signalons : tout de suite, dans un résumé le lundi, ou rien. Cela vaut pour le centre d’avis et pour l’e-mail.",
+      "categories": {
+        "due": "Paiements à échéance",
+        "documents": "Documents qui expirent",
+        "plan": "Votre formule et les prélèvements",
+        "members": "Personnes qui rejoignent"
+      },
+      "modes": {
+        "instant": "Tout de suite",
+        "digest": "Dans le résumé du lundi",
+        "off": "Ne pas m’avertir"
+      },
+      "planNote": "Les avis sur votre formule et les prélèvements ne peuvent pas être désactivés, seulement passés au résumé : ils concernent votre argent et votre accès.",
+      "saved": "Enregistré.",
+      "error": "Impossible d’enregistrer. Réessayez."
     }
   }
 }

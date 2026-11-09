@@ -1,4 +1,4 @@
-import type { EmailJob } from '@ufe/shared';
+import { type EmailJob, NOTIFICATION_CATEGORIES } from '@ufe/shared';
 import { MESSAGES } from './messages';
 
 export interface RenderedEmail {
@@ -133,6 +133,21 @@ export function renderEmail(job: EmailJob): RenderedEmail {
         subject: d.subject(job.items.length, job.spaceLabel),
         text: [d.intro(job.spaceLabel), '', ...lines, '', `${d.button}: ${job.url}`, '', d.why, `${d.stop} ${job.preferencesUrl}`, '', m.signature].join('\n'),
         html: layout([d.intro(job.spaceLabel), ...lines], { label: d.button, url: job.url }, [d.why, `${d.stop} ${job.preferencesUrl}`, m.signature]),
+      };
+    }
+    case 'notifications-digest': {
+      const d = m.digest;
+      const week = new Intl.DateTimeFormat(m.intlLocale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${job.weekOf}T00:00:00Z`));
+      const total = job.groups.reduce((s, g) => s + Object.values(g.counts).reduce((a, n) => a + (n ?? 0), 0), 0);
+      const lines = job.groups.map((g) => {
+        const parts = NOTIFICATION_CATEGORIES.filter((c) => g.counts[c]).map((c) => d.categories[c](g.counts[c]!));
+        return `• ${g.spaceLabel || d.yours}: ${parts.join(', ')}`;
+      });
+      return {
+        to: job.to,
+        subject: d.subject(total),
+        text: [d.intro(week), '', ...lines, '', `${d.button}: ${job.url}`, '', d.why, `${d.stop} ${job.preferencesUrl}`, '', m.signature].join('\n'),
+        html: layout([d.intro(week), ...lines], { label: d.button, url: job.url }, [d.why, `${d.stop} ${job.preferencesUrl}`, m.signature]),
       };
     }
     case 'password-changed': {

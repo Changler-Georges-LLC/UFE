@@ -3495,7 +3495,36 @@
       "member_joined": {
         "changed": "{email} joined the space",
         "asks": "Check their role and which accounts are shared."
+      },
+      "digest": {
+        "changed": "Your weekly digest — notices: {n}",
+        "asks": "Open it to see what we held this week."
       }
+    },
+    "choose": "Choose which notices I get",
+    "held": "In your weekly digest",
+    "digest": {
+      "title": "Digest for the week of {date}",
+      "lead": "What you chose to get in a digest, held until Monday.",
+      "back": "← All notices"
+    },
+    "prefs": {
+      "title": "Which notices you get",
+      "help": "For each space, choose what we tell you: right away, in a Monday digest, or nothing. It applies to the notice centre and to email.",
+      "categories": {
+        "due": "Payments coming due",
+        "documents": "Documents expiring",
+        "plan": "Your plan and charges",
+        "members": "People joining"
+      },
+      "modes": {
+        "instant": "Right away",
+        "digest": "In the Monday digest",
+        "off": "Don't tell me"
+      },
+      "planNote": "Notices about your plan and charges cannot be turned off, only moved to the digest: they are about your money and your access.",
+      "saved": "Saved.",
+      "error": "Could not save. Try again."
     }
   }
 }

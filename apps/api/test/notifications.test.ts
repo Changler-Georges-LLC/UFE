@@ -139,3 +139,71 @@ describe('US-083 one notification centre across every space', () => {
     expect((await list(luisCookie)).notifications.every((n) => n.space?.id !== casa)).toBe(true);
   });
 });
+
+const prefs = async (cookie: string) =>
+  (await request('GET', '/v1/me/notifications/preferences', undefined, cookie)).json() as { categories: string[]; cannotTurnOff: string[]; spaces: { space: { id: string; kind: string }; modes: Record<string, string> }[] };
+const choose = (cookie: string, spaceId: string, category: string, mode: string) => request('PUT', '/v1/me/notifications/preferences', { spaceId, category, mode }, cookie);
+
+describe('US-084 choosing which notifications come, per space and per category', () => {
+  it('FR-171: every space with its own categories, right away by default; a plan cannot be silenced, only held', async () => {
+    const a = await ana();
+    const p = await prefs(a.cookie);
+    expect(p.categories).toEqual(['due', 'documents', 'plan', 'members']);
+    expect(p.cannotTurnOff).toEqual(['plan']);
+    expect(p.spaces.find((s) => s.space.id === a.personal)!.modes).toEqual({ due: 'instant', documents: 'instant', plan: 'instant' });
+    expect(p.spaces.find((s) => s.space.id === a.business)!.modes).toEqual({ due: 'instant', documents: 'instant', plan: 'instant', members: 'instant' });
+
+    expect((await choose(a.cookie, a.business, 'plan', 'off')).json().error.code).toBe('notification_required');
+    expect((await choose(a.cookie, a.personal, 'members', 'off')).json().error.code).toBe('category_not_applicable');
+    expect((await choose(a.cookie, a.business, 'due', 'loud')).statusCode).toBe(400);
+    const ok = await choose(a.cookie, a.business, 'plan', 'digest');
+    expect(ok.json().preferences.modes.plan).toBe('digest');
+    // Not a space of yours: nothing to choose.
+    const luis = await signedIn('luis@example.com');
+    expect((await choose(luis, a.business, 'due', 'off')).statusCode).toBe(404);
+  });
+
+  it('FR-171: off in one space is off there only — no notice and no email from it, the other spaces untouched', async () => {
+    const a = await ana();
+    const shop = (await request('POST', `/v1/spaces/${a.business}/obligations`, { kind: 'recurring_bill', payee: 'Alquiler del local', amountMinor: '1500000', cadence: 'monthly', dayOfMonth: 15, startsOn: '2026-11-15' }, a.cookie, { 'idempotency-key': freshKey() })).json().obligation.id as string;
+    expect((await choose(a.cookie, a.personal, 'due', 'off')).statusCode).toBe(200);
+    await run();
+    const { notifications } = await list(a.cookie);
+    expect(notifications.map((n) => n.href)).toEqual([`/compromisos#ob-${shop}`]);
+    const emails = t.mail.jobs.filter((j) => j.kind === 'obligations-due');
+    expect(emails).toHaveLength(1);
+    expect(emails[0]!.kind === 'obligations-due' && emails[0]!.spaceLabel).toBe('Negocio · Colmado Ana');
+  });
+
+  it('FR-171, FR-172: a digest holds the week quietly, then goes out once on Monday — one notice, one email, what it carried', async () => {
+    const a = await ana();
+    await choose(a.cookie, a.personal, 'due', 'digest');
+    await run(); // Saturday the 14th
+    let centre = await list(a.cookie);
+    expect(centre.notifications).toMatchObject([{ kind: 'obligation_due', delivery: 'digest', read: false }]);
+    expect(centre.unread).toBe(0); // listed, but it does not knock
+    expect(t.mail.jobs.some((j) => j.kind === 'obligations-due')).toBe(false);
+
+    t.clock.advance(2 * DAY); // Monday the 16th
+    const first = (await run()).json();
+    expect(first.digests).toBe(1);
+    expect((await run()).json().digests).toBe(0);
+    const cookie = await again('ana@example.com');
+    centre = await list(cookie);
+    const digest = centre.notifications.find((n) => n.kind === 'digest')!;
+    expect(digest).toMatchObject({ href: '/avisos?resumen=2026-11-16', details: { weekOf: '2026-11-16', count: '1', spaces: '1' }, read: false, space: null });
+    expect(centre.unread).toBe(1);
+    const mails = t.mail.jobs.filter((j) => j.kind === 'notifications-digest');
+    expect(mails).toHaveLength(1);
+    expect(mails[0]).toMatchObject({ weekOf: '2026-11-16', groups: [{ spaceLabel: 'Personal', counts: { due: 1 } }], preferencesUrl: 'https://app.ufe.test/ajustes#avisos' });
+
+    // What the digest carried; Monday's own notice (the bill now lapsed) waits for next week's.
+    const week = (await request('GET', '/v1/me/notifications?digest=2026-11-16', undefined, cookie)).json();
+    expect(week.digest).toEqual({ weekOf: '2026-11-16' });
+    expect(week.notifications.map((n: N) => n.details.when)).toEqual(['soon']);
+    // Opening the digest reads the week.
+    await request('POST', `/v1/me/notifications/${digest.id}/open`, undefined, cookie);
+    expect((await request('GET', '/v1/me/notifications?digest=2026-11-16', undefined, cookie)).json().notifications.every((n: N) => n.read)).toBe(true);
+    expect((await request('GET', '/v1/me/notifications?digest=2026-11-09', undefined, cookie)).statusCode).toBe(404);
+  });
+});
