@@ -2882,7 +2882,8 @@
       "entries": "Asientos",
       "obligations": "Compromisos",
       "assets": "Bienes",
-      "documents": "Documentos"
+      "documents": "Documentos",
+      "provider_facts": "Datos de proveedores (bancos conectados)"
     },
     "contents": "Dentro: manifest.json (el índice), data/ (cada tabla, una línea por registro), documents/ (los archivos) y csv/ (las hojas de cálculo).",
     "restore": {
@@ -3601,6 +3602,10 @@
         "notice_changed": "El aviso cambió mientras lo leías. Léelo de nuevo antes de aceptar.",
         "forbidden": "Solo quien administra este espacio puede conectarlo.",
         "generic": "No se pudo conectar. Intenta de nuevo."
+      },
+      "holder": {
+        "business": "Solo cuentas del negocio (a nombre de su RNC). Nunca cuentas personales.",
+        "personal": "Solo cuentas personales (a nombre de una cédula). Nunca cuentas de un negocio."
       }
     },
     "providersTitle": "Conectar un proveedor",
@@ -3642,6 +3647,10 @@
       "submit": "Aceptar y seguir leyendo",
       "submitting": "Guardando…",
       "unavailable": "Esta conexión ya terminó: no hay nada que aceptar."
+    },
+    "holders": {
+      "business": "Cuentas del negocio",
+      "personal": "Cuentas personales"
     }
   }
 }

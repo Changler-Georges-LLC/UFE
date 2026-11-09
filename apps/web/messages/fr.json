@@ -2882,7 +2882,8 @@
       "entries": "Écritures",
       "obligations": "Engagements",
       "assets": "Biens",
-      "documents": "Documents"
+      "documents": "Documents",
+      "provider_facts": "Données des fournisseurs (banques connectées)"
     },
     "contents": "Dedans : manifest.json (l’index), data/ (chaque table, une ligne par enregistrement), documents/ (les fichiers) et csv/ (les tableurs).",
     "restore": {
@@ -3601,6 +3602,10 @@
         "notice_changed": "L’avis a changé pendant votre lecture. Relisez-le avant d’accepter.",
         "forbidden": "Seuls ceux qui gèrent cet espace peuvent le connecter.",
         "generic": "Connexion impossible. Réessayez."
+      },
+      "holder": {
+        "business": "Comptes de l’entreprise uniquement (à son RNC). Jamais de comptes personnels.",
+        "personal": "Comptes personnels uniquement (à une cédula). Jamais les comptes d’une entreprise."
       }
     },
     "providersTitle": "Connecter un fournisseur",
@@ -3642,6 +3647,10 @@
       "submit": "Accepter et continuer la lecture",
       "submitting": "Enregistrement…",
       "unavailable": "Cette connexion est terminée : il n’y a rien à accepter."
+    },
+    "holders": {
+      "business": "Comptes d’entreprise",
+      "personal": "Comptes personnels"
     }
   }
 }

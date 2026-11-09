@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { CONNECTION_SCOPES, type ConnectionActor, type ConnectionMonths, type ConnectionScope, type ConnectionStatus, CONSENT_NOTICE_VERSION, type UserRevokeReason } from '@ufe/shared';
+import { type AccountHolder, CONNECTION_SCOPES, type ConnectionActor, holderFor, type ConnectionMonths, type ConnectionScope, type ConnectionStatus, CONSENT_NOTICE_VERSION, type UserRevokeReason } from '@ufe/shared';
 import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { can } from '../authz/permissions';
 import { Clock } from '../common/clock';
@@ -7,7 +7,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { connectionCredentials, connectionEvents, connectionFacts, connections, memberships, type Role, users } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
-import { ConnectionProviders, type ProviderInfo } from './connection-provider';
+import { ConnectionProviders, type ProviderInfo, type SuppliedFact } from './connection-provider';
 
 export interface ConsentNotice {
   /** FR-228: the version recorded with the consent; a connection is refused if it is not the one shown. */
@@ -15,6 +15,8 @@ export interface ConsentNotice {
   /** Who asks: UFE, for this space, reading from this provider. */
   provider: { key: string; name: string; testMode: boolean };
   space: { id: string; kind: string; name: string | null };
+  /** US-106 / FR-233: whose accounts — a business space reads business accounts only; any other, personal ones only. */
+  holder: AccountHolder;
   /** What will be read — and so, what is stored: nothing else. */
   scopes: ConnectionScope[];
   /** How often. */
@@ -29,6 +31,7 @@ export interface ConsentNotice {
 export interface ConnectionView {
   id: string;
   provider: { key: string; name: string; testMode: boolean };
+  holder: AccountHolder;
   scopes: ConnectionScope[];
   status: ConnectionStatus;
   noticeVersion: string;
@@ -82,6 +85,7 @@ export class ConnectionsService {
       version: this.versionFor(provider),
       provider: { key: provider.key, name: provider.name, testMode: provider.testMode },
       space: { id: space.id, kind: space.kind, name: space.name },
+      holder: holderFor(space.kind),
       scopes,
       frequency: provider.frequency,
       months: input.months,
@@ -103,7 +107,7 @@ export class ConnectionsService {
     const id = await this.db.transaction(async (tx) => {
       const [row] = await tx
         .insert(connections)
-        .values({ spaceId, provider: notice.provider.key, scopes: notice.scopes, status: 'active', noticeVersion: notice.version, consentedBy: userId, consentedAt: now, months: notice.months, expiresAt, createdAt: now })
+        .values({ spaceId, provider: notice.provider.key, holder: notice.holder, scopes: notice.scopes, status: 'active', noticeVersion: notice.version, consentedBy: userId, consentedAt: now, months: notice.months, expiresAt, createdAt: now })
         .returning({ id: connections.id });
       await tx.insert(connectionEvents).values({ spaceId, connectionId: row!.id, kind: 'consented', actor: 'user', actorUserId: userId, noticeVersion: notice.version, at: now });
       await tx.insert(connectionCredentials).values({ connectionId: row!.id, grant, createdAt: now });
@@ -143,6 +147,7 @@ export class ConnectionsService {
       return {
         id: c.id,
         provider: { key: c.provider, name: provider?.name ?? c.provider, testMode: provider?.testMode ?? false },
+        holder: c.holder,
         scopes: c.scopes,
         status: c.status === 'revoked' ? 'revoked' : c.expiresAt <= now ? 'expired' : reconsentRequired ? 'suspended' : 'active',
         noticeVersion: c.noticeVersion,
@@ -220,9 +225,21 @@ export class ConnectionsService {
     const [cred] = await this.db.select().from(connectionCredentials).where(eq(connectionCredentials.connectionId, c.id));
     if (!cred) throw this.refusal('connection_revoked');
     const now = this.clock.now();
-    const supplied = await this.providers.fetch(provider.key, { grant: cred.grant, scopes: c.scopes, asOf: now });
+    // US-106: only the accounts whose holder this connection may read are asked for.
+    const supplied = await this.providers.fetch(provider.key, { grant: cred.grant, scopes: c.scopes, holder: c.holder, asOf: now });
+    try {
+      return await this.write(c, cred.grant, supplied, now);
+    } catch (err) {
+      // AC-22.4: the database refuses a fact about an account this connection may not reach — and with it, the whole read.
+      const code = (err as { code?: string }).code ?? (err as { cause?: { code?: string } }).cause?.code;
+      if (code === 'UF015') throw this.refusal('connection_separation');
+      throw err;
+    }
+  }
+
+  private write(c: Row, grant: string, supplied: SuppliedFact[], now: Date): Promise<{ facts: number }> {
     return this.db.transaction(async (tx) => {
-      const held = await tx.execute(sql`select 1 from connection_credentials where connection_id = ${c.id} and "grant" = ${cred.grant} for update`);
+      const held = await tx.execute(sql`select 1 from connection_credentials where connection_id = ${c.id} and "grant" = ${grant} for update`);
       const [still] = await tx.select({ status: connections.status }).from(connections).where(eq(connections.id, c.id));
       if (held.rows.length === 0 || still?.status !== 'active') throw this.refusal('connection_revoked');
       // Only the scopes consented to, whatever the provider sent.
@@ -230,7 +247,7 @@ export class ConnectionsService {
       if (facts.length === 0) return { facts: 0 };
       const written = await tx
         .insert(connectionFacts)
-        .values(facts.map((f) => ({ spaceId: c.spaceId, connectionId: c.id, provider: c.provider, scope: f.scope, providerRef: f.ref, payload: f.payload, fetchedAt: now })))
+        .values(facts.map((f) => ({ spaceId: c.spaceId, connectionId: c.id, provider: c.provider, scope: f.scope, providerRef: f.ref, accountRef: f.accountRef, holder: f.holder, payload: f.payload, fetchedAt: now })))
         .onConflictDoNothing()
         .returning({ id: connectionFacts.id });
       return { facts: written.length };
@@ -316,8 +333,13 @@ export class ConnectionsService {
     return c;
   }
 
-  private refusal(code: 'connection_revoked' | 'connection_expired' | 'reconsent_required'): AppError {
-    const words = { connection_revoked: 'This connection was ended.', connection_expired: 'This connection reached its end date.', reconsent_required: 'The notice changed: nothing is read until it is agreed to again.' };
+  private refusal(code: 'connection_revoked' | 'connection_expired' | 'reconsent_required' | 'connection_separation'): AppError {
+    const words = {
+      connection_revoked: 'This connection was ended.',
+      connection_expired: 'This connection reached its end date.',
+      reconsent_required: 'The notice changed: nothing is read until it is agreed to again.',
+      connection_separation: 'The provider sent an account this connection may not reach; nothing was written.',
+    };
     return new AppError(HttpStatus.CONFLICT, code, words[code]);
   }
 

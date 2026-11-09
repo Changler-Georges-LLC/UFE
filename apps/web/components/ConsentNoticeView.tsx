@@ -16,6 +16,7 @@ export function ConsentNoticeView({ notice, spaceLabel, locale, t, roles }: { no
       <p>{format(c.whoText, { space: spaceLabel, provider: notice.provider.name })}</p>
       {notice.provider.testMode && <p className="hint-text">{c.testModeText}</p>}
       <h3>{c.what}</h3>
+      <p>{c.holder[notice.holder]}</p>
       <ul>
         {notice.scopes.map((s) => (
           <li key={s}>{t.scopes[s].reads}</li>

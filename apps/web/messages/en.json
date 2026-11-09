@@ -2882,7 +2882,8 @@
       "entries": "Entries",
       "obligations": "Commitments",
       "assets": "Assets",
-      "documents": "Documents"
+      "documents": "Documents",
+      "provider_facts": "Provider data (connected banks)"
     },
     "contents": "Inside: manifest.json (the index), data/ (every table, one line per record), documents/ (the files) and csv/ (the spreadsheets).",
     "restore": {
@@ -3601,6 +3602,10 @@
         "notice_changed": "The notice changed while you were reading it. Read it again before agreeing.",
         "forbidden": "Only those who run this space can connect it.",
         "generic": "Could not connect. Try again."
+      },
+      "holder": {
+        "business": "Business accounts only (held under its RNC). Never personal accounts.",
+        "personal": "Personal accounts only (held under a cédula). Never a business's accounts."
       }
     },
     "providersTitle": "Connect a provider",
@@ -3642,6 +3647,10 @@
       "submit": "Agree and keep reading",
       "submitting": "Saving…",
       "unavailable": "This connection has ended: there is nothing to agree to."
+    },
+    "holders": {
+      "business": "Business accounts",
+      "personal": "Personal accounts"
     }
   }
 }

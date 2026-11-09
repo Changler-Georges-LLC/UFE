@@ -67,7 +67,7 @@ export default async function ConnectionsPage() {
                       {c.provider.name} {c.provider.testMode && <span className="tag tag-orange">{t.testMode}</span>} <span className={c.status === 'active' ? 'tag tag-blue' : 'tag'}>{t.status[c.status]}</span>
                     </span>
                     <span className="hint-text">
-                      {t.scopesLabel}: {c.scopes.map((s) => t.scopes[s].reads).join(' · ')}
+                      {t.holders[c.holder]} · {t.scopesLabel}: {c.scopes.map((s) => t.scopes[s].reads).join(' · ')}
                     </span>
                     {c.status !== 'revoked' && <span className="hint-text">{format(t.until, { date: day(c.expiresAt) })}</span>}
                     <span className="hint-text">{format(t.consentedBy, { email: c.consentedBy, date: day(c.consentedAt) })}</span>

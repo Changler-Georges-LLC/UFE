@@ -5,8 +5,8 @@ import { getLocale } from '@/lib/locale.server';
 import { getCurrentSession, getSpaces } from '@/lib/session.server';
 import { DownloadLink } from '@/components/DownloadLink';
 import { RestoreArchive } from '@/components/RestoreArchive';
+import { CSV_ENTITIES } from '@/lib/export';
 
-export const CSV_ENTITIES = ['accounts', 'entries', 'obligations', 'assets', 'documents'] as const;
 
 /**
  * US-065 / FR-131, FR-133, FR-134: take everything — every space, one space, or a spreadsheet — free.

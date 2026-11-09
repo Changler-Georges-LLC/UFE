@@ -1,4 +1,4 @@
-import type { ConnectionScope, ConnectionStatus } from '@ufe/shared';
+import type { AccountHolder, ConnectionScope, ConnectionStatus } from '@ufe/shared';
 
 /** E22: what GET /v1/connections/providers gives. */
 export interface Provider {
@@ -15,6 +15,8 @@ export interface ConsentNotice {
   version: string;
   provider: { key: string; name: string; testMode: boolean };
   space: { id: string; kind: 'personal' | 'household' | 'business'; name: string | null };
+  /** US-106: whose accounts. */
+  holder: AccountHolder;
   scopes: ConnectionScope[];
   frequency: 'daily';
   months: number;
@@ -25,6 +27,7 @@ export interface ConsentNotice {
 export interface Connection {
   id: string;
   provider: { key: string; name: string; testMode: boolean };
+  holder: AccountHolder;
   scopes: ConnectionScope[];
   status: ConnectionStatus;
   noticeVersion: string;
