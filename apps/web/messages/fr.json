@@ -3166,7 +3166,8 @@
       "plans": "Plans et prix",
       "guides": "Guides des démarches",
       "connections": "Connexions",
-      "credit": "Crédit"
+      "credit": "Crédit",
+      "insurance": "Assurances"
     }
   },
   "settings": {
@@ -3503,6 +3504,10 @@
       "digest": {
         "changed": "Votre résumé hebdomadaire — avis : {n}",
         "asks": "Ouvrez-le pour voir ce que nous avons gardé cette semaine."
+      },
+      "policy_renewing": {
+        "changed": "{label} : la police {when}",
+        "asks": "Renouvelez-la, ou notez que vous la laissez se terminer."
       }
     },
     "choose": "Choisir les avis que je reçois",
@@ -3886,5 +3891,106 @@
         "generic": "Impossible d’enregistrer. Réessayez."
       }
     }
+  },
+  "insurance": {
+    "back": "← Accueil",
+    "title": "Assurances",
+    "lead": "Vos polices, leurs échéances et vos sinistres déclarés. UFE ne calcule pas ce que vous toucheriez et n’interprète pas les exclusions : pour cela, votre police et votre assureur.",
+    "none": "Vous n’avez encore saisi aucune police.",
+    "kinds": {
+      "health": "Santé",
+      "life": "Vie",
+      "vehicle": "Véhicule",
+      "home": "Habitation",
+      "business": "Entreprise",
+      "travel": "Voyage",
+      "other": "Autre"
+    },
+    "states": {
+      "active": "En vigueur",
+      "renewing_soon": "Échéance proche",
+      "lapsed": "Échue",
+      "ended": "Terminée"
+    },
+    "cadences": {
+      "monthly": "mensuelle",
+      "quarterly": "trimestrielle",
+      "semiannual": "semestrielle",
+      "annual": "annuelle",
+      "single": "paiement unique"
+    },
+    "term": "En vigueur du {start} au {end}",
+    "daysLeft": "Échéance dans {n} jours",
+    "daysPast": "Échue depuis {n} jours",
+    "endedOn": "Terminée le {date}",
+    "number": "Police {number}",
+    "sumInsured": "Capital assuré : {amount}",
+    "premium": "Prime : {amount} ({cadence})",
+    "coverage": "Garanties, telles que vous les avez écrites",
+    "coverageMine": "Écrit par vous",
+    "claims": {
+      "title": "Sinistres",
+      "none": "Aucun sinistre.",
+      "incident": "Survenu le {date}",
+      "number": "Sinistre {number}",
+      "byInsurer": "Selon l’assureur",
+      "byUser": "Selon vous",
+      "noInsurer": "Aucun assureur connecté : ce qu’il déclare apparaîtra ici.",
+      "noneYet": "Pas encore de statut.",
+      "reported": "{status} · {date}"
+    },
+    "statuses": {
+      "filed": "Déclaré",
+      "in_review": "En examen",
+      "info_requested": "Informations demandées",
+      "approved": "Accepté",
+      "partially_approved": "Accepté en partie",
+      "denied": "Refusé",
+      "paid": "Payé",
+      "closed": "Clos"
+    },
+    "form": {
+      "title": "Saisir une police",
+      "insurer": "Assureur",
+      "policyNumber": "Numéro de police (facultatif)",
+      "kind": "Type",
+      "insured": "Ce ou celui qu’elle assure",
+      "coverage": "Garanties, copiées de votre police (facultatif)",
+      "sumInsured": "Capital assuré (facultatif)",
+      "premium": "Prime (facultatif)",
+      "cadence": "Périodicité",
+      "noCadence": "—",
+      "startsOn": "Du",
+      "endsOn": "Au",
+      "save": "Enregistrer la police",
+      "saving": "Enregistrement…"
+    },
+    "actions": {
+      "title": "Renouveler, terminer ou déclarer",
+      "renewEnds": "Le renouvellement prend fin le",
+      "renew": "Noter le renouvellement",
+      "endedOn": "Elle a pris fin le",
+      "end": "Je l’ai laissée se terminer",
+      "claimTitle": "Nouveau sinistre",
+      "claimNumber": "Numéro de sinistre (facultatif)",
+      "incidentOn": "Quand est-ce arrivé ?",
+      "description": "Que s’est-il passé ?",
+      "status": "Statut",
+      "reportedOn": "Date",
+      "note": "Note (facultatif)",
+      "fileClaim": "Noter le sinistre",
+      "statusTitle": "Noter un statut (selon vous)",
+      "addStatus": "Noter le statut",
+      "saving": "Enregistrement…"
+    },
+    "errors": {
+      "term_order": "La date de fin doit suivre celle de début.",
+      "date_future": "Cette date est après aujourd’hui.",
+      "before_incident": "Un statut ne peut précéder le sinistre.",
+      "policy_ended": "Cette police est terminée ; saisissez-en une nouvelle.",
+      "amount": "Vérifiez les montants : nombres positifs uniquement.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    },
+    "premiumOnly": "Prime : {amount}"
   }
 }

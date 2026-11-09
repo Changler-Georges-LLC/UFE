@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, ConflictDecision, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3070,7 +3070,7 @@ export const notifications = pgTable(
   (t) => [
     uniqueIndex('notifications_once').on(t.userId, t.eventKey),
     index('notifications_user_idx').on(t.userId, t.createdAt),
-    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'digest')`),
+    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'policy_renewing', 'digest')`),
     check('notifications_delivery_known', sql`${t.delivery} in ('instant', 'digest')`),
   ],
 );
@@ -3398,5 +3398,108 @@ export const creditDisputeEvents = pgTable(
     check('credit_dispute_events_party_known', sql`${t.party} is null or ${t.party} in ('me', 'bureau', 'lender', 'other')`),
     check('credit_dispute_events_expected_on_sent', sql`${t.expectedBy} is null or (${t.kind} = 'sent' and ${t.expectedBy} >= ${t.occurredOn})`),
     check('credit_dispute_events_evidence_has_file', sql`(${t.kind} = 'evidence') = (${t.documentId} is not null)`),
+  ],
+);
+
+/**
+ * E25 / US-114 / FR-258: an insurance policy as the person holds it — insurer, what it covers in their
+ * words, and where that coverage came from. Its periods are its terms; how it stands is read from them.
+ */
+export const insurancePolicies = pgTable(
+  'insurance_policies',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    insurer: text('insurer').notNull(),
+    policyNumber: text('policy_number'),
+    kind: text('kind').$type<PolicyKind>().notNull(),
+    insured: text('insured').notNull(),
+    /** FR-258: the coverage, as written by whoever provided it — and who that was. */
+    coverage: text('coverage'),
+    coverageSource: text('coverage_source').$type<CoverageSource>().notNull().default('user_entered'),
+    currency: text('currency').notNull(),
+    sumInsuredMinor: bigint('sum_insured_minor', { mode: 'bigint' }),
+    premiumMinor: bigint('premium_minor', { mode: 'bigint' }),
+    premiumCadence: text('premium_cadence').$type<PremiumCadence>(),
+    /** Ended on purpose by the person — not lapsed. */
+    endedOn: date('ended_on', { mode: 'string' }),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('insurance_policies_space_idx').on(t.spaceId),
+    check('insurance_policies_kind_known', sql`${t.kind} in ('health', 'life', 'vehicle', 'home', 'business', 'travel', 'other')`),
+    // Only the person enters coverage until an insurer partner exists (FR-258).
+    check('insurance_policies_source_known', sql`${t.coverageSource} in ('user_entered')`),
+    check('insurance_policies_cadence_known', sql`${t.premiumCadence} is null or ${t.premiumCadence} in ('monthly', 'quarterly', 'semiannual', 'annual', 'single')`),
+    check('insurance_policies_amounts', sql`coalesce(${t.sumInsuredMinor}, 0) >= 0 and coalesce(${t.premiumMinor}, 0) >= 0`),
+  ],
+);
+
+/** One period of cover; a renewal is a new term. */
+export const insurancePolicyTerms = pgTable(
+  'insurance_policy_terms',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    policyId: uuid('policy_id')
+      .notNull()
+      .references(() => insurancePolicies.id),
+    startsOn: date('starts_on', { mode: 'string' }).notNull(),
+    endsOn: date('ends_on', { mode: 'string' }).notNull(),
+    recordedBy: uuid('recorded_by')
+      .notNull()
+      .references(() => users.id),
+    recordedAt: timestamptz('recorded_at').notNull(),
+  },
+  (t) => [uniqueIndex('insurance_policy_terms_once').on(t.policyId, t.startsOn), check('insurance_policy_terms_order', sql`${t.endsOn} > ${t.startsOn}`)],
+);
+
+/** US-114 / FR-259: a claim under a policy — what happened, and its statuses by who reported them. */
+export const insuranceClaims = pgTable(
+  'insurance_claims',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    policyId: uuid('policy_id')
+      .notNull()
+      .references(() => insurancePolicies.id),
+    claimNumber: text('claim_number'),
+    incidentOn: date('incident_on', { mode: 'string' }).notNull(),
+    description: text('description').notNull(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [index('insurance_claims_policy_idx').on(t.policyId)],
+);
+
+/** FR-259, AC-25.4: each status says who reported it — the insurer, or the person — and the two are never merged. Never rewritten. */
+export const insuranceClaimStatuses = pgTable(
+  'insurance_claim_statuses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    claimId: uuid('claim_id')
+      .notNull()
+      .references(() => insuranceClaims.id),
+    status: text('status').$type<ClaimStatus>().notNull(),
+    source: text('source').$type<ClaimStatusSource>().notNull(),
+    reportedOn: date('reported_on', { mode: 'string' }).notNull(),
+    note: text('note'),
+    recordedBy: uuid('recorded_by').references(() => users.id),
+    recordedAt: timestamptz('recorded_at').notNull(),
+  },
+  (t) => [
+    index('insurance_claim_statuses_claim_idx').on(t.claimId, t.reportedOn),
+    check('insurance_claim_statuses_known', sql`${t.status} in ('filed', 'in_review', 'info_requested', 'approved', 'partially_approved', 'denied', 'paid', 'closed')`),
+    check('insurance_claim_statuses_source_known', sql`${t.source} in ('insurer', 'user')`),
+    // A person reports as themself; an insurer's report comes from no person in UFE.
+    check('insurance_claim_statuses_reporter', sql`(${t.source} = 'user') = (${t.recordedBy} is not null)`),
   ],
 );

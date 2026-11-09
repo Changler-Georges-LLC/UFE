@@ -3166,7 +3166,8 @@
       "plans": "Plans and prices",
       "guides": "Procedure guides",
       "connections": "Connections",
-      "credit": "Credit"
+      "credit": "Credit",
+      "insurance": "Insurance"
     }
   },
   "settings": {
@@ -3503,6 +3504,10 @@
       "digest": {
         "changed": "Your weekly digest — notices: {n}",
         "asks": "Open it to see what we held this week."
+      },
+      "policy_renewing": {
+        "changed": "{label}: the policy {when}",
+        "asks": "Renew it, or record that you are letting it end."
       }
     },
     "choose": "Choose which notices I get",
@@ -3886,5 +3891,106 @@
         "generic": "Could not save. Try again."
       }
     }
+  },
+  "insurance": {
+    "back": "← Home",
+    "title": "Insurance",
+    "lead": "Your policies, when they end, and your insurance claims. UFE does not work out what you would be paid and does not interpret exclusions: for that, your policy and your insurer.",
+    "none": "You have not recorded any policy yet.",
+    "kinds": {
+      "health": "Health",
+      "life": "Life",
+      "vehicle": "Vehicle",
+      "home": "Home",
+      "business": "Business",
+      "travel": "Travel",
+      "other": "Other"
+    },
+    "states": {
+      "active": "In force",
+      "renewing_soon": "Ends soon",
+      "lapsed": "Lapsed",
+      "ended": "Ended"
+    },
+    "cadences": {
+      "monthly": "monthly",
+      "quarterly": "quarterly",
+      "semiannual": "half-yearly",
+      "annual": "yearly",
+      "single": "single payment"
+    },
+    "term": "In force from {start} to {end}",
+    "daysLeft": "Ends in {n} days",
+    "daysPast": "Ended {n} days ago",
+    "endedOn": "Ended on {date}",
+    "number": "Policy {number}",
+    "sumInsured": "Sum insured: {amount}",
+    "premium": "Premium: {amount} ({cadence})",
+    "coverage": "Coverage, as you wrote it",
+    "coverageMine": "Written by you",
+    "claims": {
+      "title": "Claims",
+      "none": "No claims.",
+      "incident": "Happened on {date}",
+      "number": "Claim {number}",
+      "byInsurer": "According to the insurer",
+      "byUser": "According to you",
+      "noInsurer": "No insurer connected: what it reports will appear here.",
+      "noneYet": "No status yet.",
+      "reported": "{status} · {date}"
+    },
+    "statuses": {
+      "filed": "Filed",
+      "in_review": "In review",
+      "info_requested": "More information requested",
+      "approved": "Approved",
+      "partially_approved": "Partly approved",
+      "denied": "Denied",
+      "paid": "Paid",
+      "closed": "Closed"
+    },
+    "form": {
+      "title": "Record a policy",
+      "insurer": "Insurer",
+      "policyNumber": "Policy number (optional)",
+      "kind": "Type",
+      "insured": "What or whom it insures",
+      "coverage": "Coverage, copied from your policy (optional)",
+      "sumInsured": "Sum insured (optional)",
+      "premium": "Premium (optional)",
+      "cadence": "How often it is paid",
+      "noCadence": "—",
+      "startsOn": "From",
+      "endsOn": "To",
+      "save": "Save the policy",
+      "saving": "Saving…"
+    },
+    "actions": {
+      "title": "Renew, end or claim",
+      "renewEnds": "The renewal ends on",
+      "renew": "Record the renewal",
+      "endedOn": "It ended on",
+      "end": "I let it end",
+      "claimTitle": "New claim",
+      "claimNumber": "Claim number (optional)",
+      "incidentOn": "When did it happen?",
+      "description": "What happened?",
+      "status": "Status",
+      "reportedOn": "Date",
+      "note": "Note (optional)",
+      "fileClaim": "Record the claim",
+      "statusTitle": "Record a status (according to you)",
+      "addStatus": "Record the status",
+      "saving": "Saving…"
+    },
+    "errors": {
+      "term_order": "The end date must be after the start.",
+      "date_future": "That date is after today.",
+      "before_incident": "A status cannot come before the incident.",
+      "policy_ended": "This policy has ended; record a new one.",
+      "amount": "Check the amounts: positive numbers only.",
+      "generic": "Could not save. Try again."
+    },
+    "premiumOnly": "Premium: {amount}"
   }
 }

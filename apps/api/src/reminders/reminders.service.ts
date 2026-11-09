@@ -11,6 +11,7 @@ import { dueReminders, memberships, spaces, User, users } from '../db/schema';
 import { AttachmentsService } from '../documents/attachments.service';
 import { addDays } from '../income/schedule';
 import { MailQueue } from '../mail/mail-queue';
+import { InsuranceService } from '../insurance/insurance.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { agreementsDue } from '../obligations/informal.service';
 import { instancesBetween } from '../obligations/instances';
@@ -54,6 +55,7 @@ export class RemindersService {
     private readonly requestDb: RequestDb,
     private readonly notifications: NotificationsService,
     private readonly attachments: AttachmentsService,
+    private readonly insurance: InsuranceService,
   ) {}
 
   /** Only callers with the internal token may start a run; without a token configured, there is no such route. */
@@ -93,6 +95,17 @@ export class RemindersService {
           const documents = await this.documentCandidates(space.id, today);
           // US-083: the notification centre hears of every item, whatever the email preference — once each.
           await this.notifyItems(user.id, space, candidates, documents);
+          // US-114: a policy about to end, or just lapsed — so cover does not lapse unnoticed.
+          for (const p of await this.insurance.renewalsDue(space.id, today)) {
+            await this.notifications.notify({
+              userId: user.id,
+              eventKey: `policy:${p.id}:${p.endsOn}:${p.when}`,
+              kind: 'policy_renewing',
+              spaceId: space.id,
+              href: `/seguros#p-${p.id}`,
+              details: { label: p.label, date: p.endsOn, when: p.when },
+            });
+          }
           if (!user.dueReminders) return 0;
           // US-084 / FR-171: the daily email carries only what this person wants right away from this space.
           const now = async (c: 'due' | 'documents') => (await this.notifications.modeFor(user.id, space.id, c)) === 'instant';

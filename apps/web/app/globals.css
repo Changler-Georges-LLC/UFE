@@ -2792,3 +2792,16 @@ form[inert] {
 .dispute-actions > form + .stack {
   margin-top: 16px;
 }
+
+/* US-114: a policy's coverage as written, and each claim with its two lanes side by side. */
+.policy-coverage,
+.claim {
+  border-left: 3px solid var(--line-strong);
+  padding-left: 10px;
+  margin: 6px 0;
+}
+.claim {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
