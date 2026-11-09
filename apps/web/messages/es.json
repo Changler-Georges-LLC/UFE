@@ -320,7 +320,8 @@
     "disposal_loss": "Pérdida en venta de activos",
     "prepaid_expenses": "Gastos pagados por adelantado",
     "accrued_liabilities": "Gastos acumulados por pagar",
-    "deferred_income": "Ingresos diferidos"
+    "deferred_income": "Ingresos diferidos",
+    "fx_differences": "Diferencia cambiaria"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -492,8 +493,9 @@
     "errors": {
       "name": "Escribe un nombre de hasta 80 caracteres.",
       "opening": "Escribe un monto válido, con hasta dos decimales, o déjalo en blanco.",
-      "currency": "Por ahora, las cuentas usan la moneda del espacio. Las cuentas en dólares llegan pronto.",
-      "generic": "No pudimos guardar la cuenta. Inténtalo de nuevo."
+      "currency": "Esta cuenta no puede llevarse en otra moneda: solo cuentas de banco, efectivo o ahorro de un negocio, en USD o EUR.",
+      "generic": "No pudimos guardar la cuenta. Inténtalo de nuevo.",
+      "rate": "Para un saldo inicial en otra moneda, escribe la tasa y su fuente."
     },
     "privateTag": "Solo tú",
     "privateNote": "Las cuentas marcadas «Solo tú» son privadas: nadie más del hogar las ve y no suman en los totales del hogar.",
@@ -521,7 +523,12 @@
         "pick": "Marca al menos un miembro.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
-    }
+    },
+    "currency": "Moneda",
+    "currencyHint": "Una cuenta en dólares o euros guarda su saldo en esa moneda; los libros la llevan en pesos, a la tasa de cada movimiento.",
+    "rate": "Tasa (pesos por {currency})",
+    "rateSource": "Fuente de la tasa",
+    "rateSourceHint": "Banco Central, tasa de venta"
   },
   "cashCount": {
     "title": "Contar efectivo",
@@ -2857,7 +2864,8 @@
       "full": "Este espacio ya no tiene espacio para documentos.",
       "same": "Ese archivo ya es la versión actual.",
       "generic": "No se pudo subir. Intenta de nuevo."
-    }
+    },
+    "fx": "Hecho en {currency} a {rate} pesos por unidad · fuente: {source}"
   },
   "evidence": {
     "link": "Paquete para el contador",
@@ -3225,6 +3233,7 @@
       "inventory": "Inventario",
       "fixedAssets": "Activos fijos",
       "accruals": "Devengos y diferidos",
+      "fx": "Moneda extranjera",
       "pettyCash": "Caja chica",
       "reconciliation": "Conciliación",
       "till": "Cuadre de caja",
@@ -4360,5 +4369,78 @@
       "validation_failed": "Revisa los datos.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
+  },
+  "fx": {
+    "back": "← Inicio",
+    "title": "Moneda extranjera",
+    "lead": "Lo que el negocio tiene o debe en dólares o euros. Cada movimiento queda con su tasa y su fuente; al cierre de un mes, la revaluación lleva esos saldos a la tasa del día con un asiento nuevo, sin tocar ninguno anterior.",
+    "balancesTitle": "Saldos en otra moneda",
+    "noAccounts": "Todavía no hay cuentas en otra moneda. Agrega una cuenta de banco, efectivo o ahorro en USD o EUR desde el libro.",
+    "addAccount": "Agregar una cuenta en otra moneda",
+    "balanceLine": "En libros: {book} · a {rate} por unidad",
+    "movement": {
+      "title": "Registrar un movimiento en otra moneda",
+      "account": "Cuenta",
+      "direction": "Movimiento",
+      "in": "Entra",
+      "out": "Sale",
+      "amount": "Monto en {currency}",
+      "rate": "Tasa (pesos por {currency})",
+      "rateSource": "Fuente de la tasa",
+      "counter": "Contra",
+      "counterHelp": "El ingreso, el gasto u otra cuenta en pesos del otro lado.",
+      "date": "Fecha",
+      "description": "Descripción",
+      "pesos": "En pesos: {amount}",
+      "submit": "Registrar",
+      "busy": "Guardando…",
+      "done": "Registrado.",
+      "amountInvalid": "Escribe un monto y una tasa válidos."
+    },
+    "policy": {
+      "title": "Política de revaluación",
+      "none": "Sin política todavía: nombra las cuentas, la fuente de la tasa y la cuenta donde va la diferencia.",
+      "current": "Versión {version}: {count} cuentas · fuente: {source} · diferencia a {account}",
+      "accounts": "Cuentas a revaluar",
+      "rateSource": "Fuente de la tasa de cierre",
+      "rateSourceHint": "Banco Central, tasa de venta al cierre",
+      "posting": "Cuenta de la diferencia",
+      "submit": "Guardar nueva versión",
+      "busy": "Guardando…",
+      "monetaryOnly": "Solo se revalúan saldos monetarios: dinero, cuentas por cobrar o por pagar, préstamos. El inventario, los activos fijos y el capital nunca."
+    },
+    "revalue": {
+      "title": "Revaluar al cierre",
+      "help": "Lleva cada saldo de la política a la tasa de cierre del mes con un asiento nuevo. Los asientos anteriores no cambian.",
+      "month": "Mes",
+      "rate": "Tasa de cierre {currency}",
+      "submit": "Revaluar",
+      "busy": "Revaluando…"
+    },
+    "historyTitle": "Revaluaciones",
+    "historyRow": "{month} · {currency} a {rate} · política v{version}",
+    "historySource": "Fuente: {source}",
+    "gain": "Ganancia cambiaria de {amount}",
+    "loss": "Pérdida cambiaria de {amount}",
+    "even": "Sin diferencia: los saldos ya estaban a esa tasa.",
+    "line": "{account}: {foreign} · de {before} a {after}",
+    "errors": {
+      "fx_rate_required": "Escribe la tasa y su fuente.",
+      "fx_amount_mismatch": "El monto en pesos no corresponde a la tasa.",
+      "foreign_amount_required": "Esta cuenta está en otra moneda: registra su monto en esa moneda con la tasa.",
+      "fx_one_currency": "Un movimiento usa una sola moneda extranjera.",
+      "non_monetary_item": "Esa cuenta no es un saldo monetario: el inventario, los activos fijos, el capital, los ingresos y los gastos no se revalúan.",
+      "not_foreign_currency": "Esa cuenta ya está en pesos: no hay nada que revaluar.",
+      "posting_account_invalid": "Elige una cuenta de ingreso o gasto para la diferencia.",
+      "policy_required": "Primero guarda una política con al menos una cuenta.",
+      "rate_missing": "Escribe la tasa de cierre de cada moneda.",
+      "month_not_over": "Solo se revalúan meses que ya terminaron.",
+      "later_revaluation_exists": "Ya hay un mes posterior revaluado: revalúa en orden.",
+      "already_revalued": "Ese mes ya está revaluado.",
+      "period_locked": "Ese mes está cerrado.",
+      "validation_failed": "Revisa los datos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    },
+    "entryLink": "Ver el asiento"
   }
 }

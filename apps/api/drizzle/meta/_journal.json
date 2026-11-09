@@ -526,6 +526,13 @@
       "when": 1794247979918,
       "tag": "0074_accruals",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1794257715871,
+      "tag": "0075_fx_revaluation",
+      "breakpoints": true
     }
   ]
 }

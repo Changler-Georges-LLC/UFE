@@ -26,6 +26,10 @@ export interface LedgerAccount {
   /** DEV-027: a category UFE posts to on its own; renamed, never archived or merged away. */
   required?: boolean;
   balanceMinor: string;
+  /** FR-026: the currency the account is held in. */
+  currency?: string;
+  /** FR-024: for an account held in another currency, its balance in that currency. */
+  foreignBalanceMinor?: string | null;
 }
 
 export type ReversalReason = 'duplicate' | 'wrong_amount' | 'wrong_account' | 'wrong_date' | 'not_mine' | 'other';
@@ -41,7 +45,9 @@ export interface LedgerEntry {
   reversalReason?: ReversalReason | null;
   reversalNote?: string | null;
   isTransfer?: boolean;
-  lines: { lineNo: number; accountId: string; direction: 'debit' | 'credit'; amountMinor: string }[];
+  /** FR-024, AC-02.8: an entry made in another currency keeps that currency, its rate and the rate's source. */
+  fx?: { currency: string; rate: string; rateSource: string } | null;
+  lines: { lineNo: number; accountId: string; direction: 'debit' | 'credit'; amountMinor: string; foreignAmountMinor?: string }[];
 }
 
 /** Only an entry that is neither a reversal nor already reversed can be reversed (FR-017). */

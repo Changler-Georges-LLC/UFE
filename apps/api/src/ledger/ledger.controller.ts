@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { AppError } from '../common/errors';
+import { RATE_PATTERN, SUPPORTED_CURRENCIES } from '@ufe/shared';
 import { REVERSAL_REASONS } from '../db/schema';
 import { CASH_COUNT_REASONS, MONEY_KINDS } from '../db/schema';
 import { AccountsService } from './accounts.service';
@@ -27,10 +28,17 @@ export const PostEntrySchema = z.object({
         accountId: z.uuid(),
         direction: z.enum(['debit', 'credit']),
         amountMinor: AmountMinor,
+        // FR-024: on a line of an account held in another currency, its amount in that currency.
+        foreignAmountMinor: z.string().regex(/^(0|[1-9][0-9]{0,15})$/).optional(),
       }),
     )
     .min(2)
     .max(50),
+  /** FR-024: the transaction currency, its rate and the rate's source — needed when a line's account is foreign. */
+  fx: z
+    .object({ currency: z.enum(SUPPORTED_CURRENCIES), rate: z.string().regex(RATE_PATTERN), rateSource: z.string().trim().min(1).max(160) })
+    .strict()
+    .optional(),
 });
 export class PostEntryDto extends createZodDto(PostEntrySchema) {}
 
@@ -69,6 +77,9 @@ export const CreateAccountSchema = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/).optional(),
   openingBalanceMinor: z.string().regex(/^(0|[1-9][0-9]{0,15})$/).optional(),
   openingDate: z.iso.date().optional(),
+  /** FR-024: for an account held in another currency, the rate its opening balance was converted at. */
+  openingRate: z.string().regex(RATE_PATTERN).optional(),
+  openingRateSource: z.string().trim().min(1).max(160).optional(),
 });
 export class CreateAccountDto extends createZodDto(CreateAccountSchema) {}
 

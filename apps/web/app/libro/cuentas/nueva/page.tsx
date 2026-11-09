@@ -23,6 +23,7 @@ export default async function NewAccountPage() {
         spaceId={space.id}
         currency={space.functionalCurrency}
         privateToMe={space.kind === 'household'}
+        foreignAllowed={space.kind === 'business'}
         today={today}
         locale={locale}
         m={MESSAGES[locale].moneyAccounts}

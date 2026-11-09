@@ -10,3 +10,4 @@ export * from './retirement';
 export * from './imports';
 export * from './fixed-assets';
 export * from './accruals';
+export * from './fx';

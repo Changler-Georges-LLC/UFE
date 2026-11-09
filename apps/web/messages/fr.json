@@ -320,7 +320,8 @@
     "disposal_loss": "Moins-values de cession",
     "prepaid_expenses": "Charges constatées d’avance",
     "accrued_liabilities": "Charges à payer",
-    "deferred_income": "Produits constatés d’avance"
+    "deferred_income": "Produits constatés d’avance",
+    "fx_differences": "Écarts de change"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -492,8 +493,9 @@
     "errors": {
       "name": "Saisissez un nom d'au plus 80 caractères.",
       "opening": "Saisissez un montant valide avec au plus deux décimales, ou laissez vide.",
-      "currency": "Pour l'instant, les comptes utilisent la devise de l'espace. Les comptes en dollars arrivent bientôt.",
-      "generic": "Nous n'avons pas pu enregistrer le compte. Réessayez."
+      "currency": "Ce compte ne peut pas être tenu dans une autre devise : seulement les comptes bancaires, de caisse ou d’épargne d’une entreprise, en USD ou EUR.",
+      "generic": "Nous n'avons pas pu enregistrer le compte. Réessayez.",
+      "rate": "Pour un solde d’ouverture dans une autre devise, indiquez le taux et sa source."
     },
     "privateTag": "Vous seul",
     "privateNote": "Les comptes marqués « Vous seul » sont privés : personne d’autre dans le foyer ne les voit, et ils ne comptent pas dans les totaux du foyer.",
@@ -521,7 +523,12 @@
         "pick": "Cochez au moins un membre.",
         "generic": "Enregistrement impossible. Réessayez."
       }
-    }
+    },
+    "currency": "Devise",
+    "currencyHint": "Un compte en dollars ou en euros garde son solde dans cette devise ; les livres le portent en pesos, au taux de chaque mouvement.",
+    "rate": "Taux (pesos par {currency})",
+    "rateSource": "Source du taux",
+    "rateSourceHint": "Banque centrale, taux de vente"
   },
   "cashCount": {
     "title": "Compter les espèces",
@@ -2857,7 +2864,8 @@
       "full": "Cet espace n’a plus de place pour des documents.",
       "same": "Ce fichier est déjà la version actuelle.",
       "generic": "Échec de l’envoi. Réessayez."
-    }
+    },
+    "fx": "Fait en {currency} à {rate} pesos l’unité · source : {source}"
   },
   "evidence": {
     "link": "Dossier pour le comptable",
@@ -3225,6 +3233,7 @@
       "inventory": "Stock",
       "fixedAssets": "Immobilisations",
       "accruals": "Charges à payer et PCA",
+      "fx": "Devises",
       "pettyCash": "Petite caisse",
       "reconciliation": "Rapprochement",
       "till": "Comptage de caisse",
@@ -4360,5 +4369,78 @@
       "validation_failed": "Vérifiez les informations.",
       "generic": "Impossible d’enregistrer. Réessayez."
     }
+  },
+  "fx": {
+    "back": "← Accueil",
+    "title": "Devises",
+    "lead": "Ce que l’entreprise détient ou doit en dollars ou en euros. Chaque mouvement garde son taux et sa source ; à la clôture d’un mois, la réévaluation porte ces soldes au taux du jour par une nouvelle écriture, sans toucher aux précédentes.",
+    "balancesTitle": "Soldes en devises",
+    "noAccounts": "Aucun compte en devises pour l’instant. Ajoutez un compte bancaire, de caisse ou d’épargne en USD ou EUR depuis le grand livre.",
+    "addAccount": "Ajouter un compte en devises",
+    "balanceLine": "Dans les livres : {book} · à {rate} l’unité",
+    "movement": {
+      "title": "Enregistrer un mouvement en devises",
+      "account": "Compte",
+      "direction": "Mouvement",
+      "in": "Entrée",
+      "out": "Sortie",
+      "amount": "Montant en {currency}",
+      "rate": "Taux (pesos par {currency})",
+      "rateSource": "Source du taux",
+      "counter": "En contrepartie",
+      "counterHelp": "Le produit, la charge ou un autre compte en pesos de l’autre côté.",
+      "date": "Date",
+      "description": "Description",
+      "pesos": "En pesos : {amount}",
+      "submit": "Enregistrer",
+      "busy": "Enregistrement…",
+      "done": "Enregistré.",
+      "amountInvalid": "Saisissez un montant et un taux valides."
+    },
+    "policy": {
+      "title": "Politique de réévaluation",
+      "none": "Pas encore de politique : nommez les comptes, la source du taux et le compte de l’écart.",
+      "current": "Version {version} : {count} comptes · source : {source} · écart vers {account}",
+      "accounts": "Comptes à réévaluer",
+      "rateSource": "Source du taux de clôture",
+      "rateSourceHint": "Banque centrale, taux de vente à la clôture",
+      "posting": "Compte de l’écart",
+      "submit": "Enregistrer la nouvelle version",
+      "busy": "Enregistrement…",
+      "monetaryOnly": "Seuls les soldes monétaires sont réévalués : trésorerie, créances, dettes, emprunts. Jamais les stocks, les immobilisations ni les capitaux propres."
+    },
+    "revalue": {
+      "title": "Réévaluer à la clôture",
+      "help": "Porte chaque solde de la politique au taux de clôture du mois par une nouvelle écriture. Les écritures précédentes ne changent pas.",
+      "month": "Mois",
+      "rate": "Taux de clôture {currency}",
+      "submit": "Réévaluer",
+      "busy": "Réévaluation…"
+    },
+    "historyTitle": "Réévaluations",
+    "historyRow": "{month} · {currency} à {rate} · politique v{version}",
+    "historySource": "Source : {source}",
+    "gain": "Gain de change de {amount}",
+    "loss": "Perte de change de {amount}",
+    "even": "Aucun écart : les soldes étaient déjà à ce taux.",
+    "line": "{account} : {foreign} · de {before} à {after}",
+    "errors": {
+      "fx_rate_required": "Indiquez le taux et sa source.",
+      "fx_amount_mismatch": "Le montant en pesos ne correspond pas au taux.",
+      "foreign_amount_required": "Ce compte est en devises : enregistrez son montant dans cette devise, avec le taux.",
+      "fx_one_currency": "Un mouvement n’utilise qu’une seule devise.",
+      "non_monetary_item": "Ce compte n’est pas un solde monétaire : stocks, immobilisations, capitaux propres, produits et charges ne sont jamais réévalués.",
+      "not_foreign_currency": "Ce compte est déjà en pesos : rien à réévaluer.",
+      "posting_account_invalid": "Choisissez un compte de produit ou de charge pour l’écart.",
+      "policy_required": "Enregistrez d’abord une politique avec au moins un compte.",
+      "rate_missing": "Indiquez le taux de clôture de chaque devise.",
+      "month_not_over": "Seuls les mois terminés sont réévalués.",
+      "later_revaluation_exists": "Un mois postérieur est déjà réévalué : réévaluez dans l’ordre.",
+      "already_revalued": "Ce mois est déjà réévalué.",
+      "period_locked": "Ce mois est clôturé.",
+      "validation_failed": "Vérifiez les informations.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    },
+    "entryLink": "Voir l’écriture"
   }
 }
