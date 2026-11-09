@@ -2693,3 +2693,19 @@ form[inert] {
 .topbar-links a.has-unread {
   color: var(--accent, #2346d8);
 }
+
+/* US-084: notification preferences — one group per space, one choice per category. */
+.pref-space {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px 4px;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+.pref-space legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.pref-space .field {
+  margin-bottom: 10px;
+}

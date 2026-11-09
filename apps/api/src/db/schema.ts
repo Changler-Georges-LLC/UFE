@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3037,8 +3038,8 @@ export const guidanceArticles = pgTable(
   ],
 );
 
-export const NOTIFICATION_KINDS = ['obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined'] as const;
-export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+export { NOTIFICATION_KINDS } from '@ufe/shared';
+export type { NotificationKind };
 
 /**
  * US-083 / FR-170, FR-172: one notification centre across a person's spaces. Each notification comes
@@ -3061,10 +3062,40 @@ export const notifications = pgTable(
     details: jsonb('details').$type<Record<string, string>>().notNull(),
     createdAt: timestamptz('created_at').notNull(),
     readAt: timestamptz('read_at'),
+    /** US-084: delivered right away, or held quietly for the weekly digest (never counted as unread on its own). */
+    delivery: text('delivery').$type<'instant' | 'digest'>().notNull().default('instant'),
+    /** The digest notification that carried it, once sent. */
+    digestId: uuid('digest_id'),
   },
   (t) => [
     uniqueIndex('notifications_once').on(t.userId, t.eventKey),
     index('notifications_user_idx').on(t.userId, t.createdAt),
-    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined')`),
+    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'digest')`),
+    check('notifications_delivery_known', sql`${t.delivery} in ('instant', 'digest')`),
+  ],
+);
+
+/**
+ * US-084 / FR-171: per person, per space, per category — right away, in the weekly digest, or off. No row
+ * means right away. Keyed on subject_space_id (no foreign key, like notifications): it is the person's
+ * own choice, never part of a space's export.
+ */
+export const notificationPreferences = pgTable(
+  'notification_preferences',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    subjectSpaceId: uuid('subject_space_id').notNull(),
+    category: text('category').$type<NotificationCategory>().notNull(),
+    mode: text('mode').$type<DeliveryMode>().notNull(),
+    updatedAt: timestamptz('updated_at').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.subjectSpaceId, t.category] }),
+    check('notification_preferences_category_known', sql`${t.category} in ('due', 'documents', 'plan', 'members')`),
+    check('notification_preferences_mode_known', sql`${t.mode} in ('instant', 'digest', 'off')`),
+    // A plan or a charge is always heard of — at worst, in the digest.
+    check('notification_preferences_plan_on', sql`not (${t.category} = 'plan' and ${t.mode} = 'off')`),
   ],
 );

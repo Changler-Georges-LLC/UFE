@@ -94,9 +94,11 @@ export class RemindersService {
           // US-083: the notification centre hears of every item, whatever the email preference — once each.
           await this.notifyItems(user.id, space, candidates, documents);
           if (!user.dueReminders) return 0;
-          const due = candidates.length === 0 ? 0 : await this.tell(user, space, candidates);
+          // US-084 / FR-171: the daily email carries only what this person wants right away from this space.
+          const now = async (c: 'due' | 'documents') => (await this.notifications.modeFor(user.id, space.id, c)) === 'instant';
+          const due = candidates.length === 0 || !(await now('due')) ? 0 : await this.tell(user, space, candidates);
           // US-064 / FR-126: documents about to expire, in an email of their own.
-          return due + (documents.length === 0 ? 0 : await this.tellDocuments(user, space, documents));
+          return due + (documents.length === 0 || !(await now('documents')) ? 0 : await this.tellDocuments(user, space, documents));
         });
         if (sent > 0) {
           emails++;
@@ -192,7 +194,7 @@ export class RemindersService {
       spaceLabel: space.kind === 'personal' ? words.personal : `${words[space.kind]} · ${space.name ?? ''}`,
       items: fresh.map(({ label, target, expiresOn, when }) => ({ label, target, expiresOn, when })),
       url: new URL('/documentos', this.env.WEB_URL).toString(),
-      preferencesUrl: new URL('/compromisos#avisos', this.env.WEB_URL).toString(),
+      preferencesUrl: new URL('/ajustes#avisos', this.env.WEB_URL).toString(),
     });
     return fresh.length;
   }
@@ -231,7 +233,7 @@ export class RemindersService {
       items: fresh.map(({ label, dueOn, amountMinor, when }) => ({ label, dueOn, amountMinor, when })),
       totalMinor: fresh.reduce((s, c) => s + BigInt(c.amountMinor), 0n).toString(),
       url: new URL('/compromisos', this.env.WEB_URL).toString(),
-      preferencesUrl: new URL('/compromisos#avisos', this.env.WEB_URL).toString(),
+      preferencesUrl: new URL('/ajustes#avisos', this.env.WEB_URL).toString(),
     });
     return fresh.length;
   }

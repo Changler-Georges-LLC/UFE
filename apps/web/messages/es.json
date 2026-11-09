@@ -3495,7 +3495,36 @@
       "member_joined": {
         "changed": "{email} se unió al espacio",
         "asks": "Revisa su rol y qué cuentas comparte."
+      },
+      "digest": {
+        "changed": "Tu resumen semanal — avisos: {n}",
+        "asks": "Ábrelo para ver lo que guardamos esta semana."
       }
+    },
+    "choose": "Elegir qué avisos recibo",
+    "held": "En tu resumen semanal",
+    "digest": {
+      "title": "Resumen de la semana del {date}",
+      "lead": "Lo que elegiste recibir en resumen, guardado hasta el lunes.",
+      "back": "← Todos los avisos"
+    },
+    "prefs": {
+      "title": "Qué avisos recibes",
+      "help": "Para cada espacio, elige qué te avisamos: al momento, en un resumen los lunes, o nada. Vale para el centro de avisos y para el correo.",
+      "categories": {
+        "due": "Pagos por vencer",
+        "documents": "Documentos por vencer",
+        "plan": "Tu plan y los cobros",
+        "members": "Personas que se unen"
+      },
+      "modes": {
+        "instant": "Al momento",
+        "digest": "En el resumen del lunes",
+        "off": "No avisarme"
+      },
+      "planNote": "Los avisos de tu plan y de los cobros no se pueden apagar, solo pasar al resumen: tienen que ver con tu dinero y tu acceso.",
+      "saved": "Guardado.",
+      "error": "No se pudo guardar. Intenta de nuevo."
     }
   }
 }

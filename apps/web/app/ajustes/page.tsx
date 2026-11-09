@@ -3,7 +3,9 @@ import { redirect } from 'next/navigation';
 import { ChangePasswordForm } from '@/components/ChangePasswordForm';
 import { FiscalYearForm } from '@/components/FiscalYearForm';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { NotificationPreferences } from '@/components/NotificationPreferences';
 import { ReminderToggle } from '@/components/ReminderToggle';
+import type { NotificationPreferences as NoticePrefs } from '@/lib/notifications';
 import { SignOutButtons } from '@/components/SignOutButtons';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { SpacePlan } from '@/lib/plans';
@@ -27,8 +29,9 @@ export default async function SettingsPage() {
   const spaces = await getSpaces();
   const active = spaces.find((s) => s.isActive) ?? spaces[0];
   const manages = active && (active.role === 'owner' || active.role === 'administrator');
-  const [prefs, year, planRes, subRes, downRes] = await Promise.all([
+  const [prefs, notices, year, planRes, subRes, downRes] = await Promise.all([
     apiGet<{ dueReminders: boolean }>('/v1/me/preferences'),
+    apiGet<NoticePrefs>('/v1/me/notifications/preferences'),
     active?.kind === 'business' && manages ? apiGet<{ review: { period: { fiscalYearStartMonth: number } } }>(`/v1/spaces/${active.id}/periods/year`) : Promise.resolve(null),
     active ? apiGet<{ plan: SpacePlan }>(`/v1/spaces/${active.id}/plan`) : Promise.resolve(null),
     active?.role === 'owner' ? apiGet<{ subscription: Subscription | null }>(`/v1/spaces/${active.id}/subscription`) : Promise.resolve(null),
@@ -68,6 +71,13 @@ export default async function SettingsPage() {
             <h2 id="prefs-title">{t.preferences}</h2>
             <LanguageSwitcher current={locale} label={m.language.label} />
             {prefs.ok && <ReminderToggle initial={prefs.data.dueReminders} m={m.obligations.reminders} />}
+            {notices.ok && (
+              <NotificationPreferences
+                initial={notices.data}
+                spaceLabels={Object.fromEntries(notices.data.spaces.map(({ space: s }) => [s.id, s.kind === 'personal' ? m.spaceKinds.personal : `${m.spaceKinds[s.kind]} · ${s.name ?? ''}`]))}
+                m={m.notifications.prefs}
+              />
+            )}
           </section>
           {plan && (
             <section className="card wide-card" id="plan" aria-labelledby="plan-title">

@@ -1,4 +1,4 @@
-import { type EmailJob, LOCALES, RETAINED_AFTER_DELETION } from '@ufe/shared';
+import { type EmailJob, type Locale, LOCALES, RETAINED_AFTER_DELETION } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
 import { renderEmail } from '../src/templates/render';
 
@@ -206,14 +206,14 @@ describe('coming-due digest (US-027)', () => {
       ],
       totalMinor: '389900',
       url: 'https://app.ufe.test/compromisos',
-      preferencesUrl: 'https://app.ufe.test/compromisos#avisos',
+      preferencesUrl: 'https://app.ufe.test/ajustes#avisos',
     });
 
   it.each(LOCALES)('lists every item with its amount, the total and both links in %s', (locale) => {
     const email = renderEmail(job(locale));
     expect(email.to).toBe('maria@example.com');
     for (const name of ['Edesur', 'Netflix']) expect(email.text).toContain(name);
-    expect(email.text).toContain('https://app.ufe.test/compromisos#avisos');
+    expect(email.text).toContain('https://app.ufe.test/ajustes#avisos');
     expect(email.html).toContain('href="https://app.ufe.test/compromisos"');
   });
 
@@ -245,7 +245,7 @@ describe('document expiry reminder (US-064 / FR-126)', () => {
       { label: 'Licencia', target: 'Camioneta', expiresOn: '2026-11-10', when: 'late' },
     ],
     url: 'https://app.ufe.test/documentos',
-    preferencesUrl: 'https://app.ufe.test/compromisos#avisos',
+    preferencesUrl: 'https://app.ufe.test/ajustes#avisos',
   });
 
   it.each(LOCALES)('names each document, what it belongs to and when it expires, in %s', (locale) => {
@@ -264,3 +264,34 @@ describe('document expiry reminder (US-064 / FR-126)', () => {
   });
 });
 
+
+describe('notifications-digest (US-084)', () => {
+  const job = (locale: Locale): EmailJob => ({
+    kind: 'notifications-digest',
+    to: 'maria@example.com',
+    locale,
+    weekOf: '2026-11-16',
+    groups: [
+      { spaceLabel: 'Personal', counts: { due: 2, documents: 1 } },
+      { spaceLabel: 'Negocio · <Colmado>', counts: { plan: 1 } },
+    ],
+    url: 'https://app.ufe.test/avisos?resumen=2026-11-16',
+    preferencesUrl: 'https://app.ufe.test/ajustes#avisos',
+  });
+
+  it.each(LOCALES)('counts what was held, per space and per category, and says how to change it, in %s', (locale) => {
+    const email = renderEmail(job(locale));
+    expect(email.subject).toContain('4');
+    expect(email.text).toContain('Personal');
+    expect(email.text).toContain('https://app.ufe.test/ajustes#avisos');
+    expect(email.html).toContain('href="https://app.ufe.test/avisos?resumen=2026-11-16"');
+    expect(email.html).not.toContain('<Colmado>');
+  });
+
+  it('reads naturally in Spanish', () => {
+    const email = renderEmail(job('es'));
+    expect(email.subject).toBe('Tu resumen semanal: 4 avisos');
+    expect(email.text).toContain('• Personal: 2 pagos por vencer, 1 documento por vencer');
+    expect(email.text).toContain('Lo que guardamos para tu resumen desde antes del 16 de noviembre:');
+  });
+});
