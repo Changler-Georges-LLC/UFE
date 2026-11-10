@@ -4515,3 +4515,38 @@ export const scenarioVersions = pgTable(
   ],
 );
 export type ScenarioVersion = typeof scenarioVersions.$inferSelect;
+
+/**
+ * E30 / US-128 / FR-300: a claim the household and a business hold on each other — "my loan to the
+ * shop" on one side, "the owner's loan" on the other — declared by the person, so a combined view can set
+ * it aside rather than count it twice. The person's own definition: `entity_id`, not `space_id`, so it
+ * belongs to neither space's records (FR-299: no shared store of combined figures).
+ */
+export const combinedLinks = pgTable(
+  'combined_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerUserId: uuid('owner_user_id')
+      .notNull()
+      .references(() => users.id),
+    householdEntityId: uuid('household_entity_id')
+      .notNull()
+      .references(() => spaces.id, { onDelete: 'cascade' }),
+    householdAccountId: uuid('household_account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    businessEntityId: uuid('business_entity_id')
+      .notNull()
+      .references(() => spaces.id, { onDelete: 'cascade' }),
+    businessAccountId: uuid('business_account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    description: text('description').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('combined_links_owner_idx').on(t.ownerUserId),
+    uniqueIndex('combined_links_pair').on(t.ownerUserId, t.householdAccountId, t.businessAccountId),
+    check('combined_links_description', sql`length(btrim(${t.description})) > 0`),
+  ],
+);

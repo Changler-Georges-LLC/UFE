@@ -121,7 +121,7 @@ describe('US-067 an audit trail', () => {
     `)).rows as { relname: string; has_space: boolean; triggers: string[] }[];
     const audited = new Set(tables.filter((x) => x.triggers.includes('audit_insert') && x.triggers.includes('audit_change')).map((x) => x.relname));
     // US-124: a consolidation is the person's own report definition over businesses, not any business's record.
-    const personal = new Set(['consolidation_groups', 'consolidation_members', 'consolidation_eliminations', 'consolidation_elimination_lines']);
+    const personal = new Set(['consolidation_groups', 'consolidation_members', 'consolidation_eliminations', 'consolidation_elimination_lines', 'combined_links']);
     for (const x of tables) {
       if (personal.has(x.relname)) continue;
       if (['audit_events', 'access_audit', 'users', 'sessions', 'auth_attempts', 'email_verification_tokens', 'password_reset_tokens', 'deletion_offers', 'account_deletions', 'plan_catalogues', 'plan_prices', 'commercial_events', 'promotions', 'guidance_articles', 'notifications', 'notification_preferences', 'connection_credentials'].includes(x.relname) || kept.has(x.relname)) continue;
