@@ -37,3 +37,15 @@ describe('E32 / US-132 the assistant explains', () => {
     expect(c).not.toMatch(/dangerouslySetInnerHTML/);
   });
 });
+
+describe('E32 / US-133 rule questions', () => {
+  it('every refusal names the institution to ask, in every language', () => {
+    for (const locale of LOCALES) {
+      const r = MESSAGES[locale].assistant.rules.refusals;
+      for (const k of ['no_source', 'not_in_sources', 'uncited', 'unknown_citation', 'ungrounded_number', 'recommendation', 'declined', 'default'] as const) expect(r[k].length).toBeGreaterThan(20);
+    }
+    const c = readFileSync(join(WEB, 'components/RuleQuestion.tsx'), 'utf8');
+    expect(c).toContain('view.refusal.channels.map');
+    expect(c).toContain('rel="noopener noreferrer"');
+  });
+});

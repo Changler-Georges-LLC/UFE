@@ -178,12 +178,12 @@ describe('E32 containment — architectural, not a prompt', () => {
     // And it reaches the books only through services that read.
     const used = files.flatMap((f) => [...source(f).matchAll(/import \{([^}]+)\} from '\.\.\/(?!db\/schema)[^']+'/g)].flatMap((m) => m[1]!.split(',').map((x) => x.trim().split(' ')[0]!)));
     const services = used.filter((n) => /Service$/.test(n));
-    expect([...new Set(services)].sort()).toEqual(['DrillDownService', 'NetWorthService', 'PositionService', 'SpacesService']);
+    expect([...new Set(services)].sort()).toEqual(['DrillDownService', 'GuidanceService', 'NetWorthService', 'PositionService', 'SpacesService']);
   });
 
   it('AC-32.4: no route asks the model to compute a figure — the only routes explain what the product computed', () => {
     const routes = files.flatMap((f) => [...source(f).matchAll(/@(Get|Post|Put|Patch|Delete)\('([^']*)'\)/g)].map((m) => `${m[1]} ${m[2]}`));
-    expect(routes.sort()).toEqual(['Get assistant', 'Post spaces/:id/assistant/explanations']);
+    expect(routes.sort()).toEqual(['Get assistant', 'Post spaces/:id/assistant/explanations', 'Post spaces/:id/assistant/rule-answers']);
     // The model is handed no tools: nothing it returns can act.
     expect(source('claude.model.ts')).not.toMatch(/tools\s*:/);
   });

@@ -5242,6 +5242,27 @@
     "errors": {
       "generic": "No pudimos pedir la explicación. Inténtalo de nuevo."
     },
-    "explainLink": "Explícame esta cifra"
+    "explainLink": "Explícame esta cifra",
+    "rules": {
+      "title": "Pregúntale sobre una regla",
+      "help": "Impuestos, comprobantes, Seguridad Social, reclamaciones o crédito. Solo responde con guías que revisó una persona con nombre, y te las muestra; si no las tiene, te lo dice y te envía a la institución que decide.",
+      "question": "Tu pregunta",
+      "submit": "Preguntar",
+      "byAssistant": "Escrito por el asistente a partir de las guías revisadas de abajo",
+      "sourcesTitle": "Guías en las que se basa",
+      "reviewed": "Revisada por {name} el {date}",
+      "notAdvice": "Esto describe lo que dicen las guías; no es asesoría. Lo que decida una institución lo decide ella.",
+      "askThem": "Dónde preguntar",
+      "refusals": {
+        "no_source": "Todavía no tenemos una guía revisada sobre esto, así que no vamos a adivinar. Pregúntalo directamente a la institución:",
+        "not_in_sources": "Las guías revisadas que tenemos no responden esto, así que no vamos a adivinar. Pregúntalo directamente a la institución:",
+        "uncited": "El asistente no dijo en qué guía se basaba, así que no mostramos su respuesta. Pregúntalo directamente a la institución:",
+        "unknown_citation": "El asistente citó una guía que no existe, así que no mostramos su respuesta. Pregúntalo directamente a la institución:",
+        "ungrounded_number": "El asistente usó un dato que no está en las guías, así que no mostramos su respuesta. Pregúntalo directamente a la institución:",
+        "recommendation": "El asistente intentó darte un consejo, y eso no le toca. Pregúntalo directamente a la institución:",
+        "declined": "El asistente no respondió esta vez. Pregúntalo directamente a la institución:",
+        "default": "El asistente no está disponible ahora mismo. Pregúntalo directamente a la institución:"
+      }
+    }
   }
 }

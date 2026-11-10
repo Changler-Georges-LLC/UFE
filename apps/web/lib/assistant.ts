@@ -51,3 +51,30 @@ export function evidenceHref(e: Evidence): string | null {
   if (e.kind === 'commitment') return '/compromisos';
   return null;
 }
+
+/** US-133: a rule question's answer — cited from reviewed guidance, or refused with the official channel. */
+export interface RuleAnswer {
+  disclosure: Disclosure;
+  question: string;
+  outcome: 'answered' | 'withheld' | 'refused' | 'unavailable';
+  answer: {
+    text: string;
+    sources: { ref: string; slug: string; title: string; institution: { name: string; url: string | null }; sources: { title: string; url: string }[]; reviewer: { name: string; role: string | null }; verifiedOn: string }[];
+  } | null;
+  refusal: { reason: string; channels: { name: string; url: string }[] } | null;
+  topic: string;
+  interactionId: string;
+}
+
+/** Inline citations of either kind — "[r2]" for a record, "[s1]" for a reviewed source. */
+export function splitRefs(text: string): ({ text: string } | { ref: string })[] {
+  const out: ({ text: string } | { ref: string })[] = [];
+  let last = 0;
+  for (const m of text.matchAll(/\[([rs]\d+)\]/g)) {
+    if (m.index! > last) out.push({ text: text.slice(last, m.index) });
+    out.push({ ref: m[1]! });
+    last = m.index! + m[0].length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}

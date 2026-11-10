@@ -5242,6 +5242,27 @@
     "errors": {
       "generic": "We couldn't ask for the explanation. Try again."
     },
-    "explainLink": "Explain this figure"
+    "explainLink": "Explain this figure",
+    "rules": {
+      "title": "Ask about a rule",
+      "help": "Taxes, fiscal receipts, Social Security, complaints or credit. It answers only from guides a named person reviewed, and shows them; without one, it says so and sends you to the institution that decides.",
+      "question": "Your question",
+      "submit": "Ask",
+      "byAssistant": "Written by the assistant from the reviewed guides below",
+      "sourcesTitle": "Guides it rests on",
+      "reviewed": "Reviewed by {name} on {date}",
+      "notAdvice": "This describes what the guides say; it isn't advice. What an institution decides is for it to decide.",
+      "askThem": "Where to ask",
+      "refusals": {
+        "no_source": "We don't have a reviewed guide on this yet, so we won't guess. Ask the institution directly:",
+        "not_in_sources": "The reviewed guides we have don't answer this, so we won't guess. Ask the institution directly:",
+        "uncited": "The assistant didn't say which guide it relied on, so its answer isn't shown. Ask the institution directly:",
+        "unknown_citation": "The assistant cited a guide that doesn't exist, so its answer isn't shown. Ask the institution directly:",
+        "ungrounded_number": "The assistant used a detail that isn't in the guides, so its answer isn't shown. Ask the institution directly:",
+        "recommendation": "The assistant tried to give advice, which isn't its place. Ask the institution directly:",
+        "declined": "The assistant didn't answer this time. Ask the institution directly:",
+        "default": "The assistant isn't available right now. Ask the institution directly:"
+      }
+    }
   }
 }
