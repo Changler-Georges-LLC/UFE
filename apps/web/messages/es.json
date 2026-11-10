@@ -3289,6 +3289,7 @@
       "settings": "Ajustes",
       "plans": "Planes y precios",
       "guides": "Guías de trámites",
+      "assistant": "Asistente",
       "connections": "Conexiones",
       "credit": "Crédito",
       "insurance": "Seguros",
@@ -5185,5 +5186,62 @@
     "neverClosed": "Ningún mes cerrado todavía",
     "preparedClosed": "preparaste {month} y ya se cerró",
     "preparedOpen": "{month} preparado, esperando el cierre"
+  },
+  "assistant": {
+    "back": "← Inicio",
+    "title": "Asistente",
+    "about": {
+      "title": "Estás hablando con un asistente",
+      "isAssistant": "Esto es un asistente automático, no una persona ni un asesor.",
+      "isAssistantModel": "Esto es un asistente automático ({model}), no una persona ni un asesor.",
+      "sees": "Lo que ve",
+      "cannot": "Lo que no puede hacer",
+      "unavailable": "El asistente no está disponible ahora mismo. Tus cifras y registros siguen donde siempre."
+    },
+    "sees": {
+      "active_space_records": "Los registros del espacio que tienes abierto.",
+      "figures_you_can_read": "Solo las cifras y cuentas que tú puedes ver; nunca las privadas de otra persona."
+    },
+    "cannot": {
+      "post_or_change": "Registrar, cambiar ni borrar nada en tus libros.",
+      "compute_figures": "Calcular cifras: las cifras son las de UFE; el asistente solo las explica.",
+      "send_or_approve": "Enviar mensajes ni aprobar nada en tu nombre.",
+      "see_private_records": "Ver cuentas privadas de otras personas.",
+      "decide_for_authorities": "Decir lo que decidirá una autoridad, un banco o un tribunal."
+    },
+    "figures": {
+      "net_worth": "Mi patrimonio",
+      "liquidity": "Mi dinero disponible",
+      "resilience": "Cuántos meses cubre mi dinero",
+      "account_balance": "El saldo de una cuenta"
+    },
+    "ask": {
+      "title": "Explícame una cifra",
+      "figure": "Cifra",
+      "account": "Cuenta",
+      "submit": "Explicar",
+      "busy": "Pensando…"
+    },
+    "answer": {
+      "computedBy": "Cifra calculada por UFE al {date}.",
+      "byAssistant": "Escrito por el asistente a partir de los registros de abajo",
+      "records": "Registros en los que se basa"
+    },
+    "outcomes": {
+      "withheld": "El asistente no pudo explicarlo sin inventar, así que no mostramos su respuesta. Los registros de abajo son los que forman la cifra.",
+      "refused": "El asistente no respondió esta vez. Los registros de abajo son los que forman la cifra.",
+      "unavailable": "El asistente no está disponible ahora mismo. Los registros de abajo son los que forman la cifra."
+    },
+    "reasons": {
+      "ungrounded_number": "(Usó un número que no está en tus registros.)",
+      "uncited": "(No dijo en qué registros se basaba.)",
+      "unknown_citation": "(Citó un registro que no existe.)",
+      "recommendation": "(Intentó darte un consejo, y eso no le toca.)",
+      "malformed": "(Su respuesta no tenía la forma esperada.)"
+    },
+    "errors": {
+      "generic": "No pudimos pedir la explicación. Inténtalo de nuevo."
+    },
+    "explainLink": "Explícame esta cifra"
   }
 }

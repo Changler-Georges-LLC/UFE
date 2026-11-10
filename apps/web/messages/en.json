@@ -3289,6 +3289,7 @@
       "settings": "Settings",
       "plans": "Plans and prices",
       "guides": "Procedure guides",
+      "assistant": "Assistant",
       "connections": "Connections",
       "credit": "Credit",
       "insurance": "Insurance",
@@ -5185,5 +5186,62 @@
     "neverClosed": "No month closed yet",
     "preparedClosed": "you prepared {month} and it is closed",
     "preparedOpen": "{month} prepared, awaiting the close"
+  },
+  "assistant": {
+    "back": "← Home",
+    "title": "Assistant",
+    "about": {
+      "title": "You are talking to an assistant",
+      "isAssistant": "This is an automated assistant, not a person or an adviser.",
+      "isAssistantModel": "This is an automated assistant ({model}), not a person or an adviser.",
+      "sees": "What it sees",
+      "cannot": "What it cannot do",
+      "unavailable": "The assistant isn't available right now. Your figures and records are where they always are."
+    },
+    "sees": {
+      "active_space_records": "The records of the space you have open.",
+      "figures_you_can_read": "Only the figures and accounts you can see; never someone else's private ones."
+    },
+    "cannot": {
+      "post_or_change": "Record, change or delete anything in your books.",
+      "compute_figures": "Compute figures: the figures are UFE's; the assistant only explains them.",
+      "send_or_approve": "Send messages or approve anything on your behalf.",
+      "see_private_records": "See other people's private accounts.",
+      "decide_for_authorities": "Say what an authority, a bank or a court will decide."
+    },
+    "figures": {
+      "net_worth": "My net worth",
+      "liquidity": "My money available",
+      "resilience": "How many months my money covers",
+      "account_balance": "An account's balance"
+    },
+    "ask": {
+      "title": "Explain a figure to me",
+      "figure": "Figure",
+      "account": "Account",
+      "submit": "Explain",
+      "busy": "Thinking…"
+    },
+    "answer": {
+      "computedBy": "Figure worked out by UFE as of {date}.",
+      "byAssistant": "Written by the assistant from the records below",
+      "records": "Records it rests on"
+    },
+    "outcomes": {
+      "withheld": "The assistant couldn't explain this without making something up, so its answer isn't shown. The records below are what make up the figure.",
+      "refused": "The assistant didn't answer this time. The records below are what make up the figure.",
+      "unavailable": "The assistant isn't available right now. The records below are what make up the figure."
+    },
+    "reasons": {
+      "ungrounded_number": "(It used a number that isn't in your records.)",
+      "uncited": "(It didn't say which records it relied on.)",
+      "unknown_citation": "(It cited a record that doesn't exist.)",
+      "recommendation": "(It tried to give advice, which isn't its place.)",
+      "malformed": "(Its answer wasn't in the expected form.)"
+    },
+    "errors": {
+      "generic": "We couldn't ask for the explanation. Try again."
+    },
+    "explainLink": "Explain this figure"
   }
 }

@@ -10,6 +10,8 @@ import { apiGet, getCurrentSession } from '@/lib/session.server';
 
 type Key = (typeof POSITION_SECTIONS)[number];
 
+const EXPLAINED: Partial<Record<Key, string>> = { liquidity: 'liquidity', netWorth: 'net_worth', resilience: 'resilience' };
+
 const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
 /**
@@ -55,7 +57,15 @@ export default async function PositionPage({ searchParams }: { searchParams: Pro
             </Link>
           </>
         ) : (
-          body
+          <>
+            {body}
+            {/* E32 / US-132: the same figure, explained from its records by the assistant. */}
+            {EXPLAINED[key] && (
+              <Link href={`/asistente?cifra=${EXPLAINED[key]}`} className="btn btn-ghost btn-small">
+                {m.assistant.explainLink}
+              </Link>
+            )}
+          </>
         )}
       </section>
     );

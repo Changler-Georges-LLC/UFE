@@ -1,0 +1,53 @@
+import type { ExplainableFigure } from '@ufe/shared';
+
+/** E32 / US-132: the assistant's answer, as `POST /spaces/:id/assistant/explanations` returns it. */
+export interface Disclosure {
+  isAssistant: true;
+  available: boolean;
+  model: string | null;
+  sees: string[];
+  cannot: string[];
+}
+
+export interface Evidence {
+  ref: string;
+  kind: 'figure' | 'account' | 'asset' | 'line' | 'commitment';
+  recordId: string | null;
+  label: string;
+  templateKey: string | null;
+  value: string;
+  date: string | null;
+}
+
+export interface ExplainView {
+  disclosure: Disclosure;
+  figure: { key: ExplainableFigure; label: string; value: string; asOf: string };
+  evidence: Evidence[];
+  outcome: 'answered' | 'withheld' | 'refused' | 'unavailable';
+  explanation: { text: string; cited: string[] } | null;
+  reason: string | null;
+  interactionId: string;
+}
+
+/** The words split around inline citations — "[r2]" becomes a link to that record, never raw text. */
+export function splitCitations(text: string): ({ text: string } | { ref: string })[] {
+  const out: ({ text: string } | { ref: string })[] = [];
+  let last = 0;
+  for (const m of text.matchAll(/\[(r\d+)\]/g)) {
+    if (m.index! > last) out.push({ text: text.slice(last, m.index) });
+    out.push({ ref: m[1]! });
+    last = m.index! + m[0].length;
+  }
+  if (last < text.length) out.push({ text: text.slice(last) });
+  return out;
+}
+
+/** Where a cited record is opened. */
+export function evidenceHref(e: Evidence): string | null {
+  if (!e.recordId) return null;
+  if (e.kind === 'line') return `/libro/asientos/${e.recordId}`;
+  if (e.kind === 'account') return `/libro/cuentas/${e.recordId}`;
+  if (e.kind === 'asset') return '/bienes';
+  if (e.kind === 'commitment') return '/compromisos';
+  return null;
+}

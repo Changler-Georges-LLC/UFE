@@ -74,6 +74,16 @@ const MATRIX: Record<Role, readonly Action[]> = {
   support: [],
 };
 
+/**
+ * E32 / FR-314 / AC-32.3: the assistant's own principal. It reads what the person asking may read, and
+ * holds nothing that writes a financial object — no posting, no accounts, no close, no review answer.
+ * Every assistant route asks this, besides the person's own role.
+ */
+export const ASSISTANT_ACTIONS: readonly Action[] = ['space.read', 'ledger.read'];
+export function assistantMay(action: Action): boolean {
+  return ASSISTANT_ACTIONS.includes(action);
+}
+
 export function can(role: Role, action: Action): boolean {
   return MATRIX[role].includes(action);
 }

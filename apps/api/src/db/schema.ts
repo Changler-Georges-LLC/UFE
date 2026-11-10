@@ -4652,3 +4652,42 @@ export const closePreparations = pgTable(
     check('close_preparations_note_length', sql`${t.note} is null or length(${t.note}) <= 1000`),
   ],
 );
+
+/**
+ * E32 / FR-317: every interaction with the assistant — what it was asked about, which records it was
+ * shown, what it said, and how it ended — kept as written, for grounding and refusal-quality review.
+ * The only table the assistant writes.
+ */
+export const assistantInteractions = pgTable(
+  'assistant_interactions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    kind: text('kind').$type<'explain' | 'ask' | 'draft'>().notNull(),
+    /** What it was about: a figure key, an account, a question. */
+    subject: text('subject').notNull(),
+    locale: text('locale').notNull(),
+    /** The record references it was handed, and which of them it cited. */
+    evidenceRefs: text('evidence_refs').array().notNull(),
+    citedRefs: text('cited_refs').array().notNull(),
+    /** SHA-256 of exactly what was sent, so a case can be replayed against the same input. */
+    requestHash: text('request_hash').notNull(),
+    model: text('model'),
+    outcome: text('outcome').$type<'answered' | 'withheld' | 'refused' | 'unavailable'>().notNull(),
+    /** Why it was withheld or refused: an uncited answer, a number not in the records, a model refusal… */
+    reason: text('reason'),
+    output: text('output'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('assistant_interactions_space_idx').on(t.spaceId, t.createdAt),
+    check('assistant_interactions_kind_known', sql`${t.kind} in ('explain', 'ask', 'draft')`),
+    check('assistant_interactions_outcome_known', sql`${t.outcome} in ('answered', 'withheld', 'refused', 'unavailable')`),
+    check('assistant_interactions_request_hash', sql`${t.requestHash} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
