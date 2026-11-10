@@ -3252,6 +3252,7 @@
       "accruals": "Charges à payer et PCA",
       "fx": "Devises",
       "dimensions": "Centres de coûts",
+      "consolidation": "Consolidé",
       "pettyCash": "Petite caisse",
       "reconciliation": "Rapprochement",
       "till": "Comptage de caisse",
@@ -4742,5 +4743,85 @@
       "validation_failed": "Vérifiez les informations.",
       "generic": "Impossible d’enregistrer. Réessayez."
     }
+  },
+  "consolidation": {
+    "back": "← Accueil",
+    "title": "Consolidé",
+    "lead": "Vos entreprises vues ensemble, sans fusionner leurs livres. La consolidation est calculée à chaque fois à partir des livres de chaque entreprise ; rien de consolidé n’est enregistré. Les éliminations entre vos entreprises sont des ajustements du rapport et n’entrent jamais dans leurs livres.",
+    "none": "Aucune consolidation pour l’instant. Il vous faut au moins deux entreprises.",
+    "needTwo": "Pour consolider, il vous faut au moins deux entreprises.",
+    "members": "Entreprises",
+    "memberRow": "{name} · {currency} à {rate} ({source})",
+    "types": {
+      "asset": "Actifs",
+      "liability": "Passifs",
+      "equity": "Capitaux propres",
+      "income": "Produits",
+      "expense": "Charges",
+      "result": "Résultat"
+    },
+    "period": "Période",
+    "from": "Du",
+    "to": "Au",
+    "show": "Afficher",
+    "statementTitle": "Rapport consolidé du {from} au {to}",
+    "positionNote": "Actifs, passifs et capitaux propres au {to} ; produits et charges de la période.",
+    "rowTotal": "{amount}",
+    "breakdown": "D’où cela vient",
+    "entityPart": "{entity} : {amount}",
+    "entityLocal": "{entity} : {local} dans sa devise × {rate} = {amount}",
+    "eliminationsPart": "Éliminations : {amount}",
+    "consolidatedPart": "Consolidé : {amount}",
+    "eliminationsTitle": "Éliminations",
+    "eliminationRow": "{description} · {date}",
+    "eliminationLine": "{entity} · {account} : {direction} {amount}",
+    "directions": {
+      "debit": "débit",
+      "credit": "crédit"
+    },
+    "noEliminations": "Aucune élimination.",
+    "create": {
+      "title": "Nouvelle consolidation",
+      "name": "Nom",
+      "currency": "Devise de présentation",
+      "include": "Inclure {name}",
+      "rate": "Taux de {name} ({currency} → {presentation})",
+      "rateSource": "Source du taux",
+      "sameCurrency": "Même devise",
+      "submit": "Créer",
+      "busy": "Enregistrement…"
+    },
+    "rate": {
+      "title": "Modifier le taux",
+      "submit": "Enregistrer",
+      "busy": "Enregistrement…"
+    },
+    "eliminate": {
+      "title": "Enregistrer une élimination",
+      "help": "Pour une vente ou un prêt entre vos propres entreprises : ce que l’une a enregistré en produit et l’autre en charge est retiré de la consolidation. Rien n’est écrit dans leurs livres.",
+      "description": "Ce qui est éliminé",
+      "date": "Date",
+      "amount": "Montant",
+      "debit": "Débit (retiré de)",
+      "credit": "Crédit (en contrepartie)",
+      "entity": "Entreprise",
+      "account": "Compte",
+      "submit": "Enregistrer",
+      "busy": "Enregistrement…"
+    },
+    "errors": {
+      "members_required": "Choisissez au moins deux entreprises différentes.",
+      "rate_invalid": "Saisissez un taux valide.",
+      "entity_not_permitted": "Vous ne pouvez pas lire les livres de l’une de ces entreprises.",
+      "business_only": "Seules les entreprises sont consolidées.",
+      "member_not_found": "Cette entreprise n’est pas dans cette consolidation.",
+      "elimination_unbalanced": "Les débits doivent égaler les crédits.",
+      "elimination_not_intercompany": "Une élimination se fait entre deux de vos entreprises.",
+      "account_not_found": "Ce compte n’appartient pas à cette entreprise.",
+      "period_invalid": "Choisissez une période valide.",
+      "validation_failed": "Vérifiez les informations.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    },
+    "totalOf": "Total {type}"
   }
 }

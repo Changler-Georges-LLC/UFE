@@ -12,6 +12,7 @@ import { FixedAssetsModule } from './fixed-assets/fixed-assets.module';
 import { AccrualsModule } from './accruals/accruals.module';
 import { FxModule } from './fx/fx.module';
 import { DimensionsModule } from './dimensions/dimensions.module';
+import { ConsolidationModule } from './consolidation/consolidation.module';
 import { BusinessModule } from './business/business.module';
 import { PettyCashModule } from './business/petty-cash.module';
 import { DocumentsModule } from './documents/documents.module';
@@ -38,7 +39,7 @@ import { SpacesModule } from './spaces/spaces.module';
 import { SpendingModule } from './spending/spending.module';
 
 @Module({
-  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, RetirementModule, FixedAssetsModule, AccrualsModule, FxModule, DimensionsModule, CommercialModule],
+  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, RetirementModule, FixedAssetsModule, AccrualsModule, FxModule, DimensionsModule, ConsolidationModule, CommercialModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

@@ -3252,6 +3252,7 @@
       "accruals": "Devengos y diferidos",
       "fx": "Moneda extranjera",
       "dimensions": "Centros de costo",
+      "consolidation": "Consolidado",
       "pettyCash": "Caja chica",
       "reconciliation": "Conciliación",
       "till": "Cuadre de caja",
@@ -4742,5 +4743,85 @@
       "validation_failed": "Revisa los datos.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
+  },
+  "consolidation": {
+    "back": "← Inicio",
+    "title": "Consolidado",
+    "lead": "Tus negocios vistos juntos, sin mezclar sus libros. El consolidado se calcula cada vez desde los libros de cada negocio; nada consolidado se guarda. Las eliminaciones entre tus negocios son ajustes del informe y nunca entran en sus libros.",
+    "none": "Todavía no tienes consolidados. Necesitas al menos dos negocios.",
+    "needTwo": "Para consolidar necesitas al menos dos negocios.",
+    "members": "Negocios",
+    "memberRow": "{name} · {currency} a {rate} ({source})",
+    "types": {
+      "asset": "Activos",
+      "liability": "Pasivos",
+      "equity": "Patrimonio",
+      "income": "Ingresos",
+      "expense": "Gastos",
+      "result": "Resultado"
+    },
+    "period": "Período",
+    "from": "Desde",
+    "to": "Hasta",
+    "show": "Ver",
+    "statementTitle": "Informe consolidado del {from} al {to}",
+    "positionNote": "Activos, pasivos y patrimonio al {to}; ingresos y gastos del período.",
+    "rowTotal": "{amount}",
+    "breakdown": "De dónde sale",
+    "entityPart": "{entity}: {amount}",
+    "entityLocal": "{entity}: {local} en su moneda × {rate} = {amount}",
+    "eliminationsPart": "Eliminaciones: {amount}",
+    "consolidatedPart": "Consolidado: {amount}",
+    "eliminationsTitle": "Eliminaciones",
+    "eliminationRow": "{description} · {date}",
+    "eliminationLine": "{entity} · {account}: {direction} {amount}",
+    "directions": {
+      "debit": "débito",
+      "credit": "crédito"
+    },
+    "noEliminations": "Sin eliminaciones.",
+    "create": {
+      "title": "Nuevo consolidado",
+      "name": "Nombre",
+      "currency": "Moneda de presentación",
+      "include": "Incluir {name}",
+      "rate": "Tasa de {name} ({currency} → {presentation})",
+      "rateSource": "Fuente de la tasa",
+      "sameCurrency": "Misma moneda",
+      "submit": "Crear",
+      "busy": "Guardando…"
+    },
+    "rate": {
+      "title": "Cambiar la tasa",
+      "submit": "Guardar",
+      "busy": "Guardando…"
+    },
+    "eliminate": {
+      "title": "Registrar una eliminación",
+      "help": "Para una venta o un préstamo entre tus propios negocios: lo que uno registró como ingreso y el otro como gasto se quita del consolidado. No se escribe nada en los libros de ninguno.",
+      "description": "Qué se elimina",
+      "date": "Fecha",
+      "amount": "Monto",
+      "debit": "Débito (se quita del lado de)",
+      "credit": "Crédito (contra)",
+      "entity": "Negocio",
+      "account": "Cuenta",
+      "submit": "Registrar",
+      "busy": "Guardando…"
+    },
+    "errors": {
+      "members_required": "Elige al menos dos negocios distintos.",
+      "rate_invalid": "Escribe una tasa válida.",
+      "entity_not_permitted": "No puedes leer los libros de uno de esos negocios.",
+      "business_only": "Solo se consolidan negocios.",
+      "member_not_found": "Ese negocio no está en este consolidado.",
+      "elimination_unbalanced": "Los débitos deben igualar a los créditos.",
+      "elimination_not_intercompany": "Una eliminación es entre dos de tus negocios.",
+      "account_not_found": "Esa cuenta no es de ese negocio.",
+      "period_invalid": "Elige un período válido.",
+      "validation_failed": "Revisa los datos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    },
+    "totalOf": "Total {type}"
   }
 }

@@ -3252,6 +3252,7 @@
       "accruals": "Accruals and deferrals",
       "fx": "Foreign currency",
       "dimensions": "Cost centres",
+      "consolidation": "Consolidated",
       "pettyCash": "Petty cash",
       "reconciliation": "Reconciliation",
       "till": "Till count",
@@ -4742,5 +4743,85 @@
       "validation_failed": "Check the details.",
       "generic": "Could not save. Try again."
     }
+  },
+  "consolidation": {
+    "back": "← Home",
+    "title": "Consolidated",
+    "lead": "Your businesses seen together, without merging their books. The consolidation is worked out each time from each business's books; nothing consolidated is stored. Eliminations between your businesses are report adjustments and never enter their books.",
+    "none": "No consolidations yet. You need at least two businesses.",
+    "needTwo": "To consolidate you need at least two businesses.",
+    "members": "Businesses",
+    "memberRow": "{name} · {currency} at {rate} ({source})",
+    "types": {
+      "asset": "Assets",
+      "liability": "Liabilities",
+      "equity": "Equity",
+      "income": "Income",
+      "expense": "Expenses",
+      "result": "Result"
+    },
+    "period": "Period",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "statementTitle": "Consolidated report from {from} to {to}",
+    "positionNote": "Assets, liabilities and equity at {to}; income and expenses for the period.",
+    "rowTotal": "{amount}",
+    "breakdown": "Where it comes from",
+    "entityPart": "{entity}: {amount}",
+    "entityLocal": "{entity}: {local} in its currency × {rate} = {amount}",
+    "eliminationsPart": "Eliminations: {amount}",
+    "consolidatedPart": "Consolidated: {amount}",
+    "eliminationsTitle": "Eliminations",
+    "eliminationRow": "{description} · {date}",
+    "eliminationLine": "{entity} · {account}: {direction} {amount}",
+    "directions": {
+      "debit": "debit",
+      "credit": "credit"
+    },
+    "noEliminations": "No eliminations.",
+    "create": {
+      "title": "New consolidation",
+      "name": "Name",
+      "currency": "Presentation currency",
+      "include": "Include {name}",
+      "rate": "Rate for {name} ({currency} → {presentation})",
+      "rateSource": "Rate source",
+      "sameCurrency": "Same currency",
+      "submit": "Create",
+      "busy": "Saving…"
+    },
+    "rate": {
+      "title": "Change the rate",
+      "submit": "Save",
+      "busy": "Saving…"
+    },
+    "eliminate": {
+      "title": "Record an elimination",
+      "help": "For a sale or a loan between your own businesses: what one recorded as income and the other as expense is taken out of the consolidation. Nothing is written in either's books.",
+      "description": "What is eliminated",
+      "date": "Date",
+      "amount": "Amount",
+      "debit": "Debit (taken out of)",
+      "credit": "Credit (against)",
+      "entity": "Business",
+      "account": "Account",
+      "submit": "Record",
+      "busy": "Saving…"
+    },
+    "errors": {
+      "members_required": "Choose at least two different businesses.",
+      "rate_invalid": "Enter a valid rate.",
+      "entity_not_permitted": "You may not read the books of one of those businesses.",
+      "business_only": "Only businesses are consolidated.",
+      "member_not_found": "That business is not in this consolidation.",
+      "elimination_unbalanced": "Debits must equal credits.",
+      "elimination_not_intercompany": "An elimination is between two of your businesses.",
+      "account_not_found": "That account is not that business's.",
+      "period_invalid": "Choose a valid period.",
+      "validation_failed": "Check the details.",
+      "generic": "Could not save. Try again."
+    },
+    "totalOf": "Total {type}"
   }
 }
