@@ -222,7 +222,7 @@
       "administrator": "Manages the space and can invite other people.",
       "contributor": "Records entries and uploads documents within their permissions.",
       "viewer": "Only sees what is shared with their role; records and changes nothing.",
-      "professional": "Reviews, comments and prepares the close, but never records or approves alone. Their access expires after 90 days."
+      "professional": "Reviews, comments and prepares the close, but never posts or approves alone. Their access ends by itself: after 90 days, unless you choose another length."
     },
     "remove": "Remove",
     "removeConfirm": "Remove {email}?",
@@ -230,7 +230,19 @@
     "removeNo": "No",
     "removing": "Removing…",
     "removeHint": "They lose access right away. What they recorded stays under their name.",
-    "removeError": "We could not remove this person. Try again."
+    "removeError": "We could not remove this person. Try again.",
+    "seat": {
+      "until": "Access until {date}",
+      "ended": "Their access ended on {date}",
+      "extend": "Extend access",
+      "days": "Days of access",
+      "daysHelp": "Counted from when they accept. When it ends, access closes by itself; you can extend or withdraw it at any time.",
+      "daysInvalid": "Enter a number of days from 1 to 365.",
+      "extendSubmit": "Extend from today",
+      "extending": "Extending…",
+      "error": "We couldn't extend the access. Try again.",
+      "accessLog": "See the access log"
+    }
   },
   "invitation": {
     "title": "You are invited to {space}",
@@ -3270,6 +3282,7 @@
       "evidence": "Package for the accountant",
       "members": "Members",
       "audit": "Change history",
+      "accessLog": "Access log",
       "exportData": "Export my data",
       "settings": "Settings",
       "plans": "Plans and prices",
@@ -5047,5 +5060,28 @@
     "goalsTitle": "Open goals",
     "goalsNone": "No open goals.",
     "goalBy": "{target} by {date}"
+  },
+  "accessLog": {
+    "back": "← Home",
+    "title": "Access log",
+    "lead": "Every time someone asked for something private and was refused, and every professional seat: when it was given, extended, ended or withdrawn.",
+    "ownerOnly": "Only the owner of this space sees its access log.",
+    "listTitle": "Most recent first",
+    "empty": "Nothing is recorded yet.",
+    "someone": "Someone",
+    "privateAccount": "a private account",
+    "lines": {
+      "granted": "{who} was given professional access until {date}",
+      "extended": "{who}'s access was extended until {date}",
+      "expired": "{who}'s access ended on {date}; their next attempt was refused",
+      "revoked": "{who}'s access was withdrawn",
+      "refused_account": "{who} asked for {account} and was refused",
+      "refused_entry": "{who} asked for a private entry and was refused",
+      "refused_space": "{who} tried to enter this space and was refused"
+    },
+    "outcomes": {
+      "refused": "Refused",
+      "expired": "Ended"
+    }
   }
 }

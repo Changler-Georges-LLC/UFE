@@ -222,7 +222,7 @@
       "administrator": "Gestiona el espacio y puede invitar a otras personas.",
       "contributor": "Registra movimientos y sube documentos dentro de sus permisos.",
       "viewer": "Solo ve lo que se comparte con su rol; no registra ni cambia nada.",
-      "professional": "Revisa, comenta y prepara el cierre, pero no registra ni aprueba solo. Su acceso vence a los 90 días."
+      "professional": "Revisa, comenta y prepara el cierre, pero no registra ni aprueba solo. Su acceso vence solo: a los 90 días, si no eliges otro plazo."
     },
     "remove": "Quitar",
     "removeConfirm": "¿Quitar a {email}?",
@@ -230,7 +230,19 @@
     "removeNo": "No",
     "removing": "Quitando…",
     "removeHint": "Pierde el acceso de inmediato. Lo que haya registrado sigue a su nombre.",
-    "removeError": "No pudimos quitar a esta persona. Inténtalo de nuevo."
+    "removeError": "No pudimos quitar a esta persona. Inténtalo de nuevo.",
+    "seat": {
+      "until": "Acceso hasta el {date}",
+      "ended": "Su acceso venció el {date}",
+      "extend": "Extender acceso",
+      "days": "Días de acceso",
+      "daysHelp": "Cuenta desde que acepta. Al terminar, el acceso se cierra solo; puedes extenderlo o retirarlo cuando quieras.",
+      "daysInvalid": "Escribe un número de días entre 1 y 365.",
+      "extendSubmit": "Extender desde hoy",
+      "extending": "Extendiendo…",
+      "error": "No pudimos extender el acceso. Inténtalo de nuevo.",
+      "accessLog": "Ver el registro de accesos"
+    }
   },
   "invitation": {
     "title": "Te invitaron a {space}",
@@ -3270,6 +3282,7 @@
       "evidence": "Paquete para el contador",
       "members": "Miembros",
       "audit": "Historial de cambios",
+      "accessLog": "Registro de accesos",
       "exportData": "Exportar mis datos",
       "settings": "Ajustes",
       "plans": "Planes y precios",
@@ -5047,5 +5060,28 @@
     "goalsTitle": "Metas abiertas",
     "goalsNone": "No hay metas abiertas.",
     "goalBy": "{target} para el {date}"
+  },
+  "accessLog": {
+    "back": "← Inicio",
+    "title": "Registro de accesos",
+    "lead": "Cada vez que alguien pidió algo privado y se le negó, y cada acceso profesional: cuándo se dio, se extendió, venció o se retiró.",
+    "ownerOnly": "Solo el propietario o propietaria de este espacio ve su registro de accesos.",
+    "listTitle": "Lo más reciente primero",
+    "empty": "No hay nada registrado todavía.",
+    "someone": "Alguien",
+    "privateAccount": "una cuenta privada",
+    "lines": {
+      "granted": "{who} recibió acceso profesional hasta el {date}",
+      "extended": "Se extendió el acceso de {who} hasta el {date}",
+      "expired": "El acceso de {who} venció el {date}; su siguiente intento fue rechazado",
+      "revoked": "Se retiró el acceso de {who}",
+      "refused_account": "{who} pidió {account} y se le negó",
+      "refused_entry": "{who} pidió un movimiento privado y se le negó",
+      "refused_space": "{who} intentó entrar a este espacio y se le negó"
+    },
+    "outcomes": {
+      "refused": "Negado",
+      "expired": "Vencido"
+    }
   }
 }

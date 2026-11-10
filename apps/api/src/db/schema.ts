@@ -124,9 +124,12 @@ export const memberships = pgTable(
     /** FR-010: removal is recorded, never deleted, so history keeps its attribution. */
     removedAt: timestamptz('removed_at'),
     removedByUserId: uuid('removed_by_user_id').references(() => users.id),
+    /** E31 / FR-306: a professional seat ends on its own at this moment (90 days by default); no other role carries one. */
+    seatExpiresAt: timestamptz('seat_expires_at'),
   },
   (t) => [
     uniqueIndex('memberships_space_user_key').on(t.spaceId, t.userId),
+    check('memberships_seat_professional_only', sql`(${t.role} = 'professional') = (${t.seatExpiresAt} is not null)`),
     check('memberships_removal_recorded', sql`(${t.status} = 'removed') = (${t.removedAt} is not null)`),
     index('memberships_user_idx').on(t.userId),
     check(
@@ -162,9 +165,12 @@ export const invitations = pgTable(
     expiresAt: timestamptz('expires_at').notNull(),
     respondedAt: timestamptz('responded_at'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
+    /** E31 / FR-306: how many days a professional seat lasts once accepted; only a professional invitation has one. */
+    seatDays: integer('seat_days'),
   },
   (t) => [
     uniqueIndex('invitations_token_hash_key').on(t.tokenHash),
+    check('invitations_seat_days', sql`(${t.role} = 'professional') = (${t.seatDays} is not null) and (${t.seatDays} is null or ${t.seatDays} between 1 and 365)`),
     // One open invitation per person per space; inviting again refreshes it.
     uniqueIndex('invitations_one_pending').on(t.spaceId, t.email).where(sql`${t.status} = 'pending'`),
     index('invitations_email_idx').on(t.email),
@@ -1495,18 +1501,23 @@ export const accessAudit = pgTable(
     spaceId: uuid('space_id')
       .notNull()
       .references(() => spaces.id),
-    /** What was asked for: 'account' or 'entry'. */
+    /** What was asked for: 'account', 'entry', the 'space' itself, or — for E31's seats — the 'seat' (a membership). */
     targetKind: text('target_kind').notNull(),
     targetId: uuid('target_id').notNull(),
-    /** What the request tried: read, post, archive… */
+    /** What the request tried: read, post, archive… — or, for a seat, what happened to it. */
     action: text('action').notNull(),
+    /** A refusal; or, for a professional seat (E31 / AC-31.2), its grant, extension, expiry or revocation. */
     outcome: text('outcome').notNull().default('refused'),
+    /** For a seat: when it ends (granted, extended) or ended (expired). */
+    seatExpiresAt: timestamptz('seat_expires_at'),
     at: timestamptz('at').notNull().defaultNow(),
   },
   (t) => [
     index('access_audit_space_idx').on(t.spaceId, t.at),
-    check('access_audit_target_known', sql`${t.targetKind} in ('account', 'entry')`),
-    check('access_audit_outcome_known', sql`${t.outcome} in ('refused')`),
+    // A seat's expiry is written once, on the first request after it ends.
+    uniqueIndex('access_audit_seat_expired_once').on(t.targetId, t.seatExpiresAt).where(sql`${t.outcome} = 'expired'`),
+    check('access_audit_target_known', sql`${t.targetKind} in ('account', 'entry', 'space', 'seat')`),
+    check('access_audit_outcome_known', sql`${t.outcome} in ('refused', 'granted', 'extended', 'expired', 'revoked')`),
   ],
 );
 

@@ -222,7 +222,7 @@
       "administrator": "Gère l'espace et peut inviter d'autres personnes.",
       "contributor": "Enregistre des écritures et dépose des documents selon ses permissions.",
       "viewer": "Ne voit que ce qui est partagé avec son rôle ; n'enregistre et ne modifie rien.",
-      "professional": "Relit, commente et prépare la clôture, mais n'enregistre ni n'approuve jamais seul. Son accès expire après 90 jours."
+      "professional": "Examine, commente et prépare la clôture, mais ne passe ni n’approuve aucune écriture seul. Son accès prend fin tout seul : au bout de 90 jours, sauf autre durée choisie."
     },
     "remove": "Retirer",
     "removeConfirm": "Retirer {email} ?",
@@ -230,7 +230,19 @@
     "removeNo": "Non",
     "removing": "Retrait…",
     "removeHint": "Cette personne perd l'accès immédiatement. Ce qu'elle a enregistré reste à son nom.",
-    "removeError": "Nous n'avons pas pu retirer cette personne. Réessayez."
+    "removeError": "Nous n'avons pas pu retirer cette personne. Réessayez.",
+    "seat": {
+      "until": "Accès jusqu’au {date}",
+      "ended": "Son accès a pris fin le {date}",
+      "extend": "Prolonger l’accès",
+      "days": "Jours d’accès",
+      "daysHelp": "Compté à partir de l’acceptation. À la fin, l’accès se ferme tout seul ; vous pouvez le prolonger ou le retirer à tout moment.",
+      "daysInvalid": "Saisissez un nombre de jours entre 1 et 365.",
+      "extendSubmit": "Prolonger à partir d’aujourd’hui",
+      "extending": "Prolongation…",
+      "error": "Nous n’avons pas pu prolonger l’accès. Réessayez.",
+      "accessLog": "Voir le journal des accès"
+    }
   },
   "invitation": {
     "title": "Vous êtes invité à {space}",
@@ -3270,6 +3282,7 @@
       "evidence": "Dossier pour le comptable",
       "members": "Membres",
       "audit": "Historique des modifications",
+      "accessLog": "Journal des accès",
       "exportData": "Exporter mes données",
       "settings": "Réglages",
       "plans": "Plans et prix",
@@ -5047,5 +5060,28 @@
     "goalsTitle": "Objectifs ouverts",
     "goalsNone": "Aucun objectif ouvert.",
     "goalBy": "{target} pour le {date}"
+  },
+  "accessLog": {
+    "back": "← Accueil",
+    "title": "Journal des accès",
+    "lead": "Chaque fois que quelqu’un a demandé quelque chose de privé et a été refusé, et chaque accès professionnel : quand il a été donné, prolongé, terminé ou retiré.",
+    "ownerOnly": "Seul le ou la propriétaire de cet espace voit son journal des accès.",
+    "listTitle": "Le plus récent d’abord",
+    "empty": "Rien n’est encore enregistré.",
+    "someone": "Quelqu’un",
+    "privateAccount": "un compte privé",
+    "lines": {
+      "granted": "{who} a reçu un accès professionnel jusqu’au {date}",
+      "extended": "L’accès de {who} a été prolongé jusqu’au {date}",
+      "expired": "L’accès de {who} a pris fin le {date} ; sa tentative suivante a été refusée",
+      "revoked": "L’accès de {who} a été retiré",
+      "refused_account": "{who} a demandé {account} et a été refusé",
+      "refused_entry": "{who} a demandé une écriture privée et a été refusé",
+      "refused_space": "{who} a tenté d’entrer dans cet espace et a été refusé"
+    },
+    "outcomes": {
+      "refused": "Refusé",
+      "expired": "Terminé"
+    }
   }
 }

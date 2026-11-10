@@ -7,12 +7,16 @@ import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
-import { Invitation, invitations, memberships, Role, User, users } from '../db/schema';
+import { accessAudit, Invitation, invitations, memberships, Role, User, users } from '../db/schema';
 import { MailQueue } from '../mail/mail-queue';
 import { SpacesService } from './spaces.service';
 import { onDeparture } from '../household/departure';
 
 type InvitableRole = 'administrator' | 'contributor' | 'viewer' | 'professional';
+
+/** E31 / FR-306: a professional seat lasts this long unless the owner says otherwise. */
+export const DEFAULT_SEAT_DAYS = 90;
+export const MAX_SEAT_DAYS = 365;
 
 export interface InvitationView {
   id: string;
@@ -21,6 +25,8 @@ export interface InvitationView {
   status: Invitation['status'];
   expiresAt: string;
   createdAt: string;
+  /** For a professional: how many days the seat lasts once accepted. */
+  seatDays: number | null;
 }
 
 export interface MemberView {
@@ -28,6 +34,8 @@ export interface MemberView {
   email: string;
   role: Role;
   since: string;
+  /** E31 / FR-306: when a professional seat ends; null for every other role. */
+  seatExpiresAt: string | null;
   /** Whether the caller may remove this member; the API checks again on removal. */
   canRemove: boolean;
 }
@@ -39,6 +47,7 @@ const toView = (i: Invitation): InvitationView => ({
   status: i.status,
   expiresAt: i.expiresAt.toISOString(),
   createdAt: i.createdAt.toISOString(),
+  seatDays: i.seatDays,
 });
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
@@ -57,7 +66,7 @@ export class InvitationsService {
    * US-007 / FR-007. Creates (or refreshes) a pending invitation and emails a link to accept it.
    * Nothing is granted here: the invitee gains access only by accepting (US-008).
    */
-  async invite(inviter: User, spaceId: string, input: { email: string; role: InvitableRole }): Promise<InvitationView> {
+  async invite(inviter: User, spaceId: string, input: { email: string; role: InvitableRole; seatDays?: number }): Promise<InvitationView> {
     const space = await this.spaces.requirePermission(inviter.id, spaceId, 'space.invite');
     if (space.kind === 'personal') {
       throw new AppError(HttpStatus.BAD_REQUEST, 'personal_space_not_shareable', 'A personal space cannot be shared.');
@@ -66,6 +75,10 @@ export class InvitationsService {
       throw new AppError(HttpStatus.FORBIDDEN, 'role_not_assignable', 'You cannot invite someone with this role here.', {
         assignable: invitableRoles(space.role, space.kind),
       });
+    }
+
+    if (input.seatDays !== undefined && input.role !== 'professional') {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'seat_days_professional_only', 'Only a professional seat has a length.');
     }
 
     const email = normalizeEmail(input.email);
@@ -79,6 +92,7 @@ export class InvitationsService {
     const expiresAt = new Date(now.getTime() + this.env.INVITATION_TTL_DAYS * 86_400_000);
     const values = {
       role: input.role,
+      seatDays: input.role === 'professional' ? (input.seatDays ?? DEFAULT_SEAT_DAYS) : null,
       invitedByUserId: inviter.id,
       tokenHash: hashToken(token),
       expiresAt,
@@ -146,7 +160,7 @@ export class InvitationsService {
   async listMembers(userId: string, spaceId: string): Promise<MemberView[]> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'space.members.read');
     const rows = await this.db
-      .select({ userId: users.id, email: users.email, role: memberships.role, since: memberships.createdAt })
+      .select({ userId: users.id, email: users.email, role: memberships.role, since: memberships.createdAt, seatExpiresAt: memberships.seatExpiresAt })
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
       .where(and(eq(memberships.spaceId, spaceId), eq(memberships.status, 'active')))
@@ -155,6 +169,7 @@ export class InvitationsService {
     return rows.map((r) => ({
       ...r,
       since: r.since.toISOString(),
+      seatExpiresAt: r.seatExpiresAt?.toISOString() ?? null,
       canRemove: r.userId !== userId && canRemove(space.role, r.role),
     }));
   }
@@ -193,7 +208,30 @@ export class InvitationsService {
       }
 
       await this.depart(tx, spaceId, target.id, targetUserId, actor.id);
+      // E31 / FR-306: a professional seat revoked before its time, in the owner's access log.
+      if (target.role === 'professional') {
+        await tx.insert(accessAudit).values({ userId: targetUserId, spaceId, targetKind: 'seat', targetId: target.id, action: 'revoke', outcome: 'revoked', seatExpiresAt: target.seatExpiresAt });
+      }
     });
+  }
+
+  /**
+   * E31 / FR-306: the owner (or an administrator) gives a professional seat a new end — from now, for
+   * the days chosen — including one that has already ended. Written to the access log.
+   */
+  async extendSeat(actor: User, spaceId: string, targetUserId: string, days: number): Promise<MemberView[]> {
+    await this.spaces.requirePermission(actor.id, spaceId, 'space.members.remove');
+    const ends = new Date(this.clock.now().getTime() + days * 86_400_000);
+    await this.db.transaction(async (tx) => {
+      const [seat] = await tx
+        .update(memberships)
+        .set({ seatExpiresAt: ends })
+        .where(and(eq(memberships.spaceId, spaceId), eq(memberships.userId, targetUserId), eq(memberships.status, 'active'), eq(memberships.role, 'professional')))
+        .returning({ id: memberships.id });
+      if (!seat) throw new AppError(HttpStatus.NOT_FOUND, 'seat_not_found', 'No professional seat for this person in the space.');
+      await tx.insert(accessAudit).values({ userId: targetUserId, spaceId, targetKind: 'seat', targetId: seat.id, action: 'extend', outcome: 'extended', seatExpiresAt: ends });
+    });
+    return this.listMembers(actor.id, spaceId);
   }
 
   /**

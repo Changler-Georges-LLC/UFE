@@ -1,11 +1,12 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, or, sql } from 'drizzle-orm';
 import { Action, can } from '../authz/permissions';
+import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { seedChart } from '../ledger/chart';
 import { startTrial } from '../commercial/entitlements.service';
-import { Membership, memberships, Role, Space, SpaceKind, spaces } from '../db/schema';
+import { accessAudit, Membership, memberships, Role, Space, SpaceKind, spaces } from '../db/schema';
 
 type Executor = Pick<Database, 'insert' | 'select' | 'execute'>;
 
@@ -16,6 +17,8 @@ export interface SpaceView {
   functionalCurrency: string;
   timezone: string;
   role: Role;
+  /** E31 / FR-306: when a professional seat ends; null for every other role. */
+  seatExpiresAt: string | null;
 }
 
 const toView = (space: Space, membership: Membership): SpaceView => ({
@@ -25,13 +28,17 @@ const toView = (space: Space, membership: Membership): SpaceView => ({
   functionalCurrency: space.functionalCurrency,
   timezone: space.timezone,
   role: membership.role,
+  seatExpiresAt: membership.seatExpiresAt?.toISOString() ?? null,
 });
 
 @Injectable()
 export class SpacesService {
   private readonly logger = new Logger('Access');
 
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly clock: Clock,
+  ) {}
 
   /** FR-004: called inside the registration transaction, so an account never exists without one. */
   async createPersonalSpace(db: Executor, userId: string, now: Date): Promise<Space> {
@@ -115,7 +122,7 @@ export class SpacesService {
       .select({ space: spaces, membership: memberships })
       .from(memberships)
       .innerJoin(spaces, eq(spaces.id, memberships.spaceId))
-      .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active')))
+      .where(and(eq(memberships.userId, userId), eq(memberships.status, 'active'), or(isNull(memberships.seatExpiresAt), gt(memberships.seatExpiresAt, this.clock.now()))))
       // Your own personal space first, then the others in the order you joined them.
       .orderBy(sql`case when ${spaces.kind} = 'personal' then 0 else 1 end`, asc(memberships.createdAt));
     return rows.map((r) => toView(r.space, r.membership));
@@ -134,8 +141,36 @@ export class SpacesService {
     if (!row) {
       // Recorded until the audit stream (DEV-007/DEV-010) takes it over.
       this.logger.warn(`forbidden space access user=${userId} space=${spaceId}`);
+      await this.recordPersonalRefusal(userId, spaceId);
       throw new AppError(HttpStatus.FORBIDDEN, 'forbidden', 'You do not have access to this space.');
     }
+    // E31 / FR-306 / AC-31.2: a professional seat ends by itself. The first request after it does is
+    // refused and written once to the owner's access log.
+    const ends = row.membership.seatExpiresAt;
+    if (ends && ends <= this.clock.now()) {
+      await this.db
+        .insert(accessAudit)
+        .values({ userId, spaceId, targetKind: 'seat', targetId: row.membership.id, action: 'request', outcome: 'expired', seatExpiresAt: ends })
+        .onConflictDoNothing();
+      throw new AppError(HttpStatus.FORBIDDEN, 'seat_expired', 'Your access to this space has ended. Its owner can extend it.');
+    }
     return toView(row.space, row.membership);
+  }
+
+  /**
+   * E31 / FR-310 / AC-31.4: someone who holds a professional seat with a person, asking for that person's
+   * personal space, is refused like anyone else — and the attempt is written to that space's access log,
+   * for its owner to see. A professional never reaches a personal space, whatever the seat allows.
+   */
+  private async recordPersonalRefusal(userId: string, spaceId: string): Promise<void> {
+    const [target] = await this.db.select({ kind: spaces.kind, ownerUserId: spaces.ownerUserId }).from(spaces).where(eq(spaces.id, spaceId));
+    if (target?.kind !== 'personal' || target.ownerUserId === userId) return;
+    const [seat] = await this.db
+      .select({ id: memberships.id })
+      .from(memberships)
+      .innerJoin(spaces, eq(spaces.id, memberships.spaceId))
+      .where(and(eq(memberships.userId, userId), eq(memberships.role, 'professional'), eq(spaces.ownerUserId, target.ownerUserId)))
+      .limit(1);
+    if (seat) await this.db.insert(accessAudit).values({ userId, spaceId, targetKind: 'space', targetId: spaceId, action: 'read' });
   }
 }

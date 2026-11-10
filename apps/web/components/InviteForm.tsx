@@ -27,6 +27,9 @@ export function InviteForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // E31 / FR-306: a professional seat ends by itself — 90 days unless chosen otherwise.
+  const [seatDays, setSeatDays] = useState('90');
+  const seatId = useId();
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,9 +39,14 @@ export function InviteForm({
       setFieldError(m.errors.email);
       return;
     }
+    const days = Number(seatDays);
+    if (role === 'professional' && (!Number.isInteger(days) || days < 1 || days > 365)) {
+      setFormError(m.seat.daysInvalid);
+      return;
+    }
     setFieldError(null);
     setSubmitting(true);
-    const result = await postJson(`/v1/spaces/${spaceId}/invitations`, { email: email.trim(), role });
+    const result = await postJson(`/v1/spaces/${spaceId}/invitations`, { email: email.trim(), role, ...(role === 'professional' ? { seatDays: days } : {}) });
     setSubmitting(false);
     if (result.ok) {
       setSentTo(email.trim());
@@ -102,6 +110,14 @@ export function InviteForm({
           </label>
         ))}
       </fieldset>
+
+      {role === 'professional' && (
+        <div className="field">
+          <label htmlFor={seatId}>{m.seat.days}</label>
+          <input id={seatId} inputMode="numeric" required value={seatDays} onChange={(e) => setSeatDays(e.target.value)} />
+          <span className="hint-text">{m.seat.daysHelp}</span>
+        </div>
+      )}
 
       <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
         {submitting ? m.submitting : m.submit}
