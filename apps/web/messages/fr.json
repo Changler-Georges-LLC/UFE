@@ -2163,7 +2163,8 @@
       "weighted_average": "moyen",
       "fifo": "PEPS"
     },
-    "valuationLink": "Méthode d’évaluation"
+    "valuationLink": "Méthode d’évaluation",
+    "landedLink": "Coûts d’importation"
   },
   "pettyCash": {
     "link": "Petite caisse",
@@ -3243,6 +3244,7 @@
       "suppliers": "Fournisseurs",
       "inventory": "Stock",
       "valuation": "Méthode d’évaluation",
+      "landedCost": "Coûts d’importation",
       "fixedAssets": "Immobilisations",
       "accruals": "Charges à payer et PCA",
       "fx": "Devises",
@@ -4602,6 +4604,55 @@
       "class_not_found": "Classe introuvable.",
       "method_changed_meanwhile": "La méthode a changé pendant votre décision ; vérifiez à nouveau.",
       "validation_failed": "Vérifiez les informations : le nom de la personne qui a revu est obligatoire.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    }
+  },
+  "landedCost": {
+    "back": "← Stock",
+    "title": "Coûts d’importation",
+    "lead": "Le fret, les droits de douane et l’assurance font partie du coût des marchandises qu’ils ont fait entrer. Répartissez chaque frais entre les achats par valeur ou par quantité ; les parts font exactement le total, et la marge sur ce que vous vendez les inclut déjà.",
+    "purchasesTitle": "Achats de marchandises",
+    "purchase": "{item} · {quantity} {unit} · {date}",
+    "purchaseValue": "Coût {value}",
+    "landed": "déjà avec {amount} de frais",
+    "notEligible": "Une partie est déjà sortie : ses frais seraient une charge.",
+    "historyTitle": "Coûts enregistrés",
+    "historyRow": "{date} · {total} · par {basis}",
+    "share": "{item} : {amount}",
+    "entry": "Voir l’écriture",
+    "empty": "Aucun coût d’importation pour l’instant.",
+    "bases": {
+      "value": "valeur",
+      "quantity": "quantité"
+    },
+    "form": {
+      "title": "Enregistrer des coûts d’importation",
+      "date": "Date",
+      "reference": "Référence (facultatif)",
+      "referenceHint": "Connaissement, déclaration en douane…",
+      "basis": "Répartir par",
+      "purchases": "Marchandises concernées",
+      "charges": "Frais",
+      "description": "Objet",
+      "amount": "Montant",
+      "account": "Payé depuis",
+      "addCharge": "Ajouter un frais",
+      "removeCharge": "Retirer",
+      "preview": "{total} sera réparti ainsi :",
+      "previewShare": "{item} : {amount}",
+      "submit": "Enregistrer",
+      "busy": "Enregistrement…",
+      "done": "Enregistré.",
+      "amountInvalid": "Saisissez des montants valides."
+    },
+    "errors": {
+      "purchases_required": "Choisissez les marchandises concernées par ces frais.",
+      "purchase_not_found": "Un de ces achats est introuvable.",
+      "before_purchase": "Les frais ne peuvent pas précéder l’achat.",
+      "goods_already_moved": "Une partie de ces marchandises a déjà été vendue ou ajustée : enregistrez ces frais comme une charge.",
+      "money_account_invalid": "Choisissez le compte en pesos depuis lequel chaque frais a été payé.",
+      "date_in_future": "La date est dans le futur.",
+      "validation_failed": "Vérifiez les informations.",
       "generic": "Impossible d’enregistrer. Réessayez."
     }
   }

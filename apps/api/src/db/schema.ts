@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -2265,7 +2265,7 @@ export const controlIncidents = pgTable(
 export type ControlIncident = typeof controlIncidents.$inferSelect;
 
 /** US-047 (and US-048 adjustments): every change of stock, quantity and value together (FR-096, FR-097). */
-export const STOCK_MOVEMENT_KINDS = ['purchase', 'sale', 'adjustment', 'method_change'] as const;
+export const STOCK_MOVEMENT_KINDS = ['purchase', 'sale', 'adjustment', 'method_change', 'landed_cost'] as const;
 export type StockMovementKind = (typeof STOCK_MOVEMENT_KINDS)[number];
 
 /** US-048 / FR-097: why stock was adjusted. Only a count correction (or "other") can add stock. */
@@ -2302,6 +2302,9 @@ export const stockMovements = pgTable(
     note: text('note'),
     /** US-122: the method version whose adoption moved this value. */
     valuationMethodId: uuid('valuation_method_id').references((): AnyPgColumn => valuationMethods.id),
+    /** US-123: the landed cost this value came from, and the purchase whose goods it was spread onto. */
+    landedCostId: uuid('landed_cost_id').references((): AnyPgColumn => landedCosts.id),
+    appliesToMovementId: uuid('applies_to_movement_id').references((): AnyPgColumn => stockMovements.id),
     entryId: uuid('entry_id')
       .notNull()
       .references(() => journalEntries.id),
@@ -2313,9 +2316,13 @@ export const stockMovements = pgTable(
   (t) => [
     index('stock_movements_item_idx').on(t.itemId, t.movedOn),
     uniqueIndex('stock_movements_idempotency_key').on(t.spaceId, t.idempotencyKey).where(sql`${t.idempotencyKey} is not null`),
-    check('stock_movements_kind_known', sql`${t.kind} in ('purchase', 'sale', 'adjustment', 'method_change')`),
-    // US-122 / FR-283: a change of valuation method moves value, never quantity — the only movement that may.
-    check('stock_movements_quantity_nonzero', sql`${t.quantityMilli} <> 0 or ${t.kind} = 'method_change'`),
+    check('stock_movements_kind_known', sql`${t.kind} in ('purchase', 'sale', 'adjustment', 'method_change', 'landed_cost')`),
+    // US-122 / FR-283, US-123 / FR-284: a method change and a landed cost move value, never quantity — the only movements that may.
+    check('stock_movements_quantity_nonzero', sql`${t.quantityMilli} <> 0 or ${t.kind} in ('method_change', 'landed_cost')`),
+    check(
+      'stock_movements_landed_cost',
+      sql`${t.kind} <> 'landed_cost' or (${t.quantityMilli} = 0 and ${t.valueMinor} > 0 and ${t.landedCostId} is not null and ${t.appliesToMovementId} is not null)`,
+    ),
     check('stock_movements_method_change', sql`${t.kind} <> 'method_change' or (${t.quantityMilli} = 0 and ${t.valueMinor} <> 0 and ${t.valuationMethodId} is not null)`),
     check('stock_movements_purchase_in', sql`${t.kind} <> 'purchase' or (${t.quantityMilli} > 0 and ${t.valueMinor} > 0)`),
     check('stock_movements_sale_out', sql`${t.kind} <> 'sale' or (${t.quantityMilli} < 0 and ${t.valueMinor} <= 0 and ${t.saleId} is not null)`),
@@ -4135,4 +4142,88 @@ export const valuationMethods = pgTable(
   ],
 );
 export type ValuationMethodVersion = typeof valuationMethods.$inferSelect;
+
+/**
+ * E28 / US-123 / FR-284: freight, duty, insurance and the like, spread over the goods they brought in by a
+ * stated basis. The charges are paid from money accounts; the goods' cost rises by exactly their total.
+ */
+export const landedCosts = pgTable(
+  'landed_costs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    landedOn: date('landed_on', { mode: 'string' }).notNull(),
+    reference: text('reference'),
+    basis: text('basis').$type<LandedCostBasis>().notNull(),
+    totalChargesMinor: bigint('total_charges_minor', { mode: 'bigint' }).notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('landed_costs_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    check('landed_costs_basis_known', sql`${t.basis} in ('value', 'quantity')`),
+    check('landed_costs_total', sql`${t.totalChargesMinor} > 0`),
+  ],
+);
+export type LandedCost = typeof landedCosts.$inferSelect;
+
+/** FR-284: each charge — what it was, what it cost, what paid it. */
+export const landedCostCharges = pgTable(
+  'landed_cost_charges',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    landedCostId: uuid('landed_cost_id')
+      .notNull()
+      .references(() => landedCosts.id),
+    lineNo: integer('line_no').notNull(),
+    description: text('description').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    moneyAccountId: uuid('money_account_id')
+      .notNull()
+      .references(() => accounts.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.landedCostId, t.lineNo] }),
+    check('landed_cost_charges_amount', sql`${t.amountMinor} > 0`),
+    check('landed_cost_charges_description', sql`length(btrim(${t.description})) > 0`),
+  ],
+);
+
+/** FR-284, INV-35: each purchase's share of the charges, with the basis it was weighed by; the shares sum to the charges. */
+export const landedCostAllocations = pgTable(
+  'landed_cost_allocations',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    landedCostId: uuid('landed_cost_id')
+      .notNull()
+      .references(() => landedCosts.id),
+    purchaseMovementId: uuid('purchase_movement_id')
+      .notNull()
+      .references(() => stockMovements.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id),
+    /** The weight it was given: its value in minor units, or its quantity in thousandths. */
+    weight: bigint('weight', { mode: 'bigint' }).notNull(),
+    allocatedMinor: bigint('allocated_minor', { mode: 'bigint' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.landedCostId, t.purchaseMovementId] }),
+    check('landed_cost_allocations_weight', sql`${t.weight} > 0`),
+    check('landed_cost_allocations_amount', sql`${t.allocatedMinor} >= 0`),
+  ],
+);
 

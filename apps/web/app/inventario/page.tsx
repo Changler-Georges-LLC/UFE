@@ -59,9 +59,14 @@ export default async function InventoryPage() {
             <p className="hint-text">
               {stock.costsAsOf ? format(t.method, { method: t.methods[stock.method], date: day(stock.costsAsOf) }) : format(t.methodNone, { method: t.methods[stock.method] })}
             </p>
-            <Link href="/valuacion" className="btn btn-ghost btn-small">
-              {t.valuationLink}
-            </Link>
+            <span className="confirm-actions">
+              <Link href="/valuacion" className="btn btn-ghost btn-small">
+                {t.valuationLink}
+              </Link>
+              <Link href="/costos-de-importacion" className="btn btn-ghost btn-small">
+                {t.landedLink}
+              </Link>
+            </span>
             {/* US-048: shrinkage is visible, never absorbed into the cost of what was sold. */}
             {shrinkage && shrinkage.balanceMinor !== '0' && <p className="hint-text budget-over">{format(t.shrinkage, { amount: money(shrinkage.balanceMinor) })}</p>}
           </section>

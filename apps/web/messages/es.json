@@ -2163,7 +2163,8 @@
       "weighted_average": "promedio",
       "fifo": "PEPS"
     },
-    "valuationLink": "Método de valuación"
+    "valuationLink": "Método de valuación",
+    "landedLink": "Costos de importación"
   },
   "pettyCash": {
     "link": "Caja chica",
@@ -3243,6 +3244,7 @@
       "suppliers": "Proveedores",
       "inventory": "Inventario",
       "valuation": "Método de valuación",
+      "landedCost": "Costos de importación",
       "fixedAssets": "Activos fijos",
       "accruals": "Devengos y diferidos",
       "fx": "Moneda extranjera",
@@ -4602,6 +4604,55 @@
       "class_not_found": "No se encontró esa clase.",
       "method_changed_meanwhile": "El método cambió mientras decidías; vuelve a mirar.",
       "validation_failed": "Revisa los datos: el nombre de quien revisó es obligatorio.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
+  },
+  "landedCost": {
+    "back": "← Inventario",
+    "title": "Costos de importación",
+    "lead": "El flete, los aranceles y el seguro son parte del costo de la mercancía que trajeron. Reparte cada cargo entre las compras por su valor o por su cantidad; las partes suman exactamente el total, y el margen de lo que vendes ya los incluye.",
+    "purchasesTitle": "Compras de mercancía",
+    "purchase": "{item} · {quantity} {unit} · {date}",
+    "purchaseValue": "Costo {value}",
+    "landed": "ya con {amount} de importación",
+    "notEligible": "Parte ya salió: sus cargos serían un gasto.",
+    "historyTitle": "Costos registrados",
+    "historyRow": "{date} · {total} · por {basis}",
+    "share": "{item}: {amount}",
+    "entry": "Ver el asiento",
+    "empty": "Todavía no hay costos de importación.",
+    "bases": {
+      "value": "valor",
+      "quantity": "cantidad"
+    },
+    "form": {
+      "title": "Registrar costos de importación",
+      "date": "Fecha",
+      "reference": "Referencia (opcional)",
+      "referenceHint": "Conocimiento de embarque, DUA…",
+      "basis": "Repartir por",
+      "purchases": "Mercancía que trajeron",
+      "charges": "Cargos",
+      "description": "Concepto",
+      "amount": "Monto",
+      "account": "Pagado desde",
+      "addCharge": "Agregar otro cargo",
+      "removeCharge": "Quitar",
+      "preview": "Así se repartirán {total}:",
+      "previewShare": "{item}: {amount}",
+      "submit": "Registrar",
+      "busy": "Guardando…",
+      "done": "Registrado.",
+      "amountInvalid": "Escribe montos válidos."
+    },
+    "errors": {
+      "purchases_required": "Elige la mercancía que trajeron estos cargos.",
+      "purchase_not_found": "Una de esas compras no se encontró.",
+      "before_purchase": "Los cargos no pueden ser anteriores a la compra.",
+      "goods_already_moved": "Parte de esa mercancía ya se vendió o ajustó: registra estos cargos como gasto.",
+      "money_account_invalid": "Elige la cuenta de dinero en pesos de la que salió cada cargo.",
+      "date_in_future": "La fecha es futura.",
+      "validation_failed": "Revisa los datos.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
   }

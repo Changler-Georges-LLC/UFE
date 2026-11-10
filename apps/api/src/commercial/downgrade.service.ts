@@ -22,6 +22,7 @@ const RECORDS: Record<Capability, readonly { kind: string; table: string; scope?
     { kind: 'dimension_values', table: 'dimension_values' },
     { kind: 'commitments', table: 'commitments' },
     { kind: 'item_classes', table: 'item_classes' },
+    { kind: 'landed_costs', table: 'landed_costs' },
   ],
   imports: [
     { kind: 'import_batches', table: 'import_batches' },
