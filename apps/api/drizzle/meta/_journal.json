@@ -561,6 +561,13 @@
       "when": 1794282801876,
       "tag": "0079_stock_locations",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1794284111334,
+      "tag": "0080_consolidation",
+      "breakpoints": true
     }
   ]
 }

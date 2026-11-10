@@ -4360,3 +4360,96 @@ export const stockCountLines = pgTable(
   ],
 );
 
+
+/**
+ * E28 / US-124 / FR-288: a consolidation — several businesses seen together, owned by the person who
+ * made it. It is a report definition, never a ledger: no entry, line or balance of it is stored (INV-37).
+ * Its tables name their businesses `entity_id`, not `space_id`, so nothing of it travels in a business's
+ * own export or belongs to its books.
+ */
+export const consolidationGroups = pgTable(
+  'consolidation_groups',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerUserId: uuid('owner_user_id')
+      .notNull()
+      .references(() => users.id),
+    name: text('name').notNull(),
+    /** The currency the whole is shown in; each business converts to it at its stated rate. */
+    presentationCurrency: text('presentation_currency').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('consolidation_groups_owner_idx').on(t.ownerUserId),
+    check('consolidation_groups_name', sql`length(btrim(${t.name})) > 0`),
+    check('consolidation_groups_currency', sql`${t.presentationCurrency} ~ '^[A-Z]{3}$'`),
+  ],
+);
+export type ConsolidationGroup = typeof consolidationGroups.$inferSelect;
+
+/** FR-290: each business in a consolidation, with the rate it converts at and where that rate came from. */
+export const consolidationMembers = pgTable(
+  'consolidation_members',
+  {
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => consolidationGroups.id, { onDelete: 'cascade' }),
+    entityId: uuid('entity_id')
+      .notNull()
+      .references(() => spaces.id, { onDelete: 'cascade' }),
+    /** Presentation units per unit of the business's own currency; "1" when they are the same. */
+    rate: text('rate').notNull(),
+    rateSource: text('rate_source').notNull(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.entityId] }),
+    check('consolidation_members_rate', sql`${t.rate} ~ '^(0|[1-9][0-9]{0,6})([.][0-9]{1,6})?$' and ${t.rate} !~ '^0([.]0+)?$'`),
+    check('consolidation_members_source', sql`length(btrim(${t.rateSource})) > 0`),
+  ],
+);
+
+/**
+ * FR-289: an intercompany elimination — a report adjustment between the group's businesses, in the
+ * presentation currency. It lives here, and only here: it is never posted into any business's books.
+ */
+export const consolidationEliminations = pgTable(
+  'consolidation_eliminations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    groupId: uuid('group_id')
+      .notNull()
+      .references(() => consolidationGroups.id, { onDelete: 'cascade' }),
+    description: text('description').notNull(),
+    /** The day it applies to: in a period's results when within it, in a position when on or before it. */
+    effectiveOn: date('effective_on', { mode: 'string' }).notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [check('consolidation_eliminations_description', sql`length(btrim(${t.description})) > 0`)],
+);
+
+export const consolidationEliminationLines = pgTable(
+  'consolidation_elimination_lines',
+  {
+    eliminationId: uuid('elimination_id')
+      .notNull()
+      .references(() => consolidationEliminations.id, { onDelete: 'cascade' }),
+    lineNo: integer('line_no').notNull(),
+    entityId: uuid('entity_id')
+      .notNull()
+      .references(() => spaces.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    direction: text('direction').$type<'debit' | 'credit'>().notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.eliminationId, t.lineNo] }),
+    check('consolidation_elimination_lines_direction', sql`${t.direction} in ('debit', 'credit')`),
+    check('consolidation_elimination_lines_amount', sql`${t.amountMinor} > 0`),
+  ],
+);

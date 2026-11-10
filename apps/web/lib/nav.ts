@@ -68,6 +68,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { key: 'accruals', href: '/devengos', when: business },
       { key: 'fx', href: '/moneda-extranjera', when: business },
       { key: 'dimensions', href: '/centros-de-costo', when: business },
+      { key: 'consolidation', href: '/consolidado', when: business },
       { key: 'pettyCash', href: '/caja-chica', when: business },
       { key: 'reconciliation', href: '/conciliacion', when: business },
       { key: 'till', href: '/cuadre', when: business },
