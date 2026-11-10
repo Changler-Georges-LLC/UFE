@@ -5,7 +5,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { Account, accounts, accountShares, AccountType, AccountVisibility, journalEntries, JournalEntry, journalLines, MoneyKind, ReversalReason, spaces, SpaceKind, User } from '../db/schema';
+import { Account, accounts, accountShares, AccountType, AccountVisibility, journalEntries, JournalEntry, journalLines, lineDimensions, MoneyKind, ReversalReason, spaces, SpaceKind, User } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { REQUIRED_CATEGORY_KEYS } from './chart-templates';
 import { RequestDb } from '../db/request-db';
@@ -59,6 +59,8 @@ export interface EntryInput {
   description: string;
   lines: LineInput[];
   fx?: FxInput;
+  /** US-121 / FR-279: the cost centre and project its income and expense lines belong to. */
+  dimensions?: { costCentreId?: string; projectId?: string };
 }
 
 export interface TransferInput {
@@ -94,6 +96,8 @@ export interface EntryView {
   isTransfer: boolean;
   /** FR-024, AC-02.8: the transaction currency, kept on the entry; reports use the functional amounts. */
   fx: FxInput | null;
+  /** US-121: the cost centre and project its income and expense lines are in; null when none. */
+  dimensions: { costCentreId: string | null; projectId: string | null };
   /** `foreignAmountMinor` appears only on a line of an account held in another currency. */
   lines: { lineNo: number; accountId: string; direction: 'debit' | 'credit'; amountMinor: string; foreignAmountMinor?: string }[];
 }
@@ -117,6 +121,7 @@ const DB_REFUSALS: Record<string, { status: HttpStatus; code: string; message: s
   UF008: { status: HttpStatus.BAD_REQUEST, code: 'payslip_mismatch', message: 'The deductions do not add up to the payslip.' },
   UF009: { status: HttpStatus.BAD_REQUEST, code: 'split_mismatch', message: 'The parts do not sum to the total.' },
   UF010: { status: HttpStatus.BAD_REQUEST, code: 'split_mismatch', message: 'The refund lines do not sum to the refund.' },
+  UF021: { status: HttpStatus.BAD_REQUEST, code: 'dimension_invalid', message: 'That cost centre or project is not one of this business’s, or not of that kind.' },
   UF019: { status: HttpStatus.BAD_REQUEST, code: 'foreign_amount_required', message: 'This account is held in another currency: record its movement with the rate and the foreign amount.' },
   UF014: { status: HttpStatus.CONFLICT, code: 'period_locked', message: 'That date falls in a closed period; post a correction in the open period instead.' },
   UF011: {
@@ -170,6 +175,7 @@ function requestHash(input: EntryInput): string {
     input.lines.map((l) => (l.foreignAmountMinor === undefined ? [l.accountId, l.direction, l.amountMinor] : [l.accountId, l.direction, l.amountMinor, l.foreignAmountMinor])),
     // Only an entry in another currency carries this, so every earlier fingerprint is unchanged.
     ...(input.fx ? [[input.fx.currency, input.fx.rate, input.fx.rateSource]] : []),
+    ...(input.dimensions ? [['dimensions', input.dimensions.costCentreId ?? null, input.dimensions.projectId ?? null]] : []),
   ]);
   return createHash('sha256').update(canonical).digest('hex');
 }
@@ -315,6 +321,19 @@ export class LedgerService {
             foreignAmountMinor: l.foreignAmountMinor === undefined ? null : BigInt(l.foreignAmountMinor),
           })),
         );
+        // FR-279: its income and expense lines go in the cost centre and project named; the database checks both (0076).
+        for (const [kind, valueId] of [
+          ['cost_centre', input.dimensions?.costCentreId],
+          ['project', input.dimensions?.projectId],
+        ] as const) {
+          if (!valueId) continue;
+          await tx.execute(sql`
+            insert into line_dimensions (space_id, line_id, kind, value_id, actor_user_id, assigned_at)
+            select ${spaceId}, l.id, ${kind}, ${valueId}, ${actor.id}, ${this.clock.now()}
+              from journal_lines l join accounts a on a.id = l.account_id
+             where l.entry_id = ${entry!.id} and a.type in ('income', 'expense')
+          `);
+        }
         return entry!.id;
       });
       return (await this.entriesByIds([entryId]))[0]!;
@@ -413,6 +432,15 @@ export class LedgerService {
             foreignAmountMinor: l.foreignAmountMinor,
           })),
         );
+        // US-121: a reversal sits where its entry sat, so a cost centre's figures net to zero after a correction.
+        await tx.execute(sql`
+          insert into line_dimensions (space_id, line_id, kind, value_id, actor_user_id, assigned_at)
+          select ${spaceId}, r.id, d.kind, d.value_id, ${actor.id}, ${this.clock.now()}
+            from journal_lines o
+            join line_dimensions d on d.line_id = o.id
+            join journal_lines r on r.entry_id = ${entry!.id} and r.line_no = o.line_no
+           where o.entry_id = ${entryId}
+        `);
         return entry!.id;
       });
       return (await this.entriesByIds([reversalId]))[0]!;
@@ -630,6 +658,21 @@ export class LedgerService {
         .from(journalEntries)
         .where(inArray(journalEntries.reversesEntryId, ids)),
     ]);
+    const tags = lines.length
+      ? await this.db
+          .select({ lineId: lineDimensions.lineId, kind: lineDimensions.kind, valueId: lineDimensions.valueId })
+          .from(lineDimensions)
+          .where(
+            inArray(
+              lineDimensions.lineId,
+              lines.map((l) => l.id),
+            ),
+          )
+      : [];
+    const tagOf = (entryId: string, kind: 'cost_centre' | 'project') => {
+      const ids = new Set(lines.filter((l) => l.entryId === entryId).map((l) => l.id));
+      return tags.find((x) => x.kind === kind && ids.has(x.lineId))?.valueId ?? null;
+    };
     const byId = new Map(entries.map((e) => [e.id, e]));
     const reversedBy = new Map(reversals.map((r) => [r.reverses!, r.id]));
     return ids.flatMap((id) => {
@@ -649,6 +692,7 @@ export class LedgerService {
           reversalNote: e.reversalNote,
           reversedByEntryId: reversedBy.get(e.id) ?? null,
           isTransfer: e.isTransfer,
+          dimensions: { costCentreId: tagOf(e.id, 'cost_centre'), projectId: tagOf(e.id, 'project') },
           fx: e.transactionCurrency ? { currency: e.transactionCurrency, rate: e.fxRate!, rateSource: e.rateSource! } : null,
           lines: lines
             .filter((l) => l.entryId === id)

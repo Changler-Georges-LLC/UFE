@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3957,3 +3957,120 @@ export const fxRevaluations = pgTable(
   ],
 );
 export type FxRevaluation = typeof fxRevaluations.$inferSelect;
+
+/** E27 / US-121 / FR-279: a cost centre or a project — a name a business slices its results by. */
+export const dimensionValues = pgTable(
+  'dimension_values',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    kind: text('kind').$type<DimensionKind>().notNull(),
+    name: text('name').notNull(),
+    archivedAt: timestamptz('archived_at'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('dimension_values_name').on(t.spaceId, t.kind, sql`lower(${t.name})`),
+    check('dimension_values_kind_known', sql`${t.kind} in ('cost_centre', 'project')`),
+    check('dimension_values_name_present', sql`length(btrim(${t.name})) > 0`),
+  ],
+);
+export type DimensionValue = typeof dimensionValues.$inferSelect;
+
+/**
+ * FR-279: which cost centre or project a line of an entry belongs to — one of each kind at most. The
+ * amounts stay in the immutable ledger; this only says which part of the business they were for, so it
+ * can be set after the fact (every change is in the audit trail).
+ */
+export const lineDimensions = pgTable(
+  'line_dimensions',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /**
+     * No foreign key: one would let Postgres answer an attempt to truncate the journal before the ledger's
+     * own refusal does (INV-02). Trigger 0076 checks the line exists, is this space's, and is a result line.
+     */
+    lineId: uuid('line_id').notNull(),
+    kind: text('kind').$type<DimensionKind>().notNull(),
+    valueId: uuid('value_id')
+      .notNull()
+      .references(() => dimensionValues.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    assignedAt: timestamptz('assigned_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.lineId, t.kind] }), index('line_dimensions_value_idx').on(t.valueId), check('line_dimensions_kind_known', sql`${t.kind} in ('cost_centre', 'project')`)],
+);
+
+/** FR-279: each cost centre's or project's own budget for a month — what it may spend and what it should bring in. */
+export const dimensionBudgets = pgTable(
+  'dimension_budgets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    valueId: uuid('value_id')
+      .notNull()
+      .references(() => dimensionValues.id),
+    month: text('month').notNull(),
+    expenseMinor: bigint('expense_minor', { mode: 'bigint' }).notNull(),
+    incomeMinor: bigint('income_minor', { mode: 'bigint' }).notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('dimension_budgets_month').on(t.valueId, t.month),
+    check('dimension_budgets_month_format', sql`${t.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('dimension_budgets_amounts', sql`${t.expenseMinor} >= 0 and ${t.incomeMinor} >= 0`),
+  ],
+);
+
+/**
+ * FR-280: a commitment — an order placed, a job agreed — tracked before any bill exists. It is never an
+ * entry and never a payable: it moves no balance, and shows only as committed against a budget until
+ * a bill arrives for it or it is called off.
+ */
+export const commitments = pgTable(
+  'commitments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    description: text('description').notNull(),
+    supplierId: uuid('supplier_id').references(() => suppliers.id),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    expectedOn: date('expected_on', { mode: 'string' }).notNull(),
+    costCentreId: uuid('cost_centre_id').references(() => dimensionValues.id),
+    projectId: uuid('project_id').references(() => dimensionValues.id),
+    state: text('state').$type<CommitmentState>().notNull().default('open'),
+    billId: uuid('bill_id').references(() => supplierBills.id),
+    closedNote: text('closed_note'),
+    closedAt: timestamptz('closed_at'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('commitments_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    check('commitments_state_known', sql`${t.state} in ('open', 'billed', 'cancelled')`),
+    check('commitments_amount', sql`${t.amountMinor} > 0`),
+    check('commitments_description', sql`length(btrim(${t.description})) > 0`),
+    check('commitments_closed', sql`(${t.state} = 'open') = (${t.closedAt} is null) and (${t.billId} is null or ${t.state} = 'billed')`),
+    check('commitments_somewhere', sql`${t.costCentreId} is not null or ${t.projectId} is not null`),
+  ],
+);
+export type Commitment = typeof commitments.$inferSelect;
