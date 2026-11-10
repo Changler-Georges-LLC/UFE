@@ -554,6 +554,13 @@
       "when": 1794273460638,
       "tag": "0078_landed_cost",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1794282801876,
+      "tag": "0079_stock_locations",
+      "breakpoints": true
     }
   ]
 }

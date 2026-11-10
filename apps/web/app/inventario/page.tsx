@@ -6,6 +6,7 @@ import { StockAdjustmentControl } from '@/components/StockAdjustmentControl';
 import { StockPurchaseControl } from '@/components/StockPurchaseControl';
 import { format, MESSAGES } from '@/lib/i18n';
 import type { StockView } from '@/lib/inventory';
+import type { LocationsView } from '@/lib/locations';
 import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
@@ -27,10 +28,13 @@ export default async function InventoryPage() {
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
   const { space, permissions } = detail.data;
-  const [stockRes, accountsRes] = await Promise.all([
+  const [stockRes, accountsRes, locationsRes] = await Promise.all([
     apiGet<StockView>(`/v1/spaces/${spaceId}/items`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
+    apiGet<LocationsView>(`/v1/spaces/${spaceId}/stock-locations`),
   ]);
+  // FR-285: where stock can arrive — the main location first, by the reader's own word for it.
+  const locations = (locationsRes.ok ? locationsRes.data.locations : []).filter((l) => !l.archived).map((l) => ({ id: l.id, name: l.name ?? m.locations.main }));
   if (!stockRes.ok || !accountsRes.ok) redirect('/inicio');
   const stock = stockRes.data;
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
@@ -65,6 +69,9 @@ export default async function InventoryPage() {
               </Link>
               <Link href="/costos-de-importacion" className="btn btn-ghost btn-small">
                 {t.landedLink}
+              </Link>
+              <Link href="/ubicaciones" className="btn btn-ghost btn-small">
+                {t.locationsLink}
               </Link>
             </span>
             {/* US-048: shrinkage is visible, never absorbed into the cost of what was sold. */}
@@ -111,6 +118,7 @@ export default async function InventoryPage() {
                           locale={locale}
                           m={t.purchase}
                           names={m.accountNames}
+                          locations={locations}
                         />
                         <StockAdjustmentControl spaceId={spaceId} item={i} today={today} m={t.adjust} reasons={t.reasons} />
                       </span>

@@ -31,6 +31,7 @@ export const StockPurchaseSchema = z.object({
   moneyAccountId: z.uuid(),
   purchasedOn: z.iso.date().optional(),
   note: Text(200).optional(),
+  locationId: z.uuid().optional(),
 });
 export class StockPurchaseDto extends createZodDto(StockPurchaseSchema) {}
 
@@ -40,6 +41,7 @@ export const StockAdjustmentSchema = z.object({
   reason: z.enum(ADJUSTMENT_REASONS),
   adjustedOn: z.iso.date().optional(),
   note: Text(200).optional(),
+  locationId: z.uuid().optional(),
 });
 export class StockAdjustmentDto extends createZodDto(StockAdjustmentSchema) {}
 

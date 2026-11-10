@@ -65,6 +65,7 @@ export const SaleSchema = z.object({
   dueOn: z.iso.date().optional(),
   moneyAccountId: z.uuid().optional(),
   note: Text(200).optional(),
+  locationId: z.uuid().optional(),
   lines: z
     .array(
       z.object({
