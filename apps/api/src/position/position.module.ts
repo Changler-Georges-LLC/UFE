@@ -10,5 +10,6 @@ import { PositionService } from './position.service';
   imports: [SpacesModule, AssetsModule, InsuranceModule],
   controllers: [PositionController],
   providers: [PositionService],
+  exports: [PositionService],
 })
 export class PositionModule {}

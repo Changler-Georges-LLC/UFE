@@ -34,6 +34,13 @@ const EnvSchema = z.object({
   /** E22: where facts may be connected from. 'fake' is a pretend bank (development, tests); 'none' until a provider agreement exists (B-04). */
   CONNECTION_PROVIDERS: z.enum(['none', 'fake']).optional(),
   /** How many days ahead "coming due" looks. */
+  // E32: the assistant's model. Claude when a key is set; a scripted fake in tests; otherwise none, and the
+  // assistant says it is unavailable rather than guessing.
+  ASSISTANT_PROVIDER: z.enum(['claude', 'fake', 'none']).optional(),
+  ANTHROPIC_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
   REMINDER_DAYS_AHEAD: z.coerce.number().int().min(0).max(30).default(3),
 });
 

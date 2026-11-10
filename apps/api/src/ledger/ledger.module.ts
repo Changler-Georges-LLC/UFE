@@ -13,6 +13,6 @@ import { LedgerService } from './ledger.service';
   imports: [SpacesModule, BusinessModule],
   controllers: [LedgerController],
   providers: [LedgerService, DrillDownService, AccountsService, CashCountService, AvailableMoneyService, CategoriesService],
-  exports: [AccountsService],
+  exports: [AccountsService, DrillDownService],
 })
 export class LedgerModule {}

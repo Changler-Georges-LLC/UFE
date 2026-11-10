@@ -2831,3 +2831,25 @@ form[inert] {
   display: grid;
   gap: 12px;
 }
+
+/* E32 / US-132: the assistant's words, set apart from the product's figures, and their citations. */
+.assistant-answer {
+  border-left: 3px solid var(--blue);
+  padding-left: 12px;
+}
+.citation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  height: 1.4em;
+  margin: 0 2px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 0.75em;
+  font-weight: 700;
+  vertical-align: super;
+  background: var(--blue-soft);
+  color: inherit;
+  text-decoration: none;
+}

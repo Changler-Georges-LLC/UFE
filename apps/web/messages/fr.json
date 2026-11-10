@@ -3289,6 +3289,7 @@
       "settings": "Réglages",
       "plans": "Plans et prix",
       "guides": "Guides des démarches",
+      "assistant": "Assistant",
       "connections": "Connexions",
       "credit": "Crédit",
       "insurance": "Assurances",
@@ -5185,5 +5186,62 @@
     "neverClosed": "Aucun mois clôturé pour l’instant",
     "preparedClosed": "vous avez préparé {month} et il est clôturé",
     "preparedOpen": "{month} préparé, en attente de clôture"
+  },
+  "assistant": {
+    "back": "← Accueil",
+    "title": "Assistant",
+    "about": {
+      "title": "Vous parlez à un assistant",
+      "isAssistant": "Ceci est un assistant automatique, pas une personne ni un conseiller.",
+      "isAssistantModel": "Ceci est un assistant automatique ({model}), pas une personne ni un conseiller.",
+      "sees": "Ce qu’il voit",
+      "cannot": "Ce qu’il ne peut pas faire",
+      "unavailable": "L’assistant n’est pas disponible pour le moment. Vos chiffres et registres sont là où ils ont toujours été."
+    },
+    "sees": {
+      "active_space_records": "Les registres de l’espace que vous avez ouvert.",
+      "figures_you_can_read": "Seulement les chiffres et comptes que vous pouvez voir ; jamais les comptes privés d’une autre personne."
+    },
+    "cannot": {
+      "post_or_change": "Enregistrer, modifier ou supprimer quoi que ce soit dans vos livres.",
+      "compute_figures": "Calculer des chiffres : les chiffres sont ceux d’UFE ; l’assistant ne fait que les expliquer.",
+      "send_or_approve": "Envoyer des messages ou approuver quoi que ce soit en votre nom.",
+      "see_private_records": "Voir les comptes privés d’autres personnes.",
+      "decide_for_authorities": "Dire ce que décidera une autorité, une banque ou un tribunal."
+    },
+    "figures": {
+      "net_worth": "Mon patrimoine",
+      "liquidity": "Mon argent disponible",
+      "resilience": "Combien de mois couvre mon argent",
+      "account_balance": "Le solde d’un compte"
+    },
+    "ask": {
+      "title": "Expliquez-moi un chiffre",
+      "figure": "Chiffre",
+      "account": "Compte",
+      "submit": "Expliquer",
+      "busy": "Réflexion…"
+    },
+    "answer": {
+      "computedBy": "Chiffre calculé par UFE au {date}.",
+      "byAssistant": "Écrit par l’assistant à partir des registres ci-dessous",
+      "records": "Registres sur lesquels il s’appuie"
+    },
+    "outcomes": {
+      "withheld": "L’assistant n’a pas pu l’expliquer sans inventer ; sa réponse n’est donc pas affichée. Les registres ci-dessous sont ceux qui forment le chiffre.",
+      "refused": "L’assistant n’a pas répondu cette fois. Les registres ci-dessous sont ceux qui forment le chiffre.",
+      "unavailable": "L’assistant n’est pas disponible pour le moment. Les registres ci-dessous sont ceux qui forment le chiffre."
+    },
+    "reasons": {
+      "ungrounded_number": "(Il a utilisé un nombre absent de vos registres.)",
+      "uncited": "(Il n’a pas dit sur quels registres il s’appuyait.)",
+      "unknown_citation": "(Il a cité un registre qui n’existe pas.)",
+      "recommendation": "(Il a tenté de donner un conseil, ce qui n’est pas son rôle.)",
+      "malformed": "(Sa réponse n’avait pas la forme attendue.)"
+    },
+    "errors": {
+      "generic": "Nous n’avons pas pu demander l’explication. Réessayez."
+    },
+    "explainLink": "Expliquer ce chiffre"
   }
 }

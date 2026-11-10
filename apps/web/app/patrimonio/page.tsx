@@ -99,6 +99,9 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
             {t.show}
           </button>
         </form>
+        <Link href="/asistente?cifra=net_worth" className="btn btn-ghost btn-small">
+          {m.assistant.explainLink}
+        </Link>
       </section>
 
       <div className="dash-grid">
