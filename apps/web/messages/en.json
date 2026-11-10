@@ -3239,6 +3239,7 @@
       "netWorth": "Net worth",
       "forecast": "Forecast",
       "scenarios": "Scenarios",
+      "combined": "Household and business",
       "household": "Household payments",
       "dependents": "Dependents",
       "sales": "Sales",
@@ -4919,6 +4920,51 @@
       "baseline_required": "There is not enough history yet for a baseline, so there is nothing to save.",
       "scenario_not_found": "That scenario was not found.",
       "version_conflict": "Another version was saved at the same moment; look again.",
+      "validation_failed": "Check the details.",
+      "generic": "Could not save. Try again."
+    }
+  },
+  "combined": {
+    "back": "← Home",
+    "title": "Household and business",
+    "personal": "Personal",
+    "lead": "Your household and your businesses seen together, without merging them: each side with its own figure, and what they owe each other set apart. It is worked out each time from your records, and never moves money from one side to the other.",
+    "asOf": "As of {date}",
+    "noBusiness": "You have no business you can see. When you do, it will appear here beside your household.",
+    "sides": {
+      "household": "Household",
+      "business": "Business"
+    },
+    "sideLine": "Assets {assets} · debts {liabilities}",
+    "sideTotal": "Net worth on this side: {net}",
+    "unvalued": "{count} assets with no value: not added",
+    "eliminationsTitle": "What they owe each other",
+    "noEliminations": "None declared. If the household lent to the business (or the other way round), declare it so it is not counted twice.",
+    "eliminationLine": "The household records it at {household}; the business, at {business}",
+    "mismatch": "They differ by {amount}",
+    "combinedTitle": "Together",
+    "combinedHow": "Household {household} + business {business}, with what they owe each other set apart:",
+    "combinedLine": "Assets {assets} · debts {liabilities} (set apart: {eliminated})",
+    "betweenTitle": "Between the business and the household, {from} to {to}",
+    "betweenLine": "Put into the business {putIn} · drawn by the owner {drawn}",
+    "cost": "The business has cost the household {amount} in the period.",
+    "gave": "The business has given the household {amount} in the period.",
+    "noTransfers": "Each drawing appears once, taken from the business. UFE moves no money between them.",
+    "link": {
+      "title": "Declare something they owe each other",
+      "help": "For example, a loan from the household to the business: the account where the household holds it and the account where the business owes it.",
+      "household": "In the household",
+      "business": "In the business",
+      "description": "What it is",
+      "submit": "Declare",
+      "busy": "Saving…"
+    },
+    "errors": {
+      "link_sides": "One side is the household's and the other a business's.",
+      "link_exists": "Those two accounts are already linked.",
+      "account_not_found": "That account was not found.",
+      "period_invalid": "Choose a valid period.",
+      "as_of_in_future": "The date is in the future.",
       "validation_failed": "Check the details.",
       "generic": "Could not save. Try again."
     }

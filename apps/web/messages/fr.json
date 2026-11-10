@@ -3239,6 +3239,7 @@
       "netWorth": "Patrimoine",
       "forecast": "Prévision",
       "scenarios": "Scénarios",
+      "combined": "Foyer et entreprise",
       "household": "Paiements du foyer",
       "dependents": "Personnes à charge",
       "sales": "Ventes",
@@ -4919,6 +4920,51 @@
       "baseline_required": "Il n’y a pas encore assez d’historique pour une référence ; il n’y a donc rien à enregistrer.",
       "scenario_not_found": "Scénario introuvable.",
       "version_conflict": "Une autre version a été enregistrée au même moment ; vérifiez à nouveau.",
+      "validation_failed": "Vérifiez les informations.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    }
+  },
+  "combined": {
+    "back": "← Accueil",
+    "title": "Foyer et entreprise",
+    "personal": "Personnel",
+    "lead": "Votre foyer et vos entreprises vus ensemble, sans les fusionner : chaque côté avec son propre chiffre, et ce qu’ils se doivent mis à part. C’est calculé à chaque fois depuis vos enregistrements, et cela ne déplace jamais d’argent d’un côté à l’autre.",
+    "asOf": "Au {date}",
+    "noBusiness": "Vous n’avez aucune entreprise visible. Quand ce sera le cas, elle apparaîtra ici à côté de votre foyer.",
+    "sides": {
+      "household": "Foyer",
+      "business": "Entreprise"
+    },
+    "sideLine": "Actifs {assets} · dettes {liabilities}",
+    "sideTotal": "Patrimoine de ce côté : {net}",
+    "unvalued": "{count} biens sans valeur : non additionnés",
+    "eliminationsTitle": "Ce qu’ils se doivent",
+    "noEliminations": "Rien de déclaré. Si le foyer a prêté à l’entreprise (ou l’inverse), déclarez-le pour qu’il ne soit pas compté deux fois.",
+    "eliminationLine": "Le foyer l’enregistre à {household} ; l’entreprise, à {business}",
+    "mismatch": "Écart de {amount}",
+    "combinedTitle": "Ensemble",
+    "combinedHow": "Foyer {household} + entreprise {business}, ce qu’ils se doivent mis à part :",
+    "combinedLine": "Actifs {assets} · dettes {liabilities} (mis à part : {eliminated})",
+    "betweenTitle": "Entre l’entreprise et le foyer, du {from} au {to}",
+    "betweenLine": "Apporté à l’entreprise {putIn} · prélevé par le propriétaire {drawn}",
+    "cost": "L’entreprise a coûté {amount} au foyer sur la période.",
+    "gave": "L’entreprise a apporté {amount} au foyer sur la période.",
+    "noTransfers": "Chaque prélèvement apparaît une seule fois, pris du côté de l’entreprise. UFE ne déplace aucun argent entre eux.",
+    "link": {
+      "title": "Déclarer ce qu’ils se doivent",
+      "help": "Par exemple, un prêt du foyer à l’entreprise : le compte où le foyer le détient et celui où l’entreprise le doit.",
+      "household": "Dans le foyer",
+      "business": "Dans l’entreprise",
+      "description": "Ce que c’est",
+      "submit": "Déclarer",
+      "busy": "Enregistrement…"
+    },
+    "errors": {
+      "link_sides": "Un côté est celui du foyer, l’autre celui d’une entreprise.",
+      "link_exists": "Ces deux comptes sont déjà liés.",
+      "account_not_found": "Compte introuvable.",
+      "period_invalid": "Choisissez une période valide.",
+      "as_of_in_future": "La date est dans le futur.",
       "validation_failed": "Vérifiez les informations.",
       "generic": "Impossible d’enregistrer. Réessayez."
     }

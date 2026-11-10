@@ -3239,6 +3239,7 @@
       "netWorth": "Patrimonio",
       "forecast": "Pronóstico",
       "scenarios": "Escenarios",
+      "combined": "Hogar y negocio",
       "household": "Pagos por el hogar",
       "dependents": "Dependientes",
       "sales": "Ventas",
@@ -4919,6 +4920,51 @@
       "baseline_required": "Todavía no hay historial suficiente para una línea base, así que no hay nada que guardar.",
       "scenario_not_found": "No se encontró ese escenario.",
       "version_conflict": "Se guardó otra versión al mismo tiempo; vuelve a mirar.",
+      "validation_failed": "Revisa los datos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
+  },
+  "combined": {
+    "back": "← Inicio",
+    "title": "Hogar y negocio",
+    "personal": "Personal",
+    "lead": "Tu hogar y tus negocios vistos juntos, sin mezclarlos: cada lado con su propia cifra, y lo que se deben entre ellos aparte. Se calcula cada vez desde tus registros, y nunca mueve dinero de un lado al otro.",
+    "asOf": "Al {date}",
+    "noBusiness": "No tienes un negocio que puedas ver. Cuando lo tengas, aparecerá aquí junto a tu hogar.",
+    "sides": {
+      "household": "Hogar",
+      "business": "Negocio"
+    },
+    "sideLine": "Activos {assets} · deudas {liabilities}",
+    "sideTotal": "Patrimonio de este lado: {net}",
+    "unvalued": "{count} bienes sin valor: no están sumados",
+    "eliminationsTitle": "Lo que se deben entre ellos",
+    "noEliminations": "Ninguno declarado. Si el hogar le prestó al negocio (o al revés), decláralo para que no se cuente dos veces.",
+    "eliminationLine": "El hogar lo registra en {household}; el negocio, en {business}",
+    "mismatch": "No coinciden por {amount}",
+    "combinedTitle": "Juntos",
+    "combinedHow": "Hogar {household} + negocio {business}, con lo que se deben apartado:",
+    "combinedLine": "Activos {assets} · deudas {liabilities} (apartado: {eliminated})",
+    "betweenTitle": "Entre el negocio y el hogar, del {from} al {to}",
+    "betweenLine": "Puesto en el negocio {putIn} · retirado por el dueño {drawn}",
+    "cost": "El negocio le ha costado al hogar {amount} en el período.",
+    "gave": "El negocio le ha dado al hogar {amount} en el período.",
+    "noTransfers": "Cada retiro aparece una sola vez, tomado del negocio. UFE no mueve dinero entre ellos.",
+    "link": {
+      "title": "Declarar algo que se deben",
+      "help": "Por ejemplo, un préstamo del hogar al negocio: la cuenta donde el hogar lo tiene y la cuenta donde el negocio lo debe.",
+      "household": "En el hogar",
+      "business": "En el negocio",
+      "description": "Qué es",
+      "submit": "Declarar",
+      "busy": "Guardando…"
+    },
+    "errors": {
+      "link_sides": "Un lado es del hogar y el otro de un negocio.",
+      "link_exists": "Esas dos cuentas ya están vinculadas.",
+      "account_not_found": "No se encontró esa cuenta.",
+      "period_invalid": "Elige un período válido.",
+      "as_of_in_future": "La fecha es futura.",
       "validation_failed": "Revisa los datos.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
