@@ -3238,6 +3238,7 @@
       "assets": "Bienes",
       "netWorth": "Patrimonio",
       "forecast": "Pronóstico",
+      "scenarios": "Escenarios",
       "household": "Pagos por el hogar",
       "dependents": "Dependientes",
       "sales": "Ventas",
@@ -4890,5 +4891,36 @@
       "untested": "Todavía no hay un mes con qué probar el pronóstico contra la línea base, así que no se muestra. Aquí está la línea base."
     },
     "beats": "En los meses de prueba, el pronóstico se acercó más a lo que pasó que la línea base."
+  },
+  "scenarios": {
+    "back": "← Pronóstico",
+    "title": "Escenarios",
+    "lead": "Lo que creías que iba a pasar, guardado tal como lo pensaste, al lado de la línea base. Cuando los meses pasan, aparece lo que de verdad pasó. Guardar un escenario no cambia nada de tus registros.",
+    "empty": "Todavía no guardaste ningún escenario. Desde el pronóstico, ajusta lo que supone y guárdalo.",
+    "versionTitle": "Versión {version} · {date}",
+    "startedFrom": "Partió de {amount}",
+    "left": "Dejaste fuera: {input}",
+    "scaledTo": "{input} al {percent}%",
+    "row": "Escenario {scenario} · línea base {baseline}",
+    "happened": "Pasó: {amount}",
+    "soFar": "Hasta hoy: {amount}",
+    "notYet": "Este mes todavía no llega.",
+    "underWay": "en curso",
+    "saveTitle": "Guardar como escenario",
+    "saveHelp": "Guarda lo que supone el cálculo, con tus cambios, para compararlo después con lo que pase. No cambia nada de tus registros.",
+    "name": "Nombre del escenario",
+    "save": "Guardar escenario",
+    "busy": "Guardando…",
+    "saved": "Escenario guardado.",
+    "note": "Nota (opcional)",
+    "newVersion": "Guardar una versión nueva hoy",
+    "link": "Ver escenarios guardados",
+    "errors": {
+      "baseline_required": "Todavía no hay historial suficiente para una línea base, así que no hay nada que guardar.",
+      "scenario_not_found": "No se encontró ese escenario.",
+      "version_conflict": "Se guardó otra versión al mismo tiempo; vuelve a mirar.",
+      "validation_failed": "Revisa los datos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
   }
 }

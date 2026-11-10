@@ -41,6 +41,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { key: 'assets', href: '/bienes' },
       { key: 'netWorth', href: '/patrimonio' },
       { key: 'forecast', href: '/pronostico' },
+      { key: 'scenarios', href: '/escenarios' },
       { key: 'credit', href: '/credito', when: (s) => s.kind === 'personal' },
       { key: 'insurance', href: '/seguros' },
       { key: 'retirement', href: '/pension', when: (s) => s.kind === 'personal' },

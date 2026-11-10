@@ -225,3 +225,83 @@ describe('US-126 the baseline beside the forecast, and a forecast that must beat
   });
 });
 
+type Scenario = {
+  id: string;
+  name: string;
+  versions: { version: number; asOf: string; overrides: { exclude: string[]; scale: Record<string, number> }; assumptions: { id: string; excluded: boolean; percent: number }[]; comparison: { month: string; scenarioMinor: string; baselineMinor: string; actualMinor: string | null; complete: boolean }[] }[];
+};
+
+const ledgerHash = async (spaceId: string) =>
+  (
+    await t.db.execute(sql`
+      select md5(coalesce(string_agg(e.id::text || e.entry_date || e.description || l.account_id || l.direction || l.amount_minor, ',' order by e.id, l.line_no), '')) as h
+        from journal_entries e join journal_lines l on l.entry_id = e.id where e.space_id = ${spaceId}
+    `)
+  ).rows[0];
+
+describe('US-127 a scenario saved, versioned, and held against what happened', () => {
+  it('AC-29.3, FR-295: saving a scenario and its versions leaves the ledger exactly as it was', async () => {
+    const s = await history();
+    const before = await ledgerHash(s.id);
+    const late = `receivable:${s.late}`;
+    await s.ok('POST', 'scenarios', { name: 'Si Lenta no paga', months: 3, exclude: [late] });
+    const [sc] = (await s.ok('GET', 'scenarios')).scenarios as Scenario[];
+    await s.ok('POST', `scenarios/${sc!.id}/versions`, { scale: { usual_out: 120 }, note: 'Con más gastos' });
+    expect(await ledgerHash(s.id)).toEqual(before);
+  });
+
+  it('FR-296: each version is kept as saved — its inputs, its path, and the baseline beside it', async () => {
+    const s = await history();
+    const late = `receivable:${s.late}`;
+    const { scenarios } = await s.ok('POST', 'scenarios', { name: 'Si Lenta no paga', exclude: [late] });
+    const v1 = (scenarios as Scenario[])[0]!.versions[0]!;
+    expect(v1).toMatchObject({ version: 1, asOf: '2026-11-14', overrides: { exclude: [late], scale: {} } });
+    expect(v1.assumptions.find((a) => a.id === late)).toMatchObject({ excluded: true, percent: 0 });
+    expect(v1.comparison).toHaveLength(3);
+    for (const c of v1.comparison) expect(c.baselineMinor).toMatch(/^-?\d+$/);
+    const id = (scenarios as Scenario[])[0]!.id;
+    const after = ((await s.ok('POST', `scenarios/${id}/versions`, { exclude: [] })).scenarios as Scenario[])[0]!;
+    expect(after.versions.map((v) => [v.version, v.overrides.exclude])).toEqual([
+      [1, [late]],
+      [2, []],
+    ]);
+    // Without Lenta's RD$500, the first month ends RD$500 lower.
+    expect(BigInt(after.versions[1]!.comparison[0]!.scenarioMinor) - BigInt(after.versions[0]!.comparison[0]!.scenarioMinor)).toBe(50000n);
+    await expect(t.db.execute(sql`update scenario_versions set series = '[]'::jsonb where scenario_id = ${id}`)).rejects.toThrow();
+  });
+
+  it('FR-296: once a month has passed, it is held against what the money really did', async () => {
+    const s = await history();
+    await s.ok('POST', 'scenarios', { name: 'Tal como va' });
+    let sc = ((await s.ok('GET', 'scenarios')).scenarios as Scenario[])[0]!;
+    expect(sc.versions[0]!.comparison[0]).toMatchObject({ month: '2026-11', complete: false });
+    expect(sc.versions[0]!.comparison[1]!.actualMinor).toBeNull();
+    t.clock.advance(20 * 86_400_000);
+    await s.entry('2026-11-20', 'cash_register', 'sales', '7000');
+    sc = ((await s.ok('GET', 'scenarios')).scenarios as Scenario[])[0]!;
+    const nov = sc.versions[0]!.comparison[0]!;
+    expect(nov.complete).toBe(true);
+    const cash = (await s.ok('GET', 'forecast')).currentCashMinor as string;
+    expect(nov.actualMinor).toBe(cash);
+  });
+
+  it('a scenario is the person’s own: it can be saved when the forecast is withdrawn — but never without a baseline', async () => {
+    const steady = await shop('constante2@example.com');
+    for (const m of ['07', '08', '09', '10']) await steady.entry(`2026-${m}-10`, 'cash_register', 'sales', '100000');
+    expect((await steady.forecast()).projection).toBeNull();
+    const saved = (await steady.ok('POST', 'scenarios', { name: 'Igual que siempre' })).scenarios as Scenario[];
+    expect(saved[0]!.versions[0]!.comparison).toHaveLength(3);
+    const fresh = await shop('sin-historia@example.com');
+    expect((await fresh.call('POST', 'scenarios', { name: 'Nada' })).json().error.code).toBe('baseline_required');
+    expect((await fresh.call('POST', 'scenarios', { name: 'Mal', scale: { usual_in: 999 } })).statusCode).toBe(400);
+  });
+
+  it('AC-29.5, FR-297: nothing about scenarios recommends one', async () => {
+    const s = await history();
+    await s.ok('POST', 'scenarios', { name: 'A' });
+    await s.ok('POST', 'scenarios', { name: 'B', exclude: [`receivable:${s.late}`] });
+    const text = JSON.stringify(await s.ok('GET', 'scenarios'));
+    for (const p of FORBIDDEN_RECOMMENDATION_TERMS) expect(text).not.toMatch(p);
+  });
+});
+

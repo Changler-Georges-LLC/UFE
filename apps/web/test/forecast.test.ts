@@ -62,3 +62,17 @@ describe('E29 / US-125 a forecast beside its baseline', () => {
   });
 });
 
+
+describe('US-127 scenarios on the web', () => {
+  it('AC-29.5: scenario words recommend nothing; every refusal has words', async () => {
+    const { SCENARIO_ERRORS } = await import('@/lib/scenarios');
+    for (const locale of LOCALES) {
+      const t = MESSAGES[locale].scenarios;
+      for (const p of FORBIDDEN_RECOMMENDATION_TERMS) expect(JSON.stringify(t), `${locale} ${p}`).not.toMatch(p);
+      expect(Object.keys(t.errors).sort()).toEqual([...SCENARIO_ERRORS].sort());
+      expect(t.row).toMatch(/\{scenario\}.*\{baseline\}/);
+    }
+    const page = readFileSync(join(WEB, 'app/escenarios/page.tsx'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const p of FORBIDDEN_RECOMMENDATION_TERMS) expect(page).not.toMatch(p);
+  });
+});

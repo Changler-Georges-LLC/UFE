@@ -4453,3 +4453,65 @@ export const consolidationEliminationLines = pgTable(
     check('consolidation_elimination_lines_amount', sql`${t.amountMinor} > 0`),
   ],
 );
+
+/**
+ * E29 / US-127 / FR-295, FR-296: a scenario someone saved — what they believed would happen, to be held
+ * against what did. It is a record of a belief: it never changes the books, and it is never recommended.
+ */
+export const scenarios = pgTable(
+  'scenarios',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('scenarios_space_idx').on(t.spaceId), check('scenarios_name', sql`length(btrim(${t.name})) > 0`)],
+);
+export type Scenario = typeof scenarios.$inferSelect;
+
+/**
+ * FR-296: one version of a scenario, frozen as saved — the inputs as the person changed them, the months it
+ * covered, the money it started from, its own path and, always beside it, the baseline (INV-38).
+ */
+export const scenarioVersions = pgTable(
+  'scenario_versions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    scenarioId: uuid('scenario_id')
+      .notNull()
+      .references(() => scenarios.id),
+    version: integer('version').notNull(),
+    asOf: date('as_of', { mode: 'string' }).notNull(),
+    months: jsonb('months').$type<string[]>().notNull(),
+    startCashMinor: bigint('start_cash_minor', { mode: 'bigint' }).notNull(),
+    overrides: jsonb('overrides').$type<{ exclude: string[]; scale: Record<string, number> }>().notNull(),
+    /** The inputs as they stood when saved, each with what the person did to it. */
+    assumptions: jsonb('assumptions').$type<{ id: string; kind: string; label: string | null; totalMinor: string; flags: string[]; excluded: boolean; percent: number }[]>().notNull(),
+    series: jsonb('series').$type<string[]>().notNull(),
+    baselineSeries: jsonb('baseline_series').$type<string[]>().notNull(),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('scenario_versions_version').on(t.scenarioId, t.version),
+    check('scenario_versions_version_positive', sql`${t.version} >= 1`),
+    // INV-38: a saved path always carries its baseline, month for month.
+    check(
+      'scenario_versions_baseline',
+      sql`jsonb_typeof(${t.baselineSeries}) = 'array' and jsonb_array_length(${t.baselineSeries}) = jsonb_array_length(${t.series}) and jsonb_array_length(${t.series}) = jsonb_array_length(${t.months}) and jsonb_array_length(${t.months}) between 1 and 12`,
+    ),
+  ],
+);
+export type ScenarioVersion = typeof scenarioVersions.$inferSelect;

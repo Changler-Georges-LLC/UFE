@@ -72,6 +72,20 @@ export class ForecastService {
   ) {}
 
   async forecast(userId: string, spaceId: string, options: ForecastOptions): Promise<Forecast> {
+    const { scenarioSeries: _, ...forecast } = await this.build(userId, spaceId, options);
+    return forecast;
+  }
+
+  /**
+   * US-127: the person's own scenario — the inputs as they changed them, carried to month ends, beside the
+   * baseline. It is their belief, not the product's forecast, so it is computed whether or not the forecast
+   * has beaten its baseline; it is never computed without a baseline (INV-38).
+   */
+  async scenario(userId: string, spaceId: string, options: ForecastOptions): Promise<Forecast & { scenarioSeries: string[] | null }> {
+    return this.build(userId, spaceId, options);
+  }
+
+  private async build(userId: string, spaceId: string, options: ForecastOptions): Promise<Forecast & { scenarioSeries: string[] | null }> {
     const space = await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
     const thisMonth = today.slice(0, 7);
@@ -255,7 +269,8 @@ export class ForecastService {
     // FR-298: withdrawn, not disclaimed — a forecast that has not beaten the straight line is not shown.
     const evaluation = await evaluate(this.db, spaceId, today);
     let running = currentCash;
-    const projection = baseline && evaluation.verdict === 'beats_baseline' ? { series: months.map((_, i) => (running += applied.reduce((s, a) => s + a.effective[i]!, 0n)).toString()) } : null;
+    const series = baseline ? months.map((_, i) => (running += applied.reduce((s, a) => s + a.effective[i]!, 0n)).toString()) : null;
+    const projection = series && evaluation.verdict === 'beats_baseline' ? { series } : null;
 
     return {
       asOf: today,
@@ -264,6 +279,7 @@ export class ForecastService {
       history,
       baseline,
       projection,
+      scenarioSeries: series,
       evaluation,
       assumptions: ranked.map((a, i) => ({
         id: a.id,

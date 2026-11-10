@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ProjectionView, TrackRecord } from '@/components/ProjectionView';
+import { SaveScenario } from '@/components/ScenarioForms';
 import { monthLabel } from '@/lib/fixed-assets';
 import { type Forecast, withOverride } from '@/lib/forecast';
 import { format, MESSAGES } from '@/lib/i18n';
@@ -78,6 +79,15 @@ export default async function ForecastPage({ searchParams }: { searchParams: Pro
               )}
             </section>
           </div>
+          {/* US-127: the inputs as set here, saved as the person's own scenario — whether or not the forecast is shown. */}
+          {forecast.baseline && (
+            <div className="stack">
+              <SaveScenario spaceId={spaceId} months={months} exclude={exclude} scale={scale} m={m.scenarios} />
+              <Link href="/escenarios" className="btn btn-ghost btn-small">
+                {m.scenarios.link}
+              </Link>
+            </div>
+          )}
           {forecast.baseline && (
             <section className="card wide-card" aria-labelledby="track-title">
               <h2 id="track-title">{t.trackTitle}</h2>

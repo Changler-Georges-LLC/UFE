@@ -3238,6 +3238,7 @@
       "assets": "Biens",
       "netWorth": "Patrimoine",
       "forecast": "Prévision",
+      "scenarios": "Scénarios",
       "household": "Paiements du foyer",
       "dependents": "Personnes à charge",
       "sales": "Ventes",
@@ -4890,5 +4891,36 @@
       "untested": "Il n’y a pas encore de mois pour tester la prévision face à la référence ; elle n’est donc pas affichée. Voici la référence."
     },
     "beats": "Sur les mois de test, la prévision s’est approchée davantage de la réalité que la référence."
+  },
+  "scenarios": {
+    "back": "← Prévision",
+    "title": "Scénarios",
+    "lead": "Ce que vous pensiez qu’il arriverait, enregistré tel que vous le pensiez, à côté de la référence. Au fil des mois, ce qui s’est réellement passé apparaît. Enregistrer un scénario ne change rien à vos enregistrements.",
+    "empty": "Aucun scénario enregistré. Depuis la prévision, ajustez ses hypothèses et enregistrez-les.",
+    "versionTitle": "Version {version} · {date}",
+    "startedFrom": "Parti de {amount}",
+    "left": "Vous avez écarté : {input}",
+    "scaledTo": "{input} à {percent} %",
+    "row": "Scénario {scenario} · référence {baseline}",
+    "happened": "Réel : {amount}",
+    "soFar": "À ce jour : {amount}",
+    "notYet": "Ce mois n’est pas encore arrivé.",
+    "underWay": "en cours",
+    "saveTitle": "Enregistrer comme scénario",
+    "saveHelp": "Enregistre les hypothèses du calcul, avec vos changements, pour les comparer plus tard à ce qui se passera. Rien ne change dans vos enregistrements.",
+    "name": "Nom du scénario",
+    "save": "Enregistrer le scénario",
+    "busy": "Enregistrement…",
+    "saved": "Scénario enregistré.",
+    "note": "Note (facultatif)",
+    "newVersion": "Enregistrer une nouvelle version aujourd’hui",
+    "link": "Voir les scénarios enregistrés",
+    "errors": {
+      "baseline_required": "Il n’y a pas encore assez d’historique pour une référence ; il n’y a donc rien à enregistrer.",
+      "scenario_not_found": "Scénario introuvable.",
+      "version_conflict": "Une autre version a été enregistrée au même moment ; vérifiez à nouveau.",
+      "validation_failed": "Vérifiez les informations.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    }
   }
 }
