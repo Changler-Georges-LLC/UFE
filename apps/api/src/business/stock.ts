@@ -67,9 +67,14 @@ export function averageUnitCost(stock: OnHand): bigint {
 export interface Flow {
   quantityMilli: bigint;
   valueMinor: bigint;
+  /** The movement's own id, so a landed cost can find the purchase it adds to. */
+  id?: string;
+  /** US-123: a landed cost's value belongs to this purchase's layer. */
+  appliesTo?: string | null;
 }
 
 interface Layer {
+  id?: string;
   quantityMilli: bigint;
   valueMinor: bigint;
   /** Still on hand of this layer. */
@@ -87,8 +92,17 @@ const layerValue = (l: Layer, remaining: bigint) => (remaining === l.quantityMil
 export function fifoLayers(flows: Flow[]): Layer[] {
   const layers: Layer[] = [];
   for (const f of flows) {
-    if (f.quantityMilli > 0n) layers.push({ quantityMilli: f.quantityMilli, valueMinor: f.valueMinor, remainingMilli: f.quantityMilli });
-    else if (f.quantityMilli < 0n) {
+    if (f.quantityMilli > 0n) layers.push({ id: f.id, quantityMilli: f.quantityMilli, valueMinor: f.valueMinor, remainingMilli: f.quantityMilli });
+    // US-123: freight and duty join the layer of the goods they brought in. Should part of it be gone
+    // already (a sale dated earlier, entered later), the layer is re-based on what is left, so the whole
+    // charge stays with the stock — as it does in the books.
+    else if (f.quantityMilli === 0n && f.appliesTo) {
+      const layer = layers.find((l) => l.id === f.appliesTo && l.remainingMilli > 0n);
+      if (layer) {
+        layer.valueMinor = layerValue(layer, layer.remainingMilli) + f.valueMinor;
+        layer.quantityMilli = layer.remainingMilli;
+      }
+    } else if (f.quantityMilli < 0n) {
       let out = -f.quantityMilli;
       for (const l of layers) {
         if (out === 0n) break;
@@ -140,7 +154,7 @@ export async function methodsFor(db: Database | Tx, itemIds: string[]): Promise<
 /** An item's movements in the order they happened, as FIFO reads them. */
 export async function flowsOf(db: Database | Tx, itemId: string): Promise<Flow[]> {
   return db
-    .select({ quantityMilli: stockMovements.quantityMilli, valueMinor: stockMovements.valueMinor })
+    .select({ id: stockMovements.id, quantityMilli: stockMovements.quantityMilli, valueMinor: stockMovements.valueMinor, appliesTo: stockMovements.appliesToMovementId })
     .from(stockMovements)
     .where(eq(stockMovements.itemId, itemId))
     .orderBy(asc(stockMovements.movedOn), asc(stockMovements.createdAt), asc(stockMovements.id));

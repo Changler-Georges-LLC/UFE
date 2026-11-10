@@ -2163,7 +2163,8 @@
       "weighted_average": "average",
       "fifo": "FIFO"
     },
-    "valuationLink": "Valuation method"
+    "valuationLink": "Valuation method",
+    "landedLink": "Landed costs"
   },
   "pettyCash": {
     "link": "Petty cash",
@@ -3243,6 +3244,7 @@
       "suppliers": "Suppliers",
       "inventory": "Inventory",
       "valuation": "Valuation method",
+      "landedCost": "Landed costs",
       "fixedAssets": "Fixed assets",
       "accruals": "Accruals and deferrals",
       "fx": "Foreign currency",
@@ -4602,6 +4604,55 @@
       "class_not_found": "That class was not found.",
       "method_changed_meanwhile": "The method changed while you were deciding; look again.",
       "validation_failed": "Check the details: the reviewer's name is required.",
+      "generic": "Could not save. Try again."
+    }
+  },
+  "landedCost": {
+    "back": "← Inventory",
+    "title": "Landed costs",
+    "lead": "Freight, duty and insurance are part of the cost of the goods they brought in. Spread each charge over the purchases by value or by quantity; the parts sum exactly to the total, and the margin on what you sell already includes them.",
+    "purchasesTitle": "Purchases of goods",
+    "purchase": "{item} · {quantity} {unit} · {date}",
+    "purchaseValue": "Cost {value}",
+    "landed": "already with {amount} landed",
+    "notEligible": "Some has already gone out: its charges would be an expense.",
+    "historyTitle": "Recorded landed costs",
+    "historyRow": "{date} · {total} · by {basis}",
+    "share": "{item}: {amount}",
+    "entry": "See the entry",
+    "empty": "No landed costs yet.",
+    "bases": {
+      "value": "value",
+      "quantity": "quantity"
+    },
+    "form": {
+      "title": "Record landed costs",
+      "date": "Date",
+      "reference": "Reference (optional)",
+      "referenceHint": "Bill of lading, customs declaration…",
+      "basis": "Spread by",
+      "purchases": "Goods they brought in",
+      "charges": "Charges",
+      "description": "What for",
+      "amount": "Amount",
+      "account": "Paid from",
+      "addCharge": "Add another charge",
+      "removeCharge": "Remove",
+      "preview": "{total} will be spread like this:",
+      "previewShare": "{item}: {amount}",
+      "submit": "Record",
+      "busy": "Saving…",
+      "done": "Recorded.",
+      "amountInvalid": "Enter valid amounts."
+    },
+    "errors": {
+      "purchases_required": "Choose the goods these charges brought in.",
+      "purchase_not_found": "One of those purchases was not found.",
+      "before_purchase": "Charges cannot be dated before the purchase.",
+      "goods_already_moved": "Some of those goods have already been sold or adjusted: record these charges as an expense.",
+      "money_account_invalid": "Choose the peso money account each charge was paid from.",
+      "date_in_future": "The date is in the future.",
+      "validation_failed": "Check the details.",
       "generic": "Could not save. Try again."
     }
   }
