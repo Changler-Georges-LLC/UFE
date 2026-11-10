@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { may } from '@/lib/review';
 import { notFound, redirect } from 'next/navigation';
 import { EntryDimensions } from '@/components/DimensionForms';
 import { ExpiryControl } from '@/components/DocumentControls';
@@ -67,6 +68,12 @@ export default async function EntryPage({ params }: { params: Promise<{ entryId:
         {space.role === 'owner' && (
           <p className="hint-text">
             <Link href={`/auditoria?objeto=${entry.id}`}>{m.audit.entryLink}</Link>
+          </p>
+        )}
+        {/* E31 / FR-307: a reviewer flags this entry, or asks for its document, without touching it. */}
+        {space.kind === 'business' && may('raise', space.role) && (
+          <p className="hint-text">
+            <Link href={`/revision?movimiento=${entry.id}`}>{m.review.flagEntry}</Link>
           </p>
         )}
       </div>

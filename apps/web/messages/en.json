@@ -3272,10 +3272,12 @@
       "pettyCash": "Petty cash",
       "reconciliation": "Reconciliation",
       "till": "Till count",
+      "myClients": "My clients",
       "monthSummary": "Month summary",
       "yearReview": "The year so far",
       "rollover": "What carries into next month",
       "periodClose": "Month close",
+      "review": "Review",
       "notebook": "Copy my notebook",
       "fileImport": "Import a file",
       "categories": "Categories",
@@ -3623,6 +3625,10 @@
       "member_joined": {
         "changed": "{email} joined the space",
         "asks": "Check their role and which accounts are shared."
+      },
+      "review_raised": {
+        "changed": "{email} sent something to review: {label}",
+        "asks": "See it in Review and answer it."
       },
       "digest": {
         "changed": "Your weekly digest — notices: {n}",
@@ -5083,5 +5089,101 @@
       "refused": "Refused",
       "expired": "Ended"
     }
+  },
+  "review": {
+    "back": "← Home",
+    "title": "Review",
+    "lead": "Flags, document requests and comments on the business's books, and months prepared for closing. None of this posts anything: whoever keeps the books answers, and only someone who may close does.",
+    "myClients": "My clients",
+    "businessOnly": "Review is kept in a business space.",
+    "kinds": {
+      "flag": "Flag",
+      "document_request": "Document request"
+    },
+    "targets": {
+      "month": "A month",
+      "account": "An account",
+      "thisEntry": "This entry: {entry}",
+      "monthOf": "the month {month}"
+    },
+    "raise": {
+      "title": "Flag something or ask for a document",
+      "help": "It is shown to whoever keeps the books, with your name. It changes no figure.",
+      "kind": "What it is",
+      "about": "About",
+      "month": "Month",
+      "account": "Account",
+      "note": "What you see or what you need",
+      "submit": "Send",
+      "busy": "Sending…",
+      "done": "Done: it is recorded and the owner has been told."
+    },
+    "itemTitle": "{kind} · {target}",
+    "raisedBy": "By {who}, {when}",
+    "commentBy": "{who}, {when}",
+    "states": {
+      "open": "Open",
+      "answered": "Answered",
+      "withdrawn": "Withdrawn"
+    },
+    "answered": "Answered by {who}: {answer}",
+    "answeredWithDocument": "Answered by {who}, with the document: {answer}",
+    "item": {
+      "comment": "Comment",
+      "commentSubmit": "Comment",
+      "answer": "Answer",
+      "answerSubmit": "Answer",
+      "document": "Document that answers it",
+      "noDocument": "No document",
+      "withdraw": "Withdraw"
+    },
+    "openTitle": "Open ({n})",
+    "noneOpen": "Nothing is open.",
+    "settledTitle": "Answered and withdrawn",
+    "prepare": {
+      "title": "Prepare a month's close",
+      "help": "Keeps the close checklist as it stands today, with your note, for someone who may close. It closes and locks nothing.",
+      "month": "Month",
+      "note": "Note for whoever closes",
+      "submit": "Prepare",
+      "busy": "Preparing…",
+      "done": "Done: the month is prepared for closing."
+    },
+    "preparedTitle": "Prepared months",
+    "nonePrepared": "No month prepared yet.",
+    "preparedLine": "{month}, prepared by {who}",
+    "preparedReady": "Ready to close when it was prepared.",
+    "preparedBlockedOne": "When it was prepared, 1 thing was still to resolve.",
+    "preparedBlocked": "When it was prepared, {n} things were still to resolve.",
+    "closed": "Closed",
+    "goClose": "Go to close",
+    "awaitingClose": "Awaiting the close",
+    "errors": {
+      "target_invalid": "Choose what it is about.",
+      "review_settled": "This has already been answered or withdrawn.",
+      "not_raiser": "Only whoever sent it can withdraw it.",
+      "attachment_not_requested": "Only a document request is answered with a document.",
+      "attachment_not_found": "That document is not in this business.",
+      "month_already_closed": "That month is already closed.",
+      "account_not_found": "That account is not in this business.",
+      "entry_not_found": "That entry is not in this business.",
+      "forbidden": "Your role doesn't allow this here.",
+      "validation_failed": "Check what you wrote.",
+      "generic": "We couldn't save it. Try again."
+    },
+    "flagEntry": "Flag this entry"
+  },
+  "myClients": {
+    "back": "← Home",
+    "title": "My clients",
+    "lead": "The businesses where you have professional access, each on its own. Their books are never mixed: here you only see what you raised and where their closes stand.",
+    "none": "You don't have professional access to any business right now.",
+    "open": "Open",
+    "seatUntil": "Your access ends on {date}",
+    "raised": "Open flags: {flags} · Open document requests: {requests} · Answered: {answered}",
+    "lastClosed": "Last closed month: {month}",
+    "neverClosed": "No month closed yet",
+    "preparedClosed": "you prepared {month} and it is closed",
+    "preparedOpen": "{month} prepared, awaiting the close"
   }
 }

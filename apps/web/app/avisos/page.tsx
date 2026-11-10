@@ -46,6 +46,8 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
         return { changed: format(t.kinds.member_joined.changed, { email: d.email ?? '' }), asks: t.kinds.member_joined.asks };
       case 'policy_renewing':
         return { changed: format(t.kinds.policy_renewing.changed, { label: d.label ?? '', when }), asks: t.kinds.policy_renewing.asks };
+      case 'review_raised':
+        return { changed: format(t.kinds.review_raised.changed, { email: d.email ?? '', label: d.label ?? '' }), asks: t.kinds.review_raised.asks };
       case 'digest':
         return { changed: format(t.kinds.digest.changed, { n: d.count ?? '0' }), asks: t.kinds.digest.asks };
     }

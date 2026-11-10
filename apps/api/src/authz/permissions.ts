@@ -23,6 +23,12 @@ export const ACTIONS = [
   'space.billing',
   // US-104 / FR-227: letting an outside provider read into a space is for those who run it.
   'space.connections',
+  // E31 / US-131 / FR-307: raising a flag or a document request, and commenting — review, never posting.
+  'review.raise',
+  // Answering what was raised is for whoever keeps the books.
+  'review.answer',
+  // Preparing a month's close for someone who may close it.
+  'period.prepare',
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -41,6 +47,9 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'space.delete',
     'space.billing',
     'space.connections',
+    'review.raise',
+    'review.answer',
+    'period.prepare',
   ],
   administrator: [
     'space.read',
@@ -52,11 +61,15 @@ const MATRIX: Record<Role, readonly Action[]> = {
     'ledger.accounts',
     'period.close',
     'space.connections',
+    'review.raise',
+    'review.answer',
+    'period.prepare',
   ],
-  contributor: ['space.read', 'ledger.read', 'ledger.post'],
+  contributor: ['space.read', 'ledger.read', 'ledger.post', 'review.raise', 'review.answer'],
   viewer: ['space.read', 'ledger.read'],
-  // FR-307: a professional reviews and prepares, but never posts.
-  professional: ['space.read', 'ledger.read'],
+  // FR-307: a professional flags, comments, requests documents and prepares a close — but never posts,
+  // answers its own requests, approves or closes.
+  professional: ['space.read', 'ledger.read', 'review.raise', 'period.prepare'],
   // Support reads only what a user consents to share for a case; that path does not exist yet.
   support: [],
 };

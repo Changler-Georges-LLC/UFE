@@ -2822,3 +2822,12 @@ form[inert] {
 .legend-solid {
   border-top: 3px solid var(--blue);
 }
+
+/* E31 / US-131: a list of cards (review items, clients) — the cards are the structure, not bullets. */
+.card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
