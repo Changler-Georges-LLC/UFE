@@ -3237,6 +3237,7 @@
       "goals": "Objectifs",
       "assets": "Biens",
       "netWorth": "Patrimoine",
+      "forecast": "Prévision",
       "household": "Paiements du foyer",
       "dependents": "Personnes à charge",
       "sales": "Ventes",
@@ -4823,5 +4824,60 @@
       "generic": "Impossible d’enregistrer. Réessayez."
     },
     "totalOf": "Total {type}"
+  },
+  "forecast": {
+    "back": "← Accueil",
+    "title": "Prévision",
+    "lead": "Où va votre argent, mois par mois, et sur quoi repose ce calcul. À côté figure toujours la référence : ce qui se passerait si les prochains mois ressemblaient à la moyenne des derniers. Si la prévision ne s’en écarte pas, elle n’apporte rien.",
+    "months": "Mois",
+    "current": "Argent aujourd’hui : {amount}",
+    "chartLabel": "Référence et prévision de l’argent à la fin de chaque mois",
+    "baseline": "Référence",
+    "projection": "Prévision",
+    "baselineMethod": "Référence : variation moyenne de {change} par mois, de {from} à {to}.",
+    "noBaseline": "Il n’y a pas encore assez d’historique pour une référence, donc aucune prévision n’est affichée. Revenez quand au moins un mois complet sera enregistré.",
+    "month": "Mois",
+    "baselineCol": "Référence",
+    "projectionCol": "Prévision",
+    "difference": "Écart",
+    "assumptionsTitle": "Ce qu’elle suppose",
+    "assumptionsLead": "Chaque hypothèse, de celle qui pèse le plus sur le résultat à celle qui pèse le moins. Vous pouvez en écarter une ou changer sa taille pour voir l’effet ; aucun de vos enregistrements ne change.",
+    "rank": "n° {rank} · {share} % du mouvement",
+    "total": "Au total : {amount}",
+    "kinds": {
+      "expected_income": "Revenu attendu",
+      "receivable": "Encaissement de {label}",
+      "obligation": "Paiement de {label}",
+      "payable": "Paiement à {label}",
+      "usual_in": "Entrées habituelles",
+      "usual_out": "Sorties habituelles"
+    },
+    "noLabel": "client sans nom",
+    "flags": {
+      "unfunded": "Non couvert : compte sur un paiement à temps, ce qui n’a pas été le cas",
+      "contradicted": "Contredit : n’est pas arrivé quand prévu"
+    },
+    "basis": {
+      "averageDaysLate": "Paie en moyenne {value} jours en retard",
+      "overdueInvoices": "{value} factures échues",
+      "openInvoices": "{value} factures ouvertes",
+      "missedRecently": "{value} fois non reçu récemment",
+      "instances": "{value} paiements",
+      "openBills": "{value} factures ouvertes",
+      "monthlyAverageMinor": "Moyenne mensuelle {value}",
+      "months": "Sur {value} mois",
+      "next": "Prochain : {value}"
+    },
+    "exclude": "Écarter",
+    "include": "Réintégrer",
+    "scaled": "À {percent} %",
+    "scaleTo": "{percent} %",
+    "excluded": "Écarté du calcul",
+    "reset": "Revenir au calcul sans changement",
+    "errors": {
+      "override_invalid": "Ce changement n’est pas valide.",
+      "months_invalid": "Choisissez de 1 à 12 mois.",
+      "generic": "La prévision n’a pas pu être calculée."
+    }
   }
 }

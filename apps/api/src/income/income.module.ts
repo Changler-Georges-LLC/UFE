@@ -9,5 +9,6 @@ import { PayslipsService } from './payslips.service';
   imports: [SpacesModule],
   controllers: [IncomeController, IncomeRecordsController, ExpectedIncomeController],
   providers: [PayslipsService, IncomeService, ExpectedIncomeService],
+  exports: [ExpectedIncomeService],
 })
 export class IncomeModule {}
