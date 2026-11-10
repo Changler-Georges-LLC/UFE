@@ -3237,6 +3237,7 @@
       "goals": "Goals",
       "assets": "Assets",
       "netWorth": "Net worth",
+      "forecast": "Forecast",
       "household": "Household payments",
       "dependents": "Dependents",
       "sales": "Sales",
@@ -4823,5 +4824,60 @@
       "generic": "Could not save. Try again."
     },
     "totalOf": "Total {type}"
+  },
+  "forecast": {
+    "back": "← Home",
+    "title": "Forecast",
+    "lead": "Where your money is headed, month by month, and what that rests on. Beside it is always the baseline: what would happen if the coming months were like the average of the last ones. If the forecast does not move away from it, it adds nothing.",
+    "months": "Months",
+    "current": "Money today: {amount}",
+    "chartLabel": "Baseline and forecast of money at each month's end",
+    "baseline": "Baseline",
+    "projection": "Forecast",
+    "baselineMethod": "Baseline: average change of {change} a month, from {from} to {to}.",
+    "noBaseline": "There is not yet enough history for a baseline, so no forecast is shown. Come back once at least one full month is recorded.",
+    "month": "Month",
+    "baselineCol": "Baseline",
+    "projectionCol": "Forecast",
+    "difference": "Difference",
+    "assumptionsTitle": "What it assumes",
+    "assumptionsLead": "Each assumption, from the one that moves the result most to the least. You can leave one out or change its size to see what happens; none of your records change.",
+    "rank": "#{rank} · {share}% of the movement",
+    "total": "In all: {amount}",
+    "kinds": {
+      "expected_income": "Expected income",
+      "receivable": "Payment from {label}",
+      "obligation": "Payment of {label}",
+      "payable": "Payment to {label}",
+      "usual_in": "Usual money in",
+      "usual_out": "Usual money out"
+    },
+    "noLabel": "unnamed customer",
+    "flags": {
+      "unfunded": "Unfunded: counts on payment on time, which has not happened",
+      "contradicted": "Contradicted: did not come when expected"
+    },
+    "basis": {
+      "averageDaysLate": "Pays {value} days late on average",
+      "overdueInvoices": "{value} invoices overdue",
+      "openInvoices": "{value} open invoices",
+      "missedRecently": "{value} recent times it did not come",
+      "instances": "{value} payments",
+      "openBills": "{value} open bills",
+      "monthlyAverageMinor": "Monthly average {value}",
+      "months": "Over {value} months",
+      "next": "Next: {value}"
+    },
+    "exclude": "Leave out",
+    "include": "Put back",
+    "scaled": "At {percent}%",
+    "scaleTo": "{percent}%",
+    "excluded": "Left out of the calculation",
+    "reset": "Back to the unchanged calculation",
+    "errors": {
+      "override_invalid": "That change is not valid.",
+      "months_invalid": "Choose 1 to 12 months.",
+      "generic": "The forecast could not be worked out."
+    }
   }
 }

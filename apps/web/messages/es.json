@@ -3237,6 +3237,7 @@
       "goals": "Metas",
       "assets": "Bienes",
       "netWorth": "Patrimonio",
+      "forecast": "Pronóstico",
       "household": "Pagos por el hogar",
       "dependents": "Dependientes",
       "sales": "Ventas",
@@ -4823,5 +4824,60 @@
       "generic": "No se pudo guardar. Intenta de nuevo."
     },
     "totalOf": "Total {type}"
+  },
+  "forecast": {
+    "back": "← Inicio",
+    "title": "Pronóstico",
+    "lead": "Hacia dónde va tu dinero, mes a mes, y en qué se basa ese cálculo. Al lado siempre está la línea base: lo que pasaría si los próximos meses fueran como el promedio de los últimos. Si el pronóstico no se aleja de ella, no aporta nada nuevo.",
+    "months": "Meses",
+    "current": "Dinero hoy: {amount}",
+    "chartLabel": "Línea base y pronóstico del dinero a fin de cada mes",
+    "baseline": "Línea base",
+    "projection": "Pronóstico",
+    "baselineMethod": "Línea base: cambio promedio de {change} al mes, de {from} a {to}.",
+    "noBaseline": "Todavía no hay historial suficiente para una línea base, así que no se muestra ningún pronóstico. Vuelve cuando haya al menos un mes completo registrado.",
+    "month": "Mes",
+    "baselineCol": "Línea base",
+    "projectionCol": "Pronóstico",
+    "difference": "Diferencia",
+    "assumptionsTitle": "Lo que supone",
+    "assumptionsLead": "Cada supuesto, del que más mueve el resultado al que menos. Puedes dejar uno fuera o cambiar su tamaño para ver qué pasa; no cambia nada de tus registros.",
+    "rank": "#{rank} · {share}% del movimiento",
+    "total": "En total: {amount}",
+    "kinds": {
+      "expected_income": "Ingreso esperado",
+      "receivable": "Cobro de {label}",
+      "obligation": "Pago de {label}",
+      "payable": "Pago a {label}",
+      "usual_in": "Entradas habituales",
+      "usual_out": "Salidas habituales"
+    },
+    "noLabel": "cliente sin nombre",
+    "flags": {
+      "unfunded": "Sin respaldo: cuenta con que pague a tiempo, y no lo ha hecho",
+      "contradicted": "Contradicho: no llegó cuando se esperaba"
+    },
+    "basis": {
+      "averageDaysLate": "Paga en promedio {value} días tarde",
+      "overdueInvoices": "{value} facturas vencidas",
+      "openInvoices": "{value} facturas abiertas",
+      "missedRecently": "{value} veces sin llegar recientemente",
+      "instances": "{value} pagos",
+      "openBills": "{value} facturas abiertas",
+      "monthlyAverageMinor": "Promedio mensual {value}",
+      "months": "De {value} meses",
+      "next": "Próximo: {value}"
+    },
+    "exclude": "Dejar fuera",
+    "include": "Volver a incluir",
+    "scaled": "Al {percent}%",
+    "scaleTo": "{percent}%",
+    "excluded": "Fuera del cálculo",
+    "reset": "Volver al cálculo sin cambios",
+    "errors": {
+      "override_invalid": "Ese cambio no es válido.",
+      "months_invalid": "Elige de 1 a 12 meses.",
+      "generic": "No se pudo calcular el pronóstico."
+    }
   }
 }

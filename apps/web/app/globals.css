@@ -2805,3 +2805,20 @@ form[inert] {
   flex-direction: column;
   gap: 4px;
 }
+
+/* ---------- Forecast (E29) ---------- */
+.forecast-chart {
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+}
+.legend-dash,
+.legend-solid {
+  display: inline-block;
+  width: 18px;
+  vertical-align: middle;
+  border-top: 2px dashed var(--muted);
+}
+.legend-solid {
+  border-top: 3px solid var(--blue);
+}
