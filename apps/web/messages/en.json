@@ -3238,6 +3238,7 @@
       "assets": "Assets",
       "netWorth": "Net worth",
       "forecast": "Forecast",
+      "scenarios": "Scenarios",
       "household": "Household payments",
       "dependents": "Dependents",
       "sales": "Sales",
@@ -4890,5 +4891,36 @@
       "untested": "There is no month yet to test the forecast against the baseline, so it is not shown. Here is the baseline."
     },
     "beats": "In the test months, the forecast came closer to what happened than the baseline."
+  },
+  "scenarios": {
+    "back": "← Forecast",
+    "title": "Scenarios",
+    "lead": "What you thought would happen, saved as you thought it, beside the baseline. As months pass, what really happened appears. Saving a scenario changes nothing in your records.",
+    "empty": "No scenarios saved yet. From the forecast, adjust what it assumes and save it.",
+    "versionTitle": "Version {version} · {date}",
+    "startedFrom": "Started from {amount}",
+    "left": "You left out: {input}",
+    "scaledTo": "{input} at {percent}%",
+    "row": "Scenario {scenario} · baseline {baseline}",
+    "happened": "Happened: {amount}",
+    "soFar": "So far: {amount}",
+    "notYet": "This month has not come yet.",
+    "underWay": "under way",
+    "saveTitle": "Save as a scenario",
+    "saveHelp": "Saves what the calculation assumes, with your changes, to compare later with what happens. Nothing in your records changes.",
+    "name": "Scenario name",
+    "save": "Save scenario",
+    "busy": "Saving…",
+    "saved": "Scenario saved.",
+    "note": "Note (optional)",
+    "newVersion": "Save a new version today",
+    "link": "See saved scenarios",
+    "errors": {
+      "baseline_required": "There is not enough history yet for a baseline, so there is nothing to save.",
+      "scenario_not_found": "That scenario was not found.",
+      "version_conflict": "Another version was saved at the same moment; look again.",
+      "validation_failed": "Check the details.",
+      "generic": "Could not save. Try again."
+    }
   }
 }
