@@ -1,5 +1,5 @@
 /** US-083: what a notification can be about. `digest` is the weekly bundle of US-084. */
-export const NOTIFICATION_KINDS = ['obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'policy_renewing', 'digest'] as const;
+export const NOTIFICATION_KINDS = ['obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'policy_renewing', 'review_raised', 'digest'] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 /** US-084 / FR-171: what a person chooses about, per space. */
@@ -15,6 +15,8 @@ export const CATEGORY_OF: Record<Exclude<NotificationKind, 'digest'>, Notificati
   member_joined: 'members',
   // US-114: a policy about to end is, like a document, something that expires.
   policy_renewing: 'documents',
+  // E31 / US-131: someone reviewing the books flagged something or asked for a document.
+  review_raised: 'members',
 };
 
 /** Right away; held for the weekly digest; or not at all. */

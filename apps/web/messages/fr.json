@@ -3272,10 +3272,12 @@
       "pettyCash": "Petite caisse",
       "reconciliation": "Rapprochement",
       "till": "Comptage de caisse",
+      "myClients": "Mes clients",
       "monthSummary": "Résumé du mois",
       "yearReview": "L'année jusqu'ici",
       "rollover": "Ce qui passe au mois suivant",
       "periodClose": "Clôture du mois",
+      "review": "Révision",
       "notebook": "Recopier mon cahier",
       "fileImport": "Importer un fichier",
       "categories": "Catégories",
@@ -3623,6 +3625,10 @@
       "member_joined": {
         "changed": "{email} a rejoint l'espace",
         "asks": "Vérifiez son rôle et les comptes partagés."
+      },
+      "review_raised": {
+        "changed": "{email} a envoyé quelque chose à examiner : {label}",
+        "asks": "Consultez-le dans Révision et répondez."
       },
       "digest": {
         "changed": "Votre résumé hebdomadaire — avis : {n}",
@@ -5083,5 +5089,101 @@
       "refused": "Refusé",
       "expired": "Terminé"
     }
+  },
+  "review": {
+    "back": "← Accueil",
+    "title": "Révision",
+    "lead": "Signalements, demandes de documents et commentaires sur les livres de l’entreprise, et mois préparés pour la clôture. Rien de tout cela ne passe d’écriture : la personne qui tient les livres répond, et seule une personne autorisée clôture.",
+    "myClients": "Mes clients",
+    "businessOnly": "La révision se tient dans un espace d’entreprise.",
+    "kinds": {
+      "flag": "Signalement",
+      "document_request": "Demande de document"
+    },
+    "targets": {
+      "month": "Un mois",
+      "account": "Un compte",
+      "thisEntry": "Cette écriture : {entry}",
+      "monthOf": "le mois {month}"
+    },
+    "raise": {
+      "title": "Signaler quelque chose ou demander un document",
+      "help": "C’est visible par la personne qui tient les livres, avec votre nom. Aucun chiffre ne change.",
+      "kind": "De quoi s’agit-il",
+      "about": "À propos de",
+      "month": "Mois",
+      "account": "Compte",
+      "note": "Ce que vous voyez ou ce dont vous avez besoin",
+      "submit": "Envoyer",
+      "busy": "Envoi…",
+      "done": "C’est fait : c’est enregistré et le propriétaire a été prévenu."
+    },
+    "itemTitle": "{kind} · {target}",
+    "raisedBy": "Par {who}, {when}",
+    "commentBy": "{who}, {when}",
+    "states": {
+      "open": "Ouvert",
+      "answered": "Répondu",
+      "withdrawn": "Retiré"
+    },
+    "answered": "Répondu par {who} : {answer}",
+    "answeredWithDocument": "Répondu par {who}, avec le document : {answer}",
+    "item": {
+      "comment": "Commentaire",
+      "commentSubmit": "Commenter",
+      "answer": "Réponse",
+      "answerSubmit": "Répondre",
+      "document": "Document qui y répond",
+      "noDocument": "Sans document",
+      "withdraw": "Retirer"
+    },
+    "openTitle": "Ouverts ({n})",
+    "noneOpen": "Rien n’est ouvert.",
+    "settledTitle": "Répondus et retirés",
+    "prepare": {
+      "title": "Préparer la clôture d’un mois",
+      "help": "Conserve la liste de clôture telle qu’elle est aujourd’hui, avec votre note, pour une personne autorisée à clôturer. Rien n’est clôturé ni verrouillé.",
+      "month": "Mois",
+      "note": "Note pour qui clôture",
+      "submit": "Préparer",
+      "busy": "Préparation…",
+      "done": "C’est fait : le mois est prêt à être clôturé."
+    },
+    "preparedTitle": "Mois préparés",
+    "nonePrepared": "Aucun mois préparé pour l’instant.",
+    "preparedLine": "{month}, préparé par {who}",
+    "preparedReady": "Prêt à clôturer au moment de la préparation.",
+    "preparedBlockedOne": "Au moment de la préparation, 1 point restait à régler.",
+    "preparedBlocked": "Au moment de la préparation, {n} points restaient à régler.",
+    "closed": "Clôturé",
+    "goClose": "Aller clôturer",
+    "awaitingClose": "En attente de clôture",
+    "errors": {
+      "target_invalid": "Choisissez de quoi il s’agit.",
+      "review_settled": "Cela a déjà reçu une réponse ou été retiré.",
+      "not_raiser": "Seule la personne qui l’a envoyé peut le retirer.",
+      "attachment_not_requested": "Seule une demande de document se répond par un document.",
+      "attachment_not_found": "Ce document n’est pas dans cette entreprise.",
+      "month_already_closed": "Ce mois est déjà clôturé.",
+      "account_not_found": "Ce compte n’est pas dans cette entreprise.",
+      "entry_not_found": "Cette écriture n’est pas dans cette entreprise.",
+      "forbidden": "Votre rôle ne le permet pas ici.",
+      "validation_failed": "Vérifiez ce que vous avez saisi.",
+      "generic": "Nous n’avons pas pu l’enregistrer. Réessayez."
+    },
+    "flagEntry": "Signaler cette écriture"
+  },
+  "myClients": {
+    "back": "← Accueil",
+    "title": "Mes clients",
+    "lead": "Les entreprises où vous avez un accès professionnel, chacune séparément. Leurs livres ne sont jamais mélangés : vous ne voyez ici que ce que vous avez signalé et où en sont leurs clôtures.",
+    "none": "Vous n’avez d’accès professionnel à aucune entreprise pour le moment.",
+    "open": "Ouvrir",
+    "seatUntil": "Votre accès prend fin le {date}",
+    "raised": "Signalements ouverts : {flags} · Demandes de documents ouvertes : {requests} · Répondus : {answered}",
+    "lastClosed": "Dernier mois clôturé : {month}",
+    "neverClosed": "Aucun mois clôturé pour l’instant",
+    "preparedClosed": "vous avez préparé {month} et il est clôturé",
+    "preparedOpen": "{month} préparé, en attente de clôture"
   }
 }

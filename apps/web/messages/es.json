@@ -3272,10 +3272,12 @@
       "pettyCash": "Caja chica",
       "reconciliation": "Conciliación",
       "till": "Cuadre de caja",
+      "myClients": "Mis clientes",
       "monthSummary": "Resumen del mes",
       "yearReview": "El año hasta hoy",
       "rollover": "Lo que pasa al mes siguiente",
       "periodClose": "Cierre del mes",
+      "review": "Revisión",
       "notebook": "Pasar mi cuaderno",
       "fileImport": "Importar un archivo",
       "categories": "Categorías",
@@ -3623,6 +3625,10 @@
       "member_joined": {
         "changed": "{email} se unió al espacio",
         "asks": "Revisa su rol y qué cuentas comparte."
+      },
+      "review_raised": {
+        "changed": "{email} envió algo para revisar: {label}",
+        "asks": "Míralo en Revisión y contéstalo."
       },
       "digest": {
         "changed": "Tu resumen semanal — avisos: {n}",
@@ -5083,5 +5089,101 @@
       "refused": "Negado",
       "expired": "Vencido"
     }
+  },
+  "review": {
+    "back": "← Inicio",
+    "title": "Revisión",
+    "lead": "Señalamientos, pedidos de documentos y comentarios sobre los libros del negocio, y meses preparados para cerrar. Nada de esto registra movimientos: lo contesta quien lleva los libros, y solo quien puede cerrar cierra.",
+    "myClients": "Mis clientes",
+    "businessOnly": "La revisión se lleva en un espacio de negocio.",
+    "kinds": {
+      "flag": "Señalamiento",
+      "document_request": "Pedido de documento"
+    },
+    "targets": {
+      "month": "Un mes",
+      "account": "Una cuenta",
+      "thisEntry": "Este movimiento: {entry}",
+      "monthOf": "el mes {month}"
+    },
+    "raise": {
+      "title": "Señalar algo o pedir un documento",
+      "help": "Queda a la vista de quien lleva los libros, con tu nombre. No cambia ningún número.",
+      "kind": "Qué es",
+      "about": "Sobre qué",
+      "month": "Mes",
+      "account": "Cuenta",
+      "note": "Qué ves o qué necesitas",
+      "submit": "Enviar",
+      "busy": "Enviando…",
+      "done": "Listo: quedó registrado y se avisó al dueño."
+    },
+    "itemTitle": "{kind} · {target}",
+    "raisedBy": "Por {who}, {when}",
+    "commentBy": "{who}, {when}",
+    "states": {
+      "open": "Abierto",
+      "answered": "Contestado",
+      "withdrawn": "Retirado"
+    },
+    "answered": "Contestado por {who}: {answer}",
+    "answeredWithDocument": "Contestado por {who}, con el documento: {answer}",
+    "item": {
+      "comment": "Comentario",
+      "commentSubmit": "Comentar",
+      "answer": "Respuesta",
+      "answerSubmit": "Contestar",
+      "document": "Documento que lo responde",
+      "noDocument": "Sin documento",
+      "withdraw": "Retirar"
+    },
+    "openTitle": "Abiertos ({n})",
+    "noneOpen": "No hay nada abierto.",
+    "settledTitle": "Contestados y retirados",
+    "prepare": {
+      "title": "Preparar el cierre de un mes",
+      "help": "Guarda cómo está la lista del cierre hoy, con tu nota, para quien puede cerrar. No cierra ni bloquea nada.",
+      "month": "Mes",
+      "note": "Nota para quien cierra",
+      "submit": "Preparar",
+      "busy": "Preparando…",
+      "done": "Listo: el mes quedó preparado para cerrar."
+    },
+    "preparedTitle": "Meses preparados",
+    "nonePrepared": "Ningún mes preparado todavía.",
+    "preparedLine": "{month}, preparado por {who}",
+    "preparedReady": "Listo para cerrar cuando se preparó.",
+    "preparedBlockedOne": "Cuando se preparó, quedaba 1 cosa por resolver.",
+    "preparedBlocked": "Cuando se preparó, quedaban {n} cosas por resolver.",
+    "closed": "Cerrado",
+    "goClose": "Ir a cerrar",
+    "awaitingClose": "Esperando el cierre",
+    "errors": {
+      "target_invalid": "Elige sobre qué es.",
+      "review_settled": "Esto ya se contestó o se retiró.",
+      "not_raiser": "Solo quien lo envió puede retirarlo.",
+      "attachment_not_requested": "Solo un pedido de documento se contesta con un documento.",
+      "attachment_not_found": "Ese documento no está en este negocio.",
+      "month_already_closed": "Ese mes ya está cerrado.",
+      "account_not_found": "Esa cuenta no está en este negocio.",
+      "entry_not_found": "Ese movimiento no está en este negocio.",
+      "forbidden": "Tu rol no permite hacer esto aquí.",
+      "validation_failed": "Revisa lo que escribiste.",
+      "generic": "No pudimos guardarlo. Inténtalo de nuevo."
+    },
+    "flagEntry": "Señalar este movimiento"
+  },
+  "myClients": {
+    "back": "← Inicio",
+    "title": "Mis clientes",
+    "lead": "Los negocios donde tienes acceso profesional, cada uno por separado. Sus libros no se mezclan: aquí solo ves lo que señalaste y cómo van sus cierres.",
+    "none": "No tienes acceso profesional a ningún negocio ahora mismo.",
+    "open": "Abrir",
+    "seatUntil": "Tu acceso termina el {date}",
+    "raised": "Señalamientos abiertos: {flags} · Pedidos de documentos abiertos: {requests} · Contestados: {answered}",
+    "lastClosed": "Último mes cerrado: {month}",
+    "neverClosed": "Ningún mes cerrado todavía",
+    "preparedClosed": "preparaste {month} y ya se cerró",
+    "preparedOpen": "{month} preparado, esperando el cierre"
   }
 }

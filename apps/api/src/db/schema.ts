@@ -3130,7 +3130,7 @@ export const notifications = pgTable(
   (t) => [
     uniqueIndex('notifications_once').on(t.userId, t.eventKey),
     index('notifications_user_idx').on(t.userId, t.createdAt),
-    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'policy_renewing', 'digest')`),
+    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'policy_renewing', 'review_raised', 'digest')`),
     check('notifications_delivery_known', sql`${t.delivery} in ('instant', 'digest')`),
   ],
 );
@@ -4559,5 +4559,96 @@ export const combinedLinks = pgTable(
     index('combined_links_owner_idx').on(t.ownerUserId),
     uniqueIndex('combined_links_pair').on(t.ownerUserId, t.householdAccountId, t.businessAccountId),
     check('combined_links_description', sql`length(btrim(${t.description})) > 0`),
+  ],
+);
+
+/**
+ * E31 / US-131 / FR-307: something a reviewer raises in a business — a flag on a month, an account or
+ * an entry, or a request for a document. Raising one posts nothing; whoever keeps the books answers it
+ * (for a document, with the attachment), or the person who raised it withdraws it.
+ */
+export const reviewItems = pgTable(
+  'review_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    kind: text('kind').$type<'flag' | 'document_request'>().notNull(),
+    targetKind: text('target_kind').$type<'month' | 'account' | 'entry'>().notNull(),
+    /** The account or entry it is about; null for a month. No foreign key: either kind of record. */
+    targetId: uuid('target_id'),
+    /** YYYY-MM, for a flag or request about a month. */
+    month: text('month'),
+    note: text('note').notNull(),
+    raisedByUserId: uuid('raised_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    state: text('state').$type<'open' | 'answered' | 'withdrawn'>().notNull().default('open'),
+    answer: text('answer'),
+    attachmentId: uuid('attachment_id').references(() => attachments.id),
+    settledByUserId: uuid('settled_by_user_id').references(() => users.id),
+    settledAt: timestamptz('settled_at'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('review_items_space_idx').on(t.spaceId, t.state, t.createdAt),
+    check('review_items_kind_known', sql`${t.kind} in ('flag', 'document_request')`),
+    check('review_items_state_known', sql`${t.state} in ('open', 'answered', 'withdrawn')`),
+    check('review_items_target_known', sql`${t.targetKind} in ('month', 'account', 'entry')`),
+    check('review_items_target_shape', sql`(${t.targetKind} = 'month') = (${t.month} is not null and ${t.targetId} is null) and (${t.targetKind} = 'month' or ${t.targetId} is not null)`),
+    check('review_items_month_format', sql`${t.month} is null or ${t.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('review_items_note_present', sql`length(btrim(${t.note})) between 1 and 1000`),
+    check('review_items_settled', sql`(${t.state} = 'open') = (${t.settledAt} is null) and (${t.state} = 'open') = (${t.settledByUserId} is null)`),
+    check('review_items_answer_iff_answered', sql`(${t.state} = 'answered') = (${t.answer} is not null)`),
+    check('review_items_attachment_answers_request', sql`${t.attachmentId} is null or (${t.kind} = 'document_request' and ${t.state} = 'answered')`),
+  ],
+);
+
+/** E31 / FR-307: a comment on something raised — kept as written, never edited or removed. */
+export const reviewComments = pgTable(
+  'review_comments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => reviewItems.id),
+    authorUserId: uuid('author_user_id')
+      .notNull()
+      .references(() => users.id),
+    body: text('body').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('review_comments_item_idx').on(t.itemId, t.createdAt), check('review_comments_body_present', sql`length(btrim(${t.body})) between 1 and 2000`)],
+);
+
+/**
+ * E31 / FR-307: a month's close, prepared — the checklist as the preparer saw it, with their note. It
+ * locks nothing: only someone who may close does, and the close itself is the existing one (US-054).
+ */
+export const closePreparations = pgTable(
+  'close_preparations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    month: text('month').notNull(),
+    preparedByUserId: uuid('prepared_by_user_id')
+      .notNull()
+      .references(() => users.id),
+    note: text('note'),
+    /** What the checklist said when it was prepared: whether it could close, and what still blocked it. */
+    canClose: boolean('can_close').notNull(),
+    blockers: jsonb('blockers').$type<{ kind: string }[]>().notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('close_preparations_space_idx').on(t.spaceId, t.month, t.createdAt),
+    check('close_preparations_month_format', sql`${t.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('close_preparations_note_length', sql`${t.note} is null or length(${t.note}) <= 1000`),
   ],
 );
