@@ -23,6 +23,18 @@ export interface AuditEvent {
   changed: string[] | null;
 }
 
+export interface AccessLogEntry {
+  id: string;
+  at: string;
+  who: { id: string; email: string } | null;
+  targetKind: 'account' | 'entry' | 'space' | 'seat';
+  targetId: string;
+  action: string;
+  outcome: 'refused' | 'granted' | 'extended' | 'expired' | 'revoked';
+  /** For a seat: when it ends, or ended. */
+  seatExpiresAt: string | null;
+}
+
 export interface AuditQuery {
   object?: string;
   table?: string;
@@ -93,6 +105,30 @@ export class AuditService {
       }),
       next: rows.length > limit ? Number(page.at(-1)!.seq) : null,
     };
+  }
+
+  /** The space's access log, newest first — the last 200 entries. */
+  async accessLog(userId: string, spaceId: string): Promise<AccessLogEntry[]> {
+    await this.spaces.requirePermission(userId, spaceId, 'audit.read');
+    const rows = (
+      await this.db.execute(sql`
+        select a.id, a.at, a.user_id, u.email, a.target_kind, a.target_id, a.action, a.outcome, a.seat_expires_at
+          from access_audit a left join users u on u.id = a.user_id
+         where a.space_id = ${spaceId}
+         order by a.at desc, a.id
+         limit 200
+      `)
+    ).rows as { id: string; at: Date | string; user_id: string | null; email: string | null; target_kind: AccessLogEntry['targetKind']; target_id: string; action: string; outcome: AccessLogEntry['outcome']; seat_expires_at: Date | string | null }[];
+    return rows.map((r) => ({
+      id: r.id,
+      at: new Date(r.at).toISOString(),
+      who: r.user_id ? { id: r.user_id, email: r.email ?? '' } : null,
+      targetKind: r.target_kind,
+      targetId: r.target_id,
+      action: r.action,
+      outcome: r.outcome,
+      seatExpiresAt: r.seat_expires_at ? new Date(r.seat_expires_at).toISOString() : null,
+    }));
   }
 
   /**

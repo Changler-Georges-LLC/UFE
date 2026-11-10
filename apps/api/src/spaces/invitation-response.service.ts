@@ -6,7 +6,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { EntitlementsService } from '../commercial/entitlements.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { Invitation, invitations, memberships, Role, Space, spaces, User, users } from '../db/schema';
+import { accessAudit, Invitation, invitations, memberships, Role, Space, spaces, User, users } from '../db/schema';
 
 /** What the invitee sees before choosing; `state` folds expiry into the status. */
 export interface InvitationPreview {
@@ -72,6 +72,7 @@ export class InvitationResponseService {
       }
 
       const now = this.clock.now();
+      const seatEnds = invitation.role === 'professional' ? new Date(now.getTime() + (invitation.seatDays ?? 90) * 86_400_000) : null;
       const [existing] = await tx
         .select()
         .from(memberships)
@@ -83,12 +84,17 @@ export class InvitationResponseService {
         // A former member comes back with the role of this invitation, not the old one.
         await tx
           .update(memberships)
-          .set({ status: 'active', role: invitation.role, createdAt: now, removedAt: null, removedByUserId: null })
+          .set({ status: 'active', role: invitation.role, createdAt: now, removedAt: null, removedByUserId: null, seatExpiresAt: seatEnds })
           .where(eq(memberships.id, existing.id));
       } else {
         await tx
           .insert(memberships)
-          .values({ spaceId: invitation.spaceId, userId: user.id, role: invitation.role, createdAt: now });
+          .values({ spaceId: invitation.spaceId, userId: user.id, role: invitation.role, createdAt: now, seatExpiresAt: seatEnds });
+      }
+      // E31 / FR-306: a professional seat starts its count on acceptance, and the grant is in the access log.
+      if (seatEnds) {
+        const [seat] = await tx.select({ id: memberships.id }).from(memberships).where(and(eq(memberships.spaceId, invitation.spaceId), eq(memberships.userId, user.id)));
+        await tx.insert(accessAudit).values({ userId: user.id, spaceId: invitation.spaceId, targetKind: 'seat', targetId: seat!.id, action: 'accept', outcome: 'granted', seatExpiresAt: seatEnds });
       }
 
       await tx

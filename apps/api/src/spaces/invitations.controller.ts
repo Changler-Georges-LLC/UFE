@@ -1,16 +1,21 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
-import { InvitationsService, InvitationView, MemberView } from './invitations.service';
+import { InvitationsService, InvitationView, MAX_SEAT_DAYS, MemberView } from './invitations.service';
 import { Requires } from '../commercial/requires';
 
 export const InviteSchema = z.object({
   email: z.string().trim().pipe(z.email().max(254)),
   role: z.enum(['administrator', 'contributor', 'viewer', 'professional']),
+  /** E31 / FR-306: a professional seat's length in days; 90 when not given. */
+  seatDays: z.number().int().min(1).max(MAX_SEAT_DAYS).optional(),
 });
 export class InviteDto extends createZodDto(InviteSchema) {}
+
+export const SeatSchema = z.object({ days: z.number().int().min(1).max(MAX_SEAT_DAYS) }).strict();
+export class SeatDto extends createZodDto(SeatSchema) {}
 
 const SpaceId = new ParseUUIDPipe({ version: '4' });
 
@@ -64,6 +69,17 @@ export class InvitationsController {
     @Param('userId', new ParseUUIDPipe({ version: '4' })) userId: string,
   ): Promise<void> {
     await this.invitations.removeMember(auth.user, spaceId, userId);
+  }
+
+  /** PUT /v1/spaces/:id/members/:userId/seat — E31 / FR-306: a professional seat given a new end. */
+  @Put('members/:userId/seat')
+  async extendSeat(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', SpaceId) spaceId: string,
+    @Param('userId', new ParseUUIDPipe({ version: '4' })) userId: string,
+    @Body() body: SeatDto,
+  ): Promise<{ members: MemberView[] }> {
+    return { members: await this.invitations.extendSeat(auth.user, spaceId, userId, body.days) };
   }
 
   @Get('members')

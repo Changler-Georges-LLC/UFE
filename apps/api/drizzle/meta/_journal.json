@@ -582,6 +582,13 @@
       "when": 1794297529961,
       "tag": "0082_combined_links",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1794322322497,
+      "tag": "0083_professional_seats",
+      "breakpoints": true
     }
   ]
 }

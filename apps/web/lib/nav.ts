@@ -105,6 +105,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     items: [
       { key: 'members', href: (s) => `/espacios/${s.id}/miembros`, when: manager },
       { key: 'audit', href: '/auditoria', when: (s) => s.role === 'owner' },
+      { key: 'accessLog', href: '/accesos', when: (s) => s.role === 'owner' },
       { key: 'connections', href: '/conexiones' },
       { key: 'exportData', href: '/exportar' },
       { key: 'plans', href: '/planes' },

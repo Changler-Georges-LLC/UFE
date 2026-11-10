@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { ExtendSeat } from '@/components/ExtendSeat';
 import { InviteForm } from '@/components/InviteForm';
 import { RemoveMemberButton } from '@/components/RemoveMemberButton';
 import { RevokeInvitationButton } from '@/components/RevokeInvitationButton';
@@ -19,6 +20,7 @@ interface Member {
   email: string;
   role: Role;
   since: string;
+  seatExpiresAt: string | null;
   canRemove: boolean;
 }
 interface Invitation {
@@ -84,14 +86,26 @@ export default async function MembersPage({ params }: { params: Promise<{ id: st
                           {member.userId === session.user.id && <span className="tag">{t.you}</span>}
                         </span>
                         <span className="hint-text">{format(t.since, { date: dateFmt.format(new Date(member.since)) })}</span>
+                        {member.seatExpiresAt && (
+                          // E31 / FR-306: a professional seat's end, always in sight.
+                          <span className={`hint-text${new Date(member.seatExpiresAt) <= new Date() ? ' budget-over' : ''}`}>
+                            {format(new Date(member.seatExpiresAt) <= new Date() ? t.seat.ended : t.seat.until, { date: dateFmt.format(new Date(member.seatExpiresAt)) })}
+                          </span>
+                        )}
                       </span>
                       <span className="role-tag">{t.roles[member.role]}</span>
+                      {member.canRemove && member.seatExpiresAt && <ExtendSeat spaceId={space.id} userId={member.userId} m={t} />}
                       {member.canRemove && (
                         <RemoveMemberButton spaceId={space.id} userId={member.userId} email={member.email} m={t} />
                       )}
                     </li>
                   ))}
               </ul>
+              {space.role === 'owner' && space.id === session.activeSpaceId && (
+                <Link href="/accesos" className="btn btn-ghost btn-small">
+                  {t.seat.accessLog}
+                </Link>
+              )}
             </section>
 
             <section className="card wide-card" aria-labelledby="pending-title">
