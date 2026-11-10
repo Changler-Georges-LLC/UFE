@@ -2086,7 +2086,8 @@
         "quantity": "Saisissez une quantité valide (trois décimales au plus).",
         "cost": "Saisissez le coût total.",
         "generic": "Enregistrement impossible. Réessayez."
-      }
+      },
+      "location": "Emplacement"
     },
     "form": {
       "title": "Nouvel article",
@@ -2164,7 +2165,8 @@
       "fifo": "PEPS"
     },
     "valuationLink": "Méthode d’évaluation",
-    "landedLink": "Coûts d’importation"
+    "landedLink": "Coûts d’importation",
+    "locationsLink": "Emplacements"
   },
   "pettyCash": {
     "link": "Petite caisse",
@@ -3245,6 +3247,7 @@
       "inventory": "Stock",
       "valuation": "Méthode d’évaluation",
       "landedCost": "Coûts d’importation",
+      "locations": "Emplacements",
       "fixedAssets": "Immobilisations",
       "accruals": "Charges à payer et PCA",
       "fx": "Devises",
@@ -4651,6 +4654,90 @@
       "before_purchase": "Les frais ne peuvent pas précéder l’achat.",
       "goods_already_moved": "Une partie de ces marchandises a déjà été vendue ou ajustée : enregistrez ces frais comme une charge.",
       "money_account_invalid": "Choisissez le compte en pesos depuis lequel chaque frais a été payé.",
+      "date_in_future": "La date est dans le futur.",
+      "validation_failed": "Vérifiez les informations.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    }
+  },
+  "locations": {
+    "back": "← Stock",
+    "title": "Emplacements",
+    "main": "Principal",
+    "lead": "Où se trouvent vos marchandises : la boutique, l’entrepôt, la camionnette. Le total est toujours la somme des emplacements et de ce qui est en route entre eux. Déplacer des marchandises ne change pas leur valeur.",
+    "totalsTitle": "Valeur par emplacement",
+    "totalLine": "{location} : {value}",
+    "inTransitLine": "En transit : {value}",
+    "totalAll": "Total : {value}",
+    "itemsTitle": "Marchandises par emplacement",
+    "itemTotal": "Total {quantity} {unit} · {value}",
+    "itemAt": "{location} : {quantity} · {value}",
+    "itemTransit": "En transit : {quantity} · {value}",
+    "noItems": "Aucune marchandise pour l’instant.",
+    "transfersTitle": "Transferts",
+    "transferRow": "{item} : {quantity} {unit} de {from} vers {to}",
+    "sent": "Envoyé le {date}",
+    "received": "Reçu le {date}",
+    "states": {
+      "in_transit": "en transit",
+      "received": "reçu"
+    },
+    "receive": "Marquer reçu",
+    "noTransfers": "Aucun transfert.",
+    "countsTitle": "Inventaires",
+    "countRow": "{location} · {date}",
+    "countOpen": "Écarts à résoudre",
+    "countDone": "Équilibré",
+    "countLine": "{item} : attendu {expected}, compté {counted}, écart {variance}",
+    "resolutions": {
+      "matched": "conforme",
+      "adjusted": "ajusté",
+      "carried": "maintenu"
+    },
+    "carriedReason": "Motif : {reason}",
+    "adjust": "Ajuster le stock",
+    "carry": "Maintenir avec un motif",
+    "reason": "Motif",
+    "noCounts": "Aucun inventaire.",
+    "newLocation": {
+      "title": "Nouvel emplacement",
+      "name": "Nom",
+      "submit": "Ajouter",
+      "busy": "Enregistrement…"
+    },
+    "archive": "Ne plus utiliser",
+    "transfer": {
+      "title": "Déplacer des marchandises",
+      "item": "Article",
+      "from": "Depuis",
+      "to": "Vers",
+      "quantity": "Quantité",
+      "date": "Envoyé le",
+      "submit": "Envoyer",
+      "busy": "Enregistrement…",
+      "done": "Envoyé : en transit jusqu’à réception."
+    },
+    "count": {
+      "title": "Compter un emplacement",
+      "location": "Emplacement",
+      "help": "Saisissez ce que vous avez compté de chaque article. Les écarts sont ajustés ou maintenus avec un motif.",
+      "counted": "Compté de {item} ({unit})",
+      "submit": "Enregistrer l’inventaire",
+      "busy": "Enregistrement…"
+    },
+    "errors": {
+      "location_name_taken": "Un emplacement porte déjà ce nom.",
+      "location_not_found": "Cet emplacement n’est pas utilisé.",
+      "location_not_empty": "Sortez ses marchandises et recevez d’abord ce qui est en route vers lui.",
+      "default_location": "L’emplacement principal reste utilisé.",
+      "same_location": "Choisissez deux emplacements différents.",
+      "insufficient_stock_at_location": "Il n’y en a pas autant à cet emplacement.",
+      "transfer_received": "Ce transfert est déjà arrivé.",
+      "received_before_sent": "Il ne peut pas arriver avant d’être envoyé.",
+      "quantity_invalid": "Saisissez une quantité valide.",
+      "item_counted_twice": "Comptez chaque article une seule fois.",
+      "reason_required": "Indiquez pourquoi l’écart est maintenu.",
+      "count_line_resolved": "Cette ligne est déjà résolue.",
+      "no_cost_basis": "Aucun coût pour évaluer ce qui a été trouvé : enregistrez-le comme achat.",
       "date_in_future": "La date est dans le futur.",
       "validation_failed": "Vérifiez les informations.",
       "generic": "Impossible d’enregistrer. Réessayez."

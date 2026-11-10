@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -2304,6 +2304,8 @@ export const stockMovements = pgTable(
     valuationMethodId: uuid('valuation_method_id').references((): AnyPgColumn => valuationMethods.id),
     /** US-123: the landed cost this value came from, and the purchase whose goods it was spread onto. */
     landedCostId: uuid('landed_cost_id').references((): AnyPgColumn => landedCosts.id),
+    /** FR-285: where the quantity moved. Value-only movements have none — they belong to the item, not a place. */
+    locationId: uuid('location_id').references((): AnyPgColumn => stockLocations.id),
     appliesToMovementId: uuid('applies_to_movement_id').references((): AnyPgColumn => stockMovements.id),
     entryId: uuid('entry_id')
       .notNull()
@@ -2319,6 +2321,8 @@ export const stockMovements = pgTable(
     check('stock_movements_kind_known', sql`${t.kind} in ('purchase', 'sale', 'adjustment', 'method_change', 'landed_cost')`),
     // US-122 / FR-283, US-123 / FR-284: a method change and a landed cost move value, never quantity — the only movements that may.
     check('stock_movements_quantity_nonzero', sql`${t.quantityMilli} <> 0 or ${t.kind} in ('method_change', 'landed_cost')`),
+    // FR-285: every movement of quantity happens somewhere (filled with the default location by trigger 0079).
+    check('stock_movements_location', sql`(${t.quantityMilli} = 0) = (${t.locationId} is null)`),
     check(
       'stock_movements_landed_cost',
       sql`${t.kind} <> 'landed_cost' or (${t.quantityMilli} = 0 and ${t.valueMinor} > 0 and ${t.landedCostId} is not null and ${t.appliesToMovementId} is not null)`,
@@ -4224,6 +4228,135 @@ export const landedCostAllocations = pgTable(
     primaryKey({ columns: [t.landedCostId, t.purchaseMovementId] }),
     check('landed_cost_allocations_weight', sql`${t.weight} > 0`),
     check('landed_cost_allocations_amount', sql`${t.allocatedMinor} >= 0`),
+  ],
+);
+
+/**
+ * E28 / FR-285: where a business keeps stock — the shop, the warehouse, the van. Each business has one
+ * default (its name is the reader's word for "main"); stock is held per location, and a total is always
+ * their sum.
+ */
+export const stockLocations = pgTable(
+  'stock_locations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** Null only for the default location, named in the reader's language. */
+    name: text('name'),
+    isDefault: boolean('is_default').notNull().default(false),
+    archivedAt: timestamptz('archived_at'),
+    actorUserId: uuid('actor_user_id').references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('stock_locations_one_default').on(t.spaceId).where(sql`${t.isDefault}`),
+    uniqueIndex('stock_locations_name').on(t.spaceId, sql`lower(${t.name})`),
+    check('stock_locations_named', sql`${t.isDefault} or length(btrim(coalesce(${t.name}, ''))) > 0`),
+    check('stock_locations_default_open', sql`not ${t.isDefault} or ${t.archivedAt} is null`),
+  ],
+);
+export type StockLocation = typeof stockLocations.$inferSelect;
+
+/**
+ * FR-286: stock moving between two locations. It changes no value — no entry, no movement of cost — and
+ * while sent but not received it is in transit, counted at neither end but still in the total.
+ */
+export const stockTransfers = pgTable(
+  'stock_transfers',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id),
+    fromLocationId: uuid('from_location_id')
+      .notNull()
+      .references(() => stockLocations.id),
+    toLocationId: uuid('to_location_id')
+      .notNull()
+      .references(() => stockLocations.id),
+    quantityMilli: bigint('quantity_milli', { mode: 'bigint' }).notNull(),
+    state: text('state').$type<TransferState>().notNull().default('in_transit'),
+    sentOn: date('sent_on', { mode: 'string' }).notNull(),
+    receivedOn: date('received_on', { mode: 'string' }),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    receivedBy: uuid('received_by').references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('stock_transfers_idempotency_key').on(t.spaceId, t.idempotencyKey),
+    index('stock_transfers_item_idx').on(t.itemId),
+    check('stock_transfers_state_known', sql`${t.state} in ('in_transit', 'received')`),
+    check('stock_transfers_two_places', sql`${t.fromLocationId} <> ${t.toLocationId}`),
+    check('stock_transfers_quantity', sql`${t.quantityMilli} > 0`),
+    check('stock_transfers_received', sql`(${t.state} = 'received') = (${t.receivedOn} is not null) and (${t.receivedOn} is null or ${t.receivedOn} >= ${t.sentOn})`),
+  ],
+);
+export type StockTransfer = typeof stockTransfers.$inferSelect;
+
+/** FR-287: a count of one location on a day. */
+export const stockCounts = pgTable(
+  'stock_counts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    locationId: uuid('location_id')
+      .notNull()
+      .references(() => stockLocations.id),
+    countedOn: date('counted_on', { mode: 'string' }).notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('stock_counts_idempotency_key').on(t.spaceId, t.idempotencyKey)],
+);
+export type StockCount = typeof stockCounts.$inferSelect;
+
+/**
+ * FR-287: each item counted — what the books expected there, what was counted, and the variance, which is
+ * either adjusted into the books or carried with a reason. It is never left unexplained.
+ */
+export const stockCountLines = pgTable(
+  'stock_count_lines',
+  {
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    countId: uuid('count_id')
+      .notNull()
+      .references(() => stockCounts.id),
+    itemId: uuid('item_id')
+      .notNull()
+      .references(() => items.id),
+    expectedMilli: bigint('expected_milli', { mode: 'bigint' }).notNull(),
+    countedMilli: bigint('counted_milli', { mode: 'bigint' }).notNull(),
+    varianceMilli: bigint('variance_milli', { mode: 'bigint' }).notNull(),
+    resolution: text('resolution').$type<CountResolution>(),
+    reason: text('reason'),
+    adjustmentMovementId: uuid('adjustment_movement_id').references(() => stockMovements.id),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolvedAt: timestamptz('resolved_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.countId, t.itemId] }),
+    check('stock_count_lines_counted', sql`${t.countedMilli} >= 0 and ${t.expectedMilli} >= 0`),
+    check('stock_count_lines_variance', sql`${t.varianceMilli} = ${t.countedMilli} - ${t.expectedMilli}`),
+    check('stock_count_lines_resolution_known', sql`${t.resolution} is null or ${t.resolution} in ('matched', 'adjusted', 'carried')`),
+    check('stock_count_lines_matched', sql`(${t.varianceMilli} = 0) = (${t.resolution} is not distinct from 'matched')`),
+    check('stock_count_lines_adjusted', sql`(${t.resolution} is not distinct from 'adjusted') = (${t.adjustmentMovementId} is not null)`),
+    check('stock_count_lines_carried', sql`${t.resolution} is distinct from 'carried' or length(btrim(coalesce(${t.reason}, ''))) >= 5`),
   ],
 );
 

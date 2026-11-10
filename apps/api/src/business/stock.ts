@@ -169,3 +169,66 @@ export async function costOutFor(db: Database | Tx, itemId: string, method: Valu
   if (method === 'weighted_average') return costOut(stock, quantityMilli);
   return fifoCostOut(await flowsOf(db, itemId), quantityMilli);
 }
+
+/**
+ * E28 / FR-285, FR-286: how much of each item is at each location, and how much is in transit. A location
+ * holds what moved in or out there, less what was sent away, plus what arrived; what was sent and not yet
+ * received is at neither end. Every location and the transit together come to the item's total.
+ */
+export async function locationStock(db: Database | Tx, spaceId: string, itemIds?: string[]): Promise<{ at: Map<string, Map<string, bigint>>; inTransit: Map<string, bigint> }> {
+  const only = itemIds ? (itemIds.length ? sql`and item_id in (${sql.join(itemIds.map((i) => sql`${i}::uuid`), sql`, `)})` : sql`and false`) : sql``;
+  const rows = (
+    await db.execute(sql`
+      select item_id as "itemId", location_id as "locationId", sum(q)::text as q from (
+        select item_id, location_id, quantity_milli as q from stock_movements where space_id = ${spaceId} and quantity_milli <> 0 ${only}
+        union all
+        select item_id, from_location_id, -quantity_milli from stock_transfers where space_id = ${spaceId} ${only}
+        union all
+        select item_id, to_location_id, quantity_milli from stock_transfers where space_id = ${spaceId} and state = 'received' ${only}
+      ) x group by item_id, location_id
+    `)
+  ).rows as { itemId: string; locationId: string; q: string }[];
+  const transit = (
+    await db.execute(sql`
+      select item_id as "itemId", sum(quantity_milli)::text as q from stock_transfers
+       where space_id = ${spaceId} and state = 'in_transit' ${only} group by item_id
+    `)
+  ).rows as { itemId: string; q: string }[];
+  const at = new Map<string, Map<string, bigint>>();
+  for (const r of rows) {
+    const m = at.get(r.itemId) ?? new Map<string, bigint>();
+    m.set(r.locationId, BigInt(r.q));
+    at.set(r.itemId, m);
+  }
+  return { at, inTransit: new Map(transit.map((r) => [r.itemId, BigInt(r.q)])) };
+}
+
+/** FR-285: what of an item is at one location now — the most that can leave from there. */
+export async function availableAt(db: Database | Tx, spaceId: string, itemId: string, locationId: string): Promise<bigint> {
+  const { at } = await locationStock(db, spaceId, [itemId]);
+  return at.get(itemId)?.get(locationId) ?? 0n;
+}
+
+/**
+ * FR-285: the location a movement happens at — the one named, if it is this business's and in use, or
+ * the business's default (made on first use by `ufe_default_location`, migration 0079).
+ */
+export async function resolveLocation(db: Database | Tx, spaceId: string, locationId?: string): Promise<string> {
+  if (!locationId) {
+    const r = (await db.execute(sql`select ufe_default_location(${spaceId}::uuid)::text as id`)).rows as { id: string }[];
+    return r[0]!.id;
+  }
+  const r = (await db.execute(sql`select id::text as id, archived_at from stock_locations where id = ${locationId}::uuid and space_id = ${spaceId}::uuid`)).rows as {
+    id: string;
+    archived_at: string | null;
+  }[];
+  if (!r[0] || r[0].archived_at) throw new LocationError();
+  return r[0].id;
+}
+
+/** A location that is not this business's, or no longer in use. */
+export class LocationError extends Error {
+  constructor() {
+    super('location_not_found');
+  }
+}

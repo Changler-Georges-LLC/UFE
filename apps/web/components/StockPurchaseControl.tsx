@@ -22,9 +22,12 @@ export function StockPurchaseControl({
   locale,
   m,
   names,
+  locations = [],
 }: {
   spaceId: string;
   item: ItemView;
+  /** FR-285: where it can arrive; asked only when there is more than one place. */
+  locations?: { id: string; name: string }[];
   money: LedgerAccount[];
   currency: string;
   today: string;
@@ -33,7 +36,8 @@ export function StockPurchaseControl({
   names: Messages['accountNames'];
 }) {
   const router = useRouter();
-  const ids = { quantity: useId(), cost: useId(), money: useId(), date: useId() };
+  const ids = { quantity: useId(), cost: useId(), money: useId(), date: useId(), location: useId() };
+  const [locationId, setLocationId] = useState(locations[0]?.id ?? '');
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState('');
   const [cost, setCost] = useState('');
@@ -56,7 +60,7 @@ export function StockPurchaseControl({
       method: 'POST',
       headers: { 'content-type': 'application/json', 'idempotency-key': key.current },
       credentials: 'same-origin',
-      body: JSON.stringify({ quantity: quantityText(q), costMinor, moneyAccountId: account, purchasedOn: date }),
+      body: JSON.stringify({ quantity: quantityText(q), costMinor, moneyAccountId: account, purchasedOn: date, ...(locations.length > 1 && locationId ? { locationId } : {}) }),
     }).catch(() => null);
     setBusy(false);
     key.current = null;
@@ -117,6 +121,20 @@ export function StockPurchaseControl({
             <input id={ids.date} type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
         </div>
+        {locations.length > 1 && (
+          <div className="field">
+            <label htmlFor={ids.location}>{m.location}</label>
+            <div className="input-row">
+              <select id={ids.location} value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+                {locations.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
       </div>
       <div className="settle-actions">
         <button type="submit" className="btn btn-primary btn-small" disabled={busy}>

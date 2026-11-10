@@ -8,7 +8,7 @@ import { Privacy } from '../db/privacy';
 import { accounts, Customer, customers, Item, items, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, saleWriteOffs, stockMovements, User, WriteOffReason } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
-import { costOutFor, lockItems, methodsFor, onHand } from './stock';
+import { costOutFor, LocationError, locationStock, lockItems, methodsFor, onHand, resolveLocation } from './stock';
 
 export interface CustomerInput {
   name: string;
@@ -57,6 +57,8 @@ export interface SaleInput {
   moneyAccountId?: string;
   note?: string;
   lines: SaleLineInput[];
+  /** FR-285: where the goods leave from; the default location when not given. */
+  locationId?: string;
 }
 
 export interface SaleView {
@@ -376,7 +378,7 @@ export class SalesService {
             })
             .returning({ id: sales.id });
           await tx.insert(saleLines).values(lines.map(({ tracked: _, ...l }) => ({ saleId: sale!.id, ...l })));
-          if (out.size > 0) await this.costOfGoods(tx, { spaceId, space, actor, idempotencyKey, requestHash, soldOn, reference, saleId: sale!.id, saleEntryId: entry!.id, out, costOfSales: costOfSales!.id, inventory: inventory!.id, names: itemRows });
+          if (out.size > 0) await this.costOfGoods(tx, { spaceId, space, actor, idempotencyKey, requestHash, soldOn, reference, saleId: sale!.id, saleEntryId: entry!.id, out, costOfSales: costOfSales!.id, inventory: inventory!.id, names: itemRows, locationId: input.locationId });
           return sale!.id;
         });
         return this.get(actor.id, spaceId, id);
@@ -417,10 +419,18 @@ export class SalesService {
       costOfSales: string;
       inventory: string;
       names: Item[];
+      locationId?: string;
     },
   ): Promise<void> {
     const ids = [...c.out.keys()];
     await lockItems(tx, ids);
+    let locationId: string;
+    try {
+      locationId = await resolveLocation(tx, c.spaceId, c.locationId);
+    } catch (err) {
+      if (err instanceof LocationError) throw new AppError(HttpStatus.BAD_REQUEST, 'location_not_found', 'No such location in use in this business.');
+      throw err;
+    }
     const stock = await onHand(tx, ids);
     // US-122: each item costed by its class's valuation method.
     const methods = await methodsFor(tx, ids);
@@ -436,6 +446,15 @@ export class SalesService {
         });
       }
       costs.set(itemId, await costOutFor(tx, itemId, methods.get(itemId)!, have, quantityMilli));
+    }
+    // FR-285: goods leave from a place, and no more can leave than is there.
+    const { at } = await locationStock(tx, c.spaceId, ids);
+    for (const [itemId, quantityMilli] of c.out) {
+      const there = at.get(itemId)?.get(locationId) ?? 0n;
+      if (quantityMilli > there) {
+        const item = c.names.find((x) => x.id === itemId)!;
+        throw new AppError(HttpStatus.CONFLICT, 'insufficient_stock_at_location', 'There is not that much of this item at that location.', { itemId, name: item.name, atLocation: formatQuantity(there) });
+      }
     }
     const total = [...costs.values()].reduce((s, v) => s + v, 0n);
     let entryId = c.saleEntryId;
@@ -467,6 +486,7 @@ export class SalesService {
         itemId,
         kind: 'sale' as const,
         movedOn: c.soldOn,
+        locationId,
         quantityMilli: -quantityMilli,
         valueMinor: -costs.get(itemId)!,
         saleId: c.saleId,

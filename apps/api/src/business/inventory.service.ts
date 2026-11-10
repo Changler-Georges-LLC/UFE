@@ -10,7 +10,7 @@ import { accounts, AdjustmentReason, Item, ItemKind, items, journalEntries, jour
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { formatQuantity, parseQuantity } from './sales.service';
-import { averageUnitCost, COSTING_METHOD, costOutFor, lockItems, methodsFor, onHand, valueAtAverage } from './stock';
+import { availableAt, averageUnitCost, COSTING_METHOD, costOutFor, LocationError, lockItems, methodsFor, onHand, resolveLocation, valueAtAverage } from './stock';
 
 export interface ItemInput {
   name: string;
@@ -27,6 +27,8 @@ export interface StockPurchaseInput {
   moneyAccountId: string;
   purchasedOn?: string;
   note?: string;
+  /** FR-285: where it came in; the default location when not given. */
+  locationId?: string;
 }
 
 export interface StockAdjustmentInput {
@@ -36,6 +38,8 @@ export interface StockAdjustmentInput {
   reason: AdjustmentReason;
   adjustedOn?: string;
   note?: string;
+  /** FR-285: where it was found short or over; the default location when not given. */
+  locationId?: string;
 }
 
 /** Only a recount can find stock; theft, damage and the rest only ever take it away. */
@@ -255,6 +259,7 @@ export class InventoryService {
     const inventory = chart.find((a) => a.templateKey === 'inventory');
     if (!inventory) throw new AppError(HttpStatus.CONFLICT, 'inventory_missing', 'This business has no inventory account.');
     const cost = BigInt(input.costMinor);
+    const locationId = await this.location(spaceId, input.locationId);
 
     try {
       await this.db.transaction(async (tx) => {
@@ -284,6 +289,7 @@ export class InventoryService {
           movedOn: purchasedOn,
           quantityMilli,
           valueMinor: cost,
+          locationId,
           idempotencyKey,
           requestHash,
           note: input.note ?? null,
@@ -335,6 +341,7 @@ export class InventoryService {
     const inventory = chart.find((a) => a.templateKey === 'inventory');
     const shrinkage = chart.find((a) => a.templateKey === 'inventory_shrinkage');
     if (!inventory || !shrinkage) throw new AppError(HttpStatus.CONFLICT, 'inventory_missing', 'This business has no inventory or shrinkage account.');
+    const locationId = await this.location(spaceId, input.locationId);
 
     try {
       await this.db.transaction(async (tx) => {
@@ -346,6 +353,13 @@ export class InventoryService {
             name: item.name,
             onHand: formatQuantity(stock.quantityMilli),
           });
+        }
+        // FR-285: what goes missing goes missing from somewhere — no more than is there.
+        if (input.direction === 'down') {
+          const there = await availableAt(tx, spaceId, item.id, locationId);
+          if (quantityMilli > there) {
+            throw new AppError(HttpStatus.CONFLICT, 'insufficient_stock_at_location', 'There is not that much at that location.', { itemId: item.id, name: item.name, atLocation: formatQuantity(there) });
+          }
         }
         // Found stock goes in at the average; with nothing on hand there is no cost to use — buy it instead.
         // US-122: stock that went missing leaves at its method's cost; stock found comes back at the average.
@@ -380,6 +394,7 @@ export class InventoryService {
           movedOn: adjustedOn,
           quantityMilli: down ? -quantityMilli : quantityMilli,
           valueMinor: down ? -value : value,
+          locationId,
           idempotencyKey,
           requestHash,
           reason: input.reason,
@@ -437,6 +452,16 @@ export class InventoryService {
     const [row] = await this.db.select().from(items).where(and(eq(items.id, id), eq(items.spaceId, spaceId)));
     if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'item_not_found', 'No item with this id in the business.');
     return row;
+  }
+
+  /** FR-285: the named location, if it is this business's and in use, or the default. */
+  private async location(spaceId: string, locationId?: string): Promise<string> {
+    try {
+      return await resolveLocation(this.db, spaceId, locationId);
+    } catch (err) {
+      if (err instanceof LocationError) throw new AppError(HttpStatus.BAD_REQUEST, 'location_not_found', 'No such location in use in this business.');
+      throw err;
+    }
   }
 
   private async business(userId: string, spaceId: string, action: 'ledger.post' | 'ledger.read') {

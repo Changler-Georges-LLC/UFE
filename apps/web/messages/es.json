@@ -2086,7 +2086,8 @@
         "quantity": "Escribe una cantidad válida (hasta tres decimales).",
         "cost": "Escribe el costo total.",
         "generic": "No se pudo guardar. Intenta de nuevo."
-      }
+      },
+      "location": "Ubicación"
     },
     "form": {
       "title": "Nuevo artículo",
@@ -2164,7 +2165,8 @@
       "fifo": "PEPS"
     },
     "valuationLink": "Método de valuación",
-    "landedLink": "Costos de importación"
+    "landedLink": "Costos de importación",
+    "locationsLink": "Ubicaciones"
   },
   "pettyCash": {
     "link": "Caja chica",
@@ -3245,6 +3247,7 @@
       "inventory": "Inventario",
       "valuation": "Método de valuación",
       "landedCost": "Costos de importación",
+      "locations": "Ubicaciones",
       "fixedAssets": "Activos fijos",
       "accruals": "Devengos y diferidos",
       "fx": "Moneda extranjera",
@@ -4651,6 +4654,90 @@
       "before_purchase": "Los cargos no pueden ser anteriores a la compra.",
       "goods_already_moved": "Parte de esa mercancía ya se vendió o ajustó: registra estos cargos como gasto.",
       "money_account_invalid": "Elige la cuenta de dinero en pesos de la que salió cada cargo.",
+      "date_in_future": "La fecha es futura.",
+      "validation_failed": "Revisa los datos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
+  },
+  "locations": {
+    "back": "← Inventario",
+    "title": "Ubicaciones",
+    "main": "Principal",
+    "lead": "Dónde está tu mercancía: la tienda, el almacén, la camioneta. El total siempre es la suma de las ubicaciones y lo que va en camino entre ellas. Mover mercancía no cambia su valor.",
+    "totalsTitle": "Valor por ubicación",
+    "totalLine": "{location}: {value}",
+    "inTransitLine": "En camino: {value}",
+    "totalAll": "Total: {value}",
+    "itemsTitle": "Mercancía por ubicación",
+    "itemTotal": "Total {quantity} {unit} · {value}",
+    "itemAt": "{location}: {quantity} · {value}",
+    "itemTransit": "En camino: {quantity} · {value}",
+    "noItems": "Todavía no hay mercancía.",
+    "transfersTitle": "Traslados",
+    "transferRow": "{item}: {quantity} {unit} de {from} a {to}",
+    "sent": "Enviado el {date}",
+    "received": "Recibido el {date}",
+    "states": {
+      "in_transit": "en camino",
+      "received": "recibido"
+    },
+    "receive": "Marcar recibido",
+    "noTransfers": "Sin traslados.",
+    "countsTitle": "Conteos",
+    "countRow": "{location} · {date}",
+    "countOpen": "Con diferencias por resolver",
+    "countDone": "Cuadrado",
+    "countLine": "{item}: esperado {expected}, contado {counted}, diferencia {variance}",
+    "resolutions": {
+      "matched": "coincide",
+      "adjusted": "ajustado",
+      "carried": "se mantiene"
+    },
+    "carriedReason": "Motivo: {reason}",
+    "adjust": "Ajustar el inventario",
+    "carry": "Mantener con motivo",
+    "reason": "Motivo",
+    "noCounts": "Sin conteos.",
+    "newLocation": {
+      "title": "Nueva ubicación",
+      "name": "Nombre",
+      "submit": "Agregar",
+      "busy": "Guardando…"
+    },
+    "archive": "Dejar de usar",
+    "transfer": {
+      "title": "Trasladar mercancía",
+      "item": "Artículo",
+      "from": "Desde",
+      "to": "Hacia",
+      "quantity": "Cantidad",
+      "date": "Fecha de envío",
+      "submit": "Enviar",
+      "busy": "Guardando…",
+      "done": "Enviado: queda en camino hasta que lo recibas."
+    },
+    "count": {
+      "title": "Contar una ubicación",
+      "location": "Ubicación",
+      "help": "Escribe lo que contaste de cada artículo. Las diferencias se ajustan o se mantienen con un motivo.",
+      "counted": "Contado de {item} ({unit})",
+      "submit": "Registrar el conteo",
+      "busy": "Guardando…"
+    },
+    "errors": {
+      "location_name_taken": "Ya hay una ubicación con ese nombre.",
+      "location_not_found": "Esa ubicación no está en uso.",
+      "location_not_empty": "Saca su mercancía y recibe lo que va hacia ella primero.",
+      "default_location": "La ubicación principal sigue en uso.",
+      "same_location": "Elige dos ubicaciones distintas.",
+      "insufficient_stock_at_location": "No hay tanto en esa ubicación.",
+      "transfer_received": "Ese traslado ya se recibió.",
+      "received_before_sent": "No puede llegar antes de enviarse.",
+      "quantity_invalid": "Escribe una cantidad válida.",
+      "item_counted_twice": "Cuenta cada artículo una sola vez.",
+      "reason_required": "Escribe por qué se mantiene la diferencia.",
+      "count_line_resolved": "Esa línea ya está resuelta.",
+      "no_cost_basis": "No hay costo para valorar lo encontrado: regístralo como compra.",
       "date_in_future": "La fecha es futura.",
       "validation_failed": "Revisa los datos.",
       "generic": "No se pudo guardar. Intenta de nuevo."

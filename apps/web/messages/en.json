@@ -2086,7 +2086,8 @@
         "quantity": "Enter a valid quantity (up to three decimals).",
         "cost": "Enter the total cost.",
         "generic": "Couldn't save. Try again."
-      }
+      },
+      "location": "Location"
     },
     "form": {
       "title": "New item",
@@ -2164,7 +2165,8 @@
       "fifo": "FIFO"
     },
     "valuationLink": "Valuation method",
-    "landedLink": "Landed costs"
+    "landedLink": "Landed costs",
+    "locationsLink": "Locations"
   },
   "pettyCash": {
     "link": "Petty cash",
@@ -3245,6 +3247,7 @@
       "inventory": "Inventory",
       "valuation": "Valuation method",
       "landedCost": "Landed costs",
+      "locations": "Locations",
       "fixedAssets": "Fixed assets",
       "accruals": "Accruals and deferrals",
       "fx": "Foreign currency",
@@ -4651,6 +4654,90 @@
       "before_purchase": "Charges cannot be dated before the purchase.",
       "goods_already_moved": "Some of those goods have already been sold or adjusted: record these charges as an expense.",
       "money_account_invalid": "Choose the peso money account each charge was paid from.",
+      "date_in_future": "The date is in the future.",
+      "validation_failed": "Check the details.",
+      "generic": "Could not save. Try again."
+    }
+  },
+  "locations": {
+    "back": "← Inventory",
+    "title": "Locations",
+    "main": "Main",
+    "lead": "Where your goods are: the shop, the warehouse, the van. The total is always the sum of the locations and what is on its way between them. Moving goods does not change their value.",
+    "totalsTitle": "Value by location",
+    "totalLine": "{location}: {value}",
+    "inTransitLine": "In transit: {value}",
+    "totalAll": "Total: {value}",
+    "itemsTitle": "Goods by location",
+    "itemTotal": "Total {quantity} {unit} · {value}",
+    "itemAt": "{location}: {quantity} · {value}",
+    "itemTransit": "In transit: {quantity} · {value}",
+    "noItems": "No goods yet.",
+    "transfersTitle": "Transfers",
+    "transferRow": "{item}: {quantity} {unit} from {from} to {to}",
+    "sent": "Sent on {date}",
+    "received": "Received on {date}",
+    "states": {
+      "in_transit": "in transit",
+      "received": "received"
+    },
+    "receive": "Mark received",
+    "noTransfers": "No transfers.",
+    "countsTitle": "Counts",
+    "countRow": "{location} · {date}",
+    "countOpen": "Differences to resolve",
+    "countDone": "Squared",
+    "countLine": "{item}: expected {expected}, counted {counted}, difference {variance}",
+    "resolutions": {
+      "matched": "matches",
+      "adjusted": "adjusted",
+      "carried": "stands"
+    },
+    "carriedReason": "Reason: {reason}",
+    "adjust": "Adjust the stock",
+    "carry": "Keep, with a reason",
+    "reason": "Reason",
+    "noCounts": "No counts.",
+    "newLocation": {
+      "title": "New location",
+      "name": "Name",
+      "submit": "Add",
+      "busy": "Saving…"
+    },
+    "archive": "Stop using",
+    "transfer": {
+      "title": "Move goods",
+      "item": "Item",
+      "from": "From",
+      "to": "To",
+      "quantity": "Quantity",
+      "date": "Sent on",
+      "submit": "Send",
+      "busy": "Saving…",
+      "done": "Sent: in transit until you receive it."
+    },
+    "count": {
+      "title": "Count a location",
+      "location": "Location",
+      "help": "Enter what you counted of each item. Differences are adjusted or kept with a reason.",
+      "counted": "Counted of {item} ({unit})",
+      "submit": "Record the count",
+      "busy": "Saving…"
+    },
+    "errors": {
+      "location_name_taken": "There is already a location by that name.",
+      "location_not_found": "That location is not in use.",
+      "location_not_empty": "Move its goods out and receive what is on its way to it first.",
+      "default_location": "The main location stays in use.",
+      "same_location": "Choose two different locations.",
+      "insufficient_stock_at_location": "There is not that much at that location.",
+      "transfer_received": "That transfer has already arrived.",
+      "received_before_sent": "It cannot arrive before it was sent.",
+      "quantity_invalid": "Enter a valid quantity.",
+      "item_counted_twice": "Count each item once.",
+      "reason_required": "Say why the difference stands.",
+      "count_line_resolved": "That line is already resolved.",
+      "no_cost_basis": "There is no cost to value what was found: record it as a purchase.",
       "date_in_future": "The date is in the future.",
       "validation_failed": "Check the details.",
       "generic": "Could not save. Try again."
