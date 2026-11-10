@@ -94,6 +94,8 @@ const business: TemplateAccount[] = [
   { key: 'bad_debts', code: '5160', type: 'expense', parent: 'group_expense' },
   // US-048 / RCP-23: stock lost, damaged or stolen — shrinkage made visible, not absorbed into cost of sales.
   { key: 'inventory_shrinkage', code: '5170', type: 'expense', parent: 'group_expense' },
+  // US-122 / FR-283: what adopting a valuation method moved the stock's value by, in the period it was adopted.
+  { key: 'inventory_method_effect', code: '5180', type: 'expense', parent: 'group_expense' },
   { key: 'rent', code: '5200', type: 'expense', parent: 'group_expense' },
   { key: 'utilities', code: '5300', type: 'expense', parent: 'group_expense' },
   { key: 'wages', code: '5400', type: 'expense', parent: 'group_expense' },

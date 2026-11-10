@@ -1,4 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import type { ValuationMethod } from '@ufe/shared';
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { Clock } from '../common/clock';
@@ -9,7 +10,7 @@ import { accounts, AdjustmentReason, Item, ItemKind, items, journalEntries, jour
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { formatQuantity, parseQuantity } from './sales.service';
-import { averageUnitCost, costOut, COSTING_METHOD, lockItems, onHand, valueAtAverage } from './stock';
+import { averageUnitCost, COSTING_METHOD, costOutFor, lockItems, methodsFor, onHand, valueAtAverage } from './stock';
 
 export interface ItemInput {
   name: string;
@@ -54,10 +55,14 @@ export interface ItemView {
   averageCostMinor: string | null;
   /** FR-098: the date of the newest cost behind the value. */
   lastPurchasedOn: string | null;
+  /** US-122 / FR-282: the method its value is by, and the class that chose it. */
+  method: ValuationMethod;
+  classId: string | null;
 }
 
 export interface StockView {
-  method: typeof COSTING_METHOD;
+  /** FR-282: the method behind the total — one, or `mixed` when classes use different ones (each item names its own). */
+  method: ValuationMethod | 'mixed';
   /** FR-098: the newest purchase behind any value on hand. */
   costsAsOf: string | null;
   valueMinor: string;
@@ -118,8 +123,9 @@ export class InventoryService {
       .orderBy(desc(stockMovements.movedOn), desc(stockMovements.createdAt))
       .limit(10);
     const tracked = views.filter((v) => v.kind === 'tracked' && v.valueMinor !== null && BigInt(v.valueMinor) !== 0n);
+    const methods = [...new Set(views.filter((v) => v.kind === 'tracked').map((v) => v.method))];
     return {
-      method: COSTING_METHOD,
+      method: methods.length > 1 ? 'mixed' : (methods[0] ?? COSTING_METHOD),
       costsAsOf: tracked.map((v) => v.lastPurchasedOn).filter((d): d is string => d !== null).sort().at(-1) ?? null,
       valueMinor: views.reduce((s, v) => s + BigInt(v.valueMinor ?? '0'), 0n).toString(),
       items: views,
@@ -342,7 +348,9 @@ export class InventoryService {
           });
         }
         // Found stock goes in at the average; with nothing on hand there is no cost to use — buy it instead.
-        const value = input.direction === 'down' ? costOut(stock, quantityMilli) : valueAtAverage(stock, quantityMilli);
+        // US-122: stock that went missing leaves at its method's cost; stock found comes back at the average.
+        const method = (await methodsFor(tx, [item.id])).get(item.id)!;
+        const value = input.direction === 'down' ? await costOutFor(tx, item.id, method, stock, quantityMilli) : valueAtAverage(stock, quantityMilli);
         if (value <= 0n) {
           throw new AppError(HttpStatus.CONFLICT, 'no_cost_basis', 'There is no cost to value this adjustment at; record a purchase instead.');
         }
@@ -401,6 +409,10 @@ export class InventoryService {
             .where(and(inArray(stockMovements.itemId, tracked), eq(stockMovements.kind, 'purchase')))
             .groupBy(stockMovements.itemId);
     const lastOn = new Map(lastPurchases.map((r) => [r.itemId, r.on]));
+    const methodOf = await methodsFor(
+      this.db,
+      rows.map((r) => r.id),
+    );
     return rows.map((r) => {
       const s = r.kind === 'tracked' ? stock.get(r.id)! : null;
       return {
@@ -415,6 +427,8 @@ export class InventoryService {
         valueMinor: s ? s.valueMinor.toString() : null,
         averageCostMinor: s ? averageUnitCost(s).toString() : null,
         lastPurchasedOn: s ? (lastOn.get(r.id) ?? null) : null,
+        method: methodOf.get(r.id)!,
+        classId: r.classId,
       };
     });
   }

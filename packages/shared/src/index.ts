@@ -12,3 +12,4 @@ export * from './fixed-assets';
 export * from './accruals';
 export * from './fx';
 export * from './dimensions';
+export * from './valuation';

@@ -81,6 +81,7 @@ const SYSTEM_KEYS: ReadonlySet<string> = new Set([
   'disposal_loss',
   'disposal_gain',
   'fx_differences',
+  'inventory_method_effect',
 ]);
 
 /** Each kind's own balance-sheet account. */

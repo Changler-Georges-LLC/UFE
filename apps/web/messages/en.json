@@ -321,7 +321,8 @@
     "prepaid_expenses": "Prepaid expenses",
     "accrued_liabilities": "Accrued liabilities",
     "deferred_income": "Deferred income",
-    "fx_differences": "Exchange differences"
+    "fx_differences": "Exchange differences",
+    "inventory_method_effect": "Effect of valuation method change"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -2061,8 +2062,8 @@
     "title": "Inventory",
     "lead": "What you have to sell, how much there is and what it cost. Every purchase adds to stock and every sale records its cost.",
     "valueTitle": "Stock value",
-    "method": "Valued at weighted average cost, with costs as of {date}.",
-    "methodNone": "Valued at weighted average cost. No purchases yet.",
+    "method": "Valued by {method}, with costs as of {date}.",
+    "methodNone": "Valued by {method}. No purchases yet.",
     "listTitle": "Items",
     "billsLink": "Buy on credit",
     "empty": "Add your first item.",
@@ -2152,7 +2153,17 @@
       "own_use": "Own use",
       "count_correction": "Count correction",
       "other": "Other"
-    }
+    },
+    "methods": {
+      "weighted_average": "weighted average cost",
+      "fifo": "first in, first out (FIFO)",
+      "mixed": "each class's own method"
+    },
+    "methodsShort": {
+      "weighted_average": "average",
+      "fifo": "FIFO"
+    },
+    "valuationLink": "Valuation method"
   },
   "pettyCash": {
     "link": "Petty cash",
@@ -3231,6 +3242,7 @@
       "purchases": "Purchases",
       "suppliers": "Suppliers",
       "inventory": "Inventory",
+      "valuation": "Valuation method",
       "fixedAssets": "Fixed assets",
       "accruals": "Accruals and deferrals",
       "fx": "Foreign currency",
@@ -4532,6 +4544,64 @@
       "supplier_not_found": "That supplier was not found.",
       "dimension_invalid": "That cost centre or project is not this business's.",
       "validation_failed": "Check the details.",
+      "generic": "Could not save. Try again."
+    }
+  },
+  "valuation": {
+    "back": "← Inventory",
+    "title": "Valuation method",
+    "lead": "How the cost of what you sell is worked out. Each class of items chooses its method, with a date and the name of whoever reviewed the decision. Before choosing, you see what your stock would be worth under each method; on a change, the effect is posted today, leaving earlier months untouched.",
+    "noClass": "Items without a class",
+    "items": "{count} items",
+    "itemsOne": "1 item",
+    "current": "Version {version}: {method}, decided on {date} · reviewed by {reviewer}",
+    "default": "No decision yet: {method} applies.",
+    "book": "In the books: {amount}",
+    "costsAsOf": "Costs as of {date}",
+    "noCosts": "No purchases yet",
+    "consequenceTitle": "If you chose…",
+    "consequence": "{method}: stock worth {value}",
+    "effect": "{effect} would be posted today",
+    "noEffect": "today's value does not change",
+    "historyTitle": "History",
+    "historyRow": "v{version} · {method} · {date} · reviewed by {reviewer}",
+    "effectRow": "Effect posted: {effect}",
+    "noEffectRow": "No effect on value",
+    "reason": "Reason: {reason}",
+    "entry": "See the entry",
+    "methods": {
+      "weighted_average": "weighted average cost",
+      "fifo": "first in, first out (FIFO)"
+    },
+    "form": {
+      "title": "Change the method",
+      "class": "Class",
+      "method": "Method",
+      "reviewer": "Reviewed by",
+      "reviewerHelp": "The name of whoever reviewed the decision — your accountant, say.",
+      "reason": "Reason (optional)",
+      "preview": "With this change, this class's stock would be worth {value}; {effect} would be posted today.",
+      "previewNone": "With this change, today's value does not change.",
+      "submit": "Adopt the method",
+      "busy": "Saving…",
+      "done": "Method adopted."
+    },
+    "classForm": {
+      "title": "Item classes",
+      "name": "New class",
+      "submit": "Add",
+      "busy": "Saving…",
+      "assign": "Class of {item}",
+      "assignSubmit": "Move",
+      "none": "— no class —"
+    },
+    "errors": {
+      "method_unchanged": "That class already uses that method.",
+      "class_name_taken": "There is already a class by that name.",
+      "class_change_changes_method": "That class uses another method: move the item when it has no stock, or change its class's method.",
+      "class_not_found": "That class was not found.",
+      "method_changed_meanwhile": "The method changed while you were deciding; look again.",
+      "validation_failed": "Check the details: the reviewer's name is required.",
       "generic": "Could not save. Try again."
     }
   }

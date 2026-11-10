@@ -21,6 +21,7 @@ const RECORDS: Record<Capability, readonly { kind: string; table: string; scope?
     { kind: 'fx_revaluations', table: 'fx_revaluations' },
     { kind: 'dimension_values', table: 'dimension_values' },
     { kind: 'commitments', table: 'commitments' },
+    { kind: 'item_classes', table: 'item_classes' },
   ],
   imports: [
     { kind: 'import_batches', table: 'import_batches' },

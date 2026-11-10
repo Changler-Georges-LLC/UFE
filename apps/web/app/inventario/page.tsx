@@ -55,7 +55,13 @@ export default async function InventoryPage() {
           <section className="card wide-card" aria-labelledby="stock-value-title">
             <h2 id="stock-value-title">{t.valueTitle}</h2>
             <p className="big-figure num">{money(stock.valueMinor)}</p>
-            <p className="hint-text">{stock.costsAsOf ? format(t.method, { date: day(stock.costsAsOf) }) : t.methodNone}</p>
+            {/* FR-282: the value names its method — or, by class, each item names its own — and the date of its costs. */}
+            <p className="hint-text">
+              {stock.costsAsOf ? format(t.method, { method: t.methods[stock.method], date: day(stock.costsAsOf) }) : format(t.methodNone, { method: t.methods[stock.method] })}
+            </p>
+            <Link href="/valuacion" className="btn btn-ghost btn-small">
+              {t.valuationLink}
+            </Link>
             {/* US-048: shrinkage is visible, never absorbed into the cost of what was sold. */}
             {shrinkage && shrinkage.balanceMinor !== '0' && <p className="hint-text budget-over">{format(t.shrinkage, { amount: money(shrinkage.balanceMinor) })}</p>}
           </section>
@@ -83,6 +89,7 @@ export default async function InventoryPage() {
                       <span className="hint-text">
                         {i.kind === 'tracked' && format(t.onHand, { quantity: i.onHandQuantity ?? '0', unit: i.unit })}
                         {i.kind === 'tracked' && i.onHandQuantity !== '0' && ` · ${format(t.average, { amount: money(i.averageCostMinor ?? '0'), unit: i.unit })}`}
+                        {i.kind === 'tracked' && stock.method === 'mixed' && i.method && ` · ${t.methodsShort[i.method]}`}
                         {i.kind === 'tracked' && ' · '}
                         {format(t.price, { amount: money(i.priceMinor), unit: i.unit })}
                       </span>
