@@ -51,6 +51,7 @@ type Forecast = {
   history: { month: string; netMinor: string }[];
   baseline: { method: string; monthsUsed: string[]; monthlyChangeMinor: string; series: string[] } | null;
   projection: { series: string[] } | null;
+  evaluation: { months: { month: string; actualMinor: string; baselineMinor: string; forecastMinor: string }[]; forecastErrorMinor: string | null; baselineErrorMinor: string | null; verdict: string; reason: string | null };
   assumptions: Assumption[];
 };
 
@@ -175,3 +176,52 @@ describe('US-125 a forecast that shows what it assumed', () => {
     for (const p of FORBIDDEN_RECOMMENDATION_TERMS) expect(text).not.toMatch(p);
   });
 });
+
+describe('US-126 the baseline beside the forecast, and a forecast that must beat it', () => {
+  it('FR-298: tested on the last full months, from what was known on each first day — shown only because it beats the straight line', async () => {
+    const s = await history();
+    const f = await s.forecast();
+    expect(f.evaluation.verdict).toBe('beats_baseline');
+    expect(f.evaluation.months.map((m) => m.month)).toEqual(['2026-09', '2026-10']);
+    // October: the late customer's September invoice, open on the 1st, was collected — the forecast knew; the line did not.
+    const oct = f.evaluation.months[1]!;
+    expect(oct).toMatchObject({ actualMinor: '80000', forecastMinor: '80000' });
+    expect(BigInt(f.evaluation.forecastErrorMinor!)).toBeLessThan(BigInt(f.evaluation.baselineErrorMinor!));
+    expect(f.projection).not.toBeNull();
+  });
+
+  it('FR-298: a forecast that cannot beat its baseline is withdrawn — not shown with a warning — and the baseline stays', async () => {
+    const s = await shop('constante@example.com');
+    for (const m of ['07', '08', '09', '10']) {
+      await s.entry(`2026-${m}-10`, 'cash_register', 'sales', '100000');
+      await s.entry(`2026-${m}-20`, 'rent', 'bank', '40000');
+    }
+    const f = await s.forecast();
+    expect(f.evaluation).toMatchObject({ verdict: 'withdrawn', reason: 'does_not_beat_baseline' });
+    expect(f.evaluation.months).toHaveLength(3);
+    expect(f.evaluation.forecastErrorMinor).toBe(f.evaluation.baselineErrorMinor);
+    expect(f.projection).toBeNull();
+    // AC-29.1: what is shown is the baseline.
+    expect(f.baseline!.series).toHaveLength(3);
+  });
+
+  it('FR-298: with no month to test it on, it has not shown it beats anything — withdrawn too', async () => {
+    const s = await shop('reciente@example.com');
+    await s.entry('2026-10-10', 'cash_register', 'sales', '100000');
+    const f = await s.forecast();
+    expect(f.evaluation).toMatchObject({ verdict: 'withdrawn', reason: 'untested', months: [] });
+    expect(f.baseline).not.toBeNull();
+    expect(f.projection).toBeNull();
+  });
+
+  it('the test uses only what was known then: an invoice raised mid-month is not counted for that month', async () => {
+    const s = await shop('sin-trampa@example.com');
+    for (const m of ['08', '09', '10']) await s.entry(`2026-${m}-10`, 'cash_register', 'sales', '100000');
+    const c = (await s.ok('POST', 'customers', { name: 'Cliente Nuevo' })).customer;
+    const sale = (await s.ok('POST', 'sales', { kind: 'credit', customerId: c.id, soldOn: '2026-10-05', dueOn: '2026-10-25', lines: [{ description: 'X', quantity: '1', unitPriceMinor: '50000' }] })).sale;
+    await s.ok('POST', `sales/${sale.id}/payments`, { moneyAccountId: s.ids.bank, paidOn: '2026-10-25' });
+    const oct = (await s.forecast()).evaluation.months.find((m) => m.month === '2026-10')!;
+    expect(oct).toMatchObject({ actualMinor: '150000', forecastMinor: '100000' });
+  });
+});
+

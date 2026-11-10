@@ -8,6 +8,7 @@ import { addDays } from '../income/schedule';
 import { ExpectedIncomeService } from '../income/expected.service';
 import { instancesBetween, isOpen } from '../obligations/instances';
 import { SpacesService } from '../spaces/spaces.service';
+import { Evaluation, evaluate } from './backtest';
 
 export interface Assumption {
   /** Stable across reads, so a person can exclude or scale this one input and come back to it. */
@@ -39,8 +40,13 @@ export interface Forecast {
    * history to draw it from — and then there is no projection either.
    */
   baseline: { method: typeof BASELINE_METHOD; monthsUsed: string[]; monthlyChangeMinor: string; series: string[] } | null;
-  /** End-of-month cash under the assumptions; absent whenever the baseline is. */
+  /**
+   * End-of-month cash under the assumptions. Absent whenever the baseline is — and, by FR-298, whenever the
+   * forecast has not beaten the baseline on the pilot set.
+   */
   projection: { series: string[] } | null;
+  /** US-126 / FR-298: the forecast's track record against the baseline, month by month. */
+  evaluation: Evaluation;
   assumptions: Assumption[];
 }
 
@@ -246,8 +252,10 @@ export class ForecastService {
           return { method: BASELINE_METHOD, monthsUsed: recent, monthlyChangeMinor: change.toString(), series };
         })()
       : null;
+    // FR-298: withdrawn, not disclaimed — a forecast that has not beaten the straight line is not shown.
+    const evaluation = await evaluate(this.db, spaceId, today);
     let running = currentCash;
-    const projection = baseline ? { series: months.map((_, i) => (running += applied.reduce((s, a) => s + a.effective[i]!, 0n)).toString()) } : null;
+    const projection = baseline && evaluation.verdict === 'beats_baseline' ? { series: months.map((_, i) => (running += applied.reduce((s, a) => s + a.effective[i]!, 0n)).toString()) } : null;
 
     return {
       asOf: today,
@@ -256,6 +264,7 @@ export class ForecastService {
       history,
       baseline,
       projection,
+      evaluation,
       assumptions: ranked.map((a, i) => ({
         id: a.id,
         kind: a.kind,

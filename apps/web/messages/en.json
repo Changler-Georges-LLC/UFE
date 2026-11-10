@@ -4878,6 +4878,17 @@
       "override_invalid": "That change is not valid.",
       "months_invalid": "Choose 1 to 12 months.",
       "generic": "The forecast could not be worked out."
-    }
+    },
+    "baselineChartLabel": "Baseline of money at each month's end",
+    "trackTitle": "How it did in past months",
+    "trackLead": "For each of the last full months, what the baseline and the forecast predicted from what was known on the first day, against what happened.",
+    "trackRow": "Happened {actual} · baseline {baseline} · forecast {forecast}",
+    "trackErrors": "Average miss: forecast {forecast}, baseline {baseline}.",
+    "trackEmpty": "There are no months to test it on yet.",
+    "withdrawn": {
+      "does_not_beat_baseline": "In the test months the forecast came no closer to what happened than the baseline, so it is not shown. Here is the baseline.",
+      "untested": "There is no month yet to test the forecast against the baseline, so it is not shown. Here is the baseline."
+    },
+    "beats": "In the test months, the forecast came closer to what happened than the baseline."
   }
 }

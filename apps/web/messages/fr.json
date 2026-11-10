@@ -4878,6 +4878,17 @@
       "override_invalid": "Ce changement n’est pas valide.",
       "months_invalid": "Choisissez de 1 à 12 mois.",
       "generic": "La prévision n’a pas pu être calculée."
-    }
+    },
+    "baselineChartLabel": "Référence de l’argent à la fin de chaque mois",
+    "trackTitle": "Ses résultats des mois passés",
+    "trackLead": "Pour chacun des derniers mois complets, ce que la référence et la prévision annonçaient avec ce que l’on savait le premier jour, face à ce qui s’est passé.",
+    "trackRow": "Réel {actual} · référence {baseline} · prévision {forecast}",
+    "trackErrors": "Écart moyen : prévision {forecast}, référence {baseline}.",
+    "trackEmpty": "Pas encore de mois pour la tester.",
+    "withdrawn": {
+      "does_not_beat_baseline": "Sur les mois de test, la prévision ne s’est pas approchée davantage de la réalité que la référence ; elle n’est donc pas affichée. Voici la référence.",
+      "untested": "Il n’y a pas encore de mois pour tester la prévision face à la référence ; elle n’est donc pas affichée. Voici la référence."
+    },
+    "beats": "Sur les mois de test, la prévision s’est approchée davantage de la réalité que la référence."
   }
 }

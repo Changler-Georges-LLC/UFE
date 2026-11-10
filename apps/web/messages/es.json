@@ -4878,6 +4878,17 @@
       "override_invalid": "Ese cambio no es válido.",
       "months_invalid": "Elige de 1 a 12 meses.",
       "generic": "No se pudo calcular el pronóstico."
-    }
+    },
+    "baselineChartLabel": "Línea base del dinero a fin de cada mes",
+    "trackTitle": "Cómo le fue en los meses pasados",
+    "trackLead": "Para cada uno de los últimos meses completos, lo que predijeron la línea base y el pronóstico con lo que se sabía el primer día, contra lo que pasó.",
+    "trackRow": "Pasó {actual} · línea base {baseline} · pronóstico {forecast}",
+    "trackErrors": "Error promedio: pronóstico {forecast}, línea base {baseline}.",
+    "trackEmpty": "Todavía no hay meses con qué probarlo.",
+    "withdrawn": {
+      "does_not_beat_baseline": "El pronóstico no se acercó más a lo que pasó que la línea base en los meses de prueba, así que no se muestra. Aquí está la línea base.",
+      "untested": "Todavía no hay un mes con qué probar el pronóstico contra la línea base, así que no se muestra. Aquí está la línea base."
+    },
+    "beats": "En los meses de prueba, el pronóstico se acercó más a lo que pasó que la línea base."
   }
 }
