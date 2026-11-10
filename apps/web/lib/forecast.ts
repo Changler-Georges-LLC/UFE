@@ -8,6 +8,14 @@ export interface Forecast {
   history: { month: string; netMinor: string }[];
   baseline: { method: 'mean_monthly_change'; monthsUsed: string[]; monthlyChangeMinor: string; series: string[] } | null;
   projection: { series: string[] } | null;
+  /** US-126 / FR-298: how the forecast did against the baseline on the last full months. */
+  evaluation: {
+    months: { month: string; actualMinor: string; baselineMinor: string; forecastMinor: string }[];
+    forecastErrorMinor: string | null;
+    baselineErrorMinor: string | null;
+    verdict: 'beats_baseline' | 'withdrawn';
+    reason: 'does_not_beat_baseline' | 'untested' | null;
+  };
   assumptions: {
     id: string;
     kind: AssumptionKind;

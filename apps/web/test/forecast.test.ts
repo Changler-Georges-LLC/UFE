@@ -48,4 +48,17 @@ describe('E29 / US-125 a forecast beside its baseline', () => {
     expect(q.get('ajustar')).toBe('receivable:none=50');
     expect(linePoints(['0', '100'], 0n, 100n, 10, 10)).toBe('0,10 10,0');
   });
+
+  it('FR-298: a withdrawn forecast is said once and not drawn — only the baseline is', () => {
+    const view = readFileSync(join(WEB, 'components/ProjectionView.tsx'), 'utf8');
+    expect(view).toContain('forecast.baseline ? <BaselineView');
+    const page = readFileSync(join(WEB, 'app/pronostico/page.tsx'), 'utf8');
+    expect(page).toContain("forecast.evaluation.verdict === 'withdrawn'");
+    for (const locale of LOCALES) {
+      const t = MESSAGES[locale].forecast;
+      expect(Object.keys(t.withdrawn).sort()).toEqual(['does_not_beat_baseline', 'untested']);
+      expect(t.trackRow).toMatch(/\{actual\}.*\{baseline\}.*\{forecast\}/);
+    }
+  });
 });
+

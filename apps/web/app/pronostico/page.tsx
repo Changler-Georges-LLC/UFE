@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ProjectionView } from '@/components/ProjectionView';
+import { ProjectionView, TrackRecord } from '@/components/ProjectionView';
 import { monthLabel } from '@/lib/fixed-assets';
 import { type Forecast, withOverride } from '@/lib/forecast';
 import { format, MESSAGES } from '@/lib/i18n';
@@ -67,6 +67,9 @@ export default async function ForecastPage({ searchParams }: { searchParams: Pro
             <section className="card wide-card" aria-labelledby="projection-title">
               <h2 id="projection-title">{t.title}</h2>
               <p className="hint-text">{format(t.current, { amount: money(forecast.currentCashMinor) })}</p>
+              {/* FR-298: withdrawn, not disclaimed — said once, plainly, and only the baseline is drawn. */}
+              {forecast.baseline && forecast.evaluation.verdict === 'withdrawn' && forecast.evaluation.reason && <p className="notice notice-info">{t.withdrawn[forecast.evaluation.reason]}</p>}
+              {forecast.evaluation.verdict === 'beats_baseline' && <p className="hint-text">{t.beats}</p>}
               <ProjectionView forecast={forecast} currency={space.functionalCurrency} locale={locale} monthLabel={label} m={t} />
               {changed && (
                 <Link href={`/pronostico?meses=${months}`} className="btn btn-ghost btn-small">
@@ -75,6 +78,13 @@ export default async function ForecastPage({ searchParams }: { searchParams: Pro
               )}
             </section>
           </div>
+          {forecast.baseline && (
+            <section className="card wide-card" aria-labelledby="track-title">
+              <h2 id="track-title">{t.trackTitle}</h2>
+              <p className="hint-text">{t.trackLead}</p>
+              <TrackRecord evaluation={forecast.evaluation} currency={space.functionalCurrency} locale={locale} monthLabel={label} m={t} />
+            </section>
+          )}
           {forecast.projection && (
             <section className="card wide-card" aria-labelledby="assumptions-title">
               <h2 id="assumptions-title">{t.assumptionsTitle}</h2>
