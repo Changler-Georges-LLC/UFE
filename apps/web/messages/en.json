@@ -3233,6 +3233,7 @@
       "obligations": "Commitments",
       "debts": "Debts",
       "documents": "Documents",
+      "position": "My position",
       "budget": "Budget",
       "goals": "Goals",
       "assets": "Assets",
@@ -4968,5 +4969,83 @@
       "validation_failed": "Check the details.",
       "generic": "Could not save. Try again."
     }
+  },
+  "position": {
+    "back": "← Home",
+    "title": "My position",
+    "lead": "Your whole position in five parts, each with what makes it up, beside where you stood on an earlier day. It is worked out from your records each time you open it.",
+    "asOf": "As of {date}, against {since}",
+    "compareWith": "Compare with the day",
+    "show": "Show",
+    "sinceRefused": "That date can't be used: pick a day before today. The usual comparison is shown.",
+    "since": "{change} since {date} (then {then})",
+    "sections": {
+      "liquidity": "Liquidity",
+      "netWorth": "Net worth",
+      "protection": "Protection",
+      "resilience": "Resilience",
+      "longTerm": "Long term"
+    },
+    "about": {
+      "liquidity": "The money available today: cash, bank and savings.",
+      "netWorth": "What you own minus what you owe.",
+      "protection": "Insurance in force today, and cover that ran out without renewal.",
+      "resilience": "How many months of your commitments the money available covers.",
+      "longTerm": "Your pension and the goals still open."
+    },
+    "status": {
+      "partial": "With gaps",
+      "missing": "Missing"
+    },
+    "missing": {
+      "nothing_recorded": "There are no balances recorded yet to work this part out.",
+      "none_recorded": "Nothing is recorded for this part yet.",
+      "no_money_recorded": "No money balances are recorded, so it can't be worked out.",
+      "no_commitments": "No monthly commitments are recorded, so there are no months to count."
+    },
+    "recordAt": {
+      "liquidity": "See your money",
+      "netWorth": "Record your assets",
+      "protection": "Record a policy",
+      "resilience": "Record your commitments",
+      "longTerm": "Record a goal"
+    },
+    "cardsOwed": "Separately, you owe {amount} on credit cards.",
+    "parts": {
+      "money": "Money",
+      "otherAccounts": "Other accounts in your favour",
+      "register": "Valued assets",
+      "liabilities": "Debts"
+    },
+    "unvaluedOne": "One asset has no value and is not added in:",
+    "unvalued": "{count} assets have no value and are not added in:",
+    "noneInForce": "No insurance in force today.",
+    "policyLine": "{kind} · {insured}",
+    "policyUntil": "{insurer} · until {date}",
+    "renewingSoon": "Renews soon",
+    "noSum": "No sum insured",
+    "lapsedTitle": "Ran out without renewal:",
+    "lapsedLine": "{kind} · {insured} ({insurer}), ended {date}",
+    "lapsedLineNoDate": "{kind} · {insured} ({insurer})",
+    "months": "{months} months",
+    "computation": "Money available {reserves} ÷ one month of commitments {monthly} = {months} months.",
+    "resilienceThen": "On {date}: {months} months ({reserves} ÷ {monthly}).",
+    "resilienceThenNone": "On {date} there were no monthly commitments to count.",
+    "commitmentsTitle": "One month of commitments",
+    "perMonthOf": "{amount} {cadence}, brought to a month",
+    "cadence": {
+      "twice_monthly": "twice a month",
+      "biweekly": "every two weeks",
+      "yearly": "a year"
+    },
+    "fund": "Your {name} aims at {months} months ({target}); it holds {saved}.",
+    "fundNoAccount": "Your {name} aims at {months} months ({target}); it has no linked account.",
+    "retirementTitle": "Pension",
+    "retirementNone": "No pension balances are recorded.",
+    "retirementElsewhere": "Your pension is kept in your personal space.",
+    "retirementAsOf": "Balance as of {date}",
+    "goalsTitle": "Open goals",
+    "goalsNone": "No open goals.",
+    "goalBy": "{target} by {date}"
   }
 }

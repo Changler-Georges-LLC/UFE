@@ -36,6 +36,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: 'plan',
     items: [
+      { key: 'position', href: '/mi-situacion' },
       { key: 'budget', href: '/presupuesto' },
       { key: 'goals', href: '/metas' },
       { key: 'assets', href: '/bienes' },

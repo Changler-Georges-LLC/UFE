@@ -3233,6 +3233,7 @@
       "obligations": "Engagements",
       "debts": "Dettes",
       "documents": "Documents",
+      "position": "Ma situation",
       "budget": "Budget",
       "goals": "Objectifs",
       "assets": "Biens",
@@ -4968,5 +4969,83 @@
       "validation_failed": "Vérifiez les informations.",
       "generic": "Impossible d’enregistrer. Réessayez."
     }
+  },
+  "position": {
+    "back": "← Accueil",
+    "title": "Ma situation",
+    "lead": "Votre situation complète en cinq parties, chacune avec ce qui la compose, à côté de votre situation à une date antérieure. Elle est calculée à partir de vos registres à chaque ouverture.",
+    "asOf": "Au {date}, face au {since}",
+    "compareWith": "Comparer avec le jour",
+    "show": "Afficher",
+    "sinceRefused": "Cette date ne convient pas : choisissez un jour avant aujourd’hui. La comparaison habituelle est affichée.",
+    "since": "{change} depuis le {date} (alors {then})",
+    "sections": {
+      "liquidity": "Liquidités",
+      "netWorth": "Patrimoine",
+      "protection": "Protection",
+      "resilience": "Résistance",
+      "longTerm": "Long terme"
+    },
+    "about": {
+      "liquidity": "L’argent disponible aujourd’hui : espèces, banques et épargne.",
+      "netWorth": "Ce que vous possédez moins ce que vous devez.",
+      "protection": "Les assurances en vigueur aujourd’hui, et celles arrivées à terme sans renouvellement.",
+      "resilience": "Combien de mois de vos engagements l’argent disponible couvre.",
+      "longTerm": "Votre retraite et les objectifs encore ouverts."
+    },
+    "status": {
+      "partial": "Avec des lacunes",
+      "missing": "Manquant"
+    },
+    "missing": {
+      "nothing_recorded": "Aucun solde n’est encore enregistré pour calculer cette partie.",
+      "none_recorded": "Rien n’est encore enregistré pour cette partie.",
+      "no_money_recorded": "Aucun solde d’argent n’est enregistré, le calcul est donc impossible.",
+      "no_commitments": "Aucun engagement mensuel n’est enregistré : il n’y a pas de mois à compter."
+    },
+    "recordAt": {
+      "liquidity": "Voir votre argent",
+      "netWorth": "Enregistrer vos biens",
+      "protection": "Enregistrer une assurance",
+      "resilience": "Enregistrer vos engagements",
+      "longTerm": "Enregistrer un objectif"
+    },
+    "cardsOwed": "À part, vous devez {amount} sur des cartes de crédit.",
+    "parts": {
+      "money": "Argent",
+      "otherAccounts": "Autres comptes en votre faveur",
+      "register": "Biens avec une valeur",
+      "liabilities": "Dettes"
+    },
+    "unvaluedOne": "Un bien n’a pas de valeur et n’est pas additionné :",
+    "unvalued": "{count} biens n’ont pas de valeur et ne sont pas additionnés :",
+    "noneInForce": "Aucune assurance en vigueur aujourd’hui.",
+    "policyLine": "{kind} · {insured}",
+    "policyUntil": "{insurer} · jusqu’au {date}",
+    "renewingSoon": "Renouvellement proche",
+    "noSum": "Sans somme assurée",
+    "lapsedTitle": "Arrivées à terme sans renouvellement :",
+    "lapsedLine": "{kind} · {insured} ({insurer}), terminée le {date}",
+    "lapsedLineNoDate": "{kind} · {insured} ({insurer})",
+    "months": "{months} mois",
+    "computation": "Argent disponible {reserves} ÷ un mois d’engagements {monthly} = {months} mois.",
+    "resilienceThen": "Le {date} : {months} mois ({reserves} ÷ {monthly}).",
+    "resilienceThenNone": "Le {date}, il n’y avait pas d’engagements mensuels à compter.",
+    "commitmentsTitle": "Un mois d’engagements",
+    "perMonthOf": "{amount} {cadence}, ramené à un mois",
+    "cadence": {
+      "twice_monthly": "deux fois par mois",
+      "biweekly": "toutes les deux semaines",
+      "yearly": "par an"
+    },
+    "fund": "Votre {name} vise {months} mois ({target}) ; il contient {saved}.",
+    "fundNoAccount": "Votre {name} vise {months} mois ({target}) ; il n’a pas de compte lié.",
+    "retirementTitle": "Retraite",
+    "retirementNone": "Aucun solde de retraite n’est enregistré.",
+    "retirementElsewhere": "La retraite est tenue dans votre espace personnel.",
+    "retirementAsOf": "Solde au {date}",
+    "goalsTitle": "Objectifs ouverts",
+    "goalsNone": "Aucun objectif ouvert.",
+    "goalBy": "{target} pour le {date}"
   }
 }

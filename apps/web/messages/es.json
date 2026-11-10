@@ -3233,6 +3233,7 @@
       "obligations": "Compromisos",
       "debts": "Deudas",
       "documents": "Documentos",
+      "position": "Mi situación",
       "budget": "Presupuesto",
       "goals": "Metas",
       "assets": "Bienes",
@@ -4968,5 +4969,83 @@
       "validation_failed": "Revisa los datos.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
+  },
+  "position": {
+    "back": "← Inicio",
+    "title": "Mi situación",
+    "lead": "Tu situación completa en cinco partes, cada una con lo que la compone, junto a cómo estabas en un día anterior. Sale de tus registros cada vez que la abres.",
+    "asOf": "Al {date}, frente al {since}",
+    "compareWith": "Comparar con el día",
+    "show": "Ver",
+    "sinceRefused": "Esa fecha no sirve: elige un día anterior a hoy. Se muestra la comparación de siempre.",
+    "since": "{change} desde el {date} (entonces {then})",
+    "sections": {
+      "liquidity": "Liquidez",
+      "netWorth": "Patrimonio",
+      "protection": "Protección",
+      "resilience": "Resistencia",
+      "longTerm": "Largo plazo"
+    },
+    "about": {
+      "liquidity": "El dinero disponible hoy: efectivo, bancos y ahorros.",
+      "netWorth": "Lo que tienes menos lo que debes.",
+      "protection": "Los seguros vigentes hoy, y los que se vencieron sin renovar.",
+      "resilience": "Cuántos meses de tus compromisos cubre el dinero disponible.",
+      "longTerm": "Tu pensión y las metas que siguen abiertas."
+    },
+    "status": {
+      "partial": "Con huecos",
+      "missing": "Falta"
+    },
+    "missing": {
+      "nothing_recorded": "Todavía no hay saldos registrados para calcular esta parte.",
+      "none_recorded": "No hay nada registrado para esta parte todavía.",
+      "no_money_recorded": "No hay saldos de dinero registrados, así que no se puede calcular.",
+      "no_commitments": "No hay compromisos mensuales registrados, así que no hay meses que contar."
+    },
+    "recordAt": {
+      "liquidity": "Ver tu dinero",
+      "netWorth": "Registrar tus bienes",
+      "protection": "Registrar un seguro",
+      "resilience": "Registrar tus compromisos",
+      "longTerm": "Registrar una meta"
+    },
+    "cardsOwed": "Aparte, debes {amount} en tarjetas de crédito.",
+    "parts": {
+      "money": "Dinero",
+      "otherAccounts": "Otras cuentas a tu favor",
+      "register": "Bienes con valor",
+      "liabilities": "Deudas"
+    },
+    "unvaluedOne": "Un bien no tiene valor y no está sumado:",
+    "unvalued": "{count} bienes no tienen valor y no están sumados:",
+    "noneInForce": "Ningún seguro vigente hoy.",
+    "policyLine": "{kind} · {insured}",
+    "policyUntil": "{insurer} · hasta el {date}",
+    "renewingSoon": "Se renueva pronto",
+    "noSum": "Sin suma asegurada",
+    "lapsedTitle": "Vencidos sin renovar:",
+    "lapsedLine": "{kind} · {insured} ({insurer}), venció el {date}",
+    "lapsedLineNoDate": "{kind} · {insured} ({insurer})",
+    "months": "{months} meses",
+    "computation": "Dinero disponible {reserves} ÷ compromisos de un mes {monthly} = {months} meses.",
+    "resilienceThen": "El {date}: {months} meses ({reserves} ÷ {monthly}).",
+    "resilienceThenNone": "El {date} no había compromisos mensuales que contar.",
+    "commitmentsTitle": "Compromisos de un mes",
+    "perMonthOf": "{amount} {cadence}, llevado a un mes",
+    "cadence": {
+      "twice_monthly": "dos veces al mes",
+      "biweekly": "cada dos semanas",
+      "yearly": "al año"
+    },
+    "fund": "Tu {name} apunta a {months} meses ({target}); tiene {saved}.",
+    "fundNoAccount": "Tu {name} apunta a {months} meses ({target}); no tiene una cuenta enlazada.",
+    "retirementTitle": "Pensión",
+    "retirementNone": "No hay saldos de pensión registrados.",
+    "retirementElsewhere": "La pensión se lleva en tu espacio personal.",
+    "retirementAsOf": "Saldo al {date}",
+    "goalsTitle": "Metas abiertas",
+    "goalsNone": "No hay metas abiertas.",
+    "goalBy": "{target} para el {date}"
   }
 }
