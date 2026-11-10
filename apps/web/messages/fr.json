@@ -321,7 +321,8 @@
     "prepaid_expenses": "Charges constatées d’avance",
     "accrued_liabilities": "Charges à payer",
     "deferred_income": "Produits constatés d’avance",
-    "fx_differences": "Écarts de change"
+    "fx_differences": "Écarts de change",
+    "inventory_method_effect": "Effet du changement de méthode d’évaluation"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -2061,8 +2062,8 @@
     "title": "Stock",
     "lead": "Ce que vous avez à vendre, combien il y en a et ce que cela a coûté. Chaque achat augmente le stock et chaque vente enregistre son coût.",
     "valueTitle": "Valeur du stock",
-    "method": "Évalué au coût moyen pondéré, coûts au {date}.",
-    "methodNone": "Évalué au coût moyen pondéré. Aucun achat pour l’instant.",
+    "method": "Évalué au {method}, coûts au {date}.",
+    "methodNone": "Évalué au {method}. Aucun achat pour l’instant.",
     "listTitle": "Articles",
     "billsLink": "Acheter à crédit",
     "empty": "Ajoutez votre premier article.",
@@ -2152,7 +2153,17 @@
       "own_use": "Usage personnel",
       "count_correction": "Correction de comptage",
       "other": "Autre"
-    }
+    },
+    "methods": {
+      "weighted_average": "coût moyen pondéré",
+      "fifo": "premier entré, premier sorti (PEPS)",
+      "mixed": "méthode de chaque classe"
+    },
+    "methodsShort": {
+      "weighted_average": "moyen",
+      "fifo": "PEPS"
+    },
+    "valuationLink": "Méthode d’évaluation"
   },
   "pettyCash": {
     "link": "Petite caisse",
@@ -3231,6 +3242,7 @@
       "purchases": "Achats",
       "suppliers": "Fournisseurs",
       "inventory": "Stock",
+      "valuation": "Méthode d’évaluation",
       "fixedAssets": "Immobilisations",
       "accruals": "Charges à payer et PCA",
       "fx": "Devises",
@@ -4532,6 +4544,64 @@
       "supplier_not_found": "Fournisseur introuvable.",
       "dimension_invalid": "Ce centre de coûts ou projet n’appartient pas à cette entreprise.",
       "validation_failed": "Vérifiez les informations.",
+      "generic": "Impossible d’enregistrer. Réessayez."
+    }
+  },
+  "valuation": {
+    "back": "← Stock",
+    "title": "Méthode d’évaluation",
+    "lead": "Comment le coût de ce que vous vendez est calculé. Chaque classe d’articles choisit sa méthode, avec une date et le nom de la personne qui a revu la décision. Avant de choisir, vous voyez ce que vaudrait votre stock selon chaque méthode ; lors d’un changement, l’effet est comptabilisé aujourd’hui, sans toucher aux mois précédents.",
+    "noClass": "Articles sans classe",
+    "items": "{count} articles",
+    "itemsOne": "1 article",
+    "current": "Version {version} : {method}, décidée le {date} · revue par {reviewer}",
+    "default": "Pas encore de décision : {method} s’applique.",
+    "book": "Dans les livres : {amount}",
+    "costsAsOf": "Coûts au {date}",
+    "noCosts": "Aucun achat pour l’instant",
+    "consequenceTitle": "Si vous choisissiez…",
+    "consequence": "{method} : stock évalué à {value}",
+    "effect": "{effect} serait comptabilisé aujourd’hui",
+    "noEffect": "la valeur d’aujourd’hui ne change pas",
+    "historyTitle": "Historique",
+    "historyRow": "v{version} · {method} · {date} · revue par {reviewer}",
+    "effectRow": "Effet comptabilisé : {effect}",
+    "noEffectRow": "Sans effet sur la valeur",
+    "reason": "Motif : {reason}",
+    "entry": "Voir l’écriture",
+    "methods": {
+      "weighted_average": "coût moyen pondéré",
+      "fifo": "premier entré, premier sorti (PEPS)"
+    },
+    "form": {
+      "title": "Changer de méthode",
+      "class": "Classe",
+      "method": "Méthode",
+      "reviewer": "Revue par",
+      "reviewerHelp": "Le nom de la personne qui a revu la décision — votre comptable, par exemple.",
+      "reason": "Motif (facultatif)",
+      "preview": "Avec ce changement, le stock de cette classe vaudrait {value} ; {effect} serait comptabilisé aujourd’hui.",
+      "previewNone": "Avec ce changement, la valeur d’aujourd’hui ne change pas.",
+      "submit": "Adopter la méthode",
+      "busy": "Enregistrement…",
+      "done": "Méthode adoptée."
+    },
+    "classForm": {
+      "title": "Classes d’articles",
+      "name": "Nouvelle classe",
+      "submit": "Ajouter",
+      "busy": "Enregistrement…",
+      "assign": "Classe de {item}",
+      "assignSubmit": "Déplacer",
+      "none": "— sans classe —"
+    },
+    "errors": {
+      "method_unchanged": "Cette classe utilise déjà cette méthode.",
+      "class_name_taken": "Une classe porte déjà ce nom.",
+      "class_change_changes_method": "Cette classe utilise une autre méthode : déplacez l’article quand il n’a plus de stock, ou changez la méthode de sa classe.",
+      "class_not_found": "Classe introuvable.",
+      "method_changed_meanwhile": "La méthode a changé pendant votre décision ; vérifiez à nouveau.",
+      "validation_failed": "Vérifiez les informations : le nom de la personne qui a revu est obligatoire.",
       "generic": "Impossible d’enregistrer. Réessayez."
     }
   }

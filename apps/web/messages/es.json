@@ -321,7 +321,8 @@
     "prepaid_expenses": "Gastos pagados por adelantado",
     "accrued_liabilities": "Gastos acumulados por pagar",
     "deferred_income": "Ingresos diferidos",
-    "fx_differences": "Diferencia cambiaria"
+    "fx_differences": "Diferencia cambiaria",
+    "inventory_method_effect": "Efecto de cambio de método de valuación"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -2061,8 +2062,8 @@
     "title": "Inventario",
     "lead": "Lo que tienes para vender, cuánto hay y lo que costó. Cada compra sube el inventario y cada venta registra su costo.",
     "valueTitle": "Valor del inventario",
-    "method": "Valorado a costo promedio ponderado, con costos al {date}.",
-    "methodNone": "Valorado a costo promedio ponderado. Todavía no hay compras.",
+    "method": "Valorado por {method}, con costos al {date}.",
+    "methodNone": "Valorado por {method}. Todavía no hay compras.",
     "listTitle": "Artículos",
     "billsLink": "Comprar a crédito",
     "empty": "Agrega tu primer artículo.",
@@ -2152,7 +2153,17 @@
       "own_use": "Consumo propio",
       "count_correction": "Corrección de conteo",
       "other": "Otro"
-    }
+    },
+    "methods": {
+      "weighted_average": "costo promedio ponderado",
+      "fifo": "primeras entradas, primeras salidas (PEPS)",
+      "mixed": "el método de cada clase"
+    },
+    "methodsShort": {
+      "weighted_average": "promedio",
+      "fifo": "PEPS"
+    },
+    "valuationLink": "Método de valuación"
   },
   "pettyCash": {
     "link": "Caja chica",
@@ -3231,6 +3242,7 @@
       "purchases": "Compras",
       "suppliers": "Proveedores",
       "inventory": "Inventario",
+      "valuation": "Método de valuación",
       "fixedAssets": "Activos fijos",
       "accruals": "Devengos y diferidos",
       "fx": "Moneda extranjera",
@@ -4532,6 +4544,64 @@
       "supplier_not_found": "No se encontró ese proveedor.",
       "dimension_invalid": "Ese centro de costo o proyecto no es de este negocio.",
       "validation_failed": "Revisa los datos.",
+      "generic": "No se pudo guardar. Intenta de nuevo."
+    }
+  },
+  "valuation": {
+    "back": "← Inventario",
+    "title": "Método de valuación",
+    "lead": "Cómo se calcula el costo de lo que vendes. Cada clase de artículos elige su método, con fecha y con el nombre de quien revisó la decisión. Antes de elegir, ves qué valor tendría tu inventario con cada método; al cambiar, el efecto se registra hoy, sin tocar meses anteriores.",
+    "noClass": "Artículos sin clase",
+    "items": "{count} artículos",
+    "itemsOne": "1 artículo",
+    "current": "Versión {version}: {method}, decidido el {date} · revisó {reviewer}",
+    "default": "Sin decisión todavía: se usa {method}.",
+    "book": "En libros: {amount}",
+    "costsAsOf": "Costos al {date}",
+    "noCosts": "Sin compras todavía",
+    "consequenceTitle": "Si eligieras…",
+    "consequence": "{method}: inventario de {value}",
+    "effect": "se registraría hoy {effect}",
+    "noEffect": "no cambia el valor de hoy",
+    "historyTitle": "Historial",
+    "historyRow": "v{version} · {method} · {date} · revisó {reviewer}",
+    "effectRow": "Efecto registrado: {effect}",
+    "noEffectRow": "Sin efecto en el valor",
+    "reason": "Motivo: {reason}",
+    "entry": "Ver el asiento",
+    "methods": {
+      "weighted_average": "costo promedio ponderado",
+      "fifo": "primeras entradas, primeras salidas (PEPS)"
+    },
+    "form": {
+      "title": "Cambiar el método",
+      "class": "Clase",
+      "method": "Método",
+      "reviewer": "Revisado por",
+      "reviewerHelp": "El nombre de quien revisó la decisión — tu contador, por ejemplo.",
+      "reason": "Motivo (opcional)",
+      "preview": "Con este cambio el inventario de esta clase pasaría a {value}; se registraría hoy {effect}.",
+      "previewNone": "Con este cambio el valor de hoy no cambia.",
+      "submit": "Adoptar el método",
+      "busy": "Guardando…",
+      "done": "Método adoptado."
+    },
+    "classForm": {
+      "title": "Clases de artículos",
+      "name": "Nueva clase",
+      "submit": "Agregar",
+      "busy": "Guardando…",
+      "assign": "Clase de {item}",
+      "assignSubmit": "Mover",
+      "none": "— sin clase —"
+    },
+    "errors": {
+      "method_unchanged": "Esa clase ya usa ese método.",
+      "class_name_taken": "Ya hay una clase con ese nombre.",
+      "class_change_changes_method": "Esa clase usa otro método: mueve el artículo cuando no tenga existencias, o cambia el método de su clase.",
+      "class_not_found": "No se encontró esa clase.",
+      "method_changed_meanwhile": "El método cambió mientras decidías; vuelve a mirar.",
+      "validation_failed": "Revisa los datos: el nombre de quien revisó es obligatorio.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
   }

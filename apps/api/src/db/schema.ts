@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { AccountHolder, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -1908,6 +1908,8 @@ export const items = pgTable(
     costMinor: bigint('cost_minor', { mode: 'bigint' }).notNull().default(sql`0`),
     /** The usual sale price per unit; a sale may charge another. */
     priceMinor: bigint('price_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    /** US-122 / FR-281: the class whose valuation method costs it; none takes the method for items without a class. */
+    classId: uuid('class_id').references((): AnyPgColumn => itemClasses.id),
     archivedAt: timestamptz('archived_at'),
     actorUserId: uuid('actor_user_id')
       .notNull()
@@ -2263,7 +2265,7 @@ export const controlIncidents = pgTable(
 export type ControlIncident = typeof controlIncidents.$inferSelect;
 
 /** US-047 (and US-048 adjustments): every change of stock, quantity and value together (FR-096, FR-097). */
-export const STOCK_MOVEMENT_KINDS = ['purchase', 'sale', 'adjustment'] as const;
+export const STOCK_MOVEMENT_KINDS = ['purchase', 'sale', 'adjustment', 'method_change'] as const;
 export type StockMovementKind = (typeof STOCK_MOVEMENT_KINDS)[number];
 
 /** US-048 / FR-097: why stock was adjusted. Only a count correction (or "other") can add stock. */
@@ -2298,6 +2300,8 @@ export const stockMovements = pgTable(
     /** US-048: an adjustment always says why; nothing else carries one. */
     reason: text('reason').$type<AdjustmentReason>(),
     note: text('note'),
+    /** US-122: the method version whose adoption moved this value. */
+    valuationMethodId: uuid('valuation_method_id').references((): AnyPgColumn => valuationMethods.id),
     entryId: uuid('entry_id')
       .notNull()
       .references(() => journalEntries.id),
@@ -2309,8 +2313,10 @@ export const stockMovements = pgTable(
   (t) => [
     index('stock_movements_item_idx').on(t.itemId, t.movedOn),
     uniqueIndex('stock_movements_idempotency_key').on(t.spaceId, t.idempotencyKey).where(sql`${t.idempotencyKey} is not null`),
-    check('stock_movements_kind_known', sql`${t.kind} in ('purchase', 'sale', 'adjustment')`),
-    check('stock_movements_quantity_nonzero', sql`${t.quantityMilli} <> 0`),
+    check('stock_movements_kind_known', sql`${t.kind} in ('purchase', 'sale', 'adjustment', 'method_change')`),
+    // US-122 / FR-283: a change of valuation method moves value, never quantity — the only movement that may.
+    check('stock_movements_quantity_nonzero', sql`${t.quantityMilli} <> 0 or ${t.kind} = 'method_change'`),
+    check('stock_movements_method_change', sql`${t.kind} <> 'method_change' or (${t.quantityMilli} = 0 and ${t.valueMinor} <> 0 and ${t.valuationMethodId} is not null)`),
     check('stock_movements_purchase_in', sql`${t.kind} <> 'purchase' or (${t.quantityMilli} > 0 and ${t.valueMinor} > 0)`),
     check('stock_movements_sale_out', sql`${t.kind} <> 'sale' or (${t.quantityMilli} < 0 and ${t.valueMinor} <= 0 and ${t.saleId} is not null)`),
     check('stock_movements_reason_known', sql`${t.reason} is null or ${t.reason} in ('damaged', 'expired', 'theft', 'lost', 'own_use', 'count_correction', 'other')`),
@@ -4074,3 +4080,59 @@ export const commitments = pgTable(
   ],
 );
 export type Commitment = typeof commitments.$inferSelect;
+
+/** E28 / US-122 / FR-281: a class of items valued alike — "Repuestos", "Bebidas". */
+export const itemClasses = pgTable(
+  'item_classes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('item_classes_name').on(t.spaceId, sql`lower(${t.name})`), check('item_classes_name_present', sql`length(btrim(${t.name})) > 0`)],
+);
+export type ItemClass = typeof itemClasses.$inferSelect;
+
+/**
+ * FR-281, FR-283: the valuation method a class of items is costed by, versioned — each with the date it
+ * was decided, the person who reviewed it, and the effect its adoption had on the stock's value, posted
+ * in that period and never pushed back into earlier ones. `classId` null: items without a class.
+ */
+export const valuationMethods = pgTable(
+  'valuation_methods',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    classId: uuid('class_id').references(() => itemClasses.id),
+    version: integer('version').notNull(),
+    method: text('method').$type<ValuationMethod>().notNull(),
+    decidedOn: date('decided_on', { mode: 'string' }).notNull(),
+    /** The person who reviewed the choice, by name — the owner's accountant, say. */
+    reviewerName: text('reviewer_name').notNull(),
+    reason: text('reason'),
+    /** What adopting it moved the stock's value by: positive up, negative down. */
+    effectMinor: bigint('effect_minor', { mode: 'bigint' }).notNull(),
+    entryId: uuid('entry_id').references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('valuation_methods_version').on(t.spaceId, sql`coalesce(${t.classId}, '00000000-0000-0000-0000-000000000000'::uuid)`, t.version),
+    check('valuation_methods_known', sql`${t.method} in ('weighted_average', 'fifo')`),
+    check('valuation_methods_version_positive', sql`${t.version} >= 1`),
+    check('valuation_methods_reviewer', sql`length(btrim(${t.reviewerName})) > 0`),
+    check('valuation_methods_effect_entry', sql`(${t.effectMinor} = 0) = (${t.entryId} is null)`),
+  ],
+);
+export type ValuationMethodVersion = typeof valuationMethods.$inferSelect;
+

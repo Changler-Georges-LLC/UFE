@@ -23,6 +23,7 @@ export const PAGE_CAPABILITY: Record<string, Capability> = {
   '/compras': 'business',
   '/proveedores': 'business',
   '/inventario': 'business',
+  '/valuacion': 'business',
   '/activos-fijos': 'business',
   '/devengos': 'business',
   '/moneda-extranjera': 'business',

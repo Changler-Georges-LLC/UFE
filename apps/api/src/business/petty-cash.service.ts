@@ -72,7 +72,7 @@ export interface PettyCashMovementView {
 }
 
 /** Posted by the product on its own — a count difference paid "from petty cash" would hide it. */
-const SYSTEM_EXPENSES: ReadonlySet<string> = new Set(['cash_over_short', 'cost_of_sales', 'sales_discounts', 'bad_debts', 'inventory_shrinkage', 'depreciation_expense', 'impairment_loss', 'disposal_loss', 'fx_differences']);
+const SYSTEM_EXPENSES: ReadonlySet<string> = new Set(['cash_over_short', 'cost_of_sales', 'sales_discounts', 'bad_debts', 'inventory_shrinkage', 'depreciation_expense', 'impairment_loss', 'disposal_loss', 'fx_differences', 'inventory_method_effect']);
 
 const hash = (parts: unknown[]) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];

@@ -1,3 +1,5 @@
+import type { ValuationMethod } from '@ufe/shared';
+
 /** US-047 / FR-095: a tracked item has stock; a service-only one is sold but never counted. */
 export const ITEM_KINDS = ['tracked', 'service'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
@@ -15,11 +17,15 @@ export interface ItemView {
   valueMinor: string | null;
   averageCostMinor: string | null;
   lastPurchasedOn: string | null;
+  /** US-122 / FR-282: the method its value is by, and the class that chose it. */
+  method?: ValuationMethod;
+  classId?: string | null;
 }
 
 /** FR-098: the value on hand, with the method behind it and the date of its newest cost. */
 export interface StockView {
-  method: 'weighted_average';
+  /** FR-282: one method, or `mixed` when classes use different ones — each item then names its own. */
+  method: ValuationMethod | 'mixed';
   costsAsOf: string | null;
   valueMinor: string;
   items: ItemView[];

@@ -1,11 +1,12 @@
-import { inArray, sql } from 'drizzle-orm';
+import { DEFAULT_VALUATION_METHOD, type ValuationMethod } from '@ufe/shared';
+import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Database } from '../db/database';
-import { items, stockMovements } from '../db/schema';
+import { items, stockMovements, valuationMethods } from '../db/schema';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
-/** FR-098: the one valuation method v1 uses, named wherever a stock value is shown. */
-export const COSTING_METHOD = 'weighted_average' as const;
+/** FR-098: the method v1 used for everything, and still the default (US-122 lets a class choose). */
+export const COSTING_METHOD = DEFAULT_VALUATION_METHOD;
 
 export interface OnHand {
   quantityMilli: bigint;
@@ -60,4 +61,97 @@ export function valueAtAverage(stock: OnHand, quantityMilli: bigint): bigint {
 export function averageUnitCost(stock: OnHand): bigint {
   if (stock.quantityMilli <= 0n) return 0n;
   return (2n * stock.valueMinor * 1000n + stock.quantityMilli) / (2n * stock.quantityMilli);
+}
+
+/** A movement as FIFO reads it: what came in or went out, in the order it happened. */
+export interface Flow {
+  quantityMilli: bigint;
+  valueMinor: bigint;
+}
+
+interface Layer {
+  quantityMilli: bigint;
+  valueMinor: bigint;
+  /** Still on hand of this layer. */
+  remainingMilli: bigint;
+}
+
+/** A layer's value for what is left of it, rounded half up — so consuming a layer in parts never loses a cent. */
+const layerValue = (l: Layer, remaining: bigint) => (remaining === l.quantityMilli ? l.valueMinor : (2n * l.valueMinor * remaining + l.quantityMilli) / (2n * l.quantityMilli));
+
+/**
+ * US-122 / FIFO: what is on hand, layer by layer — every inflow is a layer at what it cost, and every
+ * outflow takes from the oldest first. A value-only movement (a method change) carries no quantity and
+ * makes no layer. Outflows beyond what came in are not possible: stock never goes below zero.
+ */
+export function fifoLayers(flows: Flow[]): Layer[] {
+  const layers: Layer[] = [];
+  for (const f of flows) {
+    if (f.quantityMilli > 0n) layers.push({ quantityMilli: f.quantityMilli, valueMinor: f.valueMinor, remainingMilli: f.quantityMilli });
+    else if (f.quantityMilli < 0n) {
+      let out = -f.quantityMilli;
+      for (const l of layers) {
+        if (out === 0n) break;
+        const take = l.remainingMilli < out ? l.remainingMilli : out;
+        l.remainingMilli -= take;
+        out -= take;
+      }
+    }
+  }
+  return layers.filter((l) => l.remainingMilli > 0n);
+}
+
+/** What the stock on hand is worth under FIFO: its layers, each at its own cost. */
+export function fifoValue(flows: Flow[]): bigint {
+  return fifoLayers(flows).reduce((s, l) => s + layerValue(l, l.remainingMilli), 0n);
+}
+
+/** What taking `quantityMilli` out costs under FIFO: the oldest layers first, each at its own cost. */
+export function fifoCostOut(flows: Flow[], quantityMilli: bigint): bigint {
+  let out = quantityMilli;
+  let cost = 0n;
+  for (const l of fifoLayers(flows)) {
+    if (out === 0n) break;
+    const take = l.remainingMilli < out ? l.remainingMilli : out;
+    cost += layerValue(l, l.remainingMilli) - layerValue(l, l.remainingMilli - take);
+    out -= take;
+  }
+  return cost;
+}
+
+/** FR-281: the method each item is costed by now — its class's latest version, or the default. */
+export async function methodsFor(db: Database | Tx, itemIds: string[]): Promise<Map<string, ValuationMethod>> {
+  const out = new Map<string, ValuationMethod>(itemIds.map((id) => [id, DEFAULT_VALUATION_METHOD]));
+  if (itemIds.length === 0) return out;
+  const rows = await db.select({ id: items.id, spaceId: items.spaceId, classId: items.classId }).from(items).where(inArray(items.id, itemIds));
+  if (rows.length === 0) return out;
+  const versions = await db
+    .select({ classId: valuationMethods.classId, method: valuationMethods.method, version: valuationMethods.version })
+    .from(valuationMethods)
+    .where(eq(valuationMethods.spaceId, rows[0]!.spaceId))
+    .orderBy(desc(valuationMethods.version));
+  for (const r of rows) {
+    const v = versions.find((x) => x.classId === r.classId);
+    if (v) out.set(r.id, v.method);
+  }
+  return out;
+}
+
+/** An item's movements in the order they happened, as FIFO reads them. */
+export async function flowsOf(db: Database | Tx, itemId: string): Promise<Flow[]> {
+  return db
+    .select({ quantityMilli: stockMovements.quantityMilli, valueMinor: stockMovements.valueMinor })
+    .from(stockMovements)
+    .where(eq(stockMovements.itemId, itemId))
+    .orderBy(asc(stockMovements.movedOn), asc(stockMovements.createdAt), asc(stockMovements.id));
+}
+
+/**
+ * The cost of taking stock out, by the item's method. Taking everything takes the whole value either
+ * way, so no cent is ever left behind on an empty shelf.
+ */
+export async function costOutFor(db: Database | Tx, itemId: string, method: ValuationMethod, stock: OnHand, quantityMilli: bigint): Promise<bigint> {
+  if (quantityMilli >= stock.quantityMilli) return stock.valueMinor;
+  if (method === 'weighted_average') return costOut(stock, quantityMilli);
+  return fifoCostOut(await flowsOf(db, itemId), quantityMilli);
 }

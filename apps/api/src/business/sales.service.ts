@@ -8,7 +8,7 @@ import { Privacy } from '../db/privacy';
 import { accounts, Customer, customers, Item, items, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, saleWriteOffs, stockMovements, User, WriteOffReason } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
-import { costOut, lockItems, onHand } from './stock';
+import { costOutFor, lockItems, methodsFor, onHand } from './stock';
 
 export interface CustomerInput {
   name: string;
@@ -422,6 +422,8 @@ export class SalesService {
     const ids = [...c.out.keys()];
     await lockItems(tx, ids);
     const stock = await onHand(tx, ids);
+    // US-122: each item costed by its class's valuation method.
+    const methods = await methodsFor(tx, ids);
     const costs = new Map<string, bigint>();
     for (const [itemId, quantityMilli] of c.out) {
       const have = stock.get(itemId)!;
@@ -433,7 +435,7 @@ export class SalesService {
           onHand: formatQuantity(have.quantityMilli),
         });
       }
-      costs.set(itemId, costOut(have, quantityMilli));
+      costs.set(itemId, await costOutFor(tx, itemId, methods.get(itemId)!, have, quantityMilli));
     }
     const total = [...costs.values()].reduce((s, v) => s + v, 0n);
     let entryId = c.saleEntryId;
