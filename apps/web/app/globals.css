@@ -2853,3 +2853,12 @@ form[inert] {
   color: inherit;
   text-decoration: none;
 }
+
+/* A from–to pair of dates in a row of actions, styled like the other compact date controls. */
+.date-range input[type='date'] {
+  margin-left: 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+}

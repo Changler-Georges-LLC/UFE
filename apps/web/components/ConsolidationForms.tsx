@@ -53,7 +53,9 @@ export function CreateConsolidation({ businesses, m }: { businesses: { id: strin
       <Message message={message} />
       <div className="field">
         <label htmlFor={`${id}-name`}>{m.create.name}</label>
-        <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-cur`}>{m.create.currency}</label>
@@ -80,11 +82,15 @@ export function CreateConsolidation({ businesses, m }: { businesses: { id: strin
               <>
                 <div className="field">
                   <label htmlFor={`${id}-${b.id}-rate`}>{format(m.create.rate, { name: b.name, currency: b.currency, presentation })}</label>
-                  <input id={`${id}-${b.id}-rate`} inputMode="decimal" required value={c.rate} onChange={(e) => set({ rate: e.target.value })} />
+                  <div className="input-row">
+                    <input id={`${id}-${b.id}-rate`} inputMode="decimal" required value={c.rate} onChange={(e) => set({ rate: e.target.value })} />
+                  </div>
                 </div>
                 <div className="field">
                   <label htmlFor={`${id}-${b.id}-src`}>{m.create.rateSource}</label>
-                  <input id={`${id}-${b.id}-src`} maxLength={160} value={c.source} placeholder={b.currency === presentation ? m.create.sameCurrency : ''} onChange={(e) => set({ source: e.target.value })} />
+                  <div className="input-row">
+                    <input id={`${id}-${b.id}-src`} maxLength={160} value={c.source} placeholder={b.currency === presentation ? m.create.sameCurrency : ''} onChange={(e) => set({ source: e.target.value })} />
+                  </div>
                 </div>
               </>
             )}
@@ -129,11 +135,15 @@ export function MemberRate({ groupId, member, m }: { groupId: string; member: Gr
       <Message message={message} />
       <div className="field">
         <label htmlFor={`${id}-rate`}>{m.create.rate.replace('{name}', member.name ?? '').replace('{currency}', member.functionalCurrency).replace(' → {presentation}', '')}</label>
-        <input id={`${id}-rate`} inputMode="decimal" required value={rate} onChange={(e) => setRate(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-rate`} inputMode="decimal" required value={rate} onChange={(e) => setRate(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-src`}>{m.create.rateSource}</label>
-        <input id={`${id}-src`} required maxLength={160} value={source} onChange={(e) => setSource(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-src`} required maxLength={160} value={source} onChange={(e) => setSource(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
         {busy ? m.rate.busy : m.rate.submit}
@@ -232,15 +242,21 @@ export function EliminationForm({
       <Message message={message} />
       <div className="field">
         <label htmlFor={`${id}-d`}>{m.eliminate.description}</label>
-        <input id={`${id}-d`} required maxLength={160} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-d`} required maxLength={160} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.eliminate.date}</label>
-        <input id={`${id}-date`} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-amount`}>{m.eliminate.amount}</label>
-        <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
       </div>
       {side('debit', m.eliminate.debit, debit, setDebit)}
       {side('credit', m.eliminate.credit, credit, setCredit)}

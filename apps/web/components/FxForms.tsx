@@ -129,16 +129,22 @@ export function ForeignMovementForm({
       </div>
       <div className="field">
         <label htmlFor={`${id}-amount`}>{format(m.movement.amount, { currency })}</label>
-        <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-rate`}>{format(m.movement.rate, { currency })}</label>
-        <input id={`${id}-rate`} inputMode="decimal" required value={rate} onChange={(e) => setRate(e.target.value)} placeholder="60.25" />
+        <div className="input-row">
+          <input id={`${id}-rate`} inputMode="decimal" required value={rate} onChange={(e) => setRate(e.target.value)} placeholder="60.25" />
+        </div>
         {pesos && <span className="hint-text">{format(m.movement.pesos, { amount: formatMinor(pesos, functional, locale) })}</span>}
       </div>
       <div className="field">
         <label htmlFor={`${id}-source`}>{m.movement.rateSource}</label>
-        <input id={`${id}-source`} required maxLength={160} value={rateSource} onChange={(e) => setRateSource(e.target.value)} placeholder={m.policy.rateSourceHint} />
+        <div className="input-row">
+          <input id={`${id}-source`} required maxLength={160} value={rateSource} onChange={(e) => setRateSource(e.target.value)} placeholder={m.policy.rateSourceHint} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-counter`}>{m.movement.counter}</label>
@@ -155,11 +161,15 @@ export function ForeignMovementForm({
       </div>
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.movement.date}</label>
-        <input id={`${id}-date`} type="date" required max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-description`}>{m.movement.description}</label>
-        <input id={`${id}-description`} maxLength={200} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-description`} maxLength={200} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy || !accountId || !counterId}>
         {busy ? m.movement.busy : m.movement.submit}
@@ -224,7 +234,9 @@ export function FxPolicyForm({
       </fieldset>
       <div className="field">
         <label htmlFor={`${id}-source`}>{m.policy.rateSource}</label>
-        <input id={`${id}-source`} required minLength={3} maxLength={160} value={rateSource} onChange={(e) => setRateSource(e.target.value)} placeholder={m.policy.rateSourceHint} />
+        <div className="input-row">
+          <input id={`${id}-source`} required minLength={3} maxLength={160} value={rateSource} onChange={(e) => setRateSource(e.target.value)} placeholder={m.policy.rateSourceHint} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-posting`}>{m.policy.posting}</label>
@@ -272,12 +284,16 @@ export function RevaluationForm({ spaceId, currencies, latest, m }: { spaceId: s
       <Message message={message} />
       <div className="field">
         <label htmlFor={`${id}-month`}>{m.revalue.month}</label>
-        <input id={`${id}-month`} type="month" required max={latest} value={month} onChange={(e) => setMonth(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-month`} type="month" required max={latest} value={month} onChange={(e) => setMonth(e.target.value)} />
+        </div>
       </div>
       {currencies.map((c) => (
         <div key={c} className="field">
           <label htmlFor={`${id}-${c}`}>{format(m.revalue.rate, { currency: c })}</label>
-          <input id={`${id}-${c}`} inputMode="decimal" required value={rates[c] ?? ''} onChange={(e) => setRates({ ...rates, [c]: e.target.value })} placeholder="60.25" />
+          <div className="input-row">
+            <input id={`${id}-${c}`} inputMode="decimal" required value={rates[c] ?? ''} onChange={(e) => setRates({ ...rates, [c]: e.target.value })} placeholder="60.25" />
+          </div>
         </div>
       ))}
       <button type="submit" className="btn btn-primary" disabled={busy}>

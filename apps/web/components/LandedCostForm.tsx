@@ -88,11 +88,15 @@ export function LandedCostForm({
       <div role="status">{message && <div className={`notice ${message.ok ? 'notice-ok' : 'notice-error'}`}>{message.text}</div>}</div>
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.form.date}</label>
-        <input id={`${id}-date`} type="date" required max={today} value={landedOn} onChange={(e) => setLandedOn(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required max={today} value={landedOn} onChange={(e) => setLandedOn(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-ref`}>{m.form.reference}</label>
-        <input id={`${id}-ref`} maxLength={80} value={reference} placeholder={m.form.referenceHint} onChange={(e) => setReference(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-ref`} maxLength={80} value={reference} placeholder={m.form.referenceHint} onChange={(e) => setReference(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-basis`}>{m.form.basis}</label>
@@ -123,11 +127,15 @@ export function LandedCostForm({
           <div key={i} className="stack">
             <div className="field">
               <label htmlFor={`${id}-d${i}`}>{m.form.description}</label>
-              <input id={`${id}-d${i}`} required maxLength={120} value={c.description} onChange={(e) => setCharges(charges.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
+              <div className="input-row">
+                <input id={`${id}-d${i}`} required maxLength={120} value={c.description} onChange={(e) => setCharges(charges.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
+              </div>
             </div>
             <div className="field">
               <label htmlFor={`${id}-a${i}`}>{m.form.amount}</label>
-              <input id={`${id}-a${i}`} inputMode="decimal" required value={c.amount} onChange={(e) => setCharges(charges.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
+              <div className="input-row">
+                <input id={`${id}-a${i}`} inputMode="decimal" required value={c.amount} onChange={(e) => setCharges(charges.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
+              </div>
             </div>
             <div className="field">
               <label htmlFor={`${id}-m${i}`}>{m.form.account}</label>

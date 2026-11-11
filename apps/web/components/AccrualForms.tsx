@@ -118,11 +118,15 @@ export function NewAccrualForm({
       </div>
       <div className="field">
         <label htmlFor={`${id}-description`}>{m.form.description}</label>
-        <input id={`${id}-description`} required maxLength={160} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-description`} required maxLength={160} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-amount`}>{m.form.amount}</label>
-        <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-counter`}>{kind === 'deferred_income' ? m.form.counterIncome : m.form.counterExpense}</label>
@@ -153,16 +157,22 @@ export function NewAccrualForm({
       )}
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.form.recognizedOn}</label>
-        <input id={`${id}-date`} type="date" required max={today} value={recognizedOn} onChange={(e) => setRecognizedOn(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required max={today} value={recognizedOn} onChange={(e) => setRecognizedOn(e.target.value)} />
+        </div>
         <span className="hint-text">{cash ? m.form.recognizedHelpCash : m.form.recognizedHelpAccrual}</span>
       </div>
       <div className="field">
         <label htmlFor={`${id}-first`}>{m.form.firstMonth}</label>
-        <input id={`${id}-first`} type="month" required value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-first`} type="month" required value={firstMonth} onChange={(e) => setFirstMonth(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-months`}>{m.form.months}</label>
-        <input id={`${id}-months`} type="number" min={1} max={120} required value={months} onChange={(e) => setMonths(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-months`} type="number" min={1} max={120} required value={months} onChange={(e) => setMonths(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary btn-block" disabled={busy || !counter || (cash && !moneyId)}>
         {busy ? m.form.busy : m.form.submit}
@@ -199,7 +209,9 @@ export function ReleaseAccruals({ spaceId, latest, currency, locale, m }: { spac
       <div role="status">{message && <div className={`notice ${message.ok ? 'notice-ok' : 'notice-error'}`}>{message.text}</div>}</div>
       <div className="field">
         <label htmlFor={`${id}-through`}>{m.release.through}</label>
-        <input id={`${id}-through`} type="month" required max={latest} value={through} onChange={(e) => setThrough(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-through`} type="month" required max={latest} value={through} onChange={(e) => setThrough(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? m.release.busy : m.release.submit}
@@ -246,11 +258,15 @@ export function ReceiptForm({ spaceId, item, money, currency, locale, today, m, 
       <Failure text={error} />
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.receipt.date}</label>
-        <input id={`${id}-date`} type="date" required min={item.recognizedOn} max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required min={item.recognizedOn} max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-actual`}>{m.receipt.actual}</label>
-        <input id={`${id}-actual`} inputMode="decimal" required value={actual} onChange={(e) => setActual(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-actual`} inputMode="decimal" required value={actual} onChange={(e) => setActual(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-account`}>{m.receipt.account}</label>
@@ -294,7 +310,9 @@ export function ExplainDifference({ spaceId, item, m }: { spaceId: string; item:
       <Failure text={error} />
       <div className="field">
         <label htmlFor={`${id}-note`}>{m.explain.label}</label>
-        <input id={`${id}-note`} required minLength={5} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-note`} required minLength={5} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-ghost btn-small" disabled={busy}>
         {busy ? m.explain.busy : m.explain.submit}
