@@ -5263,6 +5263,37 @@
         "declined": "El asistente no respondió esta vez. Pregúntalo directamente a la institución:",
         "default": "El asistente no está disponible ahora mismo. Pregúntalo directamente a la institución:"
       }
+    },
+    "drafts": {
+      "title": "Escríbelo como lo dirías",
+      "help": "Por ejemplo: «ayer pagué 1,850 de luz desde el banco». El asistente prepara un borrador; tú lo revisas y lo registras. Él no registra nada.",
+      "text": "Lo que pagaste",
+      "placeholder": "Ayer pagué 1,850 de luz desde el banco",
+      "submit": "Preparar borrador",
+      "cardTitle": "Borrador del asistente",
+      "notRecorded": "Sin registrar",
+      "youWrote": "Escribiste: «{text}»",
+      "lowConfidence": "El asistente no está seguro de algo aquí. Revísalo con cuidado antes de registrarlo.",
+      "payee": "Pagado a",
+      "date": "Fecha",
+      "amount": "Monto",
+      "payer": "Pagado desde",
+      "category": "Para qué fue",
+      "record": "Registrar este gasto",
+      "discard": "Descartar",
+      "recorded": "Listo: registraste el gasto.",
+      "discarded": "Borrador descartado; no se registró nada.",
+      "amountInvalid": "Escribe un monto válido.",
+      "recordFailed": "No pudimos registrar el gasto. Revisa los datos e inténtalo de nuevo.",
+      "reasons": {
+        "amount_not_typed": "No encontramos un monto en lo que escribiste. Escribe cuánto pagaste.",
+        "date_not_typed": "La fecha no quedó clara. Escribe el día o di «hoy» o «ayer».",
+        "unknown_account": "No pudimos relacionarlo con tus cuentas. Inténtalo de nuevo con más detalle.",
+        "not_understood": "Eso no parece un gasto. Escribe qué pagaste y cuánto.",
+        "malformed": "El asistente no preparó un borrador válido. Inténtalo de nuevo.",
+        "declined": "El asistente no respondió esta vez.",
+        "default": "El asistente no está disponible ahora mismo. Puedes registrar el gasto como siempre."
+      }
     }
   }
 }

@@ -7,6 +7,7 @@ import { PositionModule } from '../position/position.module';
 import { SpacesModule } from '../spaces/spaces.module';
 import { AssistantController } from './assistant.controller';
 import { ClaudeAssistantModel } from './claude.model';
+import { DraftsService } from './drafts.service';
 import { ExplainService } from './explain.service';
 import { RulesService } from './rules.service';
 import { InteractionLog } from './interaction-log';
@@ -27,7 +28,7 @@ export function assistantModelFor(env: Env): AssistantModel {
 @Module({
   imports: [SpacesModule, AssetsModule, PositionModule, LedgerModule, GuidanceModule],
   controllers: [AssistantController],
-  providers: [{ provide: AssistantModel, inject: [ENV], useFactory: assistantModelFor }, ExplainService, RulesService, InteractionLog],
+  providers: [{ provide: AssistantModel, inject: [ENV], useFactory: assistantModelFor }, ExplainService, RulesService, DraftsService, InteractionLog],
   exports: [AssistantModel],
 })
 export class AssistantModule {}

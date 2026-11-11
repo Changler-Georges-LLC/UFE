@@ -35,14 +35,20 @@ export class NoAssistantModel extends AssistantModel {
 export class FakeAssistantModel extends AssistantModel {
   readonly name = 'fake-model';
   readonly requests: ModelRequest[] = [];
-  private readonly queue: ModelResult[] = [];
+  private readonly queue: (ModelResult | ((request: ModelRequest) => Record<string, unknown>))[] = [];
 
-  reply(...results: (ModelResult | Record<string, unknown>)[]): void {
-    for (const r of results) this.queue.push('kind' in r && typeof r.kind === 'string' && ['ok', 'refused', 'unavailable'].includes(r.kind) ? (r as ModelResult) : { kind: 'ok', json: r, model: this.name });
+  /** Scripted replies: a result, a JSON body, or a function of the request that returns the body. */
+  reply(...results: (ModelResult | Record<string, unknown> | ((request: ModelRequest) => Record<string, unknown>))[]): void {
+    for (const r of results) {
+      if (typeof r === 'function') this.queue.push(r);
+      else this.queue.push('kind' in r && typeof r.kind === 'string' && ['ok', 'refused', 'unavailable'].includes(r.kind) ? (r as ModelResult) : { kind: 'ok', json: r, model: this.name });
+    }
   }
 
   async complete(request: ModelRequest): Promise<ModelResult> {
     this.requests.push(request);
-    return this.queue.shift() ?? { kind: 'unavailable', reason: 'no_scripted_reply' };
+    const next = this.queue.shift();
+    if (!next) return { kind: 'unavailable', reason: 'no_scripted_reply' };
+    return typeof next === 'function' ? { kind: 'ok', json: next(request), model: this.name } : next;
   }
 }

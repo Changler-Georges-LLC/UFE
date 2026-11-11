@@ -4691,3 +4691,46 @@ export const assistantInteractions = pgTable(
     check('assistant_interactions_request_hash', sql`${t.requestHash} ~ '^[0-9a-f]{64}$'`),
   ],
 );
+
+/**
+ * E32 / US-134 / FR-312, FR-318: something the assistant drafted from a person's own words — today, a
+ * purchase. It is a draft until that person records it through the ordinary form (is_draft turns false
+ * only then, linked to what they recorded) or throws it away. A draft is never in the books, so no total
+ * can count it (AC-32.1), and nothing applies it on its own, at any confidence.
+ */
+export const assistantDrafts = pgTable(
+  'assistant_drafts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    interactionId: uuid('interaction_id')
+      .notNull()
+      .references(() => assistantInteractions.id),
+    kind: text('kind').$type<'spend'>().notNull(),
+    /** What the person wrote, as they wrote it. */
+    sourceText: text('source_text').notNull(),
+    proposal: jsonb('proposal').$type<{ payee: string | null; spentOn: string; amountMinor: string; amountText: string; paymentAccountId: string; categoryAccountId: string }>().notNull(),
+    /** How sure the assistant said it was — shown, and never a reason to skip the person's confirmation. */
+    confidence: text('confidence').$type<'high' | 'low'>().notNull(),
+    isDraft: boolean('is_draft').notNull().default(true),
+    status: text('status').$type<'pending' | 'converted' | 'discarded'>().notNull().default('pending'),
+    /** The purchase the person recorded from it, once they did. */
+    spendId: uuid('spend_id').references(() => spends.id),
+    decidedAt: timestamptz('decided_at'),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('assistant_drafts_space_idx').on(t.spaceId, t.status, t.createdAt),
+    check('assistant_drafts_kind_known', sql`${t.kind} in ('spend')`),
+    check('assistant_drafts_status_known', sql`${t.status} in ('pending', 'converted', 'discarded')`),
+    check('assistant_drafts_confidence_known', sql`${t.confidence} in ('high', 'low')`),
+    // FR-312: a draft stops being one only when the person turns it into a record of their own.
+    check('assistant_drafts_converted', sql`(${t.status} = 'converted') = (not ${t.isDraft}) and (${t.status} = 'converted') = (${t.spendId} is not null)`),
+    check('assistant_drafts_decided', sql`(${t.status} = 'pending') = (${t.decidedAt} is null)`),
+  ],
+);

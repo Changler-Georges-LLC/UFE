@@ -114,7 +114,9 @@ export function InviteForm({
       {role === 'professional' && (
         <div className="field">
           <label htmlFor={seatId}>{m.seat.days}</label>
-          <input id={seatId} inputMode="numeric" required value={seatDays} onChange={(e) => setSeatDays(e.target.value)} />
+          <div className="input-row">
+            <input id={seatId} inputMode="numeric" required value={seatDays} onChange={(e) => setSeatDays(e.target.value)} />
+          </div>
           <span className="hint-text">{m.seat.daysHelp}</span>
         </div>
       )}

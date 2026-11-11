@@ -36,7 +36,9 @@ export function ExtendSeat({ spaceId, userId, m }: { spaceId: string; userId: st
       {error && <span className="hint-text budget-over">{error}</span>}
       <div className="field">
         <label htmlFor={`${id}-days`}>{m.seat.days}</label>
-        <input id={`${id}-days`} inputMode="numeric" required value={days} onChange={(e) => setDays(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-days`} inputMode="numeric" required value={days} onChange={(e) => setDays(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
         {busy ? m.seat.extending : m.seat.extendSubmit}
