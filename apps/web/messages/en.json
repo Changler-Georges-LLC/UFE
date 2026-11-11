@@ -5263,6 +5263,37 @@
         "declined": "The assistant didn't answer this time. Ask the institution directly:",
         "default": "The assistant isn't available right now. Ask the institution directly:"
       }
+    },
+    "drafts": {
+      "title": "Write it the way you'd say it",
+      "help": "For example: \"yesterday I paid 1,850 for electricity from the bank\". The assistant prepares a draft; you check it and record it. It records nothing.",
+      "text": "What you paid",
+      "placeholder": "Yesterday I paid 1,850 for electricity from the bank",
+      "submit": "Prepare a draft",
+      "cardTitle": "Assistant's draft",
+      "notRecorded": "Not recorded",
+      "youWrote": "You wrote: \"{text}\"",
+      "lowConfidence": "The assistant isn't sure about something here. Check it carefully before recording it.",
+      "payee": "Paid to",
+      "date": "Date",
+      "amount": "Amount",
+      "payer": "Paid from",
+      "category": "What it was for",
+      "record": "Record this purchase",
+      "discard": "Throw away",
+      "recorded": "Done: you recorded the purchase.",
+      "discarded": "Draft thrown away; nothing was recorded.",
+      "amountInvalid": "Enter a valid amount.",
+      "recordFailed": "We couldn't record the purchase. Check the details and try again.",
+      "reasons": {
+        "amount_not_typed": "We couldn't find an amount in what you wrote. Say how much you paid.",
+        "date_not_typed": "The date wasn't clear. Write the day, or say \"today\" or \"yesterday\".",
+        "unknown_account": "We couldn't match it to your accounts. Try again with more detail.",
+        "not_understood": "That doesn't look like a purchase. Say what you paid and how much.",
+        "malformed": "The assistant didn't prepare a valid draft. Try again.",
+        "declined": "The assistant didn't answer this time.",
+        "default": "The assistant isn't available right now. You can record the purchase as usual."
+      }
     }
   }
 }

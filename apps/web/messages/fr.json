@@ -5263,6 +5263,37 @@
         "declined": "L’assistant n’a pas répondu cette fois. Posez la question directement à l’institution :",
         "default": "L’assistant n’est pas disponible pour le moment. Posez la question directement à l’institution :"
       }
+    },
+    "drafts": {
+      "title": "Écrivez-le comme vous le diriez",
+      "help": "Par exemple : « hier j’ai payé 1 850 d’électricité depuis la banque ». L’assistant prépare un brouillon ; vous le vérifiez et l’enregistrez. Il n’enregistre rien.",
+      "text": "Ce que vous avez payé",
+      "placeholder": "Hier j’ai payé 1 850 d’électricité depuis la banque",
+      "submit": "Préparer un brouillon",
+      "cardTitle": "Brouillon de l’assistant",
+      "notRecorded": "Non enregistré",
+      "youWrote": "Vous avez écrit : « {text} »",
+      "lowConfidence": "L’assistant n’est pas sûr de quelque chose ici. Vérifiez bien avant d’enregistrer.",
+      "payee": "Payé à",
+      "date": "Date",
+      "amount": "Montant",
+      "payer": "Payé depuis",
+      "category": "Pour quoi",
+      "record": "Enregistrer cette dépense",
+      "discard": "Jeter",
+      "recorded": "C’est fait : vous avez enregistré la dépense.",
+      "discarded": "Brouillon jeté ; rien n’a été enregistré.",
+      "amountInvalid": "Saisissez un montant valide.",
+      "recordFailed": "Nous n’avons pas pu enregistrer la dépense. Vérifiez les données et réessayez.",
+      "reasons": {
+        "amount_not_typed": "Nous n’avons pas trouvé de montant dans ce que vous avez écrit. Indiquez combien vous avez payé.",
+        "date_not_typed": "La date n’était pas claire. Écrivez le jour, ou dites « aujourd’hui » ou « hier ».",
+        "unknown_account": "Nous n’avons pas pu le rattacher à vos comptes. Réessayez avec plus de détails.",
+        "not_understood": "Cela ne ressemble pas à une dépense. Indiquez ce que vous avez payé et combien.",
+        "malformed": "L’assistant n’a pas préparé de brouillon valide. Réessayez.",
+        "declined": "L’assistant n’a pas répondu cette fois.",
+        "default": "L’assistant n’est pas disponible pour le moment. Vous pouvez enregistrer la dépense comme d’habitude."
+      }
     }
   }
 }

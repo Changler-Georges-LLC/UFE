@@ -95,7 +95,9 @@ export function RaiseForm({ spaceId, months, accounts, entry, m }: { spaceId: st
       )}
       <div className="field">
         <label htmlFor={`${id}-note`}>{m.raise.note}</label>
-        <textarea id={`${id}-note`} required maxLength={1000} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="input-row">
+          <textarea id={`${id}-note`} required maxLength={1000} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? m.raise.busy : m.raise.submit}
@@ -143,7 +145,9 @@ export function ItemActions({
         <form className="stack" onSubmit={(e) => (e.preventDefault(), run(`/v1/spaces/${spaceId}/review-items/${itemId}/comments`, { body: comment }, () => setComment('')))}>
           <div className="field">
             <label htmlFor={`${id}-c`}>{m.item.comment}</label>
-            <input id={`${id}-c`} required maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} />
+            <div className="input-row">
+              <input id={`${id}-c`} required maxLength={2000} value={comment} onChange={(e) => setComment(e.target.value)} />
+            </div>
           </div>
           <button type="submit" className="btn btn-ghost btn-small" disabled={busy}>
             {m.item.commentSubmit}
@@ -154,7 +158,9 @@ export function ItemActions({
         <form className="stack" onSubmit={(e) => (e.preventDefault(), run(`/v1/spaces/${spaceId}/review-items/${itemId}/answer`, { answer, ...(attachment ? { attachmentId: attachment } : {}) }, () => setAnswer('')))}>
           <div className="field">
             <label htmlFor={`${id}-a`}>{m.item.answer}</label>
-            <input id={`${id}-a`} required maxLength={1000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+            <div className="input-row">
+              <input id={`${id}-a`} required maxLength={1000} value={answer} onChange={(e) => setAnswer(e.target.value)} />
+            </div>
           </div>
           {kind === 'document_request' && documents.length > 0 && (
             <div className="field">
@@ -225,7 +231,9 @@ export function PrepareClose({ spaceId, months, m }: { spaceId: string; months: 
       </div>
       <div className="field">
         <label htmlFor={`${id}-note`}>{m.prepare.note}</label>
-        <textarea id={`${id}-note`} maxLength={1000} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="input-row">
+          <textarea id={`${id}-note`} maxLength={1000} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? m.prepare.busy : m.prepare.submit}

@@ -78,3 +78,33 @@ export function splitRefs(text: string): ({ text: string } | { ref: string })[] 
   if (last < text.length) out.push({ text: text.slice(last) });
   return out;
 }
+
+/** US-134: a purchase the assistant drafted — a draft until the person records it themselves. */
+export interface AssistantDraft {
+  id: string;
+  isDraft: boolean;
+  status: 'pending' | 'converted' | 'discarded';
+  kind: 'spend';
+  sourceText: string;
+  proposal: { payee: string | null; spentOn: string; amountMinor: string; amountText: string; paymentAccountId: string; categoryAccountId: string };
+  confidence: 'high' | 'low';
+  spendId: string | null;
+  createdAt: string;
+}
+
+export interface DraftResult {
+  outcome: 'drafted' | 'withheld' | 'refused' | 'unavailable';
+  reason: string | null;
+  draft: AssistantDraft | null;
+}
+
+/** The purchase the person records from a draft — through the ordinary purchase route, as themselves. */
+export function spendFromDraft(input: { payee: string; spentOn: string; amountMinor: string; paymentAccountId: string; categoryAccountId: string }) {
+  return {
+    ...(input.payee.trim() ? { payee: input.payee.trim() } : {}),
+    spentOn: input.spentOn,
+    paymentAccountId: input.paymentAccountId,
+    totalMinor: input.amountMinor,
+    lines: [{ categoryAccountId: input.categoryAccountId, amountMinor: input.amountMinor }],
+  };
+}

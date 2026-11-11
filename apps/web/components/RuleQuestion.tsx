@@ -45,7 +45,9 @@ export function RuleQuestion({ spaceId, locale, m }: { spaceId: string; locale: 
         <p className="hint-text">{m.rules.help}</p>
         <div className="field">
           <label htmlFor={`${id}-q`}>{m.rules.question}</label>
-          <textarea id={`${id}-q`} required minLength={3} maxLength={500} rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} />
+          <div className="input-row">
+            <textarea id={`${id}-q`} required minLength={3} maxLength={500} rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} />
+          </div>
         </div>
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? m.ask.busy : m.rules.submit}

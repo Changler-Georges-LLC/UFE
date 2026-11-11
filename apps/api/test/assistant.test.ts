@@ -173,6 +173,12 @@ describe('E32 containment — architectural, not a prompt', () => {
         expect(s).toContain('.insert(assistantInteractions)');
         continue;
       }
+      // US-134: its drafts are its own table too — inserted, and marked converted or discarded; nothing else.
+      if (f === 'drafts.service.ts') {
+        expect(s.match(/\.(insert|update)\((\w+)\)/g)!.every((m) => m.endsWith('(assistantDrafts)'))).toBe(true);
+        expect(s).not.toMatch(/\.delete\(|\binsert into\b|\bupdate \w+ set\b/i);
+        continue;
+      }
       expect(s).not.toMatch(/\.(insert|update|delete)\(|\binsert into\b|\bupdate \w+ set\b|\bdelete from\b/i);
     }
     // And it reaches the books only through services that read.
@@ -183,7 +189,15 @@ describe('E32 containment — architectural, not a prompt', () => {
 
   it('AC-32.4: no route asks the model to compute a figure — the only routes explain what the product computed', () => {
     const routes = files.flatMap((f) => [...source(f).matchAll(/@(Get|Post|Put|Patch|Delete)\('([^']*)'\)/g)].map((m) => `${m[1]} ${m[2]}`));
-    expect(routes.sort()).toEqual(['Get assistant', 'Post spaces/:id/assistant/explanations', 'Post spaces/:id/assistant/rule-answers']);
+    expect(routes.sort()).toEqual([
+      'Get assistant',
+      'Get spaces/:id/assistant/drafts',
+      'Post spaces/:id/assistant/drafts',
+      'Post spaces/:id/assistant/drafts/:draftId/converted',
+      'Post spaces/:id/assistant/drafts/:draftId/discard',
+      'Post spaces/:id/assistant/explanations',
+      'Post spaces/:id/assistant/rule-answers',
+    ]);
     // The model is handed no tools: nothing it returns can act.
     expect(source('claude.model.ts')).not.toMatch(/tools\s*:/);
   });
