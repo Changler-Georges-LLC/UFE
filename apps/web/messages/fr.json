@@ -5242,6 +5242,27 @@
     "errors": {
       "generic": "Nous n’avons pas pu demander l’explication. Réessayez."
     },
-    "explainLink": "Expliquer ce chiffre"
+    "explainLink": "Expliquer ce chiffre",
+    "rules": {
+      "title": "Posez une question sur une règle",
+      "help": "Impôts, justificatifs fiscaux, Sécurité sociale, réclamations ou crédit. Il ne répond qu’à partir de guides vérifiés par une personne nommée, et vous les montre ; sans guide, il le dit et vous envoie vers l’institution qui décide.",
+      "question": "Votre question",
+      "submit": "Demander",
+      "byAssistant": "Écrit par l’assistant à partir des guides vérifiés ci-dessous",
+      "sourcesTitle": "Guides sur lesquels il s’appuie",
+      "reviewed": "Vérifié par {name} le {date}",
+      "notAdvice": "Ceci décrit ce que disent les guides ; ce n’est pas un conseil. Ce qu’une institution décide lui revient.",
+      "askThem": "Où demander",
+      "refusals": {
+        "no_source": "Nous n’avons pas encore de guide vérifié sur ce sujet ; nous n’allons donc pas deviner. Posez la question directement à l’institution :",
+        "not_in_sources": "Les guides vérifiés dont nous disposons n’y répondent pas ; nous n’allons donc pas deviner. Posez la question directement à l’institution :",
+        "uncited": "L’assistant n’a pas dit sur quel guide il s’appuyait ; sa réponse n’est donc pas affichée. Posez la question directement à l’institution :",
+        "unknown_citation": "L’assistant a cité un guide qui n’existe pas ; sa réponse n’est donc pas affichée. Posez la question directement à l’institution :",
+        "ungrounded_number": "L’assistant a utilisé une donnée absente des guides ; sa réponse n’est donc pas affichée. Posez la question directement à l’institution :",
+        "recommendation": "L’assistant a tenté de donner un conseil, ce qui n’est pas son rôle. Posez la question directement à l’institution :",
+        "declined": "L’assistant n’a pas répondu cette fois. Posez la question directement à l’institution :",
+        "default": "L’assistant n’est pas disponible pour le moment. Posez la question directement à l’institution :"
+      }
+    }
   }
 }

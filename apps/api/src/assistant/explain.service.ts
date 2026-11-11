@@ -1,11 +1,12 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { ASSISTANT_CANNOT, ASSISTANT_SEES, type AssistantOutcome, type ExplainableFigure, FORBIDDEN_RECOMMENDATION_TERMS, formatMoney, type Locale } from '@ufe/shared';
+import { type AssistantOutcome, type ExplainableFigure, FORBIDDEN_RECOMMENDATION_TERMS, formatMoney, type Locale } from '@ufe/shared';
 import { NetWorthService } from '../assets/net-worth.service';
 import { assistantMay } from '../authz/permissions';
 import { AppError } from '../common/errors';
 import { DrillDownService } from '../ledger/drilldown.service';
 import { PositionService } from '../position/position.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { type Disclosure, disclosureOf } from './disclosure';
 import { badCitations, ungroundedNumbers } from './grounding';
 import { InteractionLog } from './interaction-log';
 import { AssistantModel } from './model';
@@ -22,15 +23,6 @@ export interface Evidence {
   /** Already formatted in the reader's language — the only way a number reaches the model. */
   value: string;
   date: string | null;
-}
-
-export interface Disclosure {
-  /** FR-316: always true — the person is told they are reading an assistant. */
-  isAssistant: true;
-  available: boolean;
-  model: string | null;
-  sees: readonly string[];
-  cannot: readonly string[];
 }
 
 export interface ExplainView {
@@ -90,7 +82,7 @@ export class ExplainService {
   ) {}
 
   disclosure(): Disclosure {
-    return { isAssistant: true, available: this.model.name !== null, model: this.model.name, sees: ASSISTANT_SEES, cannot: ASSISTANT_CANNOT };
+    return disclosureOf(this.model);
   }
 
   async explain(userId: string, spaceId: string, input: { figure: ExplainableFigure; accountId?: string; locale: Locale }): Promise<ExplainView> {

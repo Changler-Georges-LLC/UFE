@@ -2,6 +2,7 @@ import { EXPLAINABLE_FIGURES, type ExplainableFigure } from '@ufe/shared';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ExplainFigure } from '@/components/ExplainFigure';
+import { RuleQuestion } from '@/components/RuleQuestion';
 import type { Disclosure } from '@/lib/assistant';
 import { MESSAGES } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
@@ -53,6 +54,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
         {d && !d.available && <p className="notice notice-info">{t.about.unavailable}</p>}
       </section>
       {d && <ExplainFigure spaceId={spaceId} accounts={options} initial={initial} locale={locale} names={m.accountNames as unknown as Record<string, string>} m={t} />}
+      {d && <RuleQuestion spaceId={spaceId} locale={locale} m={t} />}
     </div>
   );
 }

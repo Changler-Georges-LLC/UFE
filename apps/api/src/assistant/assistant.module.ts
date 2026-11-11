@@ -1,12 +1,14 @@
 import { Module } from '@nestjs/common';
 import { AssetsModule } from '../assets/assets.module';
 import { ENV, Env } from '../config/env';
+import { GuidanceModule } from '../guidance/guidance.module';
 import { LedgerModule } from '../ledger/ledger.module';
 import { PositionModule } from '../position/position.module';
 import { SpacesModule } from '../spaces/spaces.module';
 import { AssistantController } from './assistant.controller';
 import { ClaudeAssistantModel } from './claude.model';
 import { ExplainService } from './explain.service';
+import { RulesService } from './rules.service';
 import { InteractionLog } from './interaction-log';
 import { AssistantModel, FakeAssistantModel, NoAssistantModel } from './model';
 
@@ -23,9 +25,9 @@ export function assistantModelFor(env: Env): AssistantModel {
  * lines — and writes nothing but its own interaction log (FR-314, FR-317).
  */
 @Module({
-  imports: [SpacesModule, AssetsModule, PositionModule, LedgerModule],
+  imports: [SpacesModule, AssetsModule, PositionModule, LedgerModule, GuidanceModule],
   controllers: [AssistantController],
-  providers: [{ provide: AssistantModel, inject: [ENV], useFactory: assistantModelFor }, ExplainService, InteractionLog],
+  providers: [{ provide: AssistantModel, inject: [ENV], useFactory: assistantModelFor }, ExplainService, RulesService, InteractionLog],
   exports: [AssistantModel],
 })
 export class AssistantModule {}

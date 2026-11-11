@@ -33,3 +33,26 @@ export function formatMoney(minor: string, currency: string, locale: Locale): st
     decimalString as unknown as number,
   );
 }
+
+/** US-133: what a rule question is about — the guidance categories, or none of them. */
+export const RULE_TOPICS = ['registration', 'invoicing', 'contributions', 'complaints', 'common_errors', 'credit', 'other'] as const;
+export type RuleTopic = (typeof RULE_TOPICS)[number];
+
+/**
+ * FR-313 / AC-32.2: where a person is sent when the assistant has no reviewed source to cite — the
+ * institution that actually decides, at its own address. Never a guess in its place.
+ */
+export const OFFICIAL_CHANNELS: Record<RuleTopic, { name: string; url: string }[]> = {
+  registration: [{ name: 'Dirección General de Impuestos Internos (DGII)', url: 'https://dgii.gov.do' }],
+  invoicing: [{ name: 'Dirección General de Impuestos Internos (DGII)', url: 'https://dgii.gov.do' }],
+  contributions: [{ name: 'Tesorería de la Seguridad Social (TSS)', url: 'https://www.tss.gob.do' }],
+  complaints: [{ name: 'Pro Consumidor', url: 'https://proconsumidor.gob.do' }],
+  common_errors: [{ name: 'Dirección General de Impuestos Internos (DGII)', url: 'https://dgii.gov.do' }],
+  credit: [{ name: 'Superintendencia de Bancos de la República Dominicana', url: 'https://sb.gob.do' }],
+  other: [
+    { name: 'Dirección General de Impuestos Internos (DGII)', url: 'https://dgii.gov.do' },
+    { name: 'Tesorería de la Seguridad Social (TSS)', url: 'https://www.tss.gob.do' },
+    { name: 'Pro Consumidor', url: 'https://proconsumidor.gob.do' },
+    { name: 'Superintendencia de Bancos de la República Dominicana', url: 'https://sb.gob.do' },
+  ],
+};
