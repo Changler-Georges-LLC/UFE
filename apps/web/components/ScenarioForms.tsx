@@ -38,7 +38,9 @@ export function SaveScenario({ spaceId, months, exclude, scale, m }: { spaceId: 
       <div role="status">{message && <div className={`notice ${message.ok ? 'notice-ok' : 'notice-error'}`}>{message.text}</div>}</div>
       <div className="field">
         <label htmlFor={`${id}-name`}>{m.name}</label>
-        <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? m.busy : m.save}
@@ -70,7 +72,9 @@ export function NewVersion({ spaceId, scenarioId, m }: { spaceId: string; scenar
       {error && <span className="hint-text budget-over">{error}</span>}
       <div className="field">
         <label htmlFor={`${id}-note`}>{m.note}</label>
-        <input id={`${id}-note`} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-note`} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-ghost btn-small" disabled={busy}>
         {busy ? m.busy : m.newVersion}

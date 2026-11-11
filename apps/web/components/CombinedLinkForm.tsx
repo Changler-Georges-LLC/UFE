@@ -61,7 +61,9 @@ export function CombinedLinkForm({ household, business, m }: { household: Option
       {select('b', m.link.business, b, setB, business)}
       <div className="field">
         <label htmlFor={`${id}-d`}>{m.link.description}</label>
-        <input id={`${id}-d`} required maxLength={120} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-d`} required maxLength={120} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy || !h || !b}>
         {busy ? m.link.busy : m.link.submit}

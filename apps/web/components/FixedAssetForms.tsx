@@ -86,19 +86,27 @@ export function NewAssetForm({ spaceId, funding, currency, locale, today, m, nam
       )}
       <div className="field">
         <label htmlFor={`${id}-name`}>{m.form.name}</label>
-        <input id={`${id}-name`} required maxLength={120} value={form.name} onChange={set('name')} />
+        <div className="input-row">
+          <input id={`${id}-name`} required maxLength={120} value={form.name} onChange={set('name')} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-location`}>{m.form.location}</label>
-        <input id={`${id}-location`} maxLength={120} value={form.location} onChange={set('location')} />
+        <div className="input-row">
+          <input id={`${id}-location`} maxLength={120} value={form.location} onChange={set('location')} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.form.acquiredOn}</label>
-        <input id={`${id}-date`} type="date" required max={today} value={form.acquiredOn} onChange={set('acquiredOn')} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required max={today} value={form.acquiredOn} onChange={set('acquiredOn')} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-cost`}>{m.form.cost}</label>
-        <input id={`${id}-cost`} inputMode="decimal" required value={form.cost} onChange={set('cost')} />
+        <div className="input-row">
+          <input id={`${id}-cost`} inputMode="decimal" required value={form.cost} onChange={set('cost')} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-funding`}>{m.form.funding}</label>
@@ -127,11 +135,15 @@ export function NewAssetForm({ spaceId, funding, currency, locale, today, m, nam
       </div>
       <div className="field">
         <label htmlFor={`${id}-life`}>{m.form.life}</label>
-        <input id={`${id}-life`} type="number" min={1} max={1200} required value={form.life} onChange={set('life')} />
+        <div className="input-row">
+          <input id={`${id}-life`} type="number" min={1} max={1200} required value={form.life} onChange={set('life')} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-residual`}>{m.form.residual}</label>
-        <input id={`${id}-residual`} inputMode="decimal" value={form.residual} onChange={set('residual')} />
+        <div className="input-row">
+          <input id={`${id}-residual`} inputMode="decimal" value={form.residual} onChange={set('residual')} />
+        </div>
         <span className="hint-text">{m.form.residualHelp}</span>
       </div>
       <button type="submit" className="btn btn-primary btn-block" disabled={busy || !form.fundingAccountId}>
@@ -169,7 +181,9 @@ export function RunDepreciation({ spaceId, latest, currency, locale, m }: { spac
       <div role="status">{message && <div className={`notice ${message.ok ? 'notice-ok' : 'notice-error'}`}>{message.text}</div>}</div>
       <div className="field">
         <label htmlFor={`${id}-through`}>{m.run.through}</label>
-        <input id={`${id}-through`} type="month" required max={latest} value={through} onChange={(e) => setThrough(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-through`} type="month" required max={latest} value={through} onChange={(e) => setThrough(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? m.run.busy : m.run.submit}
@@ -226,15 +240,21 @@ export function PolicyChangeForm({ spaceId, asset, currency, locale, m }: { spac
       </div>
       <div className="field">
         <label htmlFor={`${id}-life`}>{m.form.life}</label>
-        <input id={`${id}-life`} type="number" min={1} max={1200} required value={life} onChange={(e) => setLife(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-life`} type="number" min={1} max={1200} required value={life} onChange={(e) => setLife(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-residual`}>{m.form.residual}</label>
-        <input id={`${id}-residual`} inputMode="decimal" value={residual} onChange={(e) => setResidual(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-residual`} inputMode="decimal" value={residual} onChange={(e) => setResidual(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-reason`}>{m.change.reason}</label>
-        <input id={`${id}-reason`} required minLength={5} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-reason`} required minLength={5} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? m.change.busy : m.change.submit}
@@ -281,15 +301,21 @@ export function ImpairmentForm({ spaceId, asset, currency, locale, today, m }: {
       )}
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.impair.date}</label>
-        <input id={`${id}-date`} type="date" required min={asset.acquiredOn} max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required min={asset.acquiredOn} max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-amount`}>{m.impair.amount}</label>
-        <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-basis`}>{m.impair.basis}</label>
-        <textarea id={`${id}-basis`} required minLength={10} maxLength={1000} rows={3} value={basis} onChange={(e) => setBasis(e.target.value)} />
+        <div className="input-row">
+          <textarea id={`${id}-basis`} required minLength={10} maxLength={1000} rows={3} value={basis} onChange={(e) => setBasis(e.target.value)} />
+        </div>
         <span className="hint-text">{m.impair.basisHelp}</span>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -334,11 +360,15 @@ export function DisposalForm({ spaceId, asset, money, currency, locale, today, m
       )}
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.dispose.date}</label>
-        <input id={`${id}-date`} type="date" required min={asset.acquiredOn} max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required min={asset.acquiredOn} max={today} value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-proceeds`}>{m.dispose.proceeds}</label>
-        <input id={`${id}-proceeds`} inputMode="decimal" value={proceeds} onChange={(e) => setProceeds(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-proceeds`} inputMode="decimal" value={proceeds} onChange={(e) => setProceeds(e.target.value)} />
+        </div>
         <span className="hint-text">{m.dispose.proceedsHelp}</span>
       </div>
       <div className="field">

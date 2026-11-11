@@ -66,7 +66,9 @@ export function NewValueForm({ spaceId, m }: { spaceId: string; m: M }) {
       </div>
       <div className="field">
         <label htmlFor={`${id}-name`}>{m.add.name}</label>
-        <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? m.add.busy : m.add.submit}
@@ -148,11 +150,15 @@ export function ValueBudgetForm({
       <Message message={message} />
       <div className="field">
         <label htmlFor={`${id}-expense`}>{m.budget.expense}</label>
-        <input id={`${id}-expense`} inputMode="decimal" value={expense} onChange={(e) => setExpense(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-expense`} inputMode="decimal" value={expense} onChange={(e) => setExpense(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-income`}>{m.budget.income}</label>
-        <input id={`${id}-income`} inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-income`} inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
         {busy ? m.budget.busy : m.budget.submit}
@@ -249,15 +255,21 @@ export function CommitmentForm({
       <Message message={message} />
       <div className="field">
         <label htmlFor={`${id}-description`}>{m.commitments.form.description}</label>
-        <input id={`${id}-description`} required maxLength={160} value={description} onChange={(e) => setDescription(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-description`} required maxLength={160} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-amount`}>{m.commitments.form.amount}</label>
-        <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-amount`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.commitments.form.expectedOn}</label>
-        <input id={`${id}-date`} type="date" required value={expectedOn} onChange={(e) => setExpectedOn(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required value={expectedOn} onChange={(e) => setExpectedOn(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-supplier`}>{m.commitments.form.supplier}</label>
@@ -335,7 +347,9 @@ export function CloseCommitment({ spaceId, commitment, bills, m }: { spaceId: st
       )}
       <div className="field">
         <label htmlFor={`${id}-note`}>{m.commitments.note}</label>
-        <input id={`${id}-note`} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-note`} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
         {busy ? m.commitments.busy : m.commitments.closeSubmit}

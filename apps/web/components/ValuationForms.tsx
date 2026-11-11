@@ -88,12 +88,16 @@ export function MethodForm({ spaceId, classes, currency, locale, m }: { spaceId:
       )}
       <div className="field">
         <label htmlFor={`${id}-reviewer`}>{m.form.reviewer}</label>
-        <input id={`${id}-reviewer`} required minLength={3} maxLength={120} value={reviewerName} onChange={(e) => setReviewerName(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-reviewer`} required minLength={3} maxLength={120} value={reviewerName} onChange={(e) => setReviewerName(e.target.value)} />
+        </div>
         <span className="hint-text">{m.form.reviewerHelp}</span>
       </div>
       <div className="field">
         <label htmlFor={`${id}-reason`}>{m.form.reason}</label>
-        <input id={`${id}-reason`} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-reason`} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy || reviewerName.trim().length < 3}>
         {busy ? m.form.busy : m.form.submit}
@@ -124,7 +128,9 @@ export function ClassForm({ spaceId, m }: { spaceId: string; m: M }) {
       <Message message={message} />
       <div className="field">
         <label htmlFor={`${id}-name`}>{m.classForm.name}</label>
-        <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-ghost btn-small" disabled={busy}>
         {busy ? m.classForm.busy : m.classForm.submit}

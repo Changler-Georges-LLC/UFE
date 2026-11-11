@@ -48,7 +48,9 @@ export function NewLocationForm({ spaceId, m }: { spaceId: string; m: M }) {
       <Message message={message} />
       <div className="field">
         <label htmlFor={`${id}-name`}>{m.newLocation.name}</label>
-        <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-name`} required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy}>
         {busy ? m.newLocation.busy : m.newLocation.submit}
@@ -132,11 +134,15 @@ export function TransferForm({ spaceId, places, items, today, m }: { spaceId: st
       {select('to', to, setTo, places, m.transfer.to)}
       <div className="field">
         <label htmlFor={`${id}-q`}>{m.transfer.quantity}</label>
-        <input id={`${id}-q`} inputMode="decimal" required value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-q`} inputMode="decimal" required value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+        </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-date`}>{m.transfer.date}</label>
-        <input id={`${id}-date`} type="date" required max={today} value={sentOn} onChange={(e) => setSentOn(e.target.value)} />
+        <div className="input-row">
+          <input id={`${id}-date`} type="date" required max={today} value={sentOn} onChange={(e) => setSentOn(e.target.value)} />
+        </div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy || from === to || !itemId}>
         {busy ? m.transfer.busy : m.transfer.submit}
@@ -216,7 +222,9 @@ export function CountForm({ spaceId, places, items, m }: { spaceId: string; plac
       {items.map((i) => (
         <div key={i.id} className="field">
           <label htmlFor={`${id}-${i.id}`}>{format(m.count.counted, { item: i.name, unit: i.unit })}</label>
-          <input id={`${id}-${i.id}`} inputMode="decimal" value={counted[i.id] ?? ''} onChange={(e) => setCounted({ ...counted, [i.id]: e.target.value })} />
+          <div className="input-row">
+            <input id={`${id}-${i.id}`} inputMode="decimal" value={counted[i.id] ?? ''} onChange={(e) => setCounted({ ...counted, [i.id]: e.target.value })} />
+          </div>
         </div>
       ))}
       <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -243,10 +251,12 @@ export function ResolveLine({ spaceId, countId, itemId, m }: { spaceId: string; 
   return (
     <span className="stack">
       {error && <span className="hint-text budget-over">{error}</span>}
-      <span className="field">
+      <div className="field">
         <label htmlFor={`${id}-reason`}>{m.reason}</label>
-        <input id={`${id}-reason`} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
-      </span>
+        <div className="input-row">
+          <input id={`${id}-reason`} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
+      </div>
       <span className="confirm-actions">
         <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => act('adjust')}>
           {m.adjust}

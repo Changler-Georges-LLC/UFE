@@ -113,7 +113,7 @@ export default async function ConsolidatedPage({ searchParams }: { searchParams:
                   </li>
                 ))}
               </ul>
-              <form className="confirm-actions" action="/consolidado">
+              <form className="confirm-actions date-range" action="/consolidado">
                 <input type="hidden" name="g" value={group.id} />
                 <label className="hint-text">
                   {t.from} <input type="date" name="desde" defaultValue={from} />
