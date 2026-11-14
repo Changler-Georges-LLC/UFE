@@ -41,7 +41,6 @@ async function signedIn(email: string): Promise<string> {
 
 type Acc = { id: string; templateKey: string | null; balanceMinor: string };
 
-type Row = { id: string; templateKey: string | null; group: string; openingMinor: string; movementMinor: string; closingMinor: string };
 
 async function space(kind: 'business' | 'personal', email = 'dona@example.com') {
   const cookie = await signedIn(email);
@@ -60,24 +59,6 @@ async function space(kind: 'business' | 'personal', email = 'dona@example.com') 
   return { cookie, id, ids, list, post, rollover };
 }
 
-/** A small deterministic generator, so a failing sequence can be replayed from its seed. */
-function prng(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 2 ** 32;
-  };
-}
-
-function sameAtBoundary(october: { accounts: Row[] }, november: { accounts: Row[] }) {
-  const closing = new Map(october.accounts.map((a) => [a.id, a.closingMinor]));
-  const opening = new Map(november.accounts.map((a) => [a.id, a.openingMinor]));
-  // Every account that closed October with something opens November with exactly that, and the other way round.
-  for (const [id, c] of closing) expect({ id, opening: opening.get(id) ?? '0' }).toEqual({ id, opening: c });
-  for (const [id, o] of opening) expect({ id, closing: closing.get(id) ?? '0' }).toEqual({ id, closing: o });
-}
-
-type Blocker = { kind: string; accountId?: string; templateKey?: string | null; control?: string };
 
 async function october() {
   const b = await space('business');

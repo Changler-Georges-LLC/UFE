@@ -1,11 +1,9 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
-import { memberships } from '../src/db/schema';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
-const DAY = 86_400_000;
 
 let t: TestApp;
 
@@ -26,11 +24,6 @@ function request(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload
     ...(payload === undefined ? {} : { payload: payload as object }),
     headers: { ...(cookie ? { cookie: `${SESSION_COOKIE}=${cookie}` } : {}), ...(key ? { 'idempotency-key': key } : {}) },
   });
-}
-
-async function signIn(email: string): Promise<string> {
-  const res = await request('POST', '/v1/auth/session', { email, password: PASSWORD });
-  return res.cookies.find((c) => c.name === SESSION_COOKIE)!.value;
 }
 
 async function signedIn(email: string): Promise<string> {

@@ -42,7 +42,6 @@ async function signedIn(email: string): Promise<string> {
 
 type Acc = { id: string; templateKey: string | null; balanceMinor: string };
 
-type Row = { id: string; templateKey: string | null; group: string; openingMinor: string; movementMinor: string; closingMinor: string };
 
 async function space(kind: 'business' | 'personal', email = 'dona@example.com') {
   const cookie = await signedIn(email);

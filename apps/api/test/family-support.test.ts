@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
-import type { Role } from '../src/db/schema';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
@@ -36,14 +35,6 @@ async function signedIn(email: string): Promise<string> {
   await request('POST', '/v1/auth/verify', { token: new URL(job.verifyUrl).searchParams.get('token') });
   const res = await request('POST', '/v1/auth/session', { email, password: PASSWORD });
   return res.cookies.find((c) => c.name === SESSION_COOKIE)!.value;
-}
-
-async function join(ownerCookie: string, spaceId: string, email: string, role: Role, memberCookie: string) {
-  await request('POST', `/v1/spaces/${spaceId}/invitations`, { email, role }, ownerCookie);
-  const job = t.mail.jobs.at(-1);
-  if (job?.kind !== 'space-invitation') throw new Error('no invitation email');
-  const res = await request('POST', '/v1/invitations/accept', { token: new URL(job.acceptUrl).searchParams.get('token') }, memberCookie);
-  if (res.statusCode !== 200) throw new Error(`accept failed: ${res.body}`);
 }
 
 async function setup(email = 'rosa@example.com') {

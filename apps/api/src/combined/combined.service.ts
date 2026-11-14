@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { NetWorthService, NetWorthView } from '../assets/net-worth.service';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
