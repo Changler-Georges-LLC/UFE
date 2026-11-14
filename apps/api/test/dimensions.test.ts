@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { accounts, journalEntries, journalLines } from '../src/db/schema';
+import { journalEntries, journalLines } from '../src/db/schema';
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';

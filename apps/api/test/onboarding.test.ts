@@ -37,7 +37,6 @@ async function signedIn(email: string): Promise<string> {
   return res.cookies.find((c) => c.name === SESSION_COOKIE)!.value;
 }
 
-type Acc = { id: string; templateKey: string | null; balanceMinor: string };
 
 async function signIn(email: string): Promise<string> {
   const res = await request('POST', '/v1/auth/session', { email, password: PASSWORD });

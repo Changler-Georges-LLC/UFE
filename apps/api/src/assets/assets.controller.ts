@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { ASSET_CATEGORIES, VALUATION_BASES } from '../db/schema';
-import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
+import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { AssetRegister, AssetsService, AssetView } from './assets.service';
 import { Requires } from '../commercial/requires';
 

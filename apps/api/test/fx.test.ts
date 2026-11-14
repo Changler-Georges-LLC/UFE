@@ -1,5 +1,5 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { accounts, journalEntries, journalLines } from '../src/db/schema';
+import { journalEntries, journalLines } from '../src/db/schema';
 import { convertMinor, parseRate } from '@ufe/shared';
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -43,7 +43,6 @@ async function signedIn(email: string): Promise<string> {
 
 
 type Acc = { id: string; templateKey: string | null; balanceMinor: string; currency: string; foreignBalanceMinor: string | null };
-type Row = { period: string; policyVersion: number; amountMinor: string; accumulatedMinor: string; netBookValueMinor: string; posted: boolean; entryId: string | null };
 
 async function business(email = 'rosa@example.com') {
   const cookie = await signedIn(email);

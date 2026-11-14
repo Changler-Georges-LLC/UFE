@@ -16,9 +16,6 @@ afterEach(async () => {
   await t.close();
 });
 
-let keys = 0;
-const freshKey = () => `rules-test-${++keys}-0000`;
-
 function request(method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, payload?: unknown, cookie?: string, key?: string) {
   return t.app.inject({
     method,

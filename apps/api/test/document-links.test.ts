@@ -6,7 +6,6 @@ import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
 const TOKEN = 'internal-test-token-0123456789';
-const DAY = 86_400_000;
 
 let t: TestApp;
 
