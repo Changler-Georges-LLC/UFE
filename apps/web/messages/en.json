@@ -2724,7 +2724,9 @@
       "space_name_required": "Enter a name.",
       "onboarding_in_progress": "You already have a setup under way.",
       "generic": "Could not continue. Try again."
-    }
+    },
+    "previewTitle": "Your available money, so far",
+    "previewNote": "It is what you have, minus what is already committed. It changes as you complete the steps."
   },
   "notebook": {
     "link": "Bring in my notebook",
@@ -5295,5 +5297,38 @@
         "default": "The assistant isn't available right now. You can record the purchase as usual."
       }
     }
+  },
+  "shell": {
+    "home": "Home",
+    "space": "Space"
+  },
+  "authSplit": {
+    "exampleLabel": "Available money · This month",
+    "exampleTag": "Example",
+    "exampleCash": "Cash and banks",
+    "exampleCommitments": "This month’s commitments",
+    "private": "Your personal space is yours alone."
+  },
+  "homeBoard": {
+    "quickTitle": "Quick actions",
+    "income": "Record income",
+    "incomeHint": "Salary, sales, other",
+    "transferAction": "Move between accounts",
+    "transferHint": "Doesn’t change your available money",
+    "receipt": "Upload a receipt",
+    "receiptHint": "Photo or PDF",
+    "explain": "Explain a figure",
+    "explainHint": "With the assistant",
+    "recentTitle": "Recent activity",
+    "recentEmpty": "Nothing recorded yet. Record your first expense or income.",
+    "seeAll": "See all",
+    "colDate": "Date",
+    "colWhat": "Description",
+    "colAccount": "Account",
+    "colAmount": "Amount",
+    "transfer": "Transfer between your accounts",
+    "goalsTitle": "Your goals",
+    "seeGoals": "See goals",
+    "goalOf": "{saved} of {target}"
   }
 }
