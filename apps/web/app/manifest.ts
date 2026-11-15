@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // US-069 / FR-139: on the phone, UFE opens where money is captured.
     start_url: '/capturar',
     display: 'standalone',
-    background_color: '#F3F4EF',
-    theme_color: '#0E1A2B',
+    background_color: '#F6F7F4',
+    theme_color: '#0B3D36',
     icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
     shortcuts: [
       { name: 'Registrar un gasto', short_name: 'Gasto', url: '/capturar' },

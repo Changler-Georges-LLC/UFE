@@ -110,7 +110,7 @@ export function TransferForm({
   );
 
   return (
-    <form className="card" onSubmit={onSubmit} noValidate aria-labelledby="transfer-title">
+    <form id="transferir" className="card" onSubmit={onSubmit} noValidate aria-labelledby="transfer-title">
       <h2 id="transfer-title">{t.title}</h2>
       <p>{t.lead}</p>
       <div role="status">{saved && <div className="notice notice-ok">{format(t.saved, { amount: saved })}</div>}</div>

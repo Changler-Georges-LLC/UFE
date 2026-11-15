@@ -30,20 +30,34 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   const o = res.data.onboarding;
   const total = ONBOARDING_STEPS.length;
 
+  // "Claridad": a segmented progress bar — done steps checked, the current one half-filled, labels always visible.
   const steps = (current: number) => (
-    <ol className="onboarding-steps" aria-label={format(t.progress, { n: String(current), total: String(total) })}>
-      {ONBOARDING_STEPS.map((s, i) => (
-        <li key={s} className={`tag ${i + 1 === current ? 'tag-blue' : ''}`} aria-current={i + 1 === current ? 'step' : undefined}>
-          {i + 1}. {t.stepNames[s]}
-        </li>
-      ))}
+    <ol className="progress-steps" aria-label={format(t.progress, { n: String(current), total: String(total) })}>
+      {ONBOARDING_STEPS.map((s, i) => {
+        const state = i + 1 < current ? 'done' : i + 1 === current ? 'current' : 'todo';
+        return (
+          <li key={s} className={`progress-step is-${state}`} aria-current={state === 'current' ? 'step' : undefined}>
+            <span className="progress-step-bar" aria-hidden="true" />
+            <span className="progress-step-name">
+              {state === 'done' && (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m5 12 5 5 9-10" />
+                </svg>
+              )}
+              {t.stepNames[s]}
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
-  const head = (current: number) => (
-    <div className="page-head">
-      <h1>{t.title}</h1>
-      <p className="hint-text">{t.lead}</p>
-      <p className="hint-text">{format(t.progress, { n: String(current), total: String(total) })}</p>
+  const head = (current: number, title: string, lead: string) => (
+    <div className="setup-head">
+      <p className="setup-eyebrow">
+        {t.title} · {format(t.progress, { n: String(current), total: String(total) })}
+      </p>
+      <h1>{title}</h1>
+      <p className="setup-lead">{lead}</p>
       {steps(current)}
     </div>
   );
@@ -54,7 +68,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
   if ((o.status !== 'in_progress' && !finished) || !o.spaceId || !o.step) {
     return (
       <div className="dash">
-        {head(1)}
+        {head(1, t.stepNames.path, t.lead)}
         <section className="card wide-card" aria-labelledby="path-title">
           <h2 id="path-title">{o.status === 'completed' ? t.another : t.stepNames.path}</h2>
           {o.status === 'completed' && <p className="hint-text">{t.completedTitle}</p>}
@@ -151,16 +165,44 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
     );
   }
 
+  // The reason for the steps, live: what the figure is so far, and what never counts in it.
+  const preview = step !== 'done' ? await apiGet<AvailableMoney>(`/v1/spaces/${spaceId}/available-money?horizon=month`) : null;
+
   return (
     <div className="dash">
-      {head(o.stepNumber)}
-      <div className="stack-lg">
-        <section className="card wide-card" aria-labelledby="step-title">
-          <h2 id="step-title">{t.stepNames[step]}</h2>
-          <p className="hint-text">{t.help[step]}</p>
-        </section>
-        {body}
-        {step !== 'done' && <StepNav next={next} back={back} nextLabel={next === 'done' ? t.finish : t.continue} skip={step === 'income'} m={t} />}
+      {head(o.stepNumber, t.stepNames[step], t.help[step])}
+      <div className="setup-layout">
+        <div className="setup-main">
+          {body}
+          {step !== 'done' && <StepNav next={next} back={back} nextLabel={next === 'done' ? t.finish : t.continue} skip={step === 'income'} m={t} />}
+        </div>
+        {preview?.ok && (
+          <aside className="setup-aside" aria-labelledby="preview-title">
+            <div className="setup-preview on-deep">
+              <h2 id="preview-title">{t.previewTitle}</h2>
+              <p className="setup-preview-figure num">{money(preview.data.totalMinor)}</p>
+              <dl className="setup-preview-lines">
+                {preview.data.components.map((c) => (
+                  <div key={c.key}>
+                    <dt>{m.available.components[c.key]}</dt>
+                    <dd className="num">{c.connected ? `${c.sign === -1 && c.amountMinor !== '0' ? '−' : ''}${money(c.amountMinor)}` : m.available.notConnected}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="setup-preview-note">{t.previewNote}</p>
+            </div>
+            <div className="card setup-excluded">
+              <h2>{m.available.excludedTitle}</h2>
+              <ul>
+                {(['savings', 'credit_cards', 'expected_income'] as const).map((k) => (
+                  <li key={k}>
+                    <strong>{m.available.excluded[k]}.</strong> {m.available.excludedHelp[k]}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   );

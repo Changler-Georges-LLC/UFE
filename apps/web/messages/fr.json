@@ -2724,7 +2724,9 @@
       "space_name_required": "Saisissez un nom.",
       "onboarding_in_progress": "Une configuration est déjà en cours.",
       "generic": "Impossible de continuer. Réessayez."
-    }
+    },
+    "previewTitle": "Votre disponible réel, jusqu’ici",
+    "previewNote": "C’est ce que vous avez, moins ce qui est déjà engagé. Il change au fil des étapes."
   },
   "notebook": {
     "link": "Reprendre mon cahier",
@@ -5295,5 +5297,38 @@
         "default": "L’assistant n’est pas disponible pour le moment. Vous pouvez enregistrer la dépense comme d’habitude."
       }
     }
+  },
+  "shell": {
+    "home": "Accueil",
+    "space": "Espace"
+  },
+  "authSplit": {
+    "exampleLabel": "Disponible réel · Ce mois-ci",
+    "exampleTag": "Exemple",
+    "exampleCash": "Espèces et banques",
+    "exampleCommitments": "Engagements du mois",
+    "private": "Votre espace personnel n’est qu’à vous."
+  },
+  "homeBoard": {
+    "quickTitle": "Actions rapides",
+    "income": "Enregistrer un revenu",
+    "incomeHint": "Salaire, ventes, autres",
+    "transferAction": "Virer entre comptes",
+    "transferHint": "Ne change pas votre disponible",
+    "receipt": "Ajouter un reçu",
+    "receiptHint": "Photo ou PDF",
+    "explain": "Expliquer un chiffre",
+    "explainHint": "Avec l’assistant",
+    "recentTitle": "Mouvements récents",
+    "recentEmpty": "Rien n’est encore enregistré. Enregistrez votre première dépense ou recette.",
+    "seeAll": "Tout voir",
+    "colDate": "Date",
+    "colWhat": "Description",
+    "colAccount": "Compte",
+    "colAmount": "Montant",
+    "transfer": "Virement entre vos comptes",
+    "goalsTitle": "Vos objectifs",
+    "seeGoals": "Voir les objectifs",
+    "goalOf": "{saved} sur {target}"
   }
 }

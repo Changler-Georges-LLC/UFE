@@ -2724,7 +2724,9 @@
       "space_name_required": "Escribe un nombre.",
       "onboarding_in_progress": "Ya tienes una configuración en curso.",
       "generic": "No se pudo continuar. Intenta de nuevo."
-    }
+    },
+    "previewTitle": "Tu Disponible real, hasta ahora",
+    "previewNote": "Es lo que tienes, menos lo que ya está comprometido. Cambia mientras completas los pasos."
   },
   "notebook": {
     "link": "Pasar mi cuaderno",
@@ -5295,5 +5297,38 @@
         "default": "El asistente no está disponible ahora mismo. Puedes registrar el gasto como siempre."
       }
     }
+  },
+  "shell": {
+    "home": "Inicio",
+    "space": "Espacio"
+  },
+  "authSplit": {
+    "exampleLabel": "Disponible real · Este mes",
+    "exampleTag": "Ejemplo",
+    "exampleCash": "Efectivo y bancos",
+    "exampleCommitments": "Compromisos del mes",
+    "private": "Tu espacio personal es solo tuyo."
+  },
+  "homeBoard": {
+    "quickTitle": "Acciones rápidas",
+    "income": "Registrar ingreso",
+    "incomeHint": "Salario, ventas, otros",
+    "transferAction": "Mover entre cuentas",
+    "transferHint": "No cambia tu disponible",
+    "receipt": "Subir un recibo",
+    "receiptHint": "Foto o PDF",
+    "explain": "Explícame una cifra",
+    "explainHint": "Con el asistente",
+    "recentTitle": "Movimientos recientes",
+    "recentEmpty": "Todavía no hay movimientos. Registra tu primer gasto o ingreso.",
+    "seeAll": "Ver todos",
+    "colDate": "Fecha",
+    "colWhat": "Descripción",
+    "colAccount": "Cuenta",
+    "colAmount": "Monto",
+    "transfer": "Transferencia entre tus cuentas",
+    "goalsTitle": "Tus metas",
+    "seeGoals": "Ver metas",
+    "goalOf": "{saved} de {target}"
   }
 }
