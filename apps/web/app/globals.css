@@ -3780,3 +3780,152 @@ form[inert] {
 .home-narrow > .card {
   align-content: start;
 }
+
+/* ======================================================================================
+   "Claridad", batch 2: the shared pieces every page is built from.
+   ====================================================================================== */
+
+/* Page heading: one strong title, a calm lead, the way back kept quiet. */
+.page-head {
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.page-head h1 {
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.page-head > .hint-text,
+.page-head > p {
+  font-size: 15px;
+  line-height: 1.55;
+  max-width: 720px;
+}
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  min-height: 32px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.back-link:hover {
+  color: var(--blue);
+}
+
+/* Cards: titles in the body face, so the page heading stays the one display line. */
+.card {
+  border-radius: var(--radius-lg);
+  padding: clamp(20px, 3vw, 28px);
+  gap: 16px;
+}
+.card h2:not(.section-nav-title) {
+  font: 700 18px/1.3 var(--font-body);
+  letter-spacing: 0;
+}
+.card h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.card-head {
+  gap: 12px;
+}
+
+/* Lists of records: dark titles that turn green on hover, roomier rows, quiet dividers. */
+.entries li,
+.accounts li,
+.people li {
+  padding: 14px 0;
+  border-bottom-color: #eef1ec;
+}
+.entries a:not(.btn),
+.accounts a:not(.btn) {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+.entries a:not(.btn):hover,
+.accounts a:not(.btn):hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+.entry-amount {
+  font-size: 15px;
+}
+
+/* An empty list says so plainly, inside a soft box rather than as a stray line. */
+.card > .hint-text:only-of-type:last-child {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--ground);
+  font-size: 14px;
+}
+
+/* Forms in wide cards: fields and the main button stay at a readable width. */
+.wide-card > .field,
+.wide-card > form > .field,
+.wide-card form.stack > .field,
+.wide-card > .btn-block,
+.wide-card > form > .btn-block {
+  max-width: 560px;
+}
+.field label {
+  font-size: 14px;
+}
+.input-row {
+  min-height: 48px;
+  border-radius: 12px;
+}
+.input-row select,
+.input-row textarea {
+  font-size: 15px;
+}
+
+/* Notices: rounded, with a little more air. */
+.notice {
+  border-radius: 14px;
+  padding: 12px 16px;
+  line-height: 1.5;
+}
+
+/* Small buttons keep a comfortable target. */
+.btn-small {
+  min-height: 40px;
+  border-radius: 10px;
+}
+
+/* "Todo UFE": quiet group labels, every destination a clear pill. */
+.card .section-nav-title,
+.section-nav-title {
+  font: 700 12px var(--font-body);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.section-nav .quick-links {
+  gap: 8px;
+}
+.section-nav .quick-links .btn {
+  min-height: 44px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.section-nav .quick-links .btn:hover {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+}
+/* Plain lists and sub-headings inside cards follow the card's spacing, not browser defaults. */
+.card h3 {
+  margin: 4px 0 0;
+}
+.card ul:not([class]),
+.card ol:not([class]) {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  line-height: 1.5;
+}

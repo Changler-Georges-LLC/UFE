@@ -1372,7 +1372,7 @@
     "back": "← Accueil",
     "title": "Objectifs",
     "lead": "Ce que vous voulez mettre de côté, et pour quand. Un objectif peut être mis en pause, atteint ou abandonné, et son historique reste complet.",
-    "empty": "Pas encore d’objectif. Commencez-en un à droite.",
+    "empty": "Pas encore d’objectif. Créez le premier avec le formulaire « Nouvel objectif ».",
     "target": "Objectif",
     "by": "Pour le {date}",
     "monthsLeft": "Encore {count} mois",
@@ -1489,7 +1489,7 @@
     "back": "← Accueil",
     "title": "Biens",
     "lead": "Ce que vous possédez hors de vos comptes — logement, véhicule, équipement — avec des valeurs datées et leur fondement.",
-    "empty": "Aucun bien enregistré. Ajoutez le premier à droite.",
+    "empty": "Aucun bien enregistré. Ajoutez le premier avec le formulaire de cette page.",
     "counts": "{total} biens : {valued} à valeur documentée, {estimated} estimés, {unvalued} sans valeur",
     "countsOne": "1 bien : {valued} à valeur documentée, {estimated} estimés, {unvalued} sans valeur",
     "categories": {
