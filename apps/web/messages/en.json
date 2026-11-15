@@ -1372,7 +1372,7 @@
     "back": "← Home",
     "title": "Goals",
     "lead": "What you want to save and by when. A goal can be paused, achieved or set aside, and its history stays whole.",
-    "empty": "No goals yet. Start one on the right.",
+    "empty": "No goals yet. Create the first one with the “New goal” form.",
     "target": "Target",
     "by": "By {date}",
     "monthsLeft": "{count} months left",
@@ -1489,7 +1489,7 @@
     "back": "← Home",
     "title": "Assets",
     "lead": "What you own outside your accounts — home, vehicle, equipment — with dated values and what they rest on.",
-    "empty": "No assets recorded yet. Add the first one on the right.",
+    "empty": "No assets recorded yet. Add the first one with the form on this page.",
     "counts": "{total} assets: {valued} with a documented value, {estimated} estimated, {unvalued} unvalued",
     "countsOne": "1 asset: {valued} with a documented value, {estimated} estimated, {unvalued} unvalued",
     "categories": {

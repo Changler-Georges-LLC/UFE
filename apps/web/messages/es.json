@@ -1372,7 +1372,7 @@
     "back": "← Inicio",
     "title": "Metas",
     "lead": "Lo que quieres juntar y para cuándo. Una meta puede pausarse, lograrse o dejarse, y su historia queda completa.",
-    "empty": "Todavía no tienes metas. Empieza con una a la derecha.",
+    "empty": "Todavía no tienes metas. Crea la primera con el formulario «Nueva meta».",
     "target": "Meta",
     "by": "Para el {date}",
     "monthsLeft": "Faltan {count} meses",
@@ -1489,7 +1489,7 @@
     "back": "← Inicio",
     "title": "Bienes",
     "lead": "Lo que tienes fuera de tus cuentas — casa, vehículo, equipos — con valores fechados y en qué se basan.",
-    "empty": "Todavía no has registrado bienes. Agrega el primero a la derecha.",
+    "empty": "Todavía no has registrado bienes. Agrega el primero con el formulario de esta página.",
     "counts": "{total} bienes: {valued} con valor documentado, {estimated} estimados, {unvalued} sin valor",
     "countsOne": "1 bien: {valued} con valor documentado, {estimated} estimados, {unvalued} sin valor",
     "categories": {
