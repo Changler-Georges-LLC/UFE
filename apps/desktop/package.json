@@ -1,0 +1,20 @@
+{
+  "name": "@ufe/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The desktop shell: the production web app in a window, and an adapter for what only a desktop can do.",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node scripts/gate.mjs && tsc -p tsconfig.build.json",
+    "start": "pnpm run build && electron .",
+    "dev": "tsc -p tsconfig.build.json && UFE_URL=http://localhost:3000 electron .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "electron": "^45.2.3",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
+  }
+}

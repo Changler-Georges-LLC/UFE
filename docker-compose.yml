@@ -23,6 +23,10 @@ x-app: &app
     WEB_URL: http://localhost:3000
     SMTP_URL: smtp://mailpit:1025
     API_URL: http://api:4000
+    # US-027: the worker's daily coming-due run calls the API with this (local only; set a real one per environment).
+    INTERNAL_TOKEN: local-dev-internal-token-change-me
+    # E32: the assistant answers with Claude when this is set (export it before `docker compose up`); without it, the assistant says it is unavailable.
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
 services:
   postgres:

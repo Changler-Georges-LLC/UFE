@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "dev": "node --watch -r ../../tools/swc-register.cjs src/main.ts",
+    "dev": "node --watch-path=src --watch-path=../../packages/shared/dist -r ../../tools/swc-register.cjs src/main.ts",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
@@ -23,6 +23,8 @@
     "vitest": "^5.0.5"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.6.0",
+    "@fastify/cookie": "^11.1.5",
     "@nestjs/common": "^12.3.2",
     "@nestjs/core": "^12.3.2",
     "@nestjs/platform-fastify": "^12.3.2",

@@ -1,0 +1,181 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { SESSION_COOKIE } from '../src/auth/session.service';
+import { createTestApp, TestApp } from './test-app';
+
+const PASSWORD = 'clave-segura-2026';
+
+let t: TestApp;
+
+beforeEach(async () => {
+  t = await createTestApp();
+});
+afterEach(async () => {
+  await t.close();
+});
+
+let keys = 0;
+const freshKey = () => `sales-test-${++keys}-0000`;
+
+function request(method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, payload?: unknown, cookie?: string, key?: string) {
+  return t.app.inject({
+    method,
+    url,
+    ...(payload === undefined ? {} : { payload: payload as object }),
+    headers: {
+      ...(cookie ? { cookie: `${SESSION_COOKIE}=${cookie}` } : {}),
+      ...(key ? { 'idempotency-key': key } : {}),
+    },
+  });
+}
+
+async function signedIn(email: string): Promise<string> {
+  await request('POST', '/v1/auth/register', { email, password: PASSWORD });
+  const job = [...t.mail.jobs].reverse().find((j) => j.kind === 'verify-email' && j.to === email);
+  if (job?.kind !== 'verify-email') throw new Error('no verification email');
+  await request('POST', '/v1/auth/verify', { token: new URL(job.verifyUrl).searchParams.get('token') });
+  const res = await request('POST', '/v1/auth/session', { email, password: PASSWORD });
+  return res.cookies.find((c) => c.name === SESSION_COOKIE)!.value;
+}
+
+type Acc = { id: string; templateKey: string | null; balanceMinor: string };
+
+async function business() {
+  const cookie = await signedIn('dona@example.com');
+  const space: string = (await request('POST', '/v1/spaces', { kind: 'business', name: 'Colmado Doña Rosa' }, cookie)).json().space.id;
+  const list = async (): Promise<Acc[]> => (await request('GET', `/v1/spaces/${space}/accounts`, undefined, cookie)).json().accounts;
+  const ids = Object.fromEntries((await list()).filter((a) => a.templateKey).map((a) => [a.templateKey, a.id])) as Record<string, string>;
+  const balance = async (key: string) => (await list()).find((a) => a.id === ids[key])!.balanceMinor;
+  const customer = async (body: Record<string, unknown> = {}) => {
+    const res = await request('POST', `/v1/spaces/${space}/customers`, { name: 'Ferretería Juan', ...body }, cookie, freshKey());
+    if (res.statusCode !== 201) throw new Error(res.body);
+    return res.json().customer;
+  };
+  const sell = (body: Record<string, unknown>, key = freshKey()) =>
+    request('POST', `/v1/spaces/${space}/sales`, { soldOn: '2026-11-10', lines: [{ description: 'Cemento', quantity: '10', unitPriceMinor: '120000' }], ...body }, cookie, key);
+  return { cookie, space, ids, list, balance, customer, sell };
+}
+
+// The test clock reads 2026-11-14.
+describe('US-041 a cash sale and a credit sale, recorded differently', () => {
+  it('AC-08.1: a RD$12,000 credit sale — revenue rises by RD$12,000, a receivable of RD$12,000, cash unchanged', async () => {
+    const b = await business();
+    const juan = await b.customer({ taxId: '131-23456-7', creditTermsDays: 15 });
+    expect(juan).toMatchObject({ taxId: '131234567', creditTermsDays: 15, openMinor: '0' });
+    const res = await b.sell({ kind: 'credit', customerId: juan.id });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().sale).toMatchObject({
+      kind: 'credit',
+      reference: 'F-000001',
+      customerName: 'Ferretería Juan',
+      soldOn: '2026-11-10',
+      dueOn: '2026-11-25',
+      totalMinor: '1200000',
+      outstandingMinor: '1200000',
+      state: 'open',
+      lines: [{ lineNo: 1, description: 'Cemento', quantity: '10', unitPriceMinor: '120000', amountMinor: '1200000', revenueAccountId: b.ids.sales }],
+    });
+    expect(await b.balance('sales')).toBe('1200000');
+    expect(await b.balance('receivables')).toBe('1200000');
+    expect(await b.balance('cash_register')).toBe('0');
+    expect(await b.balance('bank')).toBe('0');
+    // FR-083: the customer's history and what they owe.
+    const detail = (await request('GET', `/v1/spaces/${b.space}/customers/${juan.id}`, undefined, b.cookie)).json();
+    expect(detail.customer).toMatchObject({ openMinor: '1200000', invoiceCount: 1 });
+    expect(detail.sales.map((s: { reference: string }) => s.reference)).toEqual(['F-000001']);
+  });
+
+  it('a cash sale is revenue and money in, with no receivable', async () => {
+    const b = await business();
+    const res = await b.sell({ kind: 'cash', moneyAccountId: b.ids.cash_register, lines: [{ description: 'Refresco', quantity: '24', unitPriceMinor: '5000' }] });
+    expect(res.json().sale).toMatchObject({ kind: 'cash', reference: 'R-000001', state: 'paid', outstandingMinor: '0', totalMinor: '120000', customerId: null, dueOn: null });
+    expect(await b.balance('cash_register')).toBe('120000');
+    expect(await b.balance('sales')).toBe('120000');
+    expect(await b.balance('receivables')).toBe('0');
+  });
+
+  it('the month separates revenue into money received and money owed', async () => {
+    const b = await business();
+    const juan = await b.customer();
+    await b.sell({ kind: 'credit', customerId: juan.id });
+    await b.sell({ kind: 'cash', moneyAccountId: b.ids.bank, lines: [{ description: 'Pintura', quantity: '2', unitPriceMinor: '150000' }] });
+    const m = (await request('GET', `/v1/spaces/${b.space}/sales?month=2026-11`, undefined, b.cookie)).json();
+    expect(m).toMatchObject({ month: '2026-11', revenueMinor: '1500000', cashMinor: '300000', creditMinor: '1200000' });
+    expect(m.sales.map((s: { reference: string }) => s.reference)).toEqual(['R-000001', 'F-000001']);
+  });
+
+  it('quantities to the thousandth and prices to the cent, rounded half up; revenue grouped by account', async () => {
+    const b = await business();
+    const services = (await request('POST', `/v1/spaces/${b.space}/categories`, { type: 'income', name: 'Servicios' }, b.cookie, freshKey())).json().account.id;
+    const res = await b.sell({
+      kind: 'cash',
+      moneyAccountId: b.ids.cash_register,
+      lines: [
+        { description: 'Queso', quantity: '1.5', unitPriceMinor: '33333' },
+        { description: 'Arroz', quantity: '0.250', unitPriceMinor: '4000' },
+        { description: 'Entrega', quantity: '1', unitPriceMinor: '20000', revenueAccountId: services },
+      ],
+    });
+    expect(res.json().sale.lines.map((l: { quantity: string; amountMinor: string }) => [l.quantity, l.amountMinor])).toEqual([
+      ['1.5', '50000'],
+      ['0.25', '1000'],
+      ['1', '20000'],
+    ]);
+    expect(res.json().sale.totalMinor).toBe('71000');
+    const entry = (await request('GET', `/v1/spaces/${b.space}/entries`, undefined, b.cookie)).json().entries[0];
+    expect(entry.lines).toHaveLength(3);
+  });
+
+  it('refuses what is not a sale of either kind', async () => {
+    const b = await business();
+    const juan = await b.customer();
+    const code = async (body: Record<string, unknown>) => (await b.sell(body)).json().error?.code;
+    expect(await code({ kind: 'credit' })).toBe('customer_required');
+    expect(await code({ kind: 'credit', customerId: juan.id, moneyAccountId: b.ids.bank })).toBe('money_not_allowed');
+    expect(await code({ kind: 'cash' })).toBe('money_account_required');
+    expect(await code({ kind: 'cash', moneyAccountId: b.ids.cash_register, dueOn: '2026-12-01' })).toBe('due_not_allowed');
+    expect(await code({ kind: 'cash', moneyAccountId: b.ids.receivables })).toBe('account_not_money');
+    expect(await code({ kind: 'credit', customerId: juan.id, dueOn: '2026-11-01' })).toBe('due_before_sale');
+    expect(await code({ kind: 'cash', moneyAccountId: b.ids.bank, lines: [{ description: 'X', quantity: '1.2345', unitPriceMinor: '1' }] })).toBe('quantity_invalid');
+    expect(await code({ kind: 'cash', moneyAccountId: b.ids.bank, lines: [{ description: 'Regalo', quantity: '1', unitPriceMinor: '0' }] })).toBe('total_not_positive');
+    expect(await code({ kind: 'cash', moneyAccountId: b.ids.bank, lines: [{ description: 'X', quantity: '1', unitPriceMinor: '1', revenueAccountId: b.ids.rent }] })).toBe('not_revenue_account');
+    expect(await code({ kind: 'cash', moneyAccountId: b.ids.bank, soldOn: '2026-11-20' })).toBe('date_in_future');
+    // A typed reference is the business's own — an NCF, say — and is unique in the space.
+    expect((await b.sell({ kind: 'credit', customerId: juan.id, reference: 'B0100000001' })).json().sale.reference).toBe('B0100000001');
+    expect(await code({ kind: 'credit', customerId: juan.id, reference: 'B0100000001' })).toBe('reference_taken');
+    await request('PATCH', `/v1/spaces/${b.space}/customers/${juan.id}`, { archived: true }, b.cookie);
+    expect(await code({ kind: 'credit', customerId: juan.id })).toBe('customer_archived');
+    expect((await request('POST', `/v1/spaces/${b.space}/customers`, { name: 'X', taxId: '123' }, b.cookie, freshKey())).statusCode).toBe(400);
+  });
+
+  it('is recorded once per key, and numbered without gaps per kind', async () => {
+    const b = await business();
+    const juan = await b.customer();
+    const key = freshKey();
+    const first = (await b.sell({ kind: 'credit', customerId: juan.id }, key)).json().sale;
+    expect((await b.sell({ kind: 'credit', customerId: juan.id }, key)).json().sale.id).toBe(first.id);
+    expect((await b.sell({ kind: 'credit', customerId: juan.id, note: 'otra' }, key)).json().error.code).toBe('idempotency_key_reused');
+    expect((await b.sell({ kind: 'credit', customerId: juan.id })).json().sale.reference).toBe('F-000002');
+    expect((await b.sell({ kind: 'cash', moneyAccountId: b.ids.bank })).json().sale.reference).toBe('R-000001');
+  });
+
+  it('available money counts open invoices due within the horizon', async () => {
+    const b = await business();
+    const juan = await b.customer();
+    await b.sell({ kind: 'credit', customerId: juan.id, dueOn: '2026-11-25' });
+    await b.sell({ kind: 'credit', customerId: juan.id, soldOn: '2026-10-01', dueOn: '2026-10-31' }); // already late
+    await b.sell({ kind: 'credit', customerId: juan.id, dueOn: '2027-01-15' }); // after the month
+    const month = (await request('GET', `/v1/spaces/${b.space}/available-money?horizon=month`, undefined, b.cookie)).json();
+    const receivables = month.components.find((c: { key: string }) => c.key === 'receivables');
+    expect(receivables.amountMinor).toBe('1200000');
+    expect(receivables.invoices.map((i: { reference: string }) => i.reference)).toEqual(['F-000001']);
+    expect(month.confidence).toEqual({ level: 'complete', reasons: [] });
+  });
+
+  it('belongs to a business', async () => {
+    const b = await business();
+    const own = ((await request('GET', '/v1/spaces', undefined, b.cookie)).json().spaces as { id: string; kind: string }[]).find((s) => s.kind === 'personal')!.id;
+    expect((await request('GET', `/v1/spaces/${own}/sales`, undefined, b.cookie)).json().error.code).toBe('business_only');
+    const outsider = await signedIn('pedro@example.com');
+    expect((await request('GET', `/v1/spaces/${b.space}/customers`, undefined, outsider)).statusCode).toBe(403);
+  });
+});

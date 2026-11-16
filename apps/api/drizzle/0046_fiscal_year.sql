@@ -1,0 +1,2 @@
+ALTER TABLE "spaces" ADD COLUMN "fiscal_year_start_month" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "spaces" ADD CONSTRAINT "spaces_fiscal_year_start" CHECK ("spaces"."fiscal_year_start_month" between 1 and 12);

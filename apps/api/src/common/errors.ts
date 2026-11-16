@@ -30,6 +30,9 @@ const DEFAULT_CODES: Partial<Record<number, string>> = {
   401: 'unauthenticated',
   403: 'forbidden',
   404: 'not_found',
+  // Raised by the body parser before a route runs: a file too big, or of a type no route accepts.
+  413: 'too_large',
+  415: 'unsupported_type',
   429: 'rate_limited',
 };
 
