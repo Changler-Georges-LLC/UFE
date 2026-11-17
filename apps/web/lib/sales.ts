@@ -30,6 +30,8 @@ export interface SaleView {
   dueOn: string | null;
   moneyAccountId: string | null;
   totalMinor: string;
+  /** Quick win: the ITBIS within the total. */
+  itbisMinor: string;
   outstandingMinor: string;
   promisedOn: string | null;
   promiseChanges: number;

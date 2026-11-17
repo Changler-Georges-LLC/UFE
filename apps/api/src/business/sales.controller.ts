@@ -8,6 +8,7 @@ import { MonthQueryDto } from '../household/contributions.controller';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { Ageing, CustomerView, SalesMonth, SalesService, SaleView } from './sales.service';
 import { Requires } from '../commercial/requires';
+import { ItbisField } from './itbis';
 import { checkTaxId, TaxId, TaxIdConfirmed } from './tax-id';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
@@ -71,6 +72,7 @@ export const SaleSchema = z.object({
         unitPriceMinor: Price,
         revenueAccountId: z.uuid().optional(),
         itemId: z.uuid().optional(),
+        itbis: ItbisField,
       }),
     )
     .min(1)

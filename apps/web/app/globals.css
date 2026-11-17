@@ -3996,3 +3996,26 @@ form[inert] {
   display: block;
   color: var(--orange-ink);
 }
+
+/* Quick win: a line's ITBIS treatment, on its own row under the line. */
+.sale-line .line-itbis,
+.bill-line .line-itbis {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+}
+.sale-subtotals {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.sale-subtotals div {
+  display: flex;
+  justify-content: space-between;
+}

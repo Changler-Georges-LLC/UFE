@@ -171,3 +171,28 @@ describe('US-044 a supplier bill now, its payment later', () => {
     expect((await request('GET', `/v1/spaces/${own}/bills`, undefined, b.cookie)).json().error.code).toBe('business_only');
   });
 });
+
+// ---- Quick win: ITBIS on bill lines -------------------------------------------------------------
+
+describe('ITBIS on a supplier bill', () => {
+  it('is paid on top of the net, held as ITBIS adelantado — not a cost, and not in the stock value', async () => {
+    const b = await business();
+    const corripio = await b.supplier();
+    const res = await b.bill({
+      supplierId: corripio.id,
+      lines: [
+        { description: 'Mercancía', amountMinor: '800000', expenseAccountId: b.ids.cost_of_sales, itbis: 'general' },
+        { description: 'Luz', amountMinor: '200000', expenseAccountId: b.ids.utilities, itbis: 'exempt' },
+      ],
+    });
+    expect(res.statusCode).toBe(201);
+    const bill = res.json().bill;
+    expect(bill).toMatchObject({ itbisMinor: '144000', totalMinor: '1144000', outstandingMinor: '1144000' });
+    expect(bill.lines[0]).toMatchObject({ itbisTreatment: 'general', itbisBp: 1800, itbisMinor: '144000' });
+    expect(await b.balance('cost_of_sales')).toBe('800000');
+    expect(await b.balance('itbis_receivable')).toBe('144000');
+    expect(await b.balance('payables')).toBe('1144000');
+    // Paying it in full clears the whole of it, tax included.
+    expect((await b.pay(bill.id, {})).json().bill.state).toBe('paid');
+  });
+});

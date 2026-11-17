@@ -160,3 +160,25 @@ export type FigureStanding = (typeof FIGURE_STANDINGS)[number];
 export const INCIDENT_STEPS = ['contained', 'assessed', 'notified', 'corrected', 'reviewed'] as const;
 export type IncidentStep = (typeof INCIDENT_STEPS)[number];
 export const INCIDENT_DEADLINE_HOURS = { assessed: 24, notified: 48, corrected: 120 } as const;
+
+// ---- ITBIS on a sale or a bill line ---------------------------------------------------------------
+
+/**
+ * Quick win: how ITBIS applies to a sale or bill line. `general` and `reduced` take their rate from the
+ * ITBIS rule set in force on the document's date; `exempt` goods and services carry none; `zero` is
+ * a 0 % sale (exports) — no tax, but it still counts as taxed in the DGII reports.
+ */
+export const ITBIS_TREATMENTS = ['general', 'reduced', 'exempt', 'zero'] as const;
+export type ItbisTreatment = (typeof ITBIS_TREATMENTS)[number];
+
+/** The rate a treatment takes from the rule set's values, in basis points; null when it carries none. */
+export function itbisRateBp(treatment: ItbisTreatment, values: Record<string, unknown>): number | null {
+  if (treatment === 'general') return Number(values.generalRateBp);
+  if (treatment === 'reduced') return Number(values.reducedRateBp);
+  return null;
+}
+
+/** The ITBIS on a line's net amount, rounded half-up to the centavo. */
+export function itbisOn(netMinor: bigint, rateBp: number | null): bigint {
+  return rateBp === null ? 0n : (netMinor * BigInt(rateBp) * 2n + 10000n) / 20000n;
+}

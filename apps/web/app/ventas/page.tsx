@@ -10,7 +10,9 @@ import { formatMinor } from '@/lib/money';
 import type { StockView } from '@/lib/inventory';
 import type { TillDayView } from '@/lib/till';
 import type { ControlsView, CustomerView, SalesMonth } from '@/lib/sales';
-import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+import { currentItbisRates } from '@/lib/itbis';
+import type { RuleSet } from '@/lib/rules';
+import { apiGet, apiGetPublic, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
@@ -26,7 +28,9 @@ export default async function SalesPage() {
   const m = MESSAGES[locale];
   const t = m.sales;
 
-  const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
+  const [detail, itbisRes] = await Promise.all([apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`), apiGetPublic<{ ruleSets: RuleSet[] }>('/v1/rule-sets?domain=itbis')]);
+  // Quick win: today's ITBIS rates, for the form's preview; the server draws its own.
+  const itbisRates = itbisRes.ok ? currentItbisRates(itbisRes.data.ruleSets) : null;
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
   const { space, permissions } = detail.data;
   const [monthRes, customersRes, accountsRes, controlsRes, stockRes, tillRes] = await Promise.all([
@@ -160,6 +164,7 @@ export default async function SalesPage() {
                     </span>
                     <span className="num entry-amount">
                       {money(s.totalMinor)}
+                      {s.itbisMinor !== '0' && <span className="hint-text block">{format(m.itbis.within, { amount: money(s.itbisMinor) })}</span>}
                       {s.outstandingMinor !== '0' && s.outstandingMinor !== s.totalMinor && <span className="hint-text block">{format(t.left, { amount: money(s.outstandingMinor) })}</span>}
                     </span>
                     {permissions.canPost && s.outstandingMinor !== '0' && (
@@ -197,6 +202,8 @@ export default async function SalesPage() {
               m={t}
               names={m.accountNames}
               items={stockRes.data.items}
+              itbisRates={itbisRates}
+              mi={m.itbis}
             />
           </div>
         )}

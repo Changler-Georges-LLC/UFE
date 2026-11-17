@@ -4,6 +4,8 @@ import type { Locale } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { format, type Messages } from '@/lib/i18n';
+import { ItbisSelect } from '@/components/ItbisSelect';
+import { type ItbisRates, type ItbisTreatment, previewItbis } from '@/lib/itbis';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
 import type { ItemView } from '@/lib/inventory';
 import { formatMinor, minorToInput, parseAmountToMinor } from '@/lib/money';
@@ -16,6 +18,8 @@ interface Line {
   price: string;
   /** US-047: the item sold, when picked from the inventory. */
   itemId?: string;
+  /** Quick win: the line's ITBIS treatment; '' is none. */
+  itbis: ItbisTreatment | '';
 }
 
 /**
@@ -32,6 +36,8 @@ export function SaleForm({
   m,
   names,
   items = [],
+  itbisRates,
+  mi,
 }: {
   spaceId: string;
   customers: CustomerView[];
@@ -44,6 +50,9 @@ export function SaleForm({
   locale: Locale;
   m: M;
   names: Messages['accountNames'];
+  /** Quick win: today's ITBIS rates from the rule set, for the preview; null when none may calculate. */
+  itbisRates: ItbisRates | null;
+  mi: Messages['itbis'];
 }) {
   const router = useRouter();
   const f = m.form;
@@ -56,7 +65,7 @@ export function SaleForm({
   const [date, setDate] = useState(today);
   const [due, setDue] = useState('');
   const [reference, setReference] = useState('');
-  const [lines, setLines] = useState<Line[]>([{ description: '', quantity: '1', price: '' }]);
+  const [lines, setLines] = useState<Line[]>([{ description: '', quantity: '1', price: '', itbis: '' }]);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const key = useRef<string | null>(null);
@@ -67,7 +76,9 @@ export function SaleForm({
     const p = l.price.trim() === '0' ? '0' : parseAmountToMinor(l.price, locale, currency);
     return { q, p, amount: q !== null && p !== null ? lineAmount(q, BigInt(p)) : null };
   });
-  const total = parsed.reduce((s, l) => s + (l.amount ?? 0n), 0n);
+  const net = parsed.reduce((s, l) => s + (l.amount ?? 0n), 0n);
+  const tax = parsed.reduce((s, l, i) => s + (l.amount === null ? 0n : previewItbis(l.amount, lines[i]!.itbis, itbisRates)), 0n);
+  const total = net + tax;
   const set = (i: number, patch: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -76,7 +87,7 @@ export function SaleForm({
     if (lines.some((l) => !l.description.trim())) return setMessage({ ok: false, text: f.errors.description });
     if (parsed.some((l) => l.q === null)) return setMessage({ ok: false, text: f.errors.quantity });
     if (parsed.some((l) => l.p === null)) return setMessage({ ok: false, text: f.errors.price });
-    if (total <= 0n) return setMessage({ ok: false, text: f.errors.total });
+    if (net <= 0n) return setMessage({ ok: false, text: f.errors.total });
     if (kind === 'credit' && !customer) return setMessage({ ok: false, text: f.errors.customer });
     key.current ??= crypto.randomUUID();
     setBusy(true);
@@ -89,7 +100,7 @@ export function SaleForm({
         soldOn: date,
         ...(kind === 'credit' ? { customerId: customer, ...(due ? { dueOn: due } : {}) } : { moneyAccountId: moneyAccount }),
         ...(reference.trim() ? { reference: reference.trim() } : {}),
-        lines: lines.map((l, i) => ({ description: l.description.trim(), quantity: quantityText(parsed[i]!.q!), unitPriceMinor: parsed[i]!.p!, ...(l.itemId ? { itemId: l.itemId } : {}) })),
+        lines: lines.map((l, i) => ({ description: l.description.trim(), quantity: quantityText(parsed[i]!.q!), unitPriceMinor: parsed[i]!.p!, ...(l.itemId ? { itemId: l.itemId } : {}), ...(l.itbis ? { itbis: l.itbis } : {}) })),
       }),
     }).catch(() => null);
     setBusy(false);
@@ -97,7 +108,7 @@ export function SaleForm({
     if (res?.ok) {
       const sale = ((await res.json()) as { sale: { reference: string; totalMinor: string } }).sale;
       setMessage({ ok: true, text: format(kind === 'credit' ? f.savedCredit : f.savedCash, { reference: sale.reference, amount: fmt(BigInt(sale.totalMinor)) }) });
-      setLines([{ description: '', quantity: '1', price: '' }]);
+      setLines([{ description: '', quantity: '1', price: '', itbis: '' }]);
       setReference('');
       setDue('');
       return router.refresh();
@@ -107,7 +118,8 @@ export function SaleForm({
       return setMessage({ ok: false, text: format(f.errors.insufficient_stock, { name: error.details?.name ?? '', quantity: error.details?.onHand ?? '0' }) });
     }
     const code = error?.code;
-    setMessage({ ok: false, text: (code && f.errors[code as keyof typeof f.errors]) || f.errors.generic });
+    const itbisError = code && code in mi ? (mi as unknown as Record<string, string>)[code] : undefined;
+    setMessage({ ok: false, text: itbisError || (code && f.errors[code as keyof typeof f.errors]) || f.errors.generic });
   }
 
   return (
@@ -183,7 +195,7 @@ export function SaleForm({
               onChange={(e) => {
                 const item = pickable.find((x) => x.id === e.target.value);
                 if (!item) return;
-                const line = { description: item.name, quantity: '1', price: item.priceMinor === '0' ? '' : minorToInput(item.priceMinor, locale, currency), itemId: item.id };
+                const line: Line = { description: item.name, quantity: '1', price: item.priceMinor === '0' ? '' : minorToInput(item.priceMinor, locale, currency), itemId: item.id, itbis: '' };
                 const blank = lines.length === 1 && !lines[0]!.description.trim() && !lines[0]!.price.trim();
                 setLines(blank ? [line] : [...lines, line]);
               }}
@@ -211,15 +223,27 @@ export function SaleForm({
                 ×
               </button>
             )}
+            <ItbisSelect value={l.itbis} onChange={(v) => set(i, { itbis: v })} line={i + 1} rates={itbisRates} locale={locale} m={mi} />
           </div>
         ))}
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => setLines([...lines, { description: '', quantity: '1', price: '' }])}>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setLines([...lines, { description: '', quantity: '1', price: '', itbis: '' }])}>
           {f.addLine}
         </button>
       </fieldset>
+      {tax > 0n && (
+        <div className="sale-subtotals">
+          <div>
+            <span>{mi.subtotal}</span> <span className="num">{fmt(net)}</span>
+          </div>
+          <div>
+            <span>{mi.tax}</span> <span className="num">{fmt(tax)}</span>
+          </div>
+        </div>
+      )}
       <p className="sale-total">
         <span>{f.total}</span> <span className="num">{fmt(total)}</span>
       </p>
+      <p className="hint-text">{itbisRates ? mi.rulesNote : mi.noRates}</p>
       <div className="field">
         <label htmlFor={ids.reference}>{f.reference}</label>
         <div className="input-row">
