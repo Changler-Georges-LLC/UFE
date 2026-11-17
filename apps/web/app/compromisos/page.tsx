@@ -48,6 +48,13 @@ export default async function CommitmentsPage() {
   const confirmations = confirmationsRes.ok ? confirmationsRes.data.confirmations : [];
   const c = t.confirmations;
   const billOf = (rec: NonNullable<PaymentConfirmation['recorded']>) => o.obligations.find((ob) => ob.id === rec.obligationId)?.payee ?? c.recordedBill;
+  // Ley 139-97: a due date on a weekend or a holiday, and the next day that is worked.
+  const holidayNames = m.holidays.names as Record<string, string>;
+  const noteFor = (dueOn: string): string | null => {
+    const n = o.nonWorkingDays?.[dueOn];
+    if (!n) return null;
+    return format(t.nonWorking[n.reason], { name: n.holiday ? (holidayNames[n.holiday] ?? n.holiday) : '', date: day(n.nextWorkingDay) });
+  };
   const rowProps = {
     spaceId,
     accounts,
@@ -80,12 +87,13 @@ export default async function CommitmentsPage() {
                 <ul className="entries">
                   {o.lapsed.map((i) =>
                     permissions.canPost ? (
-                      <InstanceRow key={`${i.obligationId}:${i.scheduledOn}`} instance={i} {...rowProps} />
+                      <InstanceRow key={`${i.obligationId}:${i.scheduledOn}`} instance={i} note={noteFor(i.dueOn)} {...rowProps} />
                     ) : (
                       <li key={`${i.obligationId}:${i.scheduledOn}`} className="entry-row">
                         <span className="entry-main">
                           <span className="person-name">{i.payee}</span>
                           <span className="hint-text">{day(i.dueOn)}</span>
+                          {noteFor(i.dueOn) && <span className="hint-text non-working-note">{noteFor(i.dueOn)}</span>}
                         </span>
                         <span className="num entry-amount">{money(i.amountMinor)}</span>
                       </li>
@@ -106,7 +114,7 @@ export default async function CommitmentsPage() {
                 <ul className="entries">
                   {o.dueSoon.map((i) =>
                     permissions.canPost ? (
-                      <InstanceRow key={`${i.obligationId}:${i.scheduledOn}`} instance={i} {...rowProps} />
+                      <InstanceRow key={`${i.obligationId}:${i.scheduledOn}`} instance={i} note={noteFor(i.dueOn)} {...rowProps} />
                     ) : (
                       <li key={`${i.obligationId}:${i.scheduledOn}`} className="entry-row">
                         <span className="entry-main">
@@ -114,6 +122,7 @@ export default async function CommitmentsPage() {
                           <span className="hint-text">
                             {t.states[i.state]} · {day(i.dueOn)}
                           </span>
+                          {noteFor(i.dueOn) && <span className="hint-text non-working-note">{noteFor(i.dueOn)}</span>}
                         </span>
                         <span className="num entry-amount">{money(i.amountMinor)}</span>
                       </li>
@@ -177,7 +186,9 @@ export default async function CommitmentsPage() {
                         {ob.next
                           ? format(t.next, { date: day(ob.next.dueOn), amount: money(ob.next.amountMinor) })
                           : ob.endsOn
-                            ? format(t.ended, { date: day(ob.endsOn) })
+                            ? ob.endsOn < ob.startsOn
+                              ? t.cancelledBeforeStart
+                              : format(t.ended, { date: day(ob.endsOn) })
                             : ''}
                       </span>
                       {/* US-039: a household bill shared by two or more members, and their shares. */}

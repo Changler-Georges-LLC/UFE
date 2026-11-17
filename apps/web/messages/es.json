@@ -1198,7 +1198,15 @@
         "already_settled": "Esa factura ya estaba resuelta.",
         "generic": "No se pudo anotar. Intenta de nuevo."
       }
-    }
+    },
+    "nonWorking": {
+      "holiday": "Cae en feriado ({name}): el próximo día laborable es el {date}.",
+      "saturday": "Cae sábado: el próximo día laborable es el {date}.",
+      "sunday": "Cae domingo: el próximo día laborable es el {date}."
+    },
+    "stopFailedSettled": "No se pudo cancelar: ya registraste un pago o un salto en esta factura antes de que empezara.",
+    "stopFailed": "No se pudo cancelar. Intenta de nuevo.",
+    "cancelledBeforeStart": "Cancelada antes de empezar"
   },
   "debts": {
     "link": "Deudas",
@@ -3309,7 +3317,8 @@
       "insurance": "Seguros",
       "retirement": "Pensión",
       "rules": "Reglas y fuentes",
-      "figures": "Cálculos de impuestos"
+      "figures": "Cálculos de impuestos",
+      "holidays": "Días feriados"
     }
   },
   "settings": {
@@ -5524,5 +5533,30 @@
     "correctedTo": "Corregido el {date}: ahora es {amount} ({diff}).",
     "correctionOf": "Corrige un cálculo anterior de {amount} ({diff}).",
     "why": "Por qué: {defect}"
+  },
+  "holidays": {
+    "back": "← Inicio",
+    "title": "Días feriados {year}",
+    "lead": "Los días que no se trabaja en la República Dominicana, como los publica el Ministerio de Trabajo. La Ley 139-97 pasa algunos al lunes: si caen martes o miércoles, al lunes anterior; si caen jueves o viernes, al lunes siguiente.",
+    "moved": "Se pasó del {original}",
+    "source": "Fuente",
+    "secondaryNote": "Lo tomamos de la prensa porque no pudimos leer la publicación del Ministerio de Trabajo. Si una fecha te importa, confírmala en el calendario oficial.",
+    "notPublished": "UFE no tiene el calendario de {year}: el Ministerio de Trabajo todavía no lo ha publicado, o aún no lo hemos cargado. Para ese año, UFE solo sabe qué días son fin de semana.",
+    "years": "Otros años",
+    "names": {
+      "new_year": "Año Nuevo",
+      "epiphany": "Día de los Santos Reyes",
+      "altagracia": "Día de Nuestra Señora de la Altagracia",
+      "duarte": "Día de Duarte",
+      "independence": "Día de la Independencia",
+      "good_friday": "Viernes Santo",
+      "labour_day": "Día del Trabajo",
+      "corpus_christi": "Corpus Christi",
+      "restoration": "Día de la Restauración",
+      "mercedes": "Día de Nuestra Señora de las Mercedes",
+      "constitution": "Día de la Constitución",
+      "christmas": "Navidad"
+    },
+    "read": "leída el {date}"
   }
 }

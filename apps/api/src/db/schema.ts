@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { HolidayKey, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -1022,7 +1022,8 @@ export const obligations = pgTable(
     ),
     check('obligations_payee_present', sql`length(btrim(${t.payee})) > 0`),
     check('obligations_amount_positive', sql`${t.amountMinor} > 0`),
-    check('obligations_ends_after_start', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn}`),
+    // The day before it starts means cancelled before its first date: it never falls due.
+    check('obligations_ends_after_start', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn} - 1`),
     check('obligations_instalment_iff_debt', sql`(${t.kind} = 'instalment_plan') = (${t.debtId} is not null)`),
   ],
 );
@@ -4916,5 +4917,31 @@ export const ruleIncidents = pgTable(
     check('rule_incidents_notified', sql`${t.notifiedAt} is null or (${t.confirmed} and ${t.assessedAt} <= ${t.notifiedAt})`),
     check('rule_incidents_corrected', sql`(${t.correctedAt} is null) = (${t.correctionSetId} is null) and (${t.correctedAt} is null or (${t.notifiedAt} is not null and ${t.notifiedAt} <= ${t.correctedAt}))`),
     check('rule_incidents_reviewed', sql`(${t.reviewedAt} is null) = (${t.review} is null) and (${t.reviewedAt} is null or ${t.correctedAt} is not null or ${t.confirmed} = false)`),
+  ],
+);
+
+/**
+ * Quick win / Ley 139-97: the Dominican public holidays as the Ministerio de Trabajo published them,
+ * one row per observed day, each with where it was read. A platform table, maintained each November
+ * when the next year's calendar comes out; obligations and reminders read it to say when a due date
+ * falls on a day nobody works.
+ */
+export const holidays = pgTable(
+  'holidays',
+  {
+    observedOn: date('observed_on').primaryKey(),
+    key: text('key').$type<HolidayKey>().notNull(),
+    originalOn: date('original_on').notNull(),
+    sourceUrl: text('source_url').notNull(),
+    sourceTitle: text('source_title').notNull(),
+    retrievedOn: date('retrieved_on').notNull(),
+    confidence: text('confidence').$type<SourceConfidence>().notNull(),
+  },
+  (t) => [
+    uniqueIndex('holidays_once_a_year').on(t.key, t.originalOn),
+    check('holidays_key_known', sql`${t.key} in ('new_year', 'epiphany', 'altagracia', 'duarte', 'independence', 'good_friday', 'labour_day', 'corpus_christi', 'restoration', 'mercedes', 'constitution', 'christmas')`),
+    check('holidays_confidence_known', sql`${t.confidence} in ('official', 'secondary', 'unverified')`),
+    // Ley 139-97 moves a holiday at most to a nearby Monday.
+    check('holidays_moved_near', sql`abs(${t.observedOn} - ${t.originalOn}) <= 3`),
   ],
 );

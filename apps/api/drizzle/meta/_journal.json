@@ -631,6 +631,20 @@
       "when": 1794921917488,
       "tag": "0089_rule_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1794925053237,
+      "tag": "0090_holidays",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1794926055759,
+      "tag": "0091_cancel_before_start",
+      "breakpoints": true
     }
   ]
 }

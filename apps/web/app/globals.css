@@ -3990,3 +3990,9 @@ form[inert] {
   align-items: flex-end;
   gap: 4px;
 }
+
+/* Ley 139-97: a due date on a day nobody works. */
+.non-working-note {
+  display: block;
+  color: var(--orange-ink);
+}

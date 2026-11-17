@@ -1198,7 +1198,15 @@
         "already_settled": "That bill was already settled.",
         "generic": "It could not be recorded. Try again."
       }
-    }
+    },
+    "nonWorking": {
+      "holiday": "Falls on a holiday ({name}): the next working day is {date}.",
+      "saturday": "Falls on a Saturday: the next working day is {date}.",
+      "sunday": "Falls on a Sunday: the next working day is {date}."
+    },
+    "stopFailedSettled": "It could not be cancelled: a payment or a skip is already recorded on this bill before it started.",
+    "stopFailed": "It could not be cancelled. Try again.",
+    "cancelledBeforeStart": "Cancelled before it started"
   },
   "debts": {
     "link": "Debts",
@@ -3309,7 +3317,8 @@
       "insurance": "Insurance",
       "retirement": "Pension savings",
       "rules": "Rules and sources",
-      "figures": "Tax calculations"
+      "figures": "Tax calculations",
+      "holidays": "Public holidays"
     }
   },
   "settings": {
@@ -5524,5 +5533,30 @@
     "correctedTo": "Corrected on {date}: it is now {amount} ({diff}).",
     "correctionOf": "Corrects an earlier calculation of {amount} ({diff}).",
     "why": "Why: {defect}"
+  },
+  "holidays": {
+    "back": "← Home",
+    "title": "Public holidays {year}",
+    "lead": "The days nobody works in the Dominican Republic, as the Ministerio de Trabajo publishes them. Law 139-97 moves some to a Monday: from a Tuesday or Wednesday to the Monday before, from a Thursday or Friday to the Monday after.",
+    "moved": "Moved from {original}",
+    "source": "Source",
+    "secondaryNote": "Taken from the press because we could not read the Ministerio de Trabajo’s own publication. If a date matters to you, confirm it in the official calendar.",
+    "notPublished": "UFE does not have the {year} calendar: either the Ministerio de Trabajo has not published it yet, or we have not loaded it. For that year, UFE only knows which days are weekends.",
+    "years": "Other years",
+    "names": {
+      "new_year": "New Year’s Day",
+      "epiphany": "Epiphany (Santos Reyes)",
+      "altagracia": "Our Lady of Altagracia",
+      "duarte": "Duarte Day",
+      "independence": "Independence Day",
+      "good_friday": "Good Friday",
+      "labour_day": "Labour Day",
+      "corpus_christi": "Corpus Christi",
+      "restoration": "Restoration Day",
+      "mercedes": "Our Lady of Mercedes",
+      "constitution": "Constitution Day",
+      "christmas": "Christmas"
+    },
+    "read": "read on {date}"
   }
 }

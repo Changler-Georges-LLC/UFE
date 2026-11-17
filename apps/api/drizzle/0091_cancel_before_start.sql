@@ -1,0 +1,2 @@
+ALTER TABLE "obligations" DROP CONSTRAINT "obligations_ends_after_start";--> statement-breakpoint
+ALTER TABLE "obligations" ADD CONSTRAINT "obligations_ends_after_start" CHECK ("obligations"."ends_on" is null or "obligations"."ends_on" >= "obligations"."starts_on" - 1);
