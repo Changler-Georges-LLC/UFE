@@ -1,0 +1,173 @@
+import { formatTaxId } from '@ufe/shared';
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { EmployeeForm, PayrollRunForm, RunActions } from '@/components/PayrollForms';
+import { format, MESSAGES } from '@/lib/i18n';
+import { getLocale } from '@/lib/locale.server';
+import { formatMinor } from '@/lib/money';
+import type { EmployeeView, PayrollRunView } from '@/lib/payroll';
+import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+
+interface SpaceDetail {
+  space: Omit<SpaceSummary, 'isActive'>;
+  permissions: { canPost: boolean };
+}
+
+/**
+ * E20 / US-097: a business's employees and payroll. Every run is drawn from the TSS and ISR rule sets in
+ * force on its pay date, and each payslip names the version that produced it; what an employee costs the
+ * business stands apart from what they take home (US-099).
+ */
+export default async function PayrollPage() {
+  const session = await getCurrentSession();
+  if (!session?.activeSpaceId) redirect('/entrar');
+  const spaceId = session.activeSpaceId;
+  const locale = await getLocale();
+  const t = MESSAGES[locale].payroll;
+  const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
+  if (!detail.ok) redirect('/inicio');
+  const { space, permissions } = detail.data;
+  const head = (
+    <div className="page-head">
+      <Link href="/inicio" className="back-link">
+        {t.back}
+      </Link>
+      <h1>{t.title}</h1>
+      <p className="hint-text">{t.lead}</p>
+    </div>
+  );
+  if (space.kind !== 'business') {
+    return (
+      <div className="dash">
+        {head}
+        <p className="notice notice-info">{t.businessOnly}</p>
+      </div>
+    );
+  }
+  const [employeesRes, runsRes] = await Promise.all([apiGet<{ employees: EmployeeView[] }>(`/v1/spaces/${spaceId}/employees`), apiGet<{ runs: PayrollRunView[] }>(`/v1/spaces/${spaceId}/payroll-runs`)]);
+  if (!employeesRes.ok || !runsRes.ok) redirect('/inicio');
+  const people = employeesRes.data.employees;
+  const runs = runsRes.data.runs;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
+  const money = (minor: string) => formatMinor(minor, 'DOP', locale);
+  const tag = locale === 'es' ? 'es-DO' : locale;
+  const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  const month = (period: string) => new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${period}-01T00:00:00Z`));
+
+  return (
+    <div className="dash">
+      {head}
+      {runs.some((r) => !r.signed) || runs.length === 0 ? (
+        <p className="notice notice-error" role="note">
+          {t.estimate}
+        </p>
+      ) : null}
+      <div className="dash-grid">
+        <div className="stack-lg">
+          <section className="card wide-card" aria-labelledby="runs-title">
+            <h2 id="runs-title">{t.runs}</h2>
+            {runs.length === 0 ? (
+              <p className="hint-text">{t.noRuns}</p>
+            ) : (
+              <div className="stack-lg">
+                {runs.map((r) => (
+                  <article key={r.id} className="payroll-run" aria-labelledby={`run-${r.id}`}>
+                    <div className="card-head">
+                      <h3 id={`run-${r.id}`} className="subhead">
+                        {r.part ? format(t.runQuincena, { period: month(r.period), part: String(r.part) }) : format(t.runTitle, { period: month(r.period) })}
+                      </h3>
+                      <span className={`tag ${r.status === 'finalised' ? 'tag-green' : 'tag-orange'}`}>{t.status[r.status]}</span>
+                    </div>
+                    <p className="hint-text">
+                      {format(t.payDay, { date: day(r.payDate) })} ·{' '}
+                      {format(t.rules, { tss: r.tss.title, tssV: String(r.tss.version), isr: r.isr.title, isrV: String(r.isr.version) })}{' '}
+                      <Link href={`/reglas/${r.tss.id}`}>TSS</Link> · <Link href={`/reglas/${r.isr.id}`}>ISR</Link>
+                    </p>
+                    {/* US-099: what employees take home and what the business pays, never one figure. */}
+                    <dl className="payslip-sum payslip-totals">
+                      <div>
+                        <dt>{t.totals.gross}</dt>
+                        <dd className="num">{money(r.grossMinor)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t.totals.deductions}</dt>
+                        <dd className="num">{money(r.employeeDeductionsMinor)}</dd>
+                      </div>
+                      <div className="payslip-net">
+                        <dt>{t.totals.net}</dt>
+                        <dd className="num">{money(r.netMinor)}</dd>
+                      </div>
+                      <div>
+                        <dt>{t.totals.employer}</dt>
+                        <dd className="num">{money(r.employerContributionsMinor)}</dd>
+                      </div>
+                      <div className="payslip-net">
+                        <dt>{t.totals.cost}</dt>
+                        <dd className="num">{money(r.employerCostMinor)}</dd>
+                      </div>
+                    </dl>
+                    <ul className="entries">
+                      {r.payslips.map((p) => (
+                        <li key={p.id} className="entry-row payroll-slip">
+                          <span className="entry-main">
+                            <span className="person-name">{p.employee.name}</span>
+                            <span className="hint-text">
+                              {t.slip.gross} {money(p.grossMinor)} · {t.slip.sfs} {money(p.sfsEmployeeMinor)} · {t.slip.afp} {money(p.afpEmployeeMinor)} · {t.slip.isr} {money(p.isrMinor)}
+                            </span>
+                            <span className="hint-text">
+                              {t.slip.employer} {money((BigInt(p.sfsEmployerMinor) + BigInt(p.afpEmployerMinor)).toString())} · {t.slip.cost} {money(p.employerCostMinor)}
+                            </span>
+                          </span>
+                          <span className="num entry-amount">
+                            <span className="hint-text block">{t.slip.net}</span>
+                            {money(p.netMinor)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {r.status === 'draft' && permissions.canPost && <RunActions spaceId={spaceId} runId={r.id} m={t} />}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="card wide-card" aria-labelledby="employees-title">
+            <h2 id="employees-title">{t.employees}</h2>
+            {people.length === 0 ? (
+              <p className="hint-text">{t.noEmployees}</p>
+            ) : (
+              <ul className="entries">
+                {people.map((e) => (
+                  <li key={e.id} className="entry-row">
+                    <span className="entry-main">
+                      <span className="person-name">{e.name}</span>
+                      <span className="hint-text">
+                        {e.taxId ? `${formatTaxId(e.taxId)} · ` : ''}
+                        {format(t.since, { date: day(e.startedOn) })}
+                        {e.terms.length > 1 ? ` · ${format(t.termsCount, { n: String(e.terms.length - 1) })}` : ''}
+                      </span>
+                      {e.endedOn && <span className="hint-text">{format(t.left, { date: day(e.endedOn) })}</span>}
+                    </span>
+                    {e.current && (
+                      <span className="num entry-amount">
+                        {format(t.salary, { amount: money(e.current.monthlySalaryMinor) })}
+                        <span className="hint-text block">{t.frequencies[e.current.frequency]}</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+        {permissions.canPost && (
+          <div className="stack-lg side-stack">
+            <PayrollRunForm spaceId={spaceId} today={today} m={t} />
+            <EmployeeForm spaceId={spaceId} today={today} locale={locale} m={t} />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

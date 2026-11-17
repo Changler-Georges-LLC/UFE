@@ -337,7 +337,11 @@
     "inventory_method_effect": "Effet du changement de méthode d’évaluation",
     "itbis_receivable": "ITBIS payé sur achats",
     "itbis_payable": "ITBIS à payer",
-    "christmas_salary": "Treizième mois (Regalía)"
+    "christmas_salary": "Treizième mois (Regalía)",
+    "employer_contributions": "Cotisations patronales (TSS)",
+    "tss_payable": "TSS à payer",
+    "isr_withheld_payable": "ISR retenu à payer",
+    "wages_payable": "Salaires à payer"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -3337,6 +3341,7 @@
       "dimensions": "Centres de coûts",
       "consolidation": "Consolidé",
       "pettyCash": "Petite caisse",
+      "payroll": "Paie",
       "reconciliation": "Rapprochement",
       "till": "Comptage de caisse",
       "myClients": "Mes clients",
@@ -5637,5 +5642,93 @@
       "export": "Exportation",
       "foreign_payments": "Paiements à l’étranger"
     }
+  },
+  "payroll": {
+    "back": "← Accueil",
+    "title": "Paie",
+    "lead": "Vos employés et ce qu’ils touchent. Chaque paie est calculée avec les règles TSS et ISR en vigueur à la date de paiement, et chaque bulletin indique la version utilisée.",
+    "estimate": "Aucun professionnel n’a encore signé ces règles : chaque chiffre de paie est une estimation. Comparez-le avec la TSS et la DGII avant de payer.",
+    "employees": "Employés",
+    "noEmployees": "Vous n’avez pas encore d’employés.",
+    "salary": "{amount} par mois",
+    "frequencies": {
+      "monthly": "mensuel",
+      "twice_monthly": "par quinzaine"
+    },
+    "since": "depuis le {date}",
+    "left": "Parti le {date}",
+    "termsCount": "Changements de salaire : {n}",
+    "employeeForm": {
+      "title": "Ajouter un employé",
+      "name": "Nom",
+      "taxId": "Cédula (facultatif)",
+      "startedOn": "Entré le",
+      "salary": "Salaire mensuel (RD$)",
+      "frequency": "Payé",
+      "submit": "Ajouter l’employé",
+      "saved": "« {name} » ajouté.",
+      "errors": {
+        "name": "Saisissez le nom.",
+        "salary": "Saisissez un salaire valide.",
+        "taxId": "Une cédula compte 11 chiffres.",
+        "tax_id_check_digit": "Le dernier chiffre de cette cédula ne concorde pas : vérifiez-la.",
+        "generic": "L’enregistrement a échoué. Réessayez."
+      }
+    },
+    "runForm": {
+      "title": "Calculer une paie",
+      "period": "Mois",
+      "frequency": "Pour ceux payés",
+      "part": "Quinzaine",
+      "parts": {
+        "1": "Première",
+        "2": "Seconde"
+      },
+      "payDate": "Date de paiement",
+      "submit": "Calculer la paie",
+      "errors": {
+        "payroll_no_employees": "Personne n’est payé selon ce rythme ce mois-là.",
+        "payroll_run_exists": "Il y a déjà une paie pour cette période. Supprimez le brouillon pour la recalculer.",
+        "rule_set_review_due": "La révision des règles de cette date est échue ({title}, version {version}) : on ne calcule pas avec elles.",
+        "rule_set_contained": "Nous avons trouvé une erreur dans les règles de cette date et la corrigeons : on ne calcule pas avec elles pour l’instant.",
+        "rule_set_missing": "Aucune règle n’est en vigueur à cette date.",
+        "generic": "Le calcul a échoué. Réessayez."
+      }
+    },
+    "runs": "Paies",
+    "noRuns": "Vous n’avez encore calculé aucune paie.",
+    "runTitle": "Paie de {period}",
+    "runQuincena": "Paie de {period}, quinzaine {part}",
+    "status": {
+      "draft": "Brouillon",
+      "finalised": "Comptabilisée"
+    },
+    "payDay": "Payée le {date}",
+    "rules": "Calculée avec {tss} (version {tssV}) et {isr} (version {isrV}).",
+    "totals": {
+      "gross": "Salaires bruts",
+      "deductions": "Retenues sur les employés",
+      "net": "Net à payer",
+      "employer": "Cotisations patronales",
+      "cost": "Coût total pour l’entreprise"
+    },
+    "slip": {
+      "gross": "Brut",
+      "sfs": "SFS",
+      "afp": "AFP",
+      "isr": "ISR",
+      "net": "Net",
+      "employer": "Cotisation patronale",
+      "cost": "Coûte à l’entreprise"
+    },
+    "finalise": "Comptabiliser",
+    "finalising": "Comptabilisation…",
+    "discard": "Supprimer le brouillon",
+    "finaliseHelp": "La comptabilisation enregistre les salaires et les cotisations patronales comme charges, et la TSS, l’ISR retenu et le net comme dus. C’est définitif.",
+    "errors": {
+      "payroll_mismatch": "La paie ne concorde pas avec ses bulletins ({figure}) : elle ne peut pas être comptabilisée.",
+      "generic": "L’opération a échoué. Réessayez."
+    },
+    "businessOnly": "La paie est pour une entreprise. Passez à votre entreprise pour la voir."
   }
 }

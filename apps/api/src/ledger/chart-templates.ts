@@ -88,6 +88,10 @@ const business: TemplateAccount[] = [
   { key: 'deferred_income', code: '2400', type: 'liability', parent: 'group_liability' },
   // Quick win: ITBIS charged on sales, owed to the DGII.
   { key: 'itbis_payable', code: '2500', type: 'liability', parent: 'group_liability' },
+  // E20: what a payroll run owes until it is paid — the TSS (both shares), the ISR withheld, the net pay.
+  { key: 'tss_payable', code: '2600', type: 'liability', parent: 'group_liability' },
+  { key: 'isr_withheld_payable', code: '2610', type: 'liability', parent: 'group_liability' },
+  { key: 'wages_payable', code: '2620', type: 'liability', parent: 'group_liability' },
   { key: 'owner_capital', code: '3100', type: 'equity', parent: 'group_equity' },
   { key: 'owner_drawings', code: '3200', type: 'equity', parent: 'group_equity' },
   { key: 'sales', code: '4100', type: 'income', parent: 'group_income' },
@@ -105,6 +109,8 @@ const business: TemplateAccount[] = [
   { key: 'rent', code: '5200', type: 'expense', parent: 'group_expense' },
   { key: 'utilities', code: '5300', type: 'expense', parent: 'group_expense' },
   { key: 'wages', code: '5400', type: 'expense', parent: 'group_expense' },
+  // E20: the employer's own SFS and AFP — a cost on top of wages, never taken from the employee.
+  { key: 'employer_contributions', code: '5410', type: 'expense', parent: 'group_expense' },
   { key: 'bank_fees', code: '5500', type: 'expense', parent: 'group_expense' },
   // US-118 / FR-271, FR-273, FR-274: the month's share of an asset's cost, a judged loss of value, and selling below book value.
   { key: 'depreciation_expense', code: '5600', type: 'expense', parent: 'group_expense' },

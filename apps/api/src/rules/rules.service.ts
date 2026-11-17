@@ -124,7 +124,7 @@ export class RulesService {
       throw new AppError(HttpStatus.CONFLICT, 'rule_set_contained', 'A defect in this rule set is being handled; it calculates again once it is corrected.', { domain, ruleSetId: row.id });
     }
     if (view.standing === 'review_due') {
-      throw new AppError(HttpStatus.CONFLICT, 'rule_set_review_due', 'The rule set is past its review date; it calculates again once it is reviewed.', { domain, ruleSetId: row.id, reviewDueOn: row.reviewDueOn });
+      throw new AppError(HttpStatus.CONFLICT, 'rule_set_review_due', 'The rule set is past its review date; it calculates again once it is reviewed.', { domain, ruleSetId: row.id, version: row.version, title: row.title, reviewDueOn: row.reviewDueOn });
     }
     return view;
   }

@@ -219,3 +219,48 @@ export function suggestPayslipDeductions(
   const share = (x: bigint) => (frequency === 'monthly' ? x : (x + 1n) / 2n);
   return { monthlyGrossMinor: monthly.toString(), sfsMinor: share(sfs).toString(), afpMinor: share(afp).toString(), isrMinor: share(tax).toString() };
 }
+
+// ---- E20: one employee's payslip in a payroll run -------------------------------------------------
+
+export interface PayrollFigures {
+  grossMinor: string;
+  sfsEmployeeMinor: string;
+  afpEmployeeMinor: string;
+  isrMinor: string;
+  netMinor: string;
+  sfsEmployerMinor: string;
+  afpEmployerMinor: string;
+  /** What the employee costs the employer: gross plus the employer's contributions (US-099). */
+  employerCostMinor: string;
+}
+
+/**
+ * E20 / FR-209, FR-215: an employee's pay for a period, drawn only from the TSS and ISR rule sets. Worked out
+ * on the month; a quincena takes half of each figure (part 1, rounded half up) and the rest (part 2), so the
+ * two halves always add up to the month exactly.
+ */
+export function payrollFigures(tss: Record<string, unknown>, isr: Record<string, unknown>, monthlySalaryMinor: bigint, part: 0 | 1 | 2): PayrollFigures {
+  const t = calculateRule('tss_contributions', tss, { amountMinor: monthlySalaryMinor.toString() });
+  const sfsE = BigInt(t.sfsEmployeeMinor!);
+  const afpE = BigInt(t.afpEmployeeMinor!);
+  const taxable = monthlySalaryMinor - sfsE - afpE;
+  const tax = BigInt(calculateRule('isr_salaried', isr, { amountMinor: (taxable > 0n ? taxable : 0n).toString() }).monthlyTaxMinor!);
+  const month = { gross: monthlySalaryMinor, sfsE, afpE, isr: tax, sfsEr: BigInt(t.sfsEmployerMinor!), afpEr: BigInt(t.afpEmployerMinor!) };
+  const piece = (x: bigint) => (part === 0 ? x : part === 1 ? (x + 1n) / 2n : x - (x + 1n) / 2n);
+  const gross = piece(month.gross);
+  const sfs = piece(month.sfsE);
+  const afp = piece(month.afpE);
+  const isrPart = piece(month.isr);
+  const sfsEr = piece(month.sfsEr);
+  const afpEr = piece(month.afpEr);
+  return {
+    grossMinor: gross.toString(),
+    sfsEmployeeMinor: sfs.toString(),
+    afpEmployeeMinor: afp.toString(),
+    isrMinor: isrPart.toString(),
+    netMinor: (gross - sfs - afp - isrPart).toString(),
+    sfsEmployerMinor: sfsEr.toString(),
+    afpEmployerMinor: afpEr.toString(),
+    employerCostMinor: (gross + sfsEr + afpEr).toString(),
+  };
+}
