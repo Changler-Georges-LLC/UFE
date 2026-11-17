@@ -3,6 +3,7 @@ export interface SupplierView {
   id: string;
   name: string;
   taxId: string | null;
+  taxIdCheckDigitOk: boolean | null;
   email: string | null;
   phone: string | null;
   address: string | null;

@@ -29,6 +29,7 @@ import { MAPPED_COLUMNS, ROW_REASONS, ROW_STATUSES } from '@/lib/notebook';
 import { neighbours, ONBOARDING_PATHS, ONBOARDING_STEPS } from '@/lib/onboarding';
 import { BLOCKER_KINDS, CARRY_GROUPS, CHANGE_KINDS, CLOSE_CHECKS, COMPARISON_ABSENCES, MONTH_STATES, previousMonth } from '@/lib/periods';
 import { RECONCILIATION_STATES, UNREADABLE_REASONS, VARIANCE_REASONS } from '@/lib/reconciliation';
+import { formatTaxId, taxIdCheckDigitOk } from '@ufe/shared';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
 import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
@@ -838,6 +839,14 @@ describe('US-041 sales on the page', () => {
     expect(cleanTaxId('1-31-23456-7')).toBe('131234567');
     expect(cleanTaxId('001-1234567-8')).toBe('00112345678');
     expect(cleanTaxId('123')).toBeNull();
+    // The check digit catches a mistyped number: 1-01-01063-2 is a real RNC; change one digit and it fails.
+    expect(taxIdCheckDigitOk('101010632')).toBe(true);
+    expect(taxIdCheckDigitOk('101010642')).toBe(false);
+    expect(taxIdCheckDigitOk('00113918254')).toBe(true);
+    expect(taxIdCheckDigitOk('00113918253')).toBe(false);
+    expect(taxIdCheckDigitOk('123')).toBeNull();
+    expect(formatTaxId('101010632')).toBe('1-01-01063-2');
+    expect(formatTaxId('00113918254')).toBe('001-1391825-4');
   });
 });
 

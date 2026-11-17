@@ -1889,9 +1889,15 @@
         "name": "Escribe el nombre.",
         "taxId": "Un RNC tiene 9 dígitos y una cédula 11.",
         "terms": "Entre 0 y 365 días.",
-        "generic": "No se pudo guardar. Intenta de nuevo."
-      }
-    }
+        "generic": "No se pudo guardar. Intenta de nuevo.",
+        "checkDigit": {
+          "rnc": "El último dígito de este RNC no cuadra con los demás: probablemente hay un dígito mal escrito. Revísalo en el documento.",
+          "cedula": "El último dígito de esta cédula no cuadra con los demás: probablemente hay un dígito mal escrito. Revísala en el documento."
+        }
+      },
+      "taxIdConfirm": "Lo copié tal cual del documento; guárdalo así"
+    },
+    "taxIdFlag": "dígito verificador sin cuadrar"
   },
   "ageing": {
     "back": "← Ventas",
@@ -2027,9 +2033,15 @@
         "name": "Escribe el nombre.",
         "taxId": "Un RNC tiene 9 dígitos y una cédula 11.",
         "terms": "Entre 0 y 365 días.",
-        "generic": "No se pudo guardar. Intenta de nuevo."
-      }
-    }
+        "generic": "No se pudo guardar. Intenta de nuevo.",
+        "checkDigit": {
+          "rnc": "El último dígito de este RNC no cuadra con los demás: probablemente hay un dígito mal escrito. Revísalo en el documento.",
+          "cedula": "El último dígito de esta cédula no cuadra con los demás: probablemente hay un dígito mal escrito. Revísala en el documento."
+        }
+      },
+      "taxIdConfirm": "Lo copié tal cual del documento; guárdalo así"
+    },
+    "taxIdFlag": "dígito verificador sin cuadrar"
   },
   "writeOff": {
     "open": "Dar por incobrable",
@@ -3353,8 +3365,13 @@
     },
     "errors": {
       "invalid": "Revisa los datos: hay uno que no es válido.",
-      "generic": "No se pudo guardar. Intenta de nuevo."
-    }
+      "generic": "No se pudo guardar. Intenta de nuevo.",
+      "checkDigit": {
+        "rnc": "El último dígito de este RNC no cuadra con los demás: probablemente hay un dígito mal escrito. Revísalo en el documento.",
+        "cedula": "El último dígito de esta cédula no cuadra con los demás: probablemente hay un dígito mal escrito. Revísala en el documento."
+      }
+    },
+    "taxIdConfirm": "Lo copié tal cual del documento; guárdalo así"
   },
   "desktop": {
     "tooLarge": "«{name}» es demasiado grande para subirlo."

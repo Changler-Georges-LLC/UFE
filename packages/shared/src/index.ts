@@ -18,3 +18,4 @@ export * from './locations';
 export * from './forecast';
 export * from './assistant';
 export * from './rules';
+export * from './taxid';

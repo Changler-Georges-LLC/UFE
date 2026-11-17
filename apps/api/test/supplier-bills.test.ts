@@ -69,8 +69,8 @@ async function business() {
 describe('US-044 a supplier bill now, its payment later', () => {
   it('AC-08.4: a RD$8,000 bill — an expense and a payable exist, and cash is unchanged until it is paid', async () => {
     const b = await business();
-    const corripio = await b.supplier({ taxId: '1-01-00123-4' });
-    expect(corripio).toMatchObject({ taxId: '101001234', paymentTermsDays: 30, owedMinor: '0' });
+    const corripio = await b.supplier({ taxId: '1-01-00123-2' });
+    expect(corripio).toMatchObject({ taxId: '101001232', paymentTermsDays: 30, owedMinor: '0' });
     const res = await b.bill({ supplierId: corripio.id, reference: 'B0100000123' });
     expect(res.statusCode).toBe(201);
     expect(res.json().bill).toMatchObject({

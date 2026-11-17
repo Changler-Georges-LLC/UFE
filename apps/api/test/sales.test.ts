@@ -59,8 +59,8 @@ async function business() {
 describe('US-041 a cash sale and a credit sale, recorded differently', () => {
   it('AC-08.1: a RD$12,000 credit sale — revenue rises by RD$12,000, a receivable of RD$12,000, cash unchanged', async () => {
     const b = await business();
-    const juan = await b.customer({ taxId: '131-23456-7', creditTermsDays: 15 });
-    expect(juan).toMatchObject({ taxId: '131234567', creditTermsDays: 15, openMinor: '0' });
+    const juan = await b.customer({ taxId: '131-23456-9', creditTermsDays: 15 });
+    expect(juan).toMatchObject({ taxId: '131234569', creditTermsDays: 15, openMinor: '0' });
     const res = await b.sell({ kind: 'credit', customerId: juan.id });
     expect(res.statusCode).toBe(201);
     expect(res.json().sale).toMatchObject({
@@ -145,6 +145,27 @@ describe('US-041 a cash sale and a credit sale, recorded differently', () => {
     await request('PATCH', `/v1/spaces/${b.space}/customers/${juan.id}`, { archived: true }, b.cookie);
     expect(await code({ kind: 'credit', customerId: juan.id })).toBe('customer_archived');
     expect((await request('POST', `/v1/spaces/${b.space}/customers`, { name: 'X', taxId: '123' }, b.cookie, freshKey())).statusCode).toBe(400);
+  });
+
+  it('an RNC or cédula whose check digit does not agree is refused unless confirmed as copied exactly', async () => {
+    const b = await business();
+    const add = (body: Record<string, unknown>) => request('POST', `/v1/spaces/${b.space}/customers`, { name: 'Cliente', ...body }, b.cookie, freshKey());
+    // 1-31-23456-7: one digit off from the real check digit (9).
+    const typo = await add({ taxId: '1-31-23456-7' });
+    expect(typo.statusCode).toBe(422);
+    expect(typo.json().error).toMatchObject({ code: 'tax_id_check_digit', details: { kind: 'rnc' } });
+    const cedulaTypo = await add({ taxId: '001-1391825-3' });
+    expect(cedulaTypo.json().error).toMatchObject({ code: 'tax_id_check_digit', details: { kind: 'cedula' } });
+    // A good cédula passes, and says so.
+    expect((await add({ taxId: '001-1391825-4' })).json().customer).toMatchObject({ taxId: '00113918254', taxIdCheckDigitOk: true });
+    // Some genuine older numbers fail the check: kept on the person's word, and flagged.
+    const kept = (await add({ taxId: '131234567', taxIdConfirmed: true })).json().customer;
+    expect(kept).toMatchObject({ taxId: '131234567', taxIdCheckDigitOk: false });
+    expect(kept).not.toHaveProperty('taxIdConfirmed');
+    // Editing checks the same way; and a supplier too.
+    expect((await request('PATCH', `/v1/spaces/${b.space}/customers/${kept.id}`, { taxId: '101001234' }, b.cookie)).json().error.code).toBe('tax_id_check_digit');
+    expect((await request('PATCH', `/v1/spaces/${b.space}/customers/${kept.id}`, { taxId: '101001232' }, b.cookie)).json().customer.taxIdCheckDigitOk).toBe(true);
+    expect((await request('POST', `/v1/spaces/${b.space}/suppliers`, { name: 'Suplidor', taxId: '101001234' }, b.cookie, freshKey())).json().error.code).toBe('tax_id_check_digit');
   });
 
   it('is recorded once per key, and numbered without gaps per kind', async () => {

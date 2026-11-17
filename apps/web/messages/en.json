@@ -1889,9 +1889,15 @@
         "name": "Enter the name.",
         "taxId": "An RNC has 9 digits and a cédula 11.",
         "terms": "Between 0 and 365 days.",
-        "generic": "Couldn't save. Try again."
-      }
-    }
+        "generic": "Couldn't save. Try again.",
+        "checkDigit": {
+          "rnc": "The last digit of this RNC does not agree with the others: a digit is probably mistyped. Check it against the document.",
+          "cedula": "The last digit of this cédula does not agree with the others: a digit is probably mistyped. Check it against the document."
+        }
+      },
+      "taxIdConfirm": "I copied it exactly from the document; keep it as it is"
+    },
+    "taxIdFlag": "check digit does not agree"
   },
   "ageing": {
     "back": "← Sales",
@@ -2027,9 +2033,15 @@
         "name": "Enter the name.",
         "taxId": "An RNC has 9 digits and a cédula 11.",
         "terms": "Between 0 and 365 days.",
-        "generic": "Couldn't save. Try again."
-      }
-    }
+        "generic": "Couldn't save. Try again.",
+        "checkDigit": {
+          "rnc": "The last digit of this RNC does not agree with the others: a digit is probably mistyped. Check it against the document.",
+          "cedula": "The last digit of this cédula does not agree with the others: a digit is probably mistyped. Check it against the document."
+        }
+      },
+      "taxIdConfirm": "I copied it exactly from the document; keep it as it is"
+    },
+    "taxIdFlag": "check digit does not agree"
   },
   "writeOff": {
     "open": "Write off",
@@ -3353,8 +3365,13 @@
     },
     "errors": {
       "invalid": "Check the details: one of them is not valid.",
-      "generic": "It could not be saved. Try again."
-    }
+      "generic": "It could not be saved. Try again.",
+      "checkDigit": {
+        "rnc": "The last digit of this RNC does not agree with the others: a digit is probably mistyped. Check it against the document.",
+        "cedula": "The last digit of this cédula does not agree with the others: a digit is probably mistyped. Check it against the document."
+      }
+    },
+    "taxIdConfirm": "I copied it exactly from the document; keep it as it is"
   },
   "desktop": {
     "tooLarge": "“{name}” is too large to upload."

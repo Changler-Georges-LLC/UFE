@@ -1,6 +1,6 @@
 'use client';
 
-import type { Locale } from '@ufe/shared';
+import { type Locale, taxIdKind } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import type { Messages } from '@/lib/i18n';
@@ -50,6 +50,9 @@ export function EditRecord({
   const [inactive, setInactive] = useState(Boolean(archived));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A tax ID whose check digit does not agree: kept only once the person confirms it is copied exactly.
+  const [needsConfirm, setNeedsConfirm] = useState<'rnc' | 'cedula' | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
 
   function changes(): Record<string, unknown> | null {
     const body: Record<string, unknown> = {};
@@ -79,6 +82,7 @@ export function EditRecord({
     const body = changes();
     if (body === null) return setError(m.errors.invalid);
     if (Object.keys(body).length === 0) return setOpen(false);
+    if (confirmed && needsConfirm && 'taxId' in body) body.taxIdConfirmed = true;
     setBusy(true);
     const res = await fetch(path, { method: 'PATCH', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) }).catch(() => null);
     setBusy(false);
@@ -87,6 +91,12 @@ export function EditRecord({
       return router.refresh();
     }
     if (res?.status === 401) return router.replace('/entrar');
+    const code = res ? ((await res.json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code : undefined;
+    if (code === 'tax_id_check_digit' && typeof body.taxId === 'string') {
+      const kind = taxIdKind(body.taxId.replace(/[\s-]/g, '')) ?? 'rnc';
+      setNeedsConfirm(kind);
+      return setError(m.errors.checkDigit[kind]);
+    }
     setError(res?.status === 400 ? m.errors.invalid : m.errors.generic);
   }
 
@@ -123,6 +133,12 @@ export function EditRecord({
         <div className="check-field">
           <input id={`${base}-archived`} type="checkbox" checked={inactive} onChange={(e) => setInactive(e.target.checked)} />
           <label htmlFor={`${base}-archived`}>{m.inactive}</label>
+        </div>
+      )}
+      {needsConfirm && (
+        <div className="check-field">
+          <input id={`${base}-tax-confirm`} type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+          <label htmlFor={`${base}-tax-confirm`}>{m.taxIdConfirm}</label>
         </div>
       )}
       {error && (

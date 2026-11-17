@@ -3,6 +3,7 @@ export interface CustomerView {
   id: string;
   name: string;
   taxId: string | null;
+  taxIdCheckDigitOk: boolean | null;
   email: string | null;
   phone: string | null;
   address: string | null;
@@ -73,10 +74,7 @@ export function quantityText(milli: bigint): string {
 }
 
 /** An RNC (9 digits) or cédula (11) with its dashes and spaces dropped; null when it is neither. */
-export function cleanTaxId(text: string): string | null {
-  const digits = text.replace(/[\s-]/g, '');
-  return /^([0-9]{9}|[0-9]{11})$/.test(digits) ? digits : null;
-}
+export { cleanTaxId } from '@ufe/shared';
 
 /** US-043 / FR-088: how far past its due date an invoice is. */
 export const AGEING_BUCKETS = ['current', 'd1_30', 'd31_60', 'd61_90', 'd90_plus'] as const;
