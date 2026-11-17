@@ -136,6 +136,7 @@ export default async function SalesPage() {
                       <span className="person-name">
                         {s.reference}
                         <span className={`tag ${s.kind === 'credit' ? 'tag-orange' : 'tag-blue'}`}>{t.kinds[s.kind]}</span>
+                        {s.ncf && <span className="tag">{m.ncf.kinds[s.ncf.kind]}</span>}
                         {s.kind === 'credit' && <span className="tag">{t.states[s.state]}</span>}
                       </span>
                       <span className="hint-text">

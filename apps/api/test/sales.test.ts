@@ -251,3 +251,25 @@ describe('ITBIS on a sale', () => {
     expect((await sell('vat')).statusCode).toBe(400);
   });
 });
+
+// ---- Quick win: NCF format ----------------------------------------------------------------------
+
+describe('an NCF reference', () => {
+  it('is checked when it is written as one, kept in capitals, and said by its type', async () => {
+    const b = await business();
+    const cash = (reference: string) => b.sell({ kind: 'cash', moneyAccountId: b.ids.cash_register, reference });
+    const ok = await cash('b0100000007');
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json().sale).toMatchObject({ reference: 'B0100000007', ncf: { series: 'B', type: '01', kind: 'fiscal_credit' } });
+    expect((await cash('E320000000001')).json().sale.ncf).toMatchObject({ series: 'E', kind: 'consumer' });
+    // Not an NCF at all: passes as it is.
+    expect((await cash('F-000777')).json().sale).toMatchObject({ reference: 'F-000777', ncf: null });
+    // Written as one, but wrong.
+    expect((await cash('B010000007')).json().error).toMatchObject({ code: 'ncf_invalid', details: { problem: 'length' } });
+    expect((await cash('B0900000007')).json().error).toMatchObject({ code: 'ncf_invalid', details: { problem: 'type' } });
+    expect((await cash('B01-0000007')).json().error).toMatchObject({ code: 'ncf_invalid', details: { problem: 'characters' } });
+    // A credit note, or a comprobante the buyer issues, is not what a sale carries.
+    expect((await cash('B0400000001')).json().error).toMatchObject({ code: 'ncf_wrong_type', details: { kind: 'credit_note' } });
+    expect((await cash('B1100000001')).json().error).toMatchObject({ code: 'ncf_wrong_type', details: { kind: 'purchases' } });
+  });
+});

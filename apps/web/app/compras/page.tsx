@@ -95,6 +95,7 @@ export default async function PurchasesPage() {
                       <span className="hint-text">
                         {day(b.billedOn)}
                         {b.reference && ` · ${b.reference}`}
+                        {b.ncf && ` (${m.ncf.kinds[b.ncf.kind]})`}
                         {` · ${format(t.due, { date: day(b.dueOn) })}`}
                         {` · ${b.lines.map((l) => l.description).join(', ')}`}
                       </span>

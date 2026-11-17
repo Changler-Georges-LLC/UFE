@@ -10,6 +10,7 @@ import { accounts, Customer, customers, Item, items, journalEntries, journalLine
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { RulesService } from '../rules/rules.service';
 import { applyItbis, itbisAccount } from './itbis';
+import { checkNcf, ncfOf, type NcfView } from './ncf';
 import { SpacesService } from '../spaces/spaces.service';
 import { costOutFor, LocationError, locationStock, lockItems, methodsFor, onHand, resolveLocation } from './stock';
 
@@ -74,6 +75,8 @@ export interface SaleView {
   customerId: string | null;
   customerName: string | null;
   reference: string;
+  /** Quick win: when the reference is an NCF, its series and type. */
+  ncf: NcfView | null;
   soldOn: string;
   dueOn: string | null;
   moneyAccountId: string | null;
@@ -272,6 +275,8 @@ export class SalesService {
       }
       return (await this.views([replay]))[0]!;
     }
+    // Quick win: a reference written as an NCF must be a well-formed one of a type a sale carries.
+    if (input.reference) input = { ...input, reference: checkNcf(input.reference, 'sale') };
     const soldOn = input.soldOn ?? today;
     if (soldOn > today) throw new AppError(HttpStatus.BAD_REQUEST, 'date_in_future', 'A sale is made today or before.');
 
@@ -953,6 +958,7 @@ export class SalesService {
       customerId: r.customerId,
       customerName: people.find((p) => p.id === r.customerId)?.name ?? null,
       reference: r.reference,
+      ncf: ncfOf(r.reference),
       soldOn: r.soldOn,
       dueOn: r.dueOn,
       moneyAccountId: r.moneyAccountId,

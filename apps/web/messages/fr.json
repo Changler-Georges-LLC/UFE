@@ -1844,7 +1844,9 @@
         "due_before_sale": "Une facture ne peut pas échoir avant sa date.",
         "date_in_future": "La date ne peut pas être future.",
         "generic": "Enregistrement impossible. Réessayez.",
-        "insufficient_stock": "Pas assez de {name} : il en reste {quantity}."
+        "insufficient_stock": "Pas assez de {name} : il en reste {quantity}.",
+        "ncf_invalid": "Ce NCF n’a pas le bon format : B + type + 8 chiffres (B0100000123) ou E + type + 10 chiffres (E310000000123). S’il s’agit de votre propre numéro, ne le commencez pas par B ou E suivi d’un chiffre.",
+        "ncf_wrong_type": "Ce type de comprobante ne va pas sur une vente : une note de débit ou de crédit corrige une autre facture, et les pièces d’achats, de dépenses mineures ou de paiements à l’étranger sont émises par l’acheteur."
       },
       "pickItem": "Depuis le stock",
       "pickItemNone": "Choisir un article…",
@@ -2012,7 +2014,9 @@
         "due_before_bill": "Elle ne peut pas échoir avant sa date.",
         "date_in_future": "La date ne peut pas être future.",
         "generic": "Enregistrement impossible. Réessayez.",
-        "quantity": "Saisissez la quantité de chaque article."
+        "quantity": "Saisissez la quantité de chaque article.",
+        "ncf_invalid": "Ce NCF n’a pas le bon format : B + type + 8 chiffres (B0100000123) ou E + type + 10 chiffres (E310000000123). S’il s’agit de votre propre numéro, ne le commencez pas par B ou E suivi d’un chiffre.",
+        "ncf_wrong_type": "Ce type de comprobante ne va pas sur une facture fournisseur : une note de débit ou de crédit corrige une autre facture."
       },
       "pickItem": "Acheter pour le stock",
       "pickItemNone": "Choisir un article…",
@@ -5579,5 +5583,20 @@
     "rule_set_missing": "Il n’y a pas de règle d’ITBIS pour cette date.",
     "itbis_account_missing": "Cette entreprise n’a pas les comptes d’ITBIS. Écrivez-nous.",
     "within": "ITBIS inclus : {amount}"
+  },
+  "ncf": {
+    "kinds": {
+      "fiscal_credit": "Facture à crédit fiscal",
+      "consumer": "Facture de consommation",
+      "debit_note": "Note de débit",
+      "credit_note": "Note de crédit",
+      "purchases": "Pièce d’achats",
+      "single_income": "Registre unique des recettes",
+      "minor_expenses": "Dépenses mineures",
+      "special_regime": "Régime spécial",
+      "government": "Gouvernemental",
+      "export": "Exportation",
+      "foreign_payments": "Paiements à l’étranger"
+    }
   }
 }

@@ -1844,7 +1844,9 @@
         "due_before_sale": "La factura no puede vencer antes de su fecha.",
         "date_in_future": "La fecha no puede ser futura.",
         "generic": "No se pudo guardar. Intenta de nuevo.",
-        "insufficient_stock": "No hay suficiente {name}: quedan {quantity}."
+        "insufficient_stock": "No hay suficiente {name}: quedan {quantity}.",
+        "ncf_invalid": "Ese NCF no tiene el formato correcto: B + tipo + 8 dígitos (B0100000123) o E + tipo + 10 dígitos (E310000000123). Si es tu propio número, escríbelo sin empezar con B o E seguida de un número.",
+        "ncf_wrong_type": "Ese tipo de comprobante no va en una venta: una nota de débito o de crédito corrige otra factura, y los de compras, gastos menores o pagos al exterior los emite quien compra."
       },
       "pickItem": "Del inventario",
       "pickItemNone": "Elegir artículo…",
@@ -2012,7 +2014,9 @@
         "due_before_bill": "No puede vencer antes de su fecha.",
         "date_in_future": "La fecha no puede ser futura.",
         "generic": "No se pudo guardar. Intenta de nuevo.",
-        "quantity": "Escribe la cantidad de cada artículo."
+        "quantity": "Escribe la cantidad de cada artículo.",
+        "ncf_invalid": "Ese NCF no tiene el formato correcto: B + tipo + 8 dígitos (B0100000123) o E + tipo + 10 dígitos (E310000000123). Si es tu propio número, escríbelo sin empezar con B o E seguida de un número.",
+        "ncf_wrong_type": "Ese tipo de comprobante no va en una factura de proveedor: una nota de débito o de crédito corrige otra factura."
       },
       "pickItem": "Comprar para el inventario",
       "pickItemNone": "Elegir artículo…",
@@ -5579,5 +5583,20 @@
     "rule_set_missing": "No hay una regla de ITBIS para esa fecha.",
     "itbis_account_missing": "Este negocio no tiene las cuentas de ITBIS. Escríbenos.",
     "within": "ITBIS incluido: {amount}"
+  },
+  "ncf": {
+    "kinds": {
+      "fiscal_credit": "Crédito fiscal",
+      "consumer": "Consumo",
+      "debit_note": "Nota de débito",
+      "credit_note": "Nota de crédito",
+      "purchases": "Comprobante de compras",
+      "single_income": "Registro único de ingresos",
+      "minor_expenses": "Gastos menores",
+      "special_regime": "Régimen especial",
+      "government": "Gubernamental",
+      "export": "Exportación",
+      "foreign_payments": "Pagos al exterior"
+    }
   }
 }

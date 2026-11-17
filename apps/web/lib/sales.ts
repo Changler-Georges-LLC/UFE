@@ -1,3 +1,4 @@
+import type { NcfKind } from '@ufe/shared';
 /** US-041: a business's customers and sales, as the API returns them. */
 export interface CustomerView {
   id: string;
@@ -26,6 +27,8 @@ export interface SaleView {
   customerId: string | null;
   customerName: string | null;
   reference: string;
+  /** Quick win: when the reference is an NCF, its series and type. */
+  ncf: { series: 'B' | 'E'; type: string; kind: NcfKind } | null;
   soldOn: string;
   dueOn: string | null;
   moneyAccountId: string | null;

@@ -10,6 +10,7 @@ import { accounts, billPayments, BillState, items, journalEntries, journalLines,
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { RulesService } from '../rules/rules.service';
 import { applyItbis, itbisAccount } from './itbis';
+import { checkNcf, ncfOf, type NcfView } from './ncf';
 import { SpacesService } from '../spaces/spaces.service';
 import { formatQuantity, parseQuantity } from './sales.service';
 import { lockItems } from './stock';
@@ -58,6 +59,8 @@ export interface BillView {
   supplierId: string;
   supplierName: string;
   reference: string | null;
+  /** Quick win: when the reference is an NCF, its series and type. */
+  ncf: NcfView | null;
   billedOn: string;
   dueOn: string;
   totalMinor: string;
@@ -181,6 +184,8 @@ export class PurchasesService {
       }
       return (await this.views([replay]))[0]!;
     }
+    // Quick win: a reference written as an NCF must be a well-formed one of a type a bill carries.
+    if (input.reference) input = { ...input, reference: checkNcf(input.reference, 'bill') };
     const supplier = await this.supplier(spaceId, input.supplierId);
     if (supplier.archivedAt) throw new AppError(HttpStatus.BAD_REQUEST, 'supplier_archived', 'This supplier is no longer in use.');
     const billedOn = input.billedOn ?? today;
@@ -502,6 +507,7 @@ export class PurchasesService {
       supplierId: r.supplierId,
       supplierName: people.find((p) => p.id === r.supplierId)?.name ?? '',
       reference: r.reference,
+      ncf: ncfOf(r.reference),
       billedOn: r.billedOn,
       dueOn: r.dueOn,
       totalMinor: r.totalMinor.toString(),
