@@ -1022,7 +1022,8 @@ export const obligations = pgTable(
     ),
     check('obligations_payee_present', sql`length(btrim(${t.payee})) > 0`),
     check('obligations_amount_positive', sql`${t.amountMinor} > 0`),
-    check('obligations_ends_after_start', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn}`),
+    // The day before it starts means cancelled before its first date: it never falls due.
+    check('obligations_ends_after_start', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn} - 1`),
     check('obligations_instalment_iff_debt', sql`(${t.kind} = 'instalment_plan') = (${t.debtId} is not null)`),
   ],
 );

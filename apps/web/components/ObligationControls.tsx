@@ -225,21 +225,34 @@ export function InstanceRow({
 export function StopObligation({ spaceId, obligationId, label, m }: { spaceId: string; obligationId: string; label: string; m: M }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   async function stop() {
     setBusy(true);
-    await fetch(`/v1/spaces/${spaceId}/obligations/${obligationId}/stop`, {
+    setError(null);
+    const res = await fetch(`/v1/spaces/${spaceId}/obligations/${obligationId}/stop`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       credentials: 'same-origin',
       body: '{}',
     }).catch(() => null);
     setBusy(false);
-    router.refresh();
+    if (res?.ok) return router.refresh();
+    if (res?.status === 401) return router.replace('/entrar');
+    // Never fail in silence: say why it did not stop.
+    const code = res ? ((await res.json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code : undefined;
+    setError(code === 'ends_before_start' ? m.stopFailedSettled : m.stopFailed);
   }
   return (
-    <button type="button" className="btn btn-ghost btn-small" onClick={stop} disabled={busy} aria-label={`${m.stop}: ${label}`}>
-      {busy ? m.stopping : m.stop}
-    </button>
+    <>
+      <button type="button" className="btn btn-ghost btn-small" onClick={stop} disabled={busy} aria-label={`${m.stop}: ${label}`}>
+        {busy ? m.stopping : m.stop}
+      </button>
+      {error && (
+        <span className="error" role="alert">
+          {error}
+        </span>
+      )}
+    </>
   );
 }
 

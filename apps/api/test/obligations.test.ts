@@ -265,6 +265,23 @@ describe('FR-047 budgets see what obligations commit', () => {
   });
 });
 
+describe('cancelling a bill that has not started', () => {
+  it('ends it the day before it starts, so it never falls due — unless something on it was settled', async () => {
+    const p = await setup();
+    // The test clock reads 2026-11-14; this one starts on the 21st.
+    const later = await p.create({ payee: 'Gimnasio', dayOfMonth: 21, startsOn: '2026-11-21' });
+    const res = await request('POST', p.url(`/${later.id}/stop`), {}, p.cookie);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().obligation).toMatchObject({ endsOn: '2026-11-20', next: null });
+    expect((await p.outlook(60)).dueSoon.some((i: Instance) => i.obligationId === later.id)).toBe(false);
+
+    // One already paid early cannot be cancelled out of existence.
+    const paid = await p.create({ payee: 'Seguro', dayOfMonth: 25, startsOn: '2026-11-25' });
+    expect((await p.act(paid.id, '2026-11-25', 'mark-paid', { paidOn: '2026-11-14' }, freshKey())).statusCode).toBe(200);
+    expect((await request('POST', p.url(`/${paid.id}/stop`), {}, p.cookie)).json().error.code).toBe('ends_before_start');
+  });
+});
+
 // ---- Quick win: Dominican holidays (Ley 139-97) --------------------------------------------------
 
 describe('holidays: a due date on a day nobody works says so', () => {

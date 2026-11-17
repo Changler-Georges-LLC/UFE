@@ -1203,7 +1203,10 @@
       "holiday": "Falls on a holiday ({name}): the next working day is {date}.",
       "saturday": "Falls on a Saturday: the next working day is {date}.",
       "sunday": "Falls on a Sunday: the next working day is {date}."
-    }
+    },
+    "stopFailedSettled": "It could not be cancelled: a payment or a skip is already recorded on this bill before it started.",
+    "stopFailed": "It could not be cancelled. Try again.",
+    "cancelledBeforeStart": "Cancelled before it started"
   },
   "debts": {
     "link": "Debts",

@@ -1203,7 +1203,10 @@
       "holiday": "Tombe un jour férié ({name}) : le prochain jour ouvré est le {date}.",
       "saturday": "Tombe un samedi : le prochain jour ouvré est le {date}.",
       "sunday": "Tombe un dimanche : le prochain jour ouvré est le {date}."
-    }
+    },
+    "stopFailedSettled": "Impossible de résilier : un paiement ou un report est déjà enregistré sur cette facture avant son début.",
+    "stopFailed": "Impossible de résilier. Réessayez.",
+    "cancelledBeforeStart": "Résiliée avant de commencer"
   },
   "debts": {
     "link": "Dettes",

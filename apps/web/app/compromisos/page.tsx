@@ -186,7 +186,9 @@ export default async function CommitmentsPage() {
                         {ob.next
                           ? format(t.next, { date: day(ob.next.dueOn), amount: money(ob.next.amountMinor) })
                           : ob.endsOn
-                            ? format(t.ended, { date: day(ob.endsOn) })
+                            ? ob.endsOn < ob.startsOn
+                              ? t.cancelledBeforeStart
+                              : format(t.ended, { date: day(ob.endsOn) })
                             : ''}
                       </span>
                       {/* US-039: a household bill shared by two or more members, and their shares. */}

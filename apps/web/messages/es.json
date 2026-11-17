@@ -1203,7 +1203,10 @@
       "holiday": "Cae en feriado ({name}): el próximo día laborable es el {date}.",
       "saturday": "Cae sábado: el próximo día laborable es el {date}.",
       "sunday": "Cae domingo: el próximo día laborable es el {date}."
-    }
+    },
+    "stopFailedSettled": "No se pudo cancelar: ya registraste un pago o un salto en esta factura antes de que empezara.",
+    "stopFailed": "No se pudo cancelar. Intenta de nuevo.",
+    "cancelledBeforeStart": "Cancelada antes de empezar"
   },
   "debts": {
     "link": "Deudas",
