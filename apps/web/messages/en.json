@@ -688,7 +688,24 @@
         "deductionAmount": "Enter this deduction’s amount.",
         "exceed": "The deductions have to leave something to receive.",
         "generic": "We couldn’t save the salary. Please try again."
-      }
+      },
+      "frequency": "How often you are paid",
+      "frequencies": {
+        "monthly": "Once a month",
+        "twice_monthly": "Twice a month (quincena)"
+      },
+      "suggest": "Work out SFS, AFP and ISR",
+      "suggesting": "Working it out…",
+      "suggested": "Worked out with the rules in force for a salary of {amount} a month. It is an estimate: compare it with your payslip and change whatever your employer took off differently.",
+      "isrExempt": "At that salary no ISR is withheld: it is below the exempt amount.",
+      "suggestNeedsGross": "Enter the gross salary first.",
+      "suggestErrors": {
+        "rule_set_missing": "No rules are in force for that date, so we cannot work it out. Enter the deductions from your payslip.",
+        "rule_set_review_due": "The rules for that date are past their review, so we do not calculate with them. Enter the deductions from your payslip.",
+        "rule_set_contained": "We found an error in the rules for that date and are correcting it. Enter the deductions from your payslip.",
+        "generic": "We could not work it out right now. Enter the deductions from your payslip."
+      },
+      "rulesLink": "See the rules"
     },
     "year": {
       "title": "Your {year}",

@@ -688,7 +688,24 @@
         "deductionAmount": "Saisissez le montant de cette retenue.",
         "exceed": "Les retenues doivent laisser quelque chose à recevoir.",
         "generic": "Nous n’avons pas pu enregistrer le salaire. Réessayez."
-      }
+      },
+      "frequency": "À quelle fréquence vous êtes payé",
+      "frequencies": {
+        "monthly": "Une fois par mois",
+        "twice_monthly": "Par quinzaine"
+      },
+      "suggest": "Calculer SFS, AFP et ISR",
+      "suggesting": "Calcul en cours…",
+      "suggested": "Calculé avec les règles en vigueur pour un salaire de {amount} par mois. C’est une estimation : comparez avec votre bulletin et corrigez ce que votre employeur a retenu autrement.",
+      "isrExempt": "À ce salaire, aucun ISR n’est retenu : il reste sous le montant exonéré.",
+      "suggestNeedsGross": "Saisissez d’abord le salaire brut.",
+      "suggestErrors": {
+        "rule_set_missing": "Aucune règle n’est en vigueur à cette date, nous ne pouvons pas le calculer. Saisissez les retenues de votre bulletin.",
+        "rule_set_review_due": "La révision des règles de cette date est échue, nous ne calculons pas avec elles. Saisissez les retenues de votre bulletin.",
+        "rule_set_contained": "Nous avons trouvé une erreur dans les règles de cette date et la corrigeons. Saisissez les retenues de votre bulletin.",
+        "generic": "Le calcul n’a pas pu se faire. Saisissez les retenues de votre bulletin."
+      },
+      "rulesLink": "Voir les règles"
     },
     "year": {
       "title": "Votre {year}",

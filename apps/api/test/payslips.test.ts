@@ -349,3 +349,50 @@ describe('the database keeps the three figures linked (FR-038)', () => {
     expect(await t.db.select().from(payslips)).toHaveLength(1);
   });
 });
+
+// ---- What a payslip usually takes off, from the rule sets ----------------------------------------
+
+describe('suggested deductions', () => {
+  const suggest = (s: { cookie: string; space: string }, q: string) => request('GET', `/v1/spaces/${s.space}/payslips/suggestion?${q}`, undefined, s.cookie);
+
+  it('SFS, AFP and ISR on a monthly salary, from the rule sets in force, labelled unsigned', async () => {
+    const s = await setup();
+    const res = await suggest(s, 'grossMinor=8500000&payDate=2026-11-10');
+    expect(res.statusCode).toBe(200);
+    const g = res.json().suggestion;
+    // RD$85,000: SFS 3.04 % = 2,584.00; AFP 2.87 % = 2,439.50; ISR on (85,000 − 5,023.50) × 12 at 25 % over RD$867,123.
+    expect(g).toMatchObject({ frequency: 'monthly', monthlyGrossMinor: '8500000', isrExempt: false });
+    expect(g.deductions).toEqual([
+      { type: 'health', amountMinor: '258400' },
+      { type: 'pension', amountMinor: '243950' },
+      { type: 'income_tax', amountMinor: '857706' },
+    ]);
+    expect(g.ruleSets.map((r: { domain: string; signed: boolean }) => [r.domain, r.signed])).toEqual([
+      ['tss_contributions', false],
+      ['isr_salaried', false],
+    ]);
+  });
+
+  it('a quincena carries half of the month; below the exempt amount no ISR is withheld', async () => {
+    const s = await setup();
+    const half = (await suggest(s, 'grossMinor=4250000&payDate=2026-11-15&frequency=twice_monthly')).json().suggestion;
+    expect(half.monthlyGrossMinor).toBe('8500000');
+    expect(half.deductions.map((d: { amountMinor: string }) => d.amountMinor)).toEqual(['129200', '121975', '428853']);
+    const low = (await suggest(s, 'grossMinor=3000000&payDate=2026-11-10')).json().suggestion;
+    expect(low.isrExempt).toBe(true);
+    expect(low.deductions.map((d: { type: string }) => d.type)).toEqual(['health', 'pension']);
+    // 2027 uses the 2027 scale (Ley 30-26): the same salary pays less ISR.
+    const next = (await suggest(s, 'grossMinor=8500000&payDate=2027-01-15')).json().suggestion;
+    expect(BigInt(next.deductions.find((d: { type: string }) => d.type === 'income_tax').amountMinor)).toBeLessThan(857706n);
+  });
+
+  it('refuses what it cannot work out, and is the space’s own', async () => {
+    const s = await setup();
+    // TSS rates are on file from February 2026 only.
+    expect((await suggest(s, 'grossMinor=8500000&payDate=2026-01-15')).json().error.code).toBe('rule_set_missing');
+    expect((await suggest(s, 'grossMinor=0&payDate=2026-11-10')).statusCode).toBe(400);
+    expect((await suggest(s, 'grossMinor=8500000&payDate=2026-11-10&frequency=weekly')).statusCode).toBe(400);
+    const other = await setup('luis@example.com');
+    expect((await request('GET', `/v1/spaces/${s.space}/payslips/suggestion?grossMinor=8500000&payDate=2026-11-10`, undefined, other.cookie)).statusCode).toBe(403);
+  });
+});

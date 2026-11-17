@@ -4019,3 +4019,12 @@ form[inert] {
   display: flex;
   justify-content: space-between;
 }
+
+/* Suggested deductions: how often you are paid, and the button that works them out. */
+.payslip-suggest {
+  align-items: end;
+  margin-bottom: 8px;
+}
+.payslip-suggest .btn {
+  white-space: normal;
+}

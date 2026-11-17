@@ -1,3 +1,5 @@
+import { type PayFrequency, suggestPayslipDeductions } from '@ufe/shared';
+import { RulesService } from '../rules/rules.service';
 import { createHash } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gte, inArray, lte } from 'drizzle-orm';
@@ -27,6 +29,15 @@ export interface PayslipInput {
   depositAccountId: string;
   /** Defaults to the "Sueldo" account of the chart. */
   categoryAccountId?: string;
+}
+
+export interface DeductionSuggestion {
+  frequency: PayFrequency;
+  monthlyGrossMinor: string;
+  deductions: { type: DeductionType; amountMinor: string }[];
+  isrExempt: boolean;
+  /** The rule sets the figures came from, and whether a professional has signed them. */
+  ruleSets: { domain: string; id: string; version: number; title: string; signed: boolean }[];
 }
 
 export interface PayslipView {
@@ -95,7 +106,35 @@ export class PayslipsService {
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
+    private readonly rules: RulesService,
   ) {}
+
+  /**
+   * What a Dominican payslip usually takes off a salary — the employee's SFS and AFP and the ISR withheld —
+   * from the rule sets in force on the pay date (E21). A suggestion for the form, never stored: the payslip
+   * records what the document says. A rule set that may not calculate refuses, as any calculation does.
+   */
+  async suggest(userId: string, spaceId: string, input: { grossMinor: string; payDate: string; frequency: PayFrequency }): Promise<DeductionSuggestion> {
+    await this.spaces.requirePermission(userId, spaceId, 'ledger.read');
+    const tss = await this.rules.forCalculation('tss_contributions', input.payDate);
+    const isr = await this.rules.forCalculation('isr_salaried', input.payDate);
+    const s = suggestPayslipDeductions(tss.values, isr.values, BigInt(input.grossMinor), input.frequency);
+    const lines = (
+      [
+        { type: 'health', amountMinor: s.sfsMinor },
+        { type: 'pension', amountMinor: s.afpMinor },
+        { type: 'income_tax', amountMinor: s.isrMinor },
+      ] as const
+    ).filter((l) => l.amountMinor !== '0');
+    return {
+      frequency: input.frequency,
+      monthlyGrossMinor: s.monthlyGrossMinor,
+      deductions: lines.map((l) => ({ ...l })),
+      // Below the exempt amount, no ISR is withheld: said, not just left out.
+      isrExempt: s.isrMinor === '0',
+      ruleSets: [tss, isr].map((r) => ({ domain: r.domain, id: r.id, version: r.version, title: r.title, signed: r.unsignedFacts.length === 0 })),
+    };
+  }
 
   async record(actor: User, spaceId: string, idempotencyKey: string, input: PayslipInput): Promise<PayslipView> {
     const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');

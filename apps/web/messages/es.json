@@ -688,7 +688,24 @@
         "deductionAmount": "Escribe el monto de este descuento.",
         "exceed": "Los descuentos tienen que dejar algo por recibir.",
         "generic": "No pudimos guardar el sueldo. Inténtalo de nuevo."
-      }
+      },
+      "frequency": "Cada cuánto te pagan",
+      "frequencies": {
+        "monthly": "Una vez al mes",
+        "twice_monthly": "Por quincena"
+      },
+      "suggest": "Calcular SFS, AFP e ISR",
+      "suggesting": "Calculando…",
+      "suggested": "Calculado con las reglas en vigor para un sueldo de {amount} al mes. Es una estimación: compara con tu volante y corrige lo que tu empleador haya descontado distinto.",
+      "isrExempt": "Con ese sueldo no se retiene ISR: queda por debajo del monto exento.",
+      "suggestNeedsGross": "Escribe primero el sueldo bruto.",
+      "suggestErrors": {
+        "rule_set_missing": "No hay reglas en vigor para esa fecha, así que no podemos calcularlo. Escribe los descuentos de tu volante.",
+        "rule_set_review_due": "Las reglas de esa fecha tienen la revisión vencida, así que no calculamos con ellas. Escribe los descuentos de tu volante.",
+        "rule_set_contained": "Encontramos un error en las reglas de esa fecha y lo estamos corrigiendo. Escribe los descuentos de tu volante.",
+        "generic": "No pudimos calcularlo ahora. Escribe los descuentos de tu volante."
+      },
+      "rulesLink": "Ver las reglas"
     },
     "year": {
       "title": "Tu {year}",

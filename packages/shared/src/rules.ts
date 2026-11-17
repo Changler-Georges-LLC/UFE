@@ -182,3 +182,40 @@ export function itbisRateBp(treatment: ItbisTreatment, values: Record<string, un
 export function itbisOn(netMinor: bigint, rateBp: number | null): bigint {
   return rateBp === null ? 0n : (netMinor * BigInt(rateBp) * 2n + 10000n) / 20000n;
 }
+
+// ---- What a salaried payslip usually takes off ----------------------------------------------------
+
+/** How often the salary is paid: once a month, or by quincena (twice a month, each half the month). */
+export const PAY_FREQUENCIES = ['monthly', 'twice_monthly'] as const;
+export type PayFrequency = (typeof PAY_FREQUENCIES)[number];
+
+export interface PayslipSuggestion {
+  /** The month's salary the figures are worked out on. */
+  monthlyGrossMinor: string;
+  /** The employee's SFS and AFP, and the ISR withheld — for this payslip. */
+  sfsMinor: string;
+  afpMinor: string;
+  isrMinor: string;
+}
+
+/**
+ * The employee's SFS and AFP (TSS rule set, within their caps) and the ISR withheld (on the month's
+ * salary less SFS and AFP, annualised on the scale): worked out on the month, then halved for a quincena.
+ * The employer's part is not on the payslip and is left out.
+ */
+export function suggestPayslipDeductions(
+  tss: Record<string, unknown>,
+  isr: Record<string, unknown>,
+  grossMinor: bigint,
+  frequency: PayFrequency,
+): PayslipSuggestion {
+  const monthly = frequency === 'monthly' ? grossMinor : grossMinor * 2n;
+  const t = calculateRule('tss_contributions', tss, { amountMinor: monthly.toString() });
+  const sfs = BigInt(t.sfsEmployeeMinor!);
+  const afp = BigInt(t.afpEmployeeMinor!);
+  const taxable = monthly - sfs - afp;
+  const tax = BigInt(calculateRule('isr_salaried', isr, { amountMinor: (taxable > 0n ? taxable : 0n).toString() }).monthlyTaxMinor!);
+  // A quincena carries half of each, rounded half up to the centavo.
+  const share = (x: bigint) => (frequency === 'monthly' ? x : (x + 1n) / 2n);
+  return { monthlyGrossMinor: monthly.toString(), sfsMinor: share(sfs).toString(), afpMinor: share(afp).toString(), isrMinor: share(tax).toString() };
+}
