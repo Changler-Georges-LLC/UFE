@@ -5729,6 +5729,71 @@
       "payroll_mismatch": "La paie ne concorde pas avec ses bulletins ({figure}) : elle ne peut pas être comptabilisée.",
       "generic": "L’opération a échoué. Réessayez."
     },
-    "businessOnly": "La paie est pour une entreprise. Passez à votre entreprise pour la voir."
+    "businessOnly": "La paie est pour une entreprise. Passez à votre entreprise pour la voir.",
+    "slipLink": "Voir le bulletin",
+    "raise": {
+      "open": "Changer le salaire",
+      "title": "Nouveau salaire de {name}",
+      "from": "À partir du",
+      "salary": "Salaire mensuel (RD$)",
+      "frequency": "Payé",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "errors": {
+        "salary": "Saisissez un salaire valide.",
+        "terms_exist": "Un changement commence déjà ce jour-là ; choisissez une autre date.",
+        "terms_before_start": "Le changement ne peut pas commencer avant son arrivée.",
+        "generic": "L’enregistrement a échoué. Réessayez."
+      }
+    },
+    "leave": {
+      "open": "Enregistrer le départ",
+      "title": "Dernier jour de {name}",
+      "date": "Dernier jour",
+      "save": "Enregistrer le départ",
+      "errors": {
+        "generic": "L’enregistrement a échoué. Réessayez."
+      }
+    },
+    "slipPage": {
+      "back": "← Paie",
+      "title": "Bulletin de {name}",
+      "period": "{period}",
+      "periodPart": "{period}, quinzaine {part}",
+      "payDate": "Date de paiement : {date}",
+      "draft": "Cette paie est encore un brouillon : elle n’a pas été comptabilisée.",
+      "salary": "Salaire mensuel : {amount}",
+      "figures": {
+        "gross": "Salaire brut",
+        "sfs": "Assurance santé (SFS)",
+        "afp": "Retraite (AFP)",
+        "isr": "Impôt sur le revenu (ISR)",
+        "net": "Net que vous recevez",
+        "employer": "Cotisations de l’employeur (SFS et AFP)",
+        "cost": "Ce que cela coûte à l’entreprise"
+      },
+      "paidTitle": "Avec quelles règles il a été calculé",
+      "paidWith": "{title}, version {version}",
+      "unsigned": "Non signé par un réviseur : c’est une estimation.",
+      "superseded": "Cette version a depuis été remplacée.",
+      "todayTitle": "Les règles qui s’appliquent aujourd’hui à cette date",
+      "same": "Ce sont celles avec lesquelles il a été calculé : rien n’a changé.",
+      "changed": "Une autre version s’applique aujourd’hui. Avec elle, le bulletin serait :",
+      "unavailable": {
+        "rule_set_review_due": "La révision des règles de cette date est échue : on ne calcule pas avec elles aujourd’hui.",
+        "rule_set_contained": "Nous avons trouvé une erreur dans les règles de cette date et la corrigeons : on ne calcule pas avec elles aujourd’hui.",
+        "rule_set_missing": "Aucune règle n’est en vigueur pour cette date aujourd’hui.",
+        "generic": "On ne peut pas calculer avec les règles de cette date aujourd’hui."
+      },
+      "diff": "{amount} ({diff})",
+      "recompute": "Recalculer avec la version d’aujourd’hui",
+      "recomputing": "Recalcul…",
+      "recomputeHelp": "Il est gardé comme un recalcul lié à ce bulletin ; le bulletin d’origine ne change pas. L’écart n’est pas encore comptabilisé.",
+      "recomputations": "Recalculs",
+      "recomputedWith": "Avec {tss} v{tssV} et {isr} v{isrV}, le {date}",
+      "errors": {
+        "generic": "Le recalcul a échoué. Réessayez."
+      }
+    }
   }
 }

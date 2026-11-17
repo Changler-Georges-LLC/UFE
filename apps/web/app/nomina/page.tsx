@@ -1,7 +1,7 @@
 import { formatTaxId } from '@ufe/shared';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { EmployeeForm, PayrollRunForm, RunActions } from '@/components/PayrollForms';
+import { EmployeeControls, EmployeeForm, PayrollRunForm, RunActions } from '@/components/PayrollForms';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
@@ -110,7 +110,9 @@ export default async function PayrollPage() {
                       {r.payslips.map((p) => (
                         <li key={p.id} className="entry-row payroll-slip">
                           <span className="entry-main">
-                            <span className="person-name">{p.employee.name}</span>
+                            <Link href={`/nomina/volantes/${p.id}`} className="person-name">
+                              {p.employee.name}
+                            </Link>
                             <span className="hint-text">
                               {t.slip.gross} {money(p.grossMinor)} · {t.slip.sfs} {money(p.sfsEmployeeMinor)} · {t.slip.afp} {money(p.afpEmployeeMinor)} · {t.slip.isr} {money(p.isrMinor)}
                             </span>
@@ -148,6 +150,7 @@ export default async function PayrollPage() {
                         {e.terms.length > 1 ? ` · ${format(t.termsCount, { n: String(e.terms.length - 1) })}` : ''}
                       </span>
                       {e.endedOn && <span className="hint-text">{format(t.left, { date: day(e.endedOn) })}</span>}
+                      {!e.endedOn && permissions.canPost && <EmployeeControls spaceId={spaceId} employeeId={e.id} name={e.name} today={today} locale={locale} m={t} />}
                     </span>
                     {e.current && (
                       <span className="num entry-amount">

@@ -58,3 +58,34 @@ export interface PayrollRunView {
   finalisedAt: string | null;
   payslips: PayrollPayslipView[];
 }
+
+export interface RuleState extends RuleRef {
+  standing: string;
+  signed: boolean;
+}
+
+export interface Figures {
+  grossMinor: string;
+  sfsEmployeeMinor: string;
+  afpEmployeeMinor: string;
+  isrMinor: string;
+  netMinor: string;
+  sfsEmployerMinor: string;
+  afpEmployerMinor: string;
+  employerCostMinor: string;
+}
+
+/** E20 / US-098: one payslip, the versions that produced it, and the ones that apply today. */
+export interface PayslipDetail {
+  id: string;
+  employee: { id: string; name: string; taxId: string | null };
+  run: { id: string; period: string; part: number; payDate: string; status: 'draft' | 'finalised' };
+  monthlySalaryMinor: string;
+  figures: Figures;
+  paid: { tss: RuleState; isr: RuleState };
+  today:
+    | { status: 'same' }
+    | { status: 'changed'; tss: RuleState; isr: RuleState; figures: Figures; difference: Record<string, string> }
+    | { status: 'unavailable'; code: string; details: Record<string, unknown> };
+  recomputations: { id: string; tss: RuleRef; isr: RuleRef; figures: Figures; difference: Record<string, string>; createdAt: string }[];
+}

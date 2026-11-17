@@ -5116,3 +5116,42 @@ export const payrollPayslips = pgTable(
     check('payroll_payslips_positive', sql`${t.grossMinor} > 0 and ${t.sfsEmployeeMinor} >= 0 and ${t.afpEmployeeMinor} >= 0 and ${t.isrMinor} >= 0 and ${t.sfsEmployerMinor} >= 0 and ${t.afpEmployerMinor} >= 0`),
   ],
 );
+
+/**
+ * E20 / US-098 / FR-210, AC-20.1: a payslip worked out again under the rule sets that now apply to its pay
+ * date — a new record linked to the original, which never changes. The difference is read from the two.
+ */
+export const payrollRecomputations = pgTable(
+  'payroll_recomputations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    payslipId: uuid('payslip_id')
+      .notNull()
+      .references(() => payrollPayslips.id),
+    tssRuleSetId: uuid('tss_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    isrRuleSetId: uuid('isr_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    grossMinor: bigint('gross_minor', { mode: 'bigint' }).notNull(),
+    sfsEmployeeMinor: bigint('sfs_employee_minor', { mode: 'bigint' }).notNull(),
+    afpEmployeeMinor: bigint('afp_employee_minor', { mode: 'bigint' }).notNull(),
+    isrMinor: bigint('isr_minor', { mode: 'bigint' }).notNull(),
+    netMinor: bigint('net_minor', { mode: 'bigint' }).notNull(),
+    sfsEmployerMinor: bigint('sfs_employer_minor', { mode: 'bigint' }).notNull(),
+    afpEmployerMinor: bigint('afp_employer_minor', { mode: 'bigint' }).notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    // Once per payslip per pair of rule sets: asking again is the same answer.
+    uniqueIndex('payroll_recomputations_once').on(t.payslipId, t.tssRuleSetId, t.isrRuleSetId),
+    check('payroll_recomputations_net', sql`${t.netMinor} = ${t.grossMinor} - ${t.sfsEmployeeMinor} - ${t.afpEmployeeMinor} - ${t.isrMinor}`),
+  ],
+);

@@ -5729,6 +5729,71 @@
       "payroll_mismatch": "The payroll does not agree with its payslips ({figure}): it cannot be posted.",
       "generic": "It could not be done. Try again."
     },
-    "businessOnly": "Payroll is for a business. Switch to your business to see it."
+    "businessOnly": "Payroll is for a business. Switch to your business to see it.",
+    "slipLink": "See payslip",
+    "raise": {
+      "open": "Change salary",
+      "title": "New salary for {name}",
+      "from": "From",
+      "salary": "Monthly salary (RD$)",
+      "frequency": "Paid",
+      "save": "Save",
+      "cancel": "Cancel",
+      "errors": {
+        "salary": "Enter a valid salary.",
+        "terms_exist": "A change already starts that day; choose another date.",
+        "terms_before_start": "The change cannot start before they joined.",
+        "generic": "It could not be saved. Try again."
+      }
+    },
+    "leave": {
+      "open": "Record leaving",
+      "title": "{name}’s last day",
+      "date": "Last day",
+      "save": "Record leaving",
+      "errors": {
+        "generic": "It could not be saved. Try again."
+      }
+    },
+    "slipPage": {
+      "back": "← Payroll",
+      "title": "{name}’s payslip",
+      "period": "{period}",
+      "periodPart": "{period}, quincena {part}",
+      "payDate": "Pay date: {date}",
+      "draft": "This payroll is still a draft: it has not been posted.",
+      "salary": "Monthly salary: {amount}",
+      "figures": {
+        "gross": "Gross salary",
+        "sfs": "Health insurance (SFS)",
+        "afp": "Pension (AFP)",
+        "isr": "Income tax (ISR)",
+        "net": "Net you receive",
+        "employer": "The employer’s contributions (SFS and AFP)",
+        "cost": "What it costs the business"
+      },
+      "paidTitle": "Which rules it was worked out with",
+      "paidWith": "{title}, version {version}",
+      "unsigned": "Not signed by a reviewer: it is an estimate.",
+      "superseded": "This version has since been replaced.",
+      "todayTitle": "The rules that apply to that date today",
+      "same": "They are the ones it was worked out with: nothing has changed.",
+      "changed": "Another version applies today. With it, the payslip would be:",
+      "unavailable": {
+        "rule_set_review_due": "The rules for that date are past their review, so they are not calculated with today.",
+        "rule_set_contained": "We found an error in the rules for that date and are correcting it: they are not calculated with today.",
+        "rule_set_missing": "No rules are in force for that date today.",
+        "generic": "The rules for that date cannot be calculated with today."
+      },
+      "diff": "{amount} ({diff})",
+      "recompute": "Work it out with today’s version",
+      "recomputing": "Working it out…",
+      "recomputeHelp": "It is kept as a recomputation linked to this payslip; the original payslip does not change. The difference is not posted yet.",
+      "recomputations": "Recomputations",
+      "recomputedWith": "With {tss} v{tssV} and {isr} v{isrV}, on {date}",
+      "errors": {
+        "generic": "It could not be worked out again. Try again."
+      }
+    }
   }
 }

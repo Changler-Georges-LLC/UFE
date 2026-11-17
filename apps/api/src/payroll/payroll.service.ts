@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { type PayFrequency, payrollFigures, taxIdCheckDigitOk } from '@ufe/shared';
+import { figureDifference, type PayFrequency, payrollFigures, type PayrollFigures, taxIdCheckDigitOk } from '@ufe/shared';
 import { and, asc, desc, eq, inArray, lte } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { accounts, employees, employeeTerms, journalEntries, journalLines, payrollPayslips, payrollRuns, ruleSets, type User } from '../db/schema';
+import { accounts, employees, employeeTerms, journalEntries, journalLines, payrollPayslips, payrollRecomputations, payrollRuns, ruleSets, type User } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { RulesService } from '../rules/rules.service';
 import { SpacesService } from '../spaces/spaces.service';
@@ -85,6 +85,37 @@ export interface PayrollRunView {
   entryId: string | null;
   finalisedAt: string | null;
   payslips: PayrollPayslipView[];
+}
+
+/** A rule set as a payslip names it: its version, and whether it may still calculate and is signed. */
+export interface RuleState extends RuleRef {
+  standing: string;
+  signed: boolean;
+}
+
+type Figures = Omit<PayrollFigures, 'employerCostMinor'> & { employerCostMinor: string };
+
+/**
+ * E20 / US-098 / FR-211, AC-20.2: one payslip for the person it pays — every figure, the rule versions that
+ * produced it, and apart from them the versions that apply to its pay date today, with what would change.
+ */
+export interface PayslipDetail {
+  id: string;
+  employee: { id: string; name: string; taxId: string | null };
+  run: { id: string; period: string; part: number; payDate: string; status: 'draft' | 'finalised' };
+  monthlySalaryMinor: string;
+  figures: Figures;
+  paid: { tss: RuleState; isr: RuleState };
+  /**
+   * `same`: today's rules for that pay date are the ones it was paid with; `changed`: a newer version applies,
+   * with its figures and the difference; `unavailable`: the rules may not calculate today, and why.
+   */
+  today:
+    | { status: 'same' }
+    | { status: 'changed'; tss: RuleState; isr: RuleState; figures: Figures; difference: Record<string, string> }
+    | { status: 'unavailable'; code: string; details: Record<string, unknown> };
+  /** FR-210: each recomputation made, linked to this payslip, newest first. */
+  recomputations: { id: string; tss: RuleRef; isr: RuleRef; figures: Figures; difference: Record<string, string>; createdAt: string }[];
 }
 
 export interface RunInput {
@@ -335,6 +366,97 @@ export class PayrollService {
     return this.runView(await this.run(spaceId, runId));
   }
 
+  // -- One payslip, and working it again -----------------------------------------------------------
+
+  async payslip(userId: string, spaceId: string, payslipId: string): Promise<PayslipDetail> {
+    await this.business(userId, spaceId, 'ledger.read');
+    const p = await this.payslipRow(spaceId, payslipId);
+    const [run] = await this.db.select().from(payrollRuns).where(eq(payrollRuns.id, p.runId));
+    const [e] = await this.db.select().from(employees).where(eq(employees.id, p.employeeId));
+    const [terms] = await this.db.select().from(employeeTerms).where(eq(employeeTerms.id, p.termsId));
+    const state = async (id: string): Promise<RuleState> => {
+      const v = await this.rules.read(id);
+      return { id: v.id, version: v.version, title: v.title, standing: v.standing, signed: v.unsignedFacts.length === 0 };
+    };
+    const figures = figuresOf(p);
+    const today = await this.todayFor(run!, terms!.monthlySalaryMinor, p, figures, state);
+    const recs = await this.db.select().from(payrollRecomputations).where(eq(payrollRecomputations.payslipId, p.id)).orderBy(desc(payrollRecomputations.createdAt));
+    const refs = recs.length ? await this.db.select({ id: ruleSets.id, version: ruleSets.version, title: ruleSets.title }).from(ruleSets).where(inArray(ruleSets.id, recs.flatMap((r) => [r.tssRuleSetId, r.isrRuleSetId]))) : [];
+    const ref = (id: string) => refs.find((x) => x.id === id)!;
+    return {
+      id: p.id,
+      employee: { id: e!.id, name: e!.name, taxId: e!.taxId },
+      run: { id: run!.id, period: run!.period, part: run!.part, payDate: run!.payDate, status: run!.status },
+      monthlySalaryMinor: terms!.monthlySalaryMinor.toString(),
+      figures,
+      paid: { tss: await state(p.tssRuleSetId), isr: await state(p.isrRuleSetId) },
+      today,
+      recomputations: recs.map((r) => {
+        const f = figuresOf(r);
+        return { id: r.id, tss: ref(r.tssRuleSetId), isr: ref(r.isrRuleSetId), figures: f, difference: figureDifference({ ...figures }, { ...f }), createdAt: r.createdAt.toISOString() };
+      }),
+    };
+  }
+
+  /**
+   * FR-210 / AC-20.1: when a newer rule version applies to the pay date, the payslip is worked out again as a
+   * new record linked to it; the original is never touched. Asking twice gives the same record.
+   */
+  async recompute(actor: User, spaceId: string, payslipId: string): Promise<PayslipDetail> {
+    await this.business(actor.id, spaceId, 'ledger.post');
+    const detail = await this.payslip(actor.id, spaceId, payslipId);
+    if (detail.today.status === 'same') throw new AppError(HttpStatus.CONFLICT, 'payslip_current', 'This payslip was paid with the rules that apply today; there is nothing to work out again.');
+    if (detail.today.status === 'unavailable') throw new AppError(HttpStatus.CONFLICT, detail.today.code, 'The rules for that date may not calculate today.', detail.today.details);
+    const f = detail.today.figures;
+    await this.db
+      .insert(payrollRecomputations)
+      .values({
+        spaceId,
+        payslipId,
+        tssRuleSetId: detail.today.tss.id,
+        isrRuleSetId: detail.today.isr.id,
+        grossMinor: BigInt(f.grossMinor),
+        sfsEmployeeMinor: BigInt(f.sfsEmployeeMinor),
+        afpEmployeeMinor: BigInt(f.afpEmployeeMinor),
+        isrMinor: BigInt(f.isrMinor),
+        netMinor: BigInt(f.netMinor),
+        sfsEmployerMinor: BigInt(f.sfsEmployerMinor),
+        afpEmployerMinor: BigInt(f.afpEmployerMinor),
+        actorUserId: actor.id,
+        createdAt: this.clock.now(),
+      })
+      .onConflictDoNothing();
+    return this.payslip(actor.id, spaceId, payslipId);
+  }
+
+  private async todayFor(
+    run: RunRow,
+    monthly: bigint,
+    p: PayslipRow,
+    paid: Figures,
+    state: (id: string) => Promise<RuleState>,
+  ): Promise<PayslipDetail['today']> {
+    try {
+      const tss = await this.rules.forCalculation('tss_contributions', run.payDate);
+      const isr = await this.rules.forCalculation('isr_salaried', run.payDate);
+      if (tss.id === p.tssRuleSetId && isr.id === p.isrRuleSetId) return { status: 'same' };
+      const f = payrollFigures(tss.values, isr.values, monthly, run.part as 0 | 1 | 2);
+      return { status: 'changed', tss: await state(tss.id), isr: await state(isr.id), figures: f, difference: figureDifference({ ...paid }, { ...f }) };
+    } catch (err) {
+      if (err instanceof AppError) {
+        const body = err.getResponse() as { error: { code: string; details?: Record<string, unknown> } };
+        return { status: 'unavailable', code: body.error.code, details: body.error.details ?? {} };
+      }
+      throw err;
+    }
+  }
+
+  private async payslipRow(spaceId: string, id: string): Promise<PayslipRow> {
+    const [row] = await this.db.select().from(payrollPayslips).where(and(eq(payrollPayslips.spaceId, spaceId), eq(payrollPayslips.id, id)));
+    if (!row) throw new AppError(HttpStatus.NOT_FOUND, 'payslip_not_found', 'No such payslip.');
+    return row;
+  }
+
   // -- Views --------------------------------------------------------------------------------------
 
   private async runView(r: RunRow): Promise<PayrollRunView> {
@@ -409,6 +531,19 @@ export class PayrollService {
     if (space.kind !== 'business') throw new AppError(HttpStatus.BAD_REQUEST, 'business_only', 'Payroll is for a business.');
     return space;
   }
+}
+
+function figuresOf(r: { grossMinor: bigint; sfsEmployeeMinor: bigint; afpEmployeeMinor: bigint; isrMinor: bigint; netMinor: bigint; sfsEmployerMinor: bigint; afpEmployerMinor: bigint }): Figures {
+  return {
+    grossMinor: r.grossMinor.toString(),
+    sfsEmployeeMinor: r.sfsEmployeeMinor.toString(),
+    afpEmployeeMinor: r.afpEmployeeMinor.toString(),
+    isrMinor: r.isrMinor.toString(),
+    netMinor: r.netMinor.toString(),
+    sfsEmployerMinor: r.sfsEmployerMinor.toString(),
+    afpEmployerMinor: r.afpEmployerMinor.toString(),
+    employerCostMinor: (r.grossMinor + r.sfsEmployerMinor + r.afpEmployerMinor).toString(),
+  };
 }
 
 function lastDay(period: string): string {
