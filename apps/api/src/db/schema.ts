@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -3130,7 +3130,7 @@ export const notifications = pgTable(
   (t) => [
     uniqueIndex('notifications_once').on(t.userId, t.eventKey),
     index('notifications_user_idx').on(t.userId, t.createdAt),
-    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'policy_renewing', 'review_raised', 'digest')`),
+    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'policy_renewing', 'review_raised', 'rule_defect', 'rule_corrected', 'digest')`),
     check('notifications_delivery_known', sql`${t.delivery} in ('instant', 'digest')`),
   ],
 );
@@ -3153,10 +3153,10 @@ export const notificationPreferences = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.subjectSpaceId, t.category] }),
-    check('notification_preferences_category_known', sql`${t.category} in ('due', 'documents', 'plan', 'members')`),
+    check('notification_preferences_category_known', sql`${t.category} in ('due', 'documents', 'plan', 'members', 'rules')`),
     check('notification_preferences_mode_known', sql`${t.mode} in ('instant', 'digest', 'off')`),
     // A plan or a charge is always heard of — at worst, in the digest.
-    check('notification_preferences_plan_on', sql`not (${t.category} = 'plan' and ${t.mode} = 'off')`),
+    check('notification_preferences_plan_on', sql`not (${t.category} in ('plan', 'rules') and ${t.mode} = 'off')`),
   ],
 );
 
@@ -4832,5 +4832,89 @@ export const ruleReviews = pgTable(
     check('rule_reviews_scope', sql`char_length(btrim(${t.scope})) >= 20`),
     check('rule_reviews_facts', sql`cardinality(${t.factKeys}) > 0`),
     check('rule_reviews_due', sql`${t.reviewDueOn} > ${t.reviewedOn}`),
+  ],
+);
+
+/**
+ * E21 / US-103 / FR-222: a figure drawn from a rule set — an ITBIS, TSS or ISR amount a person asked
+ * for. Posted once and never changed: a correction is a new row that `corrects` it, recomputed from
+ * the same inputs under the corrected rule set, and the difference is read from the two.
+ */
+export const ruleFigures = pgTable(
+  'rule_figures',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    domain: text('domain').$type<CalculableDomain>().notNull(),
+    /** The day the figure is for; it picks the rule set in force. */
+    day: date('day').notNull(),
+    inputs: jsonb('inputs').$type<RuleFigureInputs>().notNull(),
+    result: jsonb('result').$type<Record<string, string>>().notNull(),
+    /** Who asked for it; null for a recomputation made by a correction. */
+    createdBy: uuid('created_by').references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+    idempotencyKey: text('idempotency_key'),
+    /** The figure this one replaces, when it is a correction. */
+    correctsId: uuid('corrects_id').references((): AnyPgColumn => ruleFigures.id),
+    /** The incident whose correction produced it. */
+    incidentId: uuid('incident_id').references((): AnyPgColumn => ruleIncidents.id),
+  },
+  (t) => [
+    index('rule_figures_space_idx').on(t.spaceId, t.createdAt),
+    index('rule_figures_set_idx').on(t.ruleSetId),
+    uniqueIndex('rule_figures_idempotency').on(t.spaceId, t.idempotencyKey),
+    // A figure is corrected once; a later fix corrects the correction.
+    uniqueIndex('rule_figures_corrected_once').on(t.correctsId),
+    check('rule_figures_domain_known', sql`${t.domain} in ('itbis', 'tss_contributions', 'isr_salaried')`),
+    check('rule_figures_origin', sql`(${t.correctsId} is null and ${t.incidentId} is null and ${t.createdBy} is not null and ${t.idempotencyKey} is not null) or (${t.correctsId} is not null and ${t.incidentId} is not null and ${t.createdBy} is null and ${t.idempotencyKey} is null)`),
+  ],
+);
+
+/**
+ * E21 / US-103 / FR-223, FR-224, AC-21.2: a defect in a rule set, handled by the remediation protocol.
+ * Opening it contains the set at once — no new figure from it, and its figures read-only and labelled —
+ * without a release. Then: assessed within 24 hours, the affected told within 48, their figures
+ * recomputed within 5 days, and the whole of it recorded and reviewed before it closes.
+ */
+export const ruleIncidents = pgTable(
+  'rule_incidents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    /** What is wrong, as reported. */
+    defect: text('defect').notNull(),
+    openedAt: timestamptz('opened_at').notNull(),
+    assessedAt: timestamptz('assessed_at'),
+    assessment: text('assessment'),
+    /** The assessment's verdict: false means no defect after all, and the incident closes without a correction. */
+    confirmed: boolean('confirmed'),
+    affectedFigures: integer('affected_figures'),
+    affectedSpaces: integer('affected_spaces'),
+    notifiedAt: timestamptz('notified_at'),
+    notifiedPeople: integer('notified_people'),
+    correctedAt: timestamptz('corrected_at'),
+    /** The rule set the figures were recomputed under. */
+    correctionSetId: uuid('correction_set_id').references(() => ruleSets.id),
+    correctedFigures: integer('corrected_figures'),
+    reviewedAt: timestamptz('reviewed_at'),
+    /** The record: what happened, why, and what changes so it does not happen again. */
+    review: text('review'),
+  },
+  (t) => [
+    index('rule_incidents_set_idx').on(t.ruleSetId, t.openedAt),
+    // One incident at a time per rule set.
+    uniqueIndex('rule_incidents_one_open').on(t.ruleSetId).where(sql`${t.reviewedAt} is null`),
+    check('rule_incidents_defect', sql`char_length(btrim(${t.defect})) >= 20`),
+    check('rule_incidents_assessed', sql`(${t.assessedAt} is null) = (${t.assessment} is null) and (${t.assessedAt} is null) = (${t.confirmed} is null)`),
+    check('rule_incidents_notified', sql`${t.notifiedAt} is null or (${t.confirmed} and ${t.assessedAt} <= ${t.notifiedAt})`),
+    check('rule_incidents_corrected', sql`(${t.correctedAt} is null) = (${t.correctionSetId} is null) and (${t.correctedAt} is null or (${t.notifiedAt} is not null and ${t.notifiedAt} <= ${t.correctedAt}))`),
+    check('rule_incidents_reviewed', sql`(${t.reviewedAt} is null) = (${t.review} is null) and (${t.reviewedAt} is null or ${t.correctedAt} is not null or ${t.confirmed} = false)`),
   ],
 );

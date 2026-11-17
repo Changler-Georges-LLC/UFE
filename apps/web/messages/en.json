@@ -3296,7 +3296,8 @@
       "credit": "Credit",
       "insurance": "Insurance",
       "retirement": "Pension savings",
-      "rules": "Rules and sources"
+      "rules": "Rules and sources",
+      "figures": "Tax calculations"
     }
   },
   "settings": {
@@ -3641,6 +3642,14 @@
       "policy_renewing": {
         "changed": "{label}: the policy {when}",
         "asks": "Renew it, or record that you are letting it end."
+      },
+      "rule_defect": {
+        "changed": "We found an error in a {domain} rule: it affects {n} of your calculations",
+        "asks": "They are read-only; we will tell you when they are corrected."
+      },
+      "rule_corrected": {
+        "changed": "We corrected {n} of your {domain} calculations",
+        "asks": "See what changed and why."
       }
     },
     "choose": "Choose which notices I get",
@@ -3657,14 +3666,15 @@
         "due": "Payments coming due",
         "documents": "Documents expiring",
         "plan": "Your plan and charges",
-        "members": "People joining"
+        "members": "People joining",
+        "rules": "Errors in your calculations"
       },
       "modes": {
         "instant": "Right away",
         "digest": "In the Monday digest",
         "off": "Don't tell me"
       },
-      "planNote": "Notices about your plan and charges cannot be turned off, only moved to the digest: they are about your money and your access.",
+      "planNote": "Notices about your plan and charges, and about errors in your calculations, cannot be turned off, only moved to the digest: they are about your money.",
       "saved": "Saved.",
       "error": "Could not save. Try again."
     }
@@ -5404,6 +5414,98 @@
     "reviewCovers": "Checked: {list}",
     "reviewDates": "on {date}; next review on {due}",
     "reviewComplete": "Every figure",
-    "reviewPartial": "Some figures"
+    "reviewPartial": "Some figures",
+    "contained": "We found an error in this rule and suspended it while we correct it: it produces no new calculations, and what was calculated with it is read-only until we recompute it.",
+    "incidents": "Errors and corrections",
+    "incidentOpened": "Reported on {date}",
+    "steps": {
+      "contained": "Suspended",
+      "assessed": "Assessed",
+      "notified": "Affected people told",
+      "corrected": "Recomputed",
+      "reviewed": "Closed"
+    },
+    "assessedNote": "Assessment of {date}: {text}",
+    "noDefect": "Not an error: the rule calculates again.",
+    "affected": "Affected calculations: {n} · spaces: {spaces}.",
+    "notifiedNote": "People told: {n}, on {date}.",
+    "correctedNote": "Calculations recomputed with the corrected version: {n}, on {date}.",
+    "correctionLink": "See the corrected version",
+    "reviewNote": "Review of {date}: {text}",
+    "late": "Past the deadline: {steps}",
+    "lateSteps": {
+      "assessed": "assessment (24 hours)",
+      "notified": "notice (48 hours)",
+      "corrected": "correction (5 days)"
+    }
+  },
+  "figures": {
+    "back": "← Home",
+    "title": "Tax and contribution calculations",
+    "lead": "Calculate the ITBIS, TSS or ISR on an amount with the rules in force. Each calculation is kept exactly as it came out, with the rule version it used. If that rule turns out to be wrong, you will see it corrected here, with the difference and why.",
+    "estimate": "No professional has signed these rules yet: every result is an estimate. Check it against your payslip, the DGII or the TSS.",
+    "rulesLink": "See the rules and their sources",
+    "form": {
+      "title": "New calculation",
+      "domain": "What to calculate",
+      "amount": "Amount",
+      "day": "Date",
+      "rate": "Rate",
+      "submit": "Calculate",
+      "amountHelp": {
+        "itbis": "The amount before ITBIS.",
+        "tss_contributions": "Your gross salary for the month.",
+        "isr_salaried": "Your salary for the month after SFS and AFP."
+      },
+      "rates": {
+        "general": "General",
+        "reduced": "Reduced"
+      },
+      "saved": "Done: the calculation is saved below.",
+      "readOnly": "You can see this space’s calculations, but not make new ones.",
+      "errors": {
+        "amount": "Enter a valid amount.",
+        "generic": "It could not be calculated. Try again.",
+        "rule_set_missing": "No rule is in force for that date.",
+        "rule_set_review_due": "The rule for that date is past its review: it does not calculate until it is reviewed.",
+        "rule_set_contained": "We found an error in the rule for that date and are correcting it: it does not calculate until then."
+      }
+    },
+    "domains": {
+      "itbis": "ITBIS",
+      "tss_contributions": "TSS contributions",
+      "isr_salaried": "Salary ISR"
+    },
+    "results": {
+      "taxMinor": "ITBIS",
+      "employeeTotalMinor": "Deducted from you in total",
+      "sfsEmployeeMinor": "Health (SFS), your share",
+      "afpEmployeeMinor": "Pension (AFP), your share",
+      "sfsEmployerMinor": "Health (SFS), employer’s share",
+      "afpEmployerMinor": "Pension (AFP), employer’s share",
+      "monthlyTaxMinor": "ISR for the month",
+      "annualTaxMinor": "ISR for the year"
+    },
+    "list": "Your calculations",
+    "none": "You have not made any calculations yet.",
+    "on": "{amount} · for {date}",
+    "rate": "{rate} rate",
+    "rule": "Rule: {title}, version {n}",
+    "unsignedTag": "Estimate",
+    "standing": {
+      "current": "Current",
+      "stale": "Out of date",
+      "contained": "Under review",
+      "corrected": "Corrected",
+      "historical": "Historical"
+    },
+    "notes": {
+      "stale": "The rule it was calculated with is past its review; it may not be up to date.",
+      "contained": "We found an error in the rule it was calculated with. This calculation is read-only until we correct it, and we will tell you.",
+      "historical": "A newer version of the rule replaced it; this calculation stays as it was made."
+    },
+    "correctedTo": "Corrected on {date}: it is now {amount} ({diff}).",
+    "correctionOf": "Corrects an earlier calculation of {amount} ({diff}).",
+    "why": "Why: {defect}"
   }
 }

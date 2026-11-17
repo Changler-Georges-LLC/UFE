@@ -624,6 +624,13 @@
       "when": 1794899808428,
       "tag": "0088_rule_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1794921917488,
+      "tag": "0089_rule_corrections",
+      "breakpoints": true
     }
   ]
 }

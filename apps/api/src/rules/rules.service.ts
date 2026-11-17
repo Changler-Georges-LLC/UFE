@@ -4,7 +4,8 @@ import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { ruleReviews, ruleSets, ruleSources } from '../db/schema';
+import { ruleIncidents, ruleReviews, ruleSets, ruleSources } from '../db/schema';
+import { containing, type IncidentRow, incidentView, type IncidentView } from './incident-view';
 
 const TZ = 'America/Santo_Domingo';
 
@@ -72,6 +73,10 @@ export interface RuleSetView {
   supersededBy: string | null;
   withdrawn: { at: string; reason: string } | null;
   sources: RuleSourceView[];
+  /** US-103 / FR-223: held back from new figures while a defect in it is handled. */
+  contained: boolean;
+  /** US-103: every defect reported in it and how it was handled, newest first — in the open. */
+  incidents: IncidentView[];
 }
 
 type SetRow = typeof ruleSets.$inferSelect;
@@ -115,6 +120,9 @@ export class RulesService {
     const row = rows.find((r) => ruleCovers(r, day));
     if (!row) throw new AppError(HttpStatus.CONFLICT, 'rule_set_missing', 'No rule set in force covers that day, so it cannot be calculated.', { domain, day });
     const view = (await this.views([row]))[0]!;
+    if (view.contained) {
+      throw new AppError(HttpStatus.CONFLICT, 'rule_set_contained', 'A defect in this rule set is being handled; it calculates again once it is corrected.', { domain, ruleSetId: row.id });
+    }
     if (view.standing === 'review_due') {
       throw new AppError(HttpStatus.CONFLICT, 'rule_set_review_due', 'The rule set is past its review date; it calculates again once it is reviewed.', { domain, ruleSetId: row.id, reviewDueOn: row.reviewDueOn });
     }
@@ -248,6 +256,14 @@ export class RulesService {
       .orderBy(desc(ruleReviews.reviewedOn), desc(ruleReviews.createdAt));
     const reviewsBySet = new Map<string, ReviewRow[]>();
     for (const v of reviews) reviewsBySet.set(v.ruleSetId, [...(reviewsBySet.get(v.ruleSetId) ?? []), v]);
+    const incidents = await this.db
+      .select()
+      .from(ruleIncidents)
+      .where(inArray(ruleIncidents.ruleSetId, rows.map((r) => r.id)))
+      .orderBy(desc(ruleIncidents.openedAt));
+    const incidentsBySet = new Map<string, IncidentRow[]>();
+    for (const i of incidents) incidentsBySet.set(i.ruleSetId, [...(incidentsBySet.get(i.ruleSetId) ?? []), i]);
+    const now = this.clock.now();
     const today = this.today();
     return rows.map((r) => {
       const keys = Object.keys(r.values);
@@ -293,6 +309,8 @@ export class RulesService {
         confidence: s.confidence,
         reviewerName: lastChecked(s.factKey),
       })),
+      contained: (incidentsBySet.get(r.id) ?? []).some(containing),
+      incidents: (incidentsBySet.get(r.id) ?? []).map((i) => incidentView(i, now)),
       };
     });
   }

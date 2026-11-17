@@ -61,3 +61,102 @@ export function uncitedKeys(domain: RuleDomain, values: Record<string, unknown>,
   const required = new Set([...RULE_DOMAIN_KEYS[domain], ...Object.keys(values)]);
   return [...required].filter((k) => !cited.has(k));
 }
+
+// ---- US-103: figures drawn from a rule set, and how they are recomputed ----------------------------
+
+/** The domains that produce a figure from an amount. A Christmas-salary figure comes with payroll (E20). */
+export const CALCULABLE_DOMAINS = ['itbis', 'tss_contributions', 'isr_salaried'] as const;
+export type CalculableDomain = (typeof CALCULABLE_DOMAINS)[number];
+
+export interface RuleFigureInputs {
+  /**
+   * DOP minor units: the taxable amount for ITBIS; the gross monthly salary for TSS; the monthly
+   * salary after the employee's TSS contributions for ISR (the rule set's `annualise_after_tss`).
+   */
+  amountMinor: string;
+  /** ITBIS only: which of the two rates applies. */
+  rate?: 'general' | 'reduced';
+}
+
+/** Each domain's figure, every value in DOP minor units. The first key is the headline figure. */
+export const RULE_RESULT_KEYS: Record<CalculableDomain, readonly string[]> = {
+  itbis: ['taxMinor'],
+  tss_contributions: ['employeeTotalMinor', 'sfsEmployeeMinor', 'afpEmployeeMinor', 'sfsEmployerMinor', 'afpEmployerMinor'],
+  isr_salaried: ['monthlyTaxMinor', 'annualTaxMinor'],
+};
+
+/** Half-up rounding of n × bp / 10 000, for amounts that are never negative. */
+function bpOf(n: bigint, bp: number | bigint): bigint {
+  return (n * BigInt(bp) * 2n + 10000n) / 20000n;
+}
+
+function minOf(a: bigint, b: bigint): bigint {
+  return a < b ? a : b;
+}
+
+/**
+ * The one place a compliance figure is computed: from a rule set's values and the person's inputs.
+ * The same values and inputs give the same figure, so replaying a past one reproduces it exactly
+ * (AC-21.3), and correcting one is recomputing it under the corrected set (AC-21.2).
+ */
+export function calculateRule(domain: CalculableDomain, values: Record<string, unknown>, inputs: RuleFigureInputs): Record<string, string> {
+  const amount = BigInt(inputs.amountMinor);
+  if (amount < 0n) throw new RangeError('amountMinor is never negative');
+  const n = (k: string) => Number(values[k]);
+  const big = (k: string) => BigInt(String(values[k]));
+  switch (domain) {
+    case 'itbis': {
+      const bp = inputs.rate === 'reduced' ? n('reducedRateBp') : n('generalRateBp');
+      return { taxMinor: bpOf(amount, bp).toString() };
+    }
+    case 'tss_contributions': {
+      const wage = big('contributionMinimumWageMinor');
+      const sfsBase = minOf(amount, wage * BigInt(n('sfsCapMultiple')));
+      const afpBase = minOf(amount, wage * BigInt(n('afpCapMultiple')));
+      const sfsEmployee = bpOf(sfsBase, n('sfsEmployeeBp'));
+      const afpEmployee = bpOf(afpBase, n('afpEmployeeBp'));
+      return {
+        employeeTotalMinor: (sfsEmployee + afpEmployee).toString(),
+        sfsEmployeeMinor: sfsEmployee.toString(),
+        afpEmployeeMinor: afpEmployee.toString(),
+        sfsEmployerMinor: bpOf(sfsBase, n('sfsEmployerBp')).toString(),
+        afpEmployerMinor: bpOf(afpBase, n('afpEmployerBp')).toString(),
+      };
+    }
+    case 'isr_salaried': {
+      const annual = amount * 12n;
+      const brackets = (values.brackets as IsrBracket[]).map((b) => ({ over: BigInt(b.overMinor), rateBp: b.rateBp, base: BigInt(b.baseMinor) }));
+      const bracket = brackets.filter((b) => annual > b.over).at(-1);
+      // Exact to the hundredth of a centavo before rounding, so the monthly figure does not round twice.
+      const annualTimes10k = bracket ? bracket.base * 10000n + (annual - bracket.over) * BigInt(bracket.rateBp) : 0n;
+      const annualTax = (annualTimes10k * 2n + 10000n) / 20000n;
+      const monthlyTax = (annualTimes10k * 2n + 120000n) / 240000n;
+      return { monthlyTaxMinor: monthlyTax.toString(), annualTaxMinor: annualTax.toString() };
+    }
+  }
+}
+
+/** FR-222: what a correction changed, key by key (new − old), in minor units. */
+export function figureDifference(before: Record<string, string>, after: Record<string, string>): Record<string, string> {
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  return Object.fromEntries(keys.map((k) => [k, (BigInt(after[k] ?? '0') - BigInt(before[k] ?? '0')).toString()]));
+}
+
+/**
+ * How a posted figure stands today:
+ * - `current`: from a rule set in force and within its review date;
+ * - `stale`: its rule set is past its review date (AC-21.1);
+ * - `contained`: its rule set is suspended while a defect is handled (FR-223) — read-only until corrected;
+ * - `corrected`: a recomputation replaced it (FR-222); it stays, with the difference shown;
+ * - `historical`: its rule set was superseded or withdrawn without a defect — it stands as it was (FR-225).
+ */
+export const FIGURE_STANDINGS = ['current', 'stale', 'contained', 'corrected', 'historical'] as const;
+export type FigureStanding = (typeof FIGURE_STANDINGS)[number];
+
+/**
+ * FR-224: the remediation protocol, in order. Containment is immediate on opening; then the clock
+ * runs — assessed within 24 hours, affected people told within 48, corrected within 5 days.
+ */
+export const INCIDENT_STEPS = ['contained', 'assessed', 'notified', 'corrected', 'reviewed'] as const;
+export type IncidentStep = (typeof INCIDENT_STEPS)[number];
+export const INCIDENT_DEADLINE_HOURS = { assessed: 24, notified: 48, corrected: 120 } as const;

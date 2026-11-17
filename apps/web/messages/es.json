@@ -3296,7 +3296,8 @@
       "credit": "Crédito",
       "insurance": "Seguros",
       "retirement": "Pensión",
-      "rules": "Reglas y fuentes"
+      "rules": "Reglas y fuentes",
+      "figures": "Cálculos de impuestos"
     }
   },
   "settings": {
@@ -3641,6 +3642,14 @@
       "policy_renewing": {
         "changed": "{label}: la póliza {when}",
         "asks": "Renuévala, o anota que la dejas terminar."
+      },
+      "rule_defect": {
+        "changed": "Encontramos un error en una regla de {domain}: afecta {n} de tus cálculos",
+        "asks": "Quedan de solo lectura; te avisaremos cuando estén corregidos."
+      },
+      "rule_corrected": {
+        "changed": "Corregimos {n} de tus cálculos de {domain}",
+        "asks": "Mira qué cambió y por qué."
       }
     },
     "choose": "Elegir qué avisos recibo",
@@ -3657,14 +3666,15 @@
         "due": "Pagos por vencer",
         "documents": "Documentos por vencer",
         "plan": "Tu plan y los cobros",
-        "members": "Personas que se unen"
+        "members": "Personas que se unen",
+        "rules": "Errores en tus cálculos"
       },
       "modes": {
         "instant": "Al momento",
         "digest": "En el resumen del lunes",
         "off": "No avisarme"
       },
-      "planNote": "Los avisos de tu plan y de los cobros no se pueden apagar, solo pasar al resumen: tienen que ver con tu dinero y tu acceso.",
+      "planNote": "Los avisos de tu plan y de los cobros, y los de errores en tus cálculos, no se pueden apagar, solo pasar al resumen: tienen que ver con tu dinero.",
       "saved": "Guardado.",
       "error": "No se pudo guardar. Intenta de nuevo."
     }
@@ -5404,6 +5414,98 @@
     "reviewCovers": "Revisó: {list}",
     "reviewDates": "el {date}; próxima revisión el {due}",
     "reviewComplete": "Todas las cifras",
-    "reviewPartial": "Algunas cifras"
+    "reviewPartial": "Algunas cifras",
+    "contained": "Encontramos un error en esta regla y la suspendimos mientras lo corregimos: no produce cálculos nuevos, y lo que se calculó con ella queda de solo lectura hasta que lo recalculemos.",
+    "incidents": "Errores y correcciones",
+    "incidentOpened": "Reportado el {date}",
+    "steps": {
+      "contained": "Suspendida",
+      "assessed": "Evaluada",
+      "notified": "Afectados avisados",
+      "corrected": "Recalculada",
+      "reviewed": "Cerrada"
+    },
+    "assessedNote": "Evaluación del {date}: {text}",
+    "noDefect": "No era un error: la regla volvió a calcular.",
+    "affected": "Cálculos afectados: {n} · espacios: {spaces}.",
+    "notifiedNote": "Personas avisadas: {n}, el {date}.",
+    "correctedNote": "Cálculos recalculados con la versión corregida: {n}, el {date}.",
+    "correctionLink": "Ver la versión corregida",
+    "reviewNote": "Revisión del {date}: {text}",
+    "late": "Fuera de plazo: {steps}",
+    "lateSteps": {
+      "assessed": "evaluación (24 horas)",
+      "notified": "aviso (48 horas)",
+      "corrected": "corrección (5 días)"
+    }
+  },
+  "figures": {
+    "back": "← Inicio",
+    "title": "Cálculos de impuestos y aportes",
+    "lead": "Calcula el ITBIS, la TSS o el ISR de un monto con las reglas en vigor. Cada cálculo se guarda tal como salió, con la versión de la regla que usó. Si esa regla resulta equivocada, lo verás corregido aquí, con la diferencia y el porqué.",
+    "estimate": "Ningún profesional ha firmado todavía estas reglas: cada resultado es una estimación. Compruébalo con tu volante de pago, la DGII o la TSS.",
+    "rulesLink": "Ver las reglas y sus fuentes",
+    "form": {
+      "title": "Nuevo cálculo",
+      "domain": "Qué calcular",
+      "amount": "Monto",
+      "day": "Fecha",
+      "rate": "Tasa",
+      "submit": "Calcular",
+      "amountHelp": {
+        "itbis": "El monto antes de ITBIS.",
+        "tss_contributions": "Tu salario bruto del mes.",
+        "isr_salaried": "Tu salario del mes después de restar SFS y AFP."
+      },
+      "rates": {
+        "general": "General",
+        "reduced": "Reducida"
+      },
+      "saved": "Listo: el cálculo quedó guardado abajo.",
+      "readOnly": "Puedes ver los cálculos de este espacio, pero no hacer nuevos.",
+      "errors": {
+        "amount": "Escribe un monto válido.",
+        "generic": "No se pudo calcular. Intenta de nuevo.",
+        "rule_set_missing": "No hay una regla en vigor para esa fecha.",
+        "rule_set_review_due": "La regla de esa fecha tiene la revisión vencida: no calcula hasta que se revise.",
+        "rule_set_contained": "Encontramos un error en la regla de esa fecha y lo estamos corrigiendo: no calcula hasta entonces."
+      }
+    },
+    "domains": {
+      "itbis": "ITBIS",
+      "tss_contributions": "Aportes a la TSS",
+      "isr_salaried": "ISR del salario"
+    },
+    "results": {
+      "taxMinor": "ITBIS",
+      "employeeTotalMinor": "Te descuentan en total",
+      "sfsEmployeeMinor": "Salud (SFS), tu parte",
+      "afpEmployeeMinor": "Pensión (AFP), tu parte",
+      "sfsEmployerMinor": "Salud (SFS), parte del empleador",
+      "afpEmployerMinor": "Pensión (AFP), parte del empleador",
+      "monthlyTaxMinor": "ISR del mes",
+      "annualTaxMinor": "ISR del año"
+    },
+    "list": "Tus cálculos",
+    "none": "Todavía no has hecho cálculos.",
+    "on": "{amount} · para el {date}",
+    "rate": "tasa {rate}",
+    "rule": "Regla: {title}, versión {n}",
+    "unsignedTag": "Estimación",
+    "standing": {
+      "current": "Vigente",
+      "stale": "Desactualizado",
+      "contained": "En revisión",
+      "corrected": "Corregido",
+      "historical": "Histórico"
+    },
+    "notes": {
+      "stale": "La regla con que se calculó tiene la revisión vencida; puede no estar al día.",
+      "contained": "Encontramos un error en la regla con que se calculó. Este cálculo queda de solo lectura hasta que lo corrijamos, y te avisaremos.",
+      "historical": "Una versión más nueva de la regla la reemplazó; este cálculo queda como se hizo entonces."
+    },
+    "correctedTo": "Corregido el {date}: ahora es {amount} ({diff}).",
+    "correctionOf": "Corrige un cálculo anterior de {amount} ({diff}).",
+    "why": "Por qué: {defect}"
   }
 }

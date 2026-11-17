@@ -1,8 +1,8 @@
-import { type IsrBracket, type Locale, RULE_DOMAIN_KEYS, type RuleDomain, type RuleSetStatus, type RuleStanding, type SourceConfidence } from '@ufe/shared';
+import { type CalculableDomain, type FigureStanding, type IncidentStep, type IsrBracket, type Locale, type RuleFigureInputs, RULE_DOMAIN_KEYS, type RuleDomain, type RuleSetStatus, type RuleStanding, type SourceConfidence } from '@ufe/shared';
 import { format, type Messages } from '@/lib/i18n';
 import { formatMinor } from '@/lib/money';
 
-export { RULE_DOMAINS } from '@ufe/shared';
+export { CALCULABLE_DOMAINS, RULE_DOMAINS, RULE_RESULT_KEYS } from '@ufe/shared';
 
 /** US-101: a rule set as GET /v1/rule-sets gives it. */
 export interface RuleSet {
@@ -24,6 +24,63 @@ export interface RuleSet {
   supersededBy: string | null;
   withdrawn: { at: string; reason: string } | null;
   sources: { id: string; factKey: string; fact: string; authority: string; documentRef: string; url: string | null; retrievedOn: string; confidence: SourceConfidence; reviewerName: string | null }[];
+  /** US-103: suspended from new figures while a defect is handled. */
+  contained: boolean;
+  incidents: RuleIncident[];
+}
+
+/** US-103 / FR-224: a defect and how the remediation protocol handled it. */
+export interface RuleIncident {
+  id: string;
+  defect: string;
+  openedAt: string;
+  step: IncidentStep;
+  closed: boolean;
+  containing: boolean;
+  assessed: { at: string; assessment: string; confirmed: boolean; affectedFigures: number; affectedSpaces: number } | null;
+  notified: { at: string; people: number } | null;
+  corrected: { at: string; correctionSetId: string; figures: number } | null;
+  reviewed: { at: string; review: string } | null;
+  late: ('assessed' | 'notified' | 'corrected')[];
+}
+
+interface FigureLink {
+  id: string;
+  result: Record<string, string>;
+  difference: Record<string, string>;
+  defect: string;
+  at: string;
+  ruleSet: { id: string; version: number };
+}
+
+/** US-103: a figure as GET /v1/spaces/:id/rule-figures gives it. */
+export interface RuleFigure {
+  id: string;
+  domain: CalculableDomain;
+  day: string;
+  inputs: RuleFigureInputs;
+  result: Record<string, string>;
+  createdAt: string;
+  standing: FigureStanding;
+  ruleSet: { id: string; version: number; title: string; signed: boolean };
+  correctedBy: FigureLink | null;
+  corrects: FigureLink | null;
+}
+
+/** Only a current figure is green; one held back or out of date is orange. */
+export const FIGURE_STANDING_CLASS: Record<FigureStanding, string> = {
+  current: 'tag-green',
+  stale: 'tag-orange',
+  contained: 'tag-orange',
+  corrected: 'tag-orange',
+  historical: '',
+};
+
+/** A difference in minor units, signed: +RD$10.00 or −RD$2,000.00. */
+export function signedMinor(minor: string, locale: Locale): string {
+  const negative = minor.startsWith('-');
+  const abs = negative ? minor.slice(1) : minor;
+  return `${negative ? '−' : abs === '0' ? '' : '+'}${formatMinor(abs, 'DOP', locale)}`;
 }
 
 export function dayFormatter(locale: Locale): (iso: string) => string {
