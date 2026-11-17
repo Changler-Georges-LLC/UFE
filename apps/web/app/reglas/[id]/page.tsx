@@ -21,6 +21,7 @@ export default async function RuleSetPage({ params }: { params: Promise<{ id: st
   const byKey = keyOrder(s.domain);
   const figures = Object.entries(s.values).sort(([a], [b]) => byKey(a, b));
   const sources = [...s.sources].sort((a, b) => byKey(a.factKey, b.factKey));
+  const lastSigner = (key: string) => s.reviews.find((v) => v.factKeys.includes(key))?.reviewerName ?? null;
   const label = (key: string) => (t.facts as Record<string, string>)[key] ?? key;
 
   return (
@@ -43,9 +44,9 @@ export default async function RuleSetPage({ params }: { params: Promise<{ id: st
         )}
         {s.standing === 'superseded' && <p className="notice notice-info">{t.supersededNote}</p>}
         {s.withdrawn && <p className="notice notice-error">{format(t.withdrawnNote, { date: day(s.withdrawn.at.slice(0, 10)), reason: s.withdrawn.reason })}</p>}
-        {!s.reviewer && s.standing === 'current' && (
+        {s.unsignedFacts.length > 0 && s.standing === 'current' && (
           <p className="notice notice-error" role="note">
-            {t.unsignedNote}
+            {s.reviews.length > 0 ? t.partlySignedNote : t.unsignedNote}
           </p>
         )}
       </div>
@@ -57,6 +58,7 @@ export default async function RuleSetPage({ params }: { params: Promise<{ id: st
             <div key={key}>
               <dt>{label(key)}</dt>
               <dd className="num">{figureText(key, value, t, locale)}</dd>
+              <dd className={`rule-figure-sign ${s.unsignedFacts.includes(key) ? 'is-unsigned' : ''}`}>{s.unsignedFacts.includes(key) ? t.figureUnsigned : format(t.figureSigned, { name: lastSigner(key)! })}</dd>
             </div>
           ))}
         </dl>
@@ -64,9 +66,30 @@ export default async function RuleSetPage({ params }: { params: Promise<{ id: st
           <strong>{t.limitations}:</strong> {s.limitations}
         </p>
         <p className="hint-text">
-          {s.reviewer ? format(t.signed, { name: s.reviewer.name, date: day(s.reviewer.reviewedOn) }) : t.unsigned} · {format(t.reviewDue, { date: day(s.reviewDueOn) })}
+          {s.reviewer ? format(t.signedBy, { name: s.reviewer.name, credential: s.reviewer.credential, date: day(s.reviewer.reviewedOn) }) : t.unsigned} · {format(t.reviewDue, { date: day(s.reviewDueOn) })}
         </p>
       </section>
+
+      {s.reviews.length > 0 && (
+        <section className="card wide-card" aria-labelledby="reviews-title">
+          <h2 id="reviews-title">{t.reviews}</h2>
+          <ul className="entries">
+            {s.reviews.map((v) => (
+              <li key={v.id} className="entry-row">
+                <span className="entry-main">
+                  <span className="person-name">{v.reviewerName}</span>
+                  <span className="hint-text">{v.reviewerCredential}</span>
+                  <blockquote className="rule-scope">{v.scope}</blockquote>
+                  <span className="hint-text">
+                    {format(t.reviewCovers, { list: v.factKeys.map(label).join(', ') })} · {format(t.reviewDates, { date: day(v.reviewedOn), due: day(v.reviewDueOn) })}
+                  </span>
+                </span>
+                <span className={`tag ${v.complete ? 'tag-green' : ''}`}>{v.complete ? t.reviewComplete : t.reviewPartial}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card wide-card" aria-labelledby="sources-title">
         <h2 id="sources-title">{t.sources}</h2>

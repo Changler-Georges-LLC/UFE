@@ -127,6 +127,7 @@ const UNREACHED: Record<string, string> = {
   'POST /v1/internal/rule-sets': 'for rule-set editors, with the internal token',
   'POST /v1/internal/rule-sets/:p/sources': 'for rule-set editors, with the internal token',
   'POST /v1/internal/rule-sets/:p/activate': 'for rule-set editors, with the internal token',
+  'POST /v1/internal/rule-sets/:p/reviews': 'for rule-set editors entering a reviewer’s signature, with the internal token',
   'POST /v1/internal/rule-sets/:p/withdraw': 'for rule-set editors, with the internal token',
   'GET /v1/internal/commercial/conversion': 'for the people who set prices, with the internal token',
   'POST /v1/internal/commercial/promotions': 'for the people who set prices, with the internal token',

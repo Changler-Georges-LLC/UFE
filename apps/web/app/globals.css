@@ -3947,3 +3947,17 @@ form[inert] {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.rule-figures .rule-figure-sign {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--green-ink);
+}
+.rule-figures .rule-figure-sign.is-unsigned {
+  color: var(--orange-ink);
+}
+.rule-scope {
+  margin: 6px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--line-strong);
+  font-style: italic;
+}

@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { ruleSets, ruleSources } from '../db/schema';
+import { ruleReviews, ruleSets, ruleSources } from '../db/schema';
 
 const TZ = 'America/Santo_Domingo';
 
@@ -30,7 +30,23 @@ export interface RuleSourceInput {
 
 export interface RuleSourceView extends RuleSourceInput {
   id: string;
+  /** FR-221: who last checked the figure this source cites — from the signed reviews, null if no one has. */
   reviewerName: string | null;
+}
+
+export interface RuleReviewInput {
+  reviewerName: string;
+  reviewerCredential: string;
+  scope: string;
+  factKeys: string[];
+  reviewedOn: string;
+  reviewDueOn: string;
+}
+
+export interface RuleReviewView extends RuleReviewInput {
+  id: string;
+  /** Whether it covers every figure of the set, and so signs the whole set. */
+  complete: boolean;
 }
 
 export interface RuleSetView {
@@ -45,8 +61,12 @@ export interface RuleSetView {
   status: RuleSetStatus;
   /** What it can be used for today: only `current` may produce a new figure. */
   standing: RuleStanding;
-  /** FR-219: who checked it. Null until a professional signs (US-102). */
-  reviewer: { name: string; reviewedOn: string } | null;
+  /** FR-219: who checked every figure, from the latest complete review. Null until one exists. */
+  reviewer: { name: string; credential: string; reviewedOn: string } | null;
+  /** US-102: every signature, newest first — each one in the reviewer's own words. */
+  reviews: RuleReviewView[];
+  /** The figures no review has covered yet: whatever is drawn from them is shown unsigned. */
+  unsignedFacts: string[];
   reviewDueOn: string;
   activatedAt: string | null;
   supersededBy: string | null;
@@ -56,6 +76,7 @@ export interface RuleSetView {
 
 type SetRow = typeof ruleSets.$inferSelect;
 type SourceRow = typeof ruleSources.$inferSelect;
+type ReviewRow = typeof ruleReviews.$inferSelect;
 
 /**
  * E21 / US-101: the register every compliance figure is drawn from. Each figure in a rule set is
@@ -163,6 +184,32 @@ export class RulesService {
     return (await this.views([await this.byId(id)]))[0]!;
   }
 
+  /**
+   * US-102: a professional signs what they checked, in their own words — some figures or all of them.
+   * Only a review covering every figure signs the set and moves its review date (FR-219, FR-220); a
+   * re-review is simply a newer signature.
+   */
+  async sign(id: string, input: RuleReviewInput): Promise<RuleSetView> {
+    const set = await this.byId(id);
+    if (set.status === 'withdrawn') throw withdrawn();
+    if (set.status !== 'active') throw new AppError(HttpStatus.CONFLICT, 'rule_set_not_in_force', 'Only a rule set in force is signed.');
+    const keys = [...new Set(input.factKeys)];
+    const unknown = keys.filter((k) => !(k in set.values));
+    if (unknown.length > 0) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'unknown_fact', 'A review covers figures of its rule set only.', { unknown });
+    if (input.reviewedOn > this.today()) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'validation_failed', 'A review is signed for a day that has come.');
+    if (input.reviewDueOn <= input.reviewedOn) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'validation_failed', 'The next review comes after this one.');
+    const complete = Object.keys(set.values).every((k) => keys.includes(k));
+    const review = { reviewerName: input.reviewerName.trim(), reviewerCredential: input.reviewerCredential.trim(), scope: input.scope.trim(), factKeys: keys, reviewedOn: input.reviewedOn, reviewDueOn: input.reviewDueOn };
+    await this.db.transaction(async (tx) => {
+      await tx.insert(ruleReviews).values({ ...review, ruleSetId: id, createdAt: this.clock.now() });
+      // An older review signed late does not replace a newer one.
+      if (complete && (set.reviewedOn === null || review.reviewedOn >= set.reviewedOn)) {
+        await tx.update(ruleSets).set({ reviewerName: review.reviewerName, reviewedOn: review.reviewedOn, reviewDueOn: review.reviewDueOn }).where(eq(ruleSets.id, id));
+      }
+    });
+    return (await this.views([await this.byId(id)]))[0]!;
+  }
+
   private checkShape(input: RuleSetInput): void {
     const allowed = new Set(RULE_DOMAIN_KEYS[input.domain]);
     const unknown = Object.keys(input.values).filter((k) => !allowed.has(k));
@@ -194,8 +241,21 @@ export class RulesService {
       .orderBy(asc(ruleSources.factKey), asc(ruleSources.createdAt), asc(ruleSources.id));
     const bySet = new Map<string, SourceRow[]>();
     for (const s of sources) bySet.set(s.ruleSetId, [...(bySet.get(s.ruleSetId) ?? []), s]);
+    const reviews = await this.db
+      .select()
+      .from(ruleReviews)
+      .where(inArray(ruleReviews.ruleSetId, rows.map((r) => r.id)))
+      .orderBy(desc(ruleReviews.reviewedOn), desc(ruleReviews.createdAt));
+    const reviewsBySet = new Map<string, ReviewRow[]>();
+    for (const v of reviews) reviewsBySet.set(v.ruleSetId, [...(reviewsBySet.get(v.ruleSetId) ?? []), v]);
     const today = this.today();
-    return rows.map((r) => ({
+    return rows.map((r) => {
+      const keys = Object.keys(r.values);
+      const signed = reviewsBySet.get(r.id) ?? [];
+      // Newest first, so the first review naming a figure is who last checked it.
+      const lastChecked = (k: string) => signed.find((v) => v.factKeys.includes(k))?.reviewerName ?? null;
+      const setReview = r.reviewerName ? signed.find((v) => v.reviewerName === r.reviewerName && v.reviewedOn === r.reviewedOn && keys.every((k) => v.factKeys.includes(k))) : undefined;
+      return {
       id: r.id,
       domain: r.domain,
       version: r.version,
@@ -206,7 +266,18 @@ export class RulesService {
       limitations: r.limitations,
       status: r.status,
       standing: ruleStanding(r, today),
-      reviewer: r.reviewerName && r.reviewedOn ? { name: r.reviewerName, reviewedOn: r.reviewedOn } : null,
+      reviewer: setReview ? { name: setReview.reviewerName, credential: setReview.reviewerCredential, reviewedOn: setReview.reviewedOn } : null,
+      reviews: signed.map((v) => ({
+        id: v.id,
+        reviewerName: v.reviewerName,
+        reviewerCredential: v.reviewerCredential,
+        scope: v.scope,
+        factKeys: v.factKeys,
+        reviewedOn: v.reviewedOn,
+        reviewDueOn: v.reviewDueOn,
+        complete: keys.every((k) => v.factKeys.includes(k)),
+      })),
+      unsignedFacts: keys.filter((k) => lastChecked(k) === null),
       reviewDueOn: r.reviewDueOn,
       activatedAt: r.activatedAt?.toISOString() ?? null,
       supersededBy: r.supersededBy,
@@ -220,9 +291,10 @@ export class RulesService {
         url: s.url,
         retrievedOn: s.retrievedOn,
         confidence: s.confidence,
-        reviewerName: s.reviewerName,
+        reviewerName: lastChecked(s.factKey),
       })),
-    }));
+      };
+    });
   }
 }
 

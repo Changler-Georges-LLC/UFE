@@ -4802,3 +4802,35 @@ export const ruleSources = pgTable(
   },
   (t) => [index('rule_sources_set_idx').on(t.ruleSetId, t.factKey), check('rule_sources_confidence_known', sql`${t.confidence} in ('official', 'secondary', 'unverified')`)],
 );
+
+/**
+ * E21 / US-102: a professional's signature on a rule set — their name and credential, what they checked
+ * in their own words, which figures it covers, when they checked it and when it must be checked again.
+ * A signature is never edited; a re-review is a new row. Only a review covering every figure signs the
+ * whole set and moves its review date (FR-219, FR-220).
+ */
+export const ruleReviews = pgTable(
+  'rule_reviews',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    reviewerName: text('reviewer_name').notNull(),
+    /** Their profession and licence, as they give it. */
+    reviewerCredential: text('reviewer_credential').notNull(),
+    /** What they checked, in their own words — never a template. */
+    scope: text('scope').notNull(),
+    factKeys: text('fact_keys').array().notNull(),
+    reviewedOn: date('reviewed_on').notNull(),
+    reviewDueOn: date('review_due_on').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('rule_reviews_set_idx').on(t.ruleSetId, t.reviewedOn),
+    check('rule_reviews_named', sql`btrim(${t.reviewerName}) <> '' and btrim(${t.reviewerCredential}) <> ''`),
+    check('rule_reviews_scope', sql`char_length(btrim(${t.scope})) >= 20`),
+    check('rule_reviews_facts', sql`cardinality(${t.factKeys}) > 0`),
+    check('rule_reviews_due', sql`${t.reviewDueOn} > ${t.reviewedOn}`),
+  ],
+);
