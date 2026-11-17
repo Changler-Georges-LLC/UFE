@@ -196,3 +196,15 @@ describe('ITBIS on a supplier bill', () => {
     expect((await b.pay(bill.id, {})).json().bill.state).toBe('paid');
   });
 });
+
+describe('an NCF on a supplier bill', () => {
+  it('is checked the same way; a purchases comprobante is fine on a bill, a note is not', async () => {
+    const b = await business();
+    const corripio = await b.supplier();
+    const bill = (reference: string) => b.bill({ supplierId: corripio.id, reference });
+    expect((await bill('B1100000001')).json().bill).toMatchObject({ reference: 'B1100000001', ncf: { kind: 'purchases' } });
+    expect((await bill('E310000000045')).json().bill.ncf).toMatchObject({ series: 'E', type: '31', kind: 'fiscal_credit' });
+    expect((await bill('B0300000001')).json().error).toMatchObject({ code: 'ncf_wrong_type', details: { kind: 'debit_note' } });
+    expect((await bill('E3100000045')).json().error).toMatchObject({ code: 'ncf_invalid', details: { problem: 'length' } });
+  });
+});

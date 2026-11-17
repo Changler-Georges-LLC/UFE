@@ -1844,7 +1844,9 @@
         "due_before_sale": "An invoice can't fall due before its date.",
         "date_in_future": "The date can't be in the future.",
         "generic": "Couldn't save. Try again.",
-        "insufficient_stock": "Not enough {name}: {quantity} left."
+        "insufficient_stock": "Not enough {name}: {quantity} left.",
+        "ncf_invalid": "That NCF is not in the right format: B + type + 8 digits (B0100000123) or E + type + 10 digits (E310000000123). If it is your own number, write it without starting with B or E followed by a digit.",
+        "ncf_wrong_type": "That type of comprobante does not go on a sale: a debit or credit note corrects another invoice, and purchases, minor-expense and foreign-payment comprobantes are issued by the buyer."
       },
       "pickItem": "From inventory",
       "pickItemNone": "Choose an item…",
@@ -2012,7 +2014,9 @@
         "due_before_bill": "It can't fall due before its date.",
         "date_in_future": "The date can't be in the future.",
         "generic": "Couldn't save. Try again.",
-        "quantity": "Enter the quantity of each item."
+        "quantity": "Enter the quantity of each item.",
+        "ncf_invalid": "That NCF is not in the right format: B + type + 8 digits (B0100000123) or E + type + 10 digits (E310000000123). If it is your own number, write it without starting with B or E followed by a digit.",
+        "ncf_wrong_type": "That type of comprobante does not go on a supplier bill: a debit or credit note corrects another invoice."
       },
       "pickItem": "Buy for inventory",
       "pickItemNone": "Choose an item…",
@@ -5579,5 +5583,20 @@
     "rule_set_missing": "There is no ITBIS rule for that date.",
     "itbis_account_missing": "This business has no ITBIS accounts. Write to us.",
     "within": "ITBIS included: {amount}"
+  },
+  "ncf": {
+    "kinds": {
+      "fiscal_credit": "Tax-credit invoice",
+      "consumer": "Consumer invoice",
+      "debit_note": "Debit note",
+      "credit_note": "Credit note",
+      "purchases": "Purchases receipt",
+      "single_income": "Single income record",
+      "minor_expenses": "Minor expenses",
+      "special_regime": "Special regime",
+      "government": "Government",
+      "export": "Export",
+      "foreign_payments": "Foreign payments"
+    }
   }
 }
