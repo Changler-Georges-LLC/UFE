@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -4733,4 +4733,72 @@ export const assistantDrafts = pgTable(
     check('assistant_drafts_converted', sql`(${t.status} = 'converted') = (not ${t.isDraft}) and (${t.status} = 'converted') = (${t.spendId} is not null)`),
     check('assistant_drafts_decided', sql`(${t.status} = 'pending') = (${t.decidedAt} is null)`),
   ],
+);
+
+/**
+ * E21 / FR-219: one domain's published figures for a span of dates. Platform data, not any space's:
+ * every space calculates from the same rule sets. A set is written as a draft, activated once every
+ * figure is cited (AC-21.5), and from then on never edited — a correction is a new version that
+ * supersedes it (FR-225); withdrawal is final (FR-226).
+ */
+export const ruleSets = pgTable(
+  'rule_sets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    domain: text('domain').$type<RuleDomain>().notNull(),
+    version: integer('version').notNull(),
+    title: text('title').notNull(),
+    effectiveFrom: date('effective_from').notNull(),
+    effectiveTo: date('effective_to'),
+    values: jsonb('values').$type<Record<string, unknown>>().notNull(),
+    /** What the set does not cover, said plainly. */
+    limitations: text('limitations').notNull(),
+    status: text('status').$type<RuleSetStatus>().notNull().default('draft'),
+    /** FR-219: the professional who checked it; empty until one signs (US-102). */
+    reviewerName: text('reviewer_name'),
+    reviewedOn: date('reviewed_on'),
+    /** FR-220: past this day the set refuses new calculations and its figures show stale. */
+    reviewDueOn: date('review_due_on').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+    activatedAt: timestamptz('activated_at'),
+    supersededAt: timestamptz('superseded_at'),
+    supersededBy: uuid('superseded_by'),
+    withdrawnAt: timestamptz('withdrawn_at'),
+    withdrawnReason: text('withdrawn_reason'),
+  },
+  (t) => [
+    uniqueIndex('rule_sets_domain_version').on(t.domain, t.version),
+    check('rule_sets_domain_known', sql`${t.domain} in ('isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis')`),
+    check('rule_sets_status_known', sql`${t.status} in ('draft', 'active', 'superseded', 'withdrawn')`),
+    check('rule_sets_span', sql`${t.effectiveTo} is null or ${t.effectiveTo} >= ${t.effectiveFrom}`),
+    check('rule_sets_activated', sql`(${t.status} = 'draft') = (${t.activatedAt} is null)`),
+    check('rule_sets_superseded', sql`(${t.supersededAt} is null) = (${t.supersededBy} is null)`),
+    check('rule_sets_withdrawn', sql`(${t.status} = 'withdrawn') = (${t.withdrawnAt} is not null and ${t.withdrawnReason} is not null)`),
+    check('rule_sets_reviewed', sql`(${t.reviewerName} is null) = (${t.reviewedOn} is null)`),
+  ],
+);
+
+/**
+ * FR-221: one cited fact — one figure of a rule set, one authority, one document, the day it was read,
+ * and how sure it is. A figure may have several rows (an official text and the notices that apply it).
+ */
+export const ruleSources = pgTable(
+  'rule_sources',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    /** Which of the set's figures this row cites. */
+    factKey: text('fact_key').notNull(),
+    fact: text('fact').notNull(),
+    authority: text('authority').notNull(),
+    documentRef: text('document_ref').notNull(),
+    url: text('url'),
+    retrievedOn: date('retrieved_on').notNull(),
+    confidence: text('confidence').$type<SourceConfidence>().notNull(),
+    reviewerName: text('reviewer_name'),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [index('rule_sources_set_idx').on(t.ruleSetId, t.factKey), check('rule_sources_confidence_known', sql`${t.confidence} in ('official', 'secondary', 'unverified')`)],
 );

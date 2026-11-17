@@ -3295,7 +3295,8 @@
       "connections": "Connections",
       "credit": "Credit",
       "insurance": "Insurance",
-      "retirement": "Pension savings"
+      "retirement": "Pension savings",
+      "rules": "Rules and sources"
     }
   },
   "settings": {
@@ -5330,5 +5331,69 @@
     "goalsTitle": "Your goals",
     "seeGoals": "See goals",
     "goalOf": "{saved} of {target}"
+  },
+  "rules": {
+    "back": "← Home",
+    "backToList": "← Rules and sources",
+    "title": "Rules and sources",
+    "lead": "The Dominican rates, caps and scales every UFE calculation is drawn from, with the source of each figure and the day it was read.",
+    "unsignedNote": "No professional has signed these rules yet. Until one reviews them, anything UFE calculates from them is an estimate: check it against your payslip, the DGII or the TSS.",
+    "none": "No rules have been published yet.",
+    "domains": {
+      "isr_salaried": "Income tax on salaries",
+      "tss_contributions": "Social security contributions (TSS)",
+      "christmas_salary": "Christmas salary (regalía pascual)",
+      "itbis": "ITBIS (sales tax)"
+    },
+    "standing": {
+      "current": "In force",
+      "review_due": "Review overdue",
+      "superseded": "Replaced",
+      "withdrawn": "Withdrawn",
+      "draft": "Draft"
+    },
+    "version": "Version {n}",
+    "span": "From {from} to {to}",
+    "spanOpen": "From {from}, with no end date",
+    "unsigned": "Not signed by a reviewer",
+    "signed": "Reviewed by {name} on {date}",
+    "reviewDue": "Next review: {date}",
+    "reviewDueLate": "Its review was due on {date}: it makes no new calculations until it is reviewed, and what was calculated with it shows as out of date.",
+    "supersededNote": "A newer version replaced it. It reproduces past figures; it does not calculate new ones.",
+    "withdrawnNote": "Withdrawn on {date}: {reason}",
+    "figures": "The figures",
+    "limitations": "What it does not cover",
+    "sources": "Sources",
+    "sourceRead": "Read on {date}",
+    "open": "See figures and sources",
+    "facts": {
+      "exemptAnnualMinor": "Exempt each year",
+      "brackets": "Scale",
+      "monthlyMethod": "Monthly calculation",
+      "sfsEmployeeBp": "Health (SFS), employee",
+      "sfsEmployerBp": "Health (SFS), employer",
+      "afpEmployeeBp": "Pension (AFP), employee",
+      "afpEmployerBp": "Pension (AFP), employer",
+      "contributionMinimumWageMinor": "Minimum wage for the caps",
+      "sfsCapMultiple": "Health cap",
+      "afpCapMultiple": "Pension cap",
+      "fractionOfYear": "Amount",
+      "payBy": "Paid by",
+      "isrExemptCapMinimumWages": "Income-tax exempt cap",
+      "generalRateBp": "General rate",
+      "reducedRateBp": "Reduced rate"
+    },
+    "methods": {
+      "annualise_after_tss": "Month’s salary less SFS and AFP, times 12, through the scale, divided by 12"
+    },
+    "bracket": "{rate} over {over} (plus {base})",
+    "bracketFirst": "{rate} over {over}",
+    "timesMinimumWage": "{n} minimum wages",
+    "noCap": "No cap",
+    "confidence": {
+      "official": "Official",
+      "secondary": "Press or third party",
+      "unverified": "Not verified"
+    }
   }
 }
