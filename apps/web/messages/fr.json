@@ -336,7 +336,8 @@
     "fx_differences": "Écarts de change",
     "inventory_method_effect": "Effet du changement de méthode d’évaluation",
     "itbis_receivable": "ITBIS payé sur achats",
-    "itbis_payable": "ITBIS à payer"
+    "itbis_payable": "ITBIS à payer",
+    "christmas_salary": "Treizième mois (Regalía)"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -705,7 +706,14 @@
         "rule_set_contained": "Nous avons trouvé une erreur dans les règles de cette date et la corrigeons. Saisissez les retenues de votre bulletin.",
         "generic": "Le calcul n’a pas pu se faire. Saisissez les retenues de votre bulletin."
       },
-      "rulesLink": "Voir les règles"
+      "rulesLink": "Voir les règles",
+      "kindLabel": "De quoi il s’agit",
+      "kinds": {
+        "salary": "Salaire",
+        "christmas_salary": "Treizième mois (Regalía)"
+      },
+      "christmasNote": "La Regalía ne paie ni SFS ni AFP, et elle est exonérée d’ISR (jusqu’au plafond des règles en vigueur). Saisissez seulement ce que votre bulletin retient.",
+      "christmasTag": "Regalía"
     },
     "year": {
       "title": "Votre {year}",
@@ -717,7 +725,9 @@
       "net": "Net",
       "byType": "Ce qui a été retenu, par type",
       "reversed": "Annulé : ne compte plus",
-      "previous": "Voir {year}"
+      "previous": "Voir {year}",
+      "salaryGross": "Salaire (imposable)",
+      "christmasGross": "Regalía (hors ISR)"
     },
     "tabs": {
       "payslip": "Un salaire",
@@ -851,6 +861,18 @@
       "amountLabel": "Montant arrivé",
       "receivedOn": "Date d’arrivée",
       "deposit": "Arrivé sur"
+    },
+    "christmas": {
+      "title": "Votre Regalía {year}",
+      "estimate": "Ce qui vous revient, selon les salaires enregistrés",
+      "earned": "Salaires enregistrés dans l’année",
+      "received": "Regalía déjà enregistrée",
+      "payBy": "Votre employeur doit la verser au plus tard le {date}.",
+      "basis": "C’est le douzième du salaire ordinaire de l’année. Si vous n’avez pas enregistré tous vos salaires, le montant réel est plus élevé.",
+      "exemptCap": "Exonérée d’ISR jusqu’à {n} salaires minimums.",
+      "exemptAll": "Toute la Regalía est exonérée d’ISR.",
+      "unsigned": "Calculée avec des règles qu’aucun professionnel n’a encore signées : c’est une estimation.",
+      "unavailable": "Nous ne pouvons pas estimer la Regalía {year} : aucune règle n’est en vigueur pour cette année."
     }
   },
   "spending": {

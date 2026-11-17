@@ -9,7 +9,7 @@ import { DEDUCTION_TYPES, INCOME_CADENCES } from '../db/schema';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import { ExpectedIncomeService, ExpectedItem, IncomeOutlook, IncomeRuleView } from './expected.service';
 import { IncomeMonths, IncomeRecordView, IncomeService } from './income.service';
-import { DeductionSuggestion, PayslipsService, PayslipView, PayslipYear } from './payslips.service';
+import { ChristmasEstimate, DeductionSuggestion, PayslipsService, PayslipView, PayslipYear } from './payslips.service';
 
 export const PayslipSchema = z.object({
   employer: z.string().trim().min(1).max(120),
@@ -24,6 +24,7 @@ export const PayslipSchema = z.object({
       }),
     )
     .max(20),
+  kind: z.enum(['salary', 'christmas_salary']).optional(),
   depositAccountId: z.uuid(),
   categoryAccountId: z.uuid().optional(),
 });
@@ -83,6 +84,14 @@ export class IncomeController {
       throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Unknown year.', parsed.error.issues);
     }
     return this.payslips.year(auth.user.id, spaceId, parsed.data.year);
+  }
+
+  /** GET /v1/spaces/:id/payslips/christmas?year= — the Regalía the year's recorded salary earns. */
+  @Get('christmas')
+  async christmas(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Query() query: Record<string, string>): Promise<{ christmas: ChristmasEstimate }> {
+    const parsed = z.object({ year: z.coerce.number().int().min(2000).max(2100) }).safeParse(query);
+    if (!parsed.success) throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Which year.', parsed.error.issues);
+    return { christmas: await this.payslips.christmas(auth.user.id, spaceId, parsed.data.year) };
   }
 
   /** GET /v1/spaces/:id/payslips/suggestion?grossMinor=&payDate=&frequency= — SFS, AFP and ISR from the rule sets. */

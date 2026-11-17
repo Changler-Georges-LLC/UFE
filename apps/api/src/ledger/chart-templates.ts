@@ -28,6 +28,8 @@ const personal: TemplateAccount[] = [
   { key: 'loans', code: '2200', type: 'liability', parent: 'group_liability' },
   { key: 'opening_balance', code: '3100', type: 'equity', parent: 'group_equity' },
   { key: 'salary', code: '4100', type: 'income', parent: 'group_income' },
+  // Quick win: the Regalía pascual, its own line so the year's taxable salary leaves it out.
+  { key: 'christmas_salary', code: '4150', type: 'income', parent: 'group_income' },
   { key: 'freelance_income', code: '4200', type: 'income', parent: 'group_income' },
   { key: 'other_income', code: '4900', type: 'income', parent: 'group_income' },
   { key: 'food', code: '5100', type: 'expense', parent: 'group_expense' },

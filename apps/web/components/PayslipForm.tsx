@@ -41,7 +41,7 @@ export function PayslipForm({
 }) {
   const router = useRouter();
   const defaultName = (type: DeductionType) => (type === 'other' ? '' : m.defaultNames[type]);
-  const ids = { employer: useId(), date: useId(), gross: useId(), deposit: useId(), rows: useId(), frequency: useId() };
+  const ids = { employer: useId(), date: useId(), gross: useId(), deposit: useId(), rows: useId(), frequency: useId(), kind: useId() };
   const nextKey = useRef(STARTING_ROWS.length);
   const [employer, setEmployer] = useState('');
   const [date, setDate] = useState(today);
@@ -58,6 +58,8 @@ export function PayslipForm({
   const idempotencyKey = useRef<string | null>(null);
   // From the rule sets: what this salary usually has taken off — a suggestion the person can change.
   const [frequency, setFrequency] = useState<PayFrequency>('monthly');
+  // Quick win: a salary, or the Regalía pascual — which carries no SFS, AFP or (up to its cap) ISR.
+  const [kind, setKind] = useState<'salary' | 'christmas_salary'>('salary');
   const [suggesting, setSuggesting] = useState(false);
   const [suggestNote, setSuggestNote] = useState<{ ok: boolean; text: string; isrExempt?: boolean } | null>(null);
 
@@ -148,7 +150,7 @@ export function PayslipForm({
       method: 'POST',
       headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey.current },
       credentials: 'same-origin',
-      body: JSON.stringify({ employer: employer.trim(), payDate: date, grossMinor, deductions, depositAccountId: deposit }),
+      body: JSON.stringify({ employer: employer.trim(), payDate: date, grossMinor, deductions, depositAccountId: deposit, ...(kind === 'christmas_salary' ? { kind } : {}) }),
     }).catch(() => null);
     setSubmitting(false);
     if (res?.ok) {
@@ -178,6 +180,27 @@ export function PayslipForm({
           {formError}
         </div>
       )}
+
+      <fieldset className="segmented">
+        <legend className="visually-hidden">{m.kindLabel}</legend>
+        {(['salary', 'christmas_salary'] as const).map((k) => (
+          <span key={k}>
+            <input
+              id={`${ids.kind}-${k}`}
+              type="radio"
+              name="payslip-kind"
+              checked={kind === k}
+              onChange={() => {
+                setKind(k);
+                setSuggestNote(null);
+                // The Regalía starts with no deduction amounts: it usually has none.
+                if (k === 'christmas_salary') setRows((rs) => rs.map((r) => ({ ...r, amount: '' })));
+              }}
+            />
+            <label htmlFor={`${ids.kind}-${k}`}>{m.kinds[k]}</label>
+          </span>
+        ))}
+      </fieldset>
 
       <div className="field-row">
         <div className="field">
@@ -241,20 +264,24 @@ export function PayslipForm({
       <fieldset className="deductions">
         <legend>{m.deductions}</legend>
         <p className="hint-text">{m.deductionsLead}</p>
-        <div className="field-row payslip-suggest">
-          <div className="field">
-            <label htmlFor={ids.frequency}>{m.frequency}</label>
-            <div className="input-row">
-              <select id={ids.frequency} value={frequency} onChange={(e) => setFrequency(e.target.value as PayFrequency)}>
-                <option value="monthly">{m.frequencies.monthly}</option>
-                <option value="twice_monthly">{m.frequencies.twice_monthly}</option>
-              </select>
+        {kind === 'christmas_salary' ? (
+          <p className="notice notice-info">{m.christmasNote}</p>
+        ) : (
+          <div className="field-row payslip-suggest">
+            <div className="field">
+              <label htmlFor={ids.frequency}>{m.frequency}</label>
+              <div className="input-row">
+                <select id={ids.frequency} value={frequency} onChange={(e) => setFrequency(e.target.value as PayFrequency)}>
+                  <option value="monthly">{m.frequencies.monthly}</option>
+                  <option value="twice_monthly">{m.frequencies.twice_monthly}</option>
+                </select>
+              </div>
             </div>
+            <button type="button" className="btn btn-ghost" onClick={suggest} disabled={suggesting}>
+              {suggesting ? m.suggesting : m.suggest}
+            </button>
           </div>
-          <button type="button" className="btn btn-ghost" onClick={suggest} disabled={suggesting}>
-            {suggesting ? m.suggesting : m.suggest}
-          </button>
-        </div>
+        )}
         <div role="status">
           {suggestNote && (
             <p className={`notice ${suggestNote.ok ? 'notice-info' : 'notice-error'}`}>
