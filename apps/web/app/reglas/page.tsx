@@ -14,7 +14,7 @@ export default async function RulesPage() {
   const res = await apiGetPublic<{ ruleSets: RuleSet[] }>('/v1/rule-sets');
   const sets = res.ok ? res.data.ruleSets : [];
   const day = dayFormatter(locale);
-  const unsigned = sets.some((s) => s.standing === 'current' && !s.reviewer);
+  const unsigned = sets.some((s) => s.standing === 'current' && s.unsignedFacts.length > 0);
 
   return (
     <div className="dash">
@@ -49,7 +49,7 @@ export default async function RulesPage() {
                         <span className="hint-text">
                           {format(t.version, { n: String(s.version) })} · {s.effectiveTo ? format(t.span, { from: day(s.effectiveFrom), to: day(s.effectiveTo) }) : format(t.spanOpen, { from: day(s.effectiveFrom) })}
                         </span>
-                        <span className="hint-text">{s.reviewer ? format(t.signed, { name: s.reviewer.name, date: day(s.reviewer.reviewedOn) }) : t.unsigned}</span>
+                        <span className="hint-text">{s.reviewer ? format(t.signed, { name: s.reviewer.name, date: day(s.reviewer.reviewedOn) }) : s.reviews.length > 0 ? t.partlySigned : t.unsigned}</span>
                       </span>
                       <span className={`tag ${STANDING_CLASS[s.standing]}`}>{t.standing[s.standing]}</span>
                     </li>

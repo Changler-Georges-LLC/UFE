@@ -123,7 +123,7 @@ describe('US-067 an audit trail', () => {
     const personal = new Set(['consolidation_groups', 'consolidation_members', 'consolidation_eliminations', 'consolidation_elimination_lines', 'combined_links']);
     for (const x of tables) {
       if (personal.has(x.relname)) continue;
-      if (['audit_events', 'access_audit', 'users', 'sessions', 'auth_attempts', 'email_verification_tokens', 'password_reset_tokens', 'deletion_offers', 'account_deletions', 'plan_catalogues', 'plan_prices', 'commercial_events', 'promotions', 'guidance_articles', 'rule_sets', 'rule_sources', 'notifications', 'notification_preferences', 'connection_credentials'].includes(x.relname) || kept.has(x.relname)) continue;
+      if (['audit_events', 'access_audit', 'users', 'sessions', 'auth_attempts', 'email_verification_tokens', 'password_reset_tokens', 'deletion_offers', 'account_deletions', 'plan_catalogues', 'plan_prices', 'commercial_events', 'promotions', 'guidance_articles', 'rule_sets', 'rule_sources', 'rule_reviews', 'notifications', 'notification_preferences', 'connection_credentials'].includes(x.relname) || kept.has(x.relname)) continue;
       expect(audited.has(x.relname), `${x.relname} is not audited`).toBe(true);
     }
   });

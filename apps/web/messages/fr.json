@@ -5394,6 +5394,16 @@
       "official": "Officielle",
       "secondary": "Presse ou tiers",
       "unverified": "Non vérifiée"
-    }
+    },
+    "partlySignedNote": "Un professionnel n’a vérifié qu’une partie de ces chiffres. Ce qui est calculé à partir des autres reste une estimation.",
+    "partlySigned": "Signée en partie",
+    "signedBy": "Vérifiée par {name} ({credential}) le {date}",
+    "figureSigned": "Vérifié par {name}",
+    "figureUnsigned": "Non vérifié",
+    "reviews": "Révisions",
+    "reviewCovers": "A vérifié : {list}",
+    "reviewDates": "le {date} ; prochaine révision le {due}",
+    "reviewComplete": "Tous les chiffres",
+    "reviewPartial": "Certains chiffres"
   }
 }

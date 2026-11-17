@@ -5394,6 +5394,16 @@
       "official": "Official",
       "secondary": "Press or third party",
       "unverified": "Not verified"
-    }
+    },
+    "partlySignedNote": "A professional reviewed only some of these figures. Anything calculated from the others is still an estimate.",
+    "partlySigned": "Partly signed",
+    "signedBy": "Reviewed by {name} ({credential}) on {date}",
+    "figureSigned": "Reviewed by {name}",
+    "figureUnsigned": "Not reviewed",
+    "reviews": "Reviews",
+    "reviewCovers": "Checked: {list}",
+    "reviewDates": "on {date}; next review on {due}",
+    "reviewComplete": "Every figure",
+    "reviewPartial": "Some figures"
   }
 }

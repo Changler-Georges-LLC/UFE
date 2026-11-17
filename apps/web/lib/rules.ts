@@ -16,7 +16,9 @@ export interface RuleSet {
   limitations: string;
   status: RuleSetStatus;
   standing: RuleStanding;
-  reviewer: { name: string; reviewedOn: string } | null;
+  reviewer: { name: string; credential: string; reviewedOn: string } | null;
+  reviews: { id: string; reviewerName: string; reviewerCredential: string; scope: string; factKeys: string[]; reviewedOn: string; reviewDueOn: string; complete: boolean }[];
+  unsignedFacts: string[];
   reviewDueOn: string;
   activatedAt: string | null;
   supersededBy: string | null;

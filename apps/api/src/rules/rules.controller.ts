@@ -28,6 +28,15 @@ const SourceSchema = z.object({
   confidence: z.enum(SOURCE_CONFIDENCES),
 });
 class SourceDto extends createZodDto(SourceSchema) {}
+const ReviewSchema = z.object({
+  reviewerName: Text(120),
+  reviewerCredential: Text(200),
+  scope: z.string().trim().min(20).max(2000),
+  factKeys: z.array(Text(60)).min(1).max(20),
+  reviewedOn: z.iso.date(),
+  reviewDueOn: z.iso.date(),
+});
+class ReviewDto extends createZodDto(ReviewSchema) {}
 const WithdrawSchema = z.object({ reason: z.string().trim().min(10).max(600) });
 class WithdrawDto extends createZodDto(WithdrawSchema) {}
 const ListQuery = z.object({ domain: z.enum(RULE_DOMAINS).optional() });
@@ -89,6 +98,15 @@ export class RulesEditorController {
   async activate(@Headers('x-internal-token') token: string | undefined, @Param('id', Id) id: string): Promise<{ ruleSet: RuleSetView }> {
     assertInternalToken(this.env.INTERNAL_TOKEN, token);
     return { ruleSet: await this.rules.activate(id) };
+  }
+
+  /** US-102: a reviewer's signature, entered for them by the editors. */
+  @Public()
+  @Post(':id/reviews')
+  @HttpCode(HttpStatus.CREATED)
+  async sign(@Headers('x-internal-token') token: string | undefined, @Param('id', Id) id: string, @Body() body: ReviewDto): Promise<{ ruleSet: RuleSetView }> {
+    assertInternalToken(this.env.INTERNAL_TOKEN, token);
+    return { ruleSet: await this.rules.sign(id, body) };
   }
 
   @Public()

@@ -126,3 +126,75 @@ describe('US-101 every rule has a source, a version and a review date', () => {
     expect((await published()).some((s) => s.id === id)).toBe(false);
   });
 });
+
+const signature = (factKeys: string[], overrides: Record<string, unknown> = {}) => ({
+  reviewerName: 'Revisora de prueba',
+  reviewerCredential: 'Contadora pública autorizada, matrícula de prueba',
+  scope: 'Comparé cada tasa con la resolución citada; no revisé el método mensual.',
+  factKeys,
+  reviewedOn: '2026-11-14',
+  reviewDueOn: '2027-05-14',
+  ...overrides,
+});
+
+describe('US-102 a reviewer signs a narrow scope, in their own words', () => {
+  const itbis = async () => (await published()).find((s) => s.domain === 'itbis')!;
+  const sign = (id: string, body: unknown) => request('POST', `/v1/internal/rule-sets/${id}/reviews`, body, internal);
+
+  it('a partial review signs only the figures it names; the set stays unsigned and keeps its review date', async () => {
+    const set = await itbis();
+    const res = await sign(set.id, signature(['generalRateBp']));
+    expect(res.statusCode).toBe(201);
+    const view = res.json().ruleSet;
+    expect(view.reviewer).toBeNull();
+    expect(view.unsignedFacts).toEqual(['reducedRateBp']);
+    expect(view.reviewDueOn).toBe('2027-02-15');
+    expect(view.reviews).toHaveLength(1);
+    expect(view.reviews[0]).toMatchObject({ scope: 'Comparé cada tasa con la resolución citada; no revisé el método mensual.', complete: false });
+    const bySource = (k: string) => view.sources.filter((x: { factKey: string }) => x.factKey === k).map((x: { reviewerName: string | null }) => x.reviewerName);
+    expect(bySource('generalRateBp').every((n: string | null) => n === 'Revisora de prueba')).toBe(true);
+    expect(bySource('reducedRateBp').every((n: string | null) => n === null)).toBe(true);
+  });
+
+  it('FR-219, FR-220: a review covering every figure signs the set and moves its review date; a stale set calculates again', async () => {
+    t.clock.advance(100 * DAY); // 2027-02-22: past the seeded review date
+    const rules = t.app.get(RulesService);
+    expect(await rules.forCalculation('itbis', '2027-02-22').catch(codeOf)).toBe('rule_set_review_due');
+    const set = await itbis();
+    const view = (await sign(set.id, signature(['generalRateBp', 'reducedRateBp'], { reviewedOn: '2027-02-20', reviewDueOn: '2027-08-20' }))).json().ruleSet;
+    expect(view.reviewer).toEqual({ name: 'Revisora de prueba', credential: 'Contadora pública autorizada, matrícula de prueba', reviewedOn: '2027-02-20' });
+    expect(view.unsignedFacts).toEqual([]);
+    expect(view.reviewDueOn).toBe('2027-08-20');
+    expect(view.standing).toBe('current');
+    expect((await rules.forCalculation('itbis', '2027-02-22')).id).toBe(set.id);
+  });
+
+  it('a late signature of an older review does not undo a newer one', async () => {
+    const set = await itbis();
+    await sign(set.id, signature(['generalRateBp', 'reducedRateBp'], { reviewedOn: '2026-11-10', reviewDueOn: '2027-06-10' }));
+    const late = (await sign(set.id, signature(['generalRateBp', 'reducedRateBp'], { reviewerName: 'Otro revisor de prueba', reviewedOn: '2026-10-01', reviewDueOn: '2027-01-01' }))).json().ruleSet;
+    expect(late.reviewer.reviewedOn).toBe('2026-11-10');
+    expect(late.reviewDueOn).toBe('2027-06-10');
+    expect(late.reviews.map((v: { reviewedOn: string }) => v.reviewedOn)).toEqual(['2026-11-10', '2026-10-01']);
+  });
+
+  it('refusals: another set’s figure, a day still to come, a due date before the review, a scope too thin to mean anything, a set out of force', async () => {
+    const set = await itbis();
+    expect((await sign(set.id, signature(['exemptAnnualMinor']))).json().error.code).toBe('unknown_fact');
+    expect((await sign(set.id, signature(['generalRateBp'], { reviewedOn: '2026-11-20' }))).json().error.code).toBe('validation_failed');
+    expect((await sign(set.id, signature(['generalRateBp'], { reviewDueOn: '2026-11-14' }))).json().error.code).toBe('validation_failed');
+    expect((await sign(set.id, signature(['generalRateBp'], { scope: 'Revisado.' }))).statusCode).toBe(400);
+    await request('POST', `/v1/internal/rule-sets/${set.id}/withdraw`, { reason: 'Retirada para la prueba de firmas.' }, internal);
+    expect((await sign(set.id, signature(['generalRateBp']))).json().error.code).toBe('rule_set_withdrawn');
+    expect((await request('POST', `/v1/rule-sets/${set.id}/reviews`, signature(['generalRateBp']))).statusCode).toBe(404);
+  });
+
+  it('a signature is history, and the set’s reviewer moves only with a complete signed review — in the database too', async () => {
+    const set = await itbis();
+    await sign(set.id, signature(['generalRateBp']));
+    await expect(t.db.execute(sql`update rule_reviews set scope = 'Otra cosa distinta que no dije nunca.' where rule_set_id = ${set.id}`)).rejects.toThrow();
+    await expect(t.db.execute(sql`delete from rule_reviews where rule_set_id = ${set.id}`)).rejects.toThrow();
+    await expect(t.db.execute(sql`update rule_sets set reviewer_name = 'Revisora de prueba', reviewed_on = '2026-11-14', review_due_on = '2027-05-14' where id = ${set.id}`)).rejects.toThrow();
+    await expect(t.db.execute(sql`update rule_sets set review_due_on = '2030-01-01' where id = ${set.id}`)).rejects.toThrow();
+  });
+});

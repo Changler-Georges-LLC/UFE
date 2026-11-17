@@ -5394,6 +5394,16 @@
       "official": "Oficial",
       "secondary": "Prensa o terceros",
       "unverified": "Sin verificar"
-    }
+    },
+    "partlySignedNote": "Un profesional revisó solo algunas de estas cifras. Lo que se calcule con las demás sigue siendo una estimación.",
+    "partlySigned": "Firmada en parte",
+    "signedBy": "Revisada por {name} ({credential}) el {date}",
+    "figureSigned": "Revisada por {name}",
+    "figureUnsigned": "Sin revisar",
+    "reviews": "Revisiones",
+    "reviewCovers": "Revisó: {list}",
+    "reviewDates": "el {date}; próxima revisión el {due}",
+    "reviewComplete": "Todas las cifras",
+    "reviewPartial": "Algunas cifras"
   }
 }
