@@ -610,6 +610,13 @@
       "when": 1794375895505,
       "tag": "0086_assistant_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1794898918752,
+      "tag": "0087_rule_sets",
+      "breakpoints": true
     }
   ]
 }

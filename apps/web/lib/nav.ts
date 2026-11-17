@@ -102,6 +102,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: 'learn',
     items: [
       { key: 'guides', href: '/guias' },
+      { key: 'rules', href: '/reglas' },
       { key: 'assistant', href: '/asistente' },
     ],
   },

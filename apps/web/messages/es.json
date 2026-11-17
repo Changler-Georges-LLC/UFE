@@ -3295,7 +3295,8 @@
       "connections": "Conexiones",
       "credit": "Crédito",
       "insurance": "Seguros",
-      "retirement": "Pensión"
+      "retirement": "Pensión",
+      "rules": "Reglas y fuentes"
     }
   },
   "settings": {
@@ -5330,5 +5331,69 @@
     "goalsTitle": "Tus metas",
     "seeGoals": "Ver metas",
     "goalOf": "{saved} de {target}"
+  },
+  "rules": {
+    "back": "← Inicio",
+    "backToList": "← Reglas y fuentes",
+    "title": "Reglas y fuentes",
+    "lead": "Las tasas, topes y escalas dominicanas de las que UFE saca cada cálculo, con la fuente de cada cifra y la fecha en que se leyó.",
+    "unsignedNote": "Ningún profesional ha firmado todavía estas reglas. Hasta que uno las revise, todo lo que UFE calcule con ellas es una estimación: compruébalo con tu volante de pago, la DGII o la TSS.",
+    "none": "Todavía no hay reglas publicadas.",
+    "domains": {
+      "isr_salaried": "Impuesto sobre la renta de asalariados",
+      "tss_contributions": "Aportes a la seguridad social (TSS)",
+      "christmas_salary": "Salario de Navidad (regalía pascual)",
+      "itbis": "ITBIS"
+    },
+    "standing": {
+      "current": "En vigor",
+      "review_due": "Revisión vencida",
+      "superseded": "Reemplazada",
+      "withdrawn": "Retirada",
+      "draft": "Borrador"
+    },
+    "version": "Versión {n}",
+    "span": "Desde el {from} hasta el {to}",
+    "spanOpen": "Desde el {from}, sin fecha de fin",
+    "unsigned": "Sin firma de revisor",
+    "signed": "Revisada por {name} el {date}",
+    "reviewDue": "Próxima revisión: {date}",
+    "reviewDueLate": "Su revisión venció el {date}: no produce cálculos nuevos hasta que se revise, y lo calculado con ella se muestra desactualizado.",
+    "supersededNote": "Una versión más nueva la reemplazó. Sirve para reproducir cifras pasadas, no para calcular nuevas.",
+    "withdrawnNote": "Retirada el {date}: {reason}",
+    "figures": "Las cifras",
+    "limitations": "Lo que no cubre",
+    "sources": "Fuentes",
+    "sourceRead": "Leída el {date}",
+    "open": "Ver cifras y fuentes",
+    "facts": {
+      "exemptAnnualMinor": "Exento al año",
+      "brackets": "Escala",
+      "monthlyMethod": "Cálculo mensual",
+      "sfsEmployeeBp": "Salud (SFS), empleado",
+      "sfsEmployerBp": "Salud (SFS), empleador",
+      "afpEmployeeBp": "Pensión (AFP), empleado",
+      "afpEmployerBp": "Pensión (AFP), empleador",
+      "contributionMinimumWageMinor": "Salario mínimo para los topes",
+      "sfsCapMultiple": "Tope de salud",
+      "afpCapMultiple": "Tope de pensión",
+      "fractionOfYear": "Monto",
+      "payBy": "Se paga a más tardar el",
+      "isrExemptCapMinimumWages": "Tope exento de ISR",
+      "generalRateBp": "Tasa general",
+      "reducedRateBp": "Tasa reducida"
+    },
+    "methods": {
+      "annualise_after_tss": "Salario del mes menos SFS y AFP, por 12, por la escala, entre 12"
+    },
+    "bracket": "{rate} sobre {over} (más {base})",
+    "bracketFirst": "{rate} sobre {over}",
+    "timesMinimumWage": "{n} salarios mínimos",
+    "noCap": "Sin tope",
+    "confidence": {
+      "official": "Oficial",
+      "secondary": "Prensa o terceros",
+      "unverified": "Sin verificar"
+    }
   }
 }

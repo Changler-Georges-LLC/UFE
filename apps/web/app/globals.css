@@ -3929,3 +3929,21 @@ form[inert] {
   gap: 6px;
   line-height: 1.5;
 }
+
+/* ---------- Rule sets (US-101) ---------- */
+
+.rule-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px 24px;
+  margin: 0 0 16px;
+}
+.rule-figures dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rule-figures dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

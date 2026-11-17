@@ -3295,7 +3295,8 @@
       "connections": "Connexions",
       "credit": "Crédit",
       "insurance": "Assurances",
-      "retirement": "Retraite"
+      "retirement": "Retraite",
+      "rules": "Règles et sources"
     }
   },
   "settings": {
@@ -5330,5 +5331,69 @@
     "goalsTitle": "Vos objectifs",
     "seeGoals": "Voir les objectifs",
     "goalOf": "{saved} sur {target}"
+  },
+  "rules": {
+    "back": "← Accueil",
+    "backToList": "← Règles et sources",
+    "title": "Règles et sources",
+    "lead": "Les taux, plafonds et barèmes dominicains dont UFE tire chaque calcul, avec la source de chaque chiffre et la date de sa lecture.",
+    "unsignedNote": "Aucun professionnel n’a encore signé ces règles. Tant qu’aucun ne les a vérifiées, tout ce qu’UFE en calcule est une estimation : comparez-le à votre bulletin de paie, à la DGII ou à la TSS.",
+    "none": "Aucune règle n’est encore publiée.",
+    "domains": {
+      "isr_salaried": "Impôt sur le revenu des salariés",
+      "tss_contributions": "Cotisations sociales (TSS)",
+      "christmas_salary": "Salaire de Noël (regalía pascual)",
+      "itbis": "ITBIS (taxe sur les ventes)"
+    },
+    "standing": {
+      "current": "En vigueur",
+      "review_due": "Révision en retard",
+      "superseded": "Remplacée",
+      "withdrawn": "Retirée",
+      "draft": "Brouillon"
+    },
+    "version": "Version {n}",
+    "span": "Du {from} au {to}",
+    "spanOpen": "À partir du {from}, sans date de fin",
+    "unsigned": "Non signée par un réviseur",
+    "signed": "Vérifiée par {name} le {date}",
+    "reviewDue": "Prochaine révision : {date}",
+    "reviewDueLate": "Sa révision était due le {date} : elle ne produit plus de nouveaux calculs avant d’être revue, et ce qui en a été calculé apparaît comme périmé.",
+    "supersededNote": "Une version plus récente l’a remplacée. Elle reproduit les chiffres passés, sans en calculer de nouveaux.",
+    "withdrawnNote": "Retirée le {date} : {reason}",
+    "figures": "Les chiffres",
+    "limitations": "Ce qu’elle ne couvre pas",
+    "sources": "Sources",
+    "sourceRead": "Lue le {date}",
+    "open": "Voir chiffres et sources",
+    "facts": {
+      "exemptAnnualMinor": "Exonéré par an",
+      "brackets": "Barème",
+      "monthlyMethod": "Calcul mensuel",
+      "sfsEmployeeBp": "Santé (SFS), salarié",
+      "sfsEmployerBp": "Santé (SFS), employeur",
+      "afpEmployeeBp": "Retraite (AFP), salarié",
+      "afpEmployerBp": "Retraite (AFP), employeur",
+      "contributionMinimumWageMinor": "Salaire minimum des plafonds",
+      "sfsCapMultiple": "Plafond santé",
+      "afpCapMultiple": "Plafond retraite",
+      "fractionOfYear": "Montant",
+      "payBy": "Payé au plus tard le",
+      "isrExemptCapMinimumWages": "Plafond exonéré d’impôt",
+      "generalRateBp": "Taux général",
+      "reducedRateBp": "Taux réduit"
+    },
+    "methods": {
+      "annualise_after_tss": "Salaire du mois moins SFS et AFP, fois 12, selon le barème, divisé par 12"
+    },
+    "bracket": "{rate} au-delà de {over} (plus {base})",
+    "bracketFirst": "{rate} au-delà de {over}",
+    "timesMinimumWage": "{n} salaires minimums",
+    "noCap": "Sans plafond",
+    "confidence": {
+      "official": "Officielle",
+      "secondary": "Presse ou tiers",
+      "unverified": "Non vérifiée"
+    }
   }
 }
