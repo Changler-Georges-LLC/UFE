@@ -336,7 +336,8 @@
     "fx_differences": "Exchange differences",
     "inventory_method_effect": "Effect of valuation method change",
     "itbis_receivable": "ITBIS paid on purchases",
-    "itbis_payable": "ITBIS payable"
+    "itbis_payable": "ITBIS payable",
+    "christmas_salary": "Christmas salary (Regalía)"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -705,7 +706,14 @@
         "rule_set_contained": "We found an error in the rules for that date and are correcting it. Enter the deductions from your payslip.",
         "generic": "We could not work it out right now. Enter the deductions from your payslip."
       },
-      "rulesLink": "See the rules"
+      "rulesLink": "See the rules",
+      "kindLabel": "What it is",
+      "kinds": {
+        "salary": "Salary",
+        "christmas_salary": "Christmas salary (Regalía)"
+      },
+      "christmasNote": "The Regalía pays no SFS or AFP, and is free of ISR (up to the cap in the rules in force). Enter only what your payslip takes off.",
+      "christmasTag": "Regalía"
     },
     "year": {
       "title": "Your {year}",
@@ -717,7 +725,9 @@
       "net": "Net",
       "byType": "What was deducted, by type",
       "reversed": "Cancelled: no longer counts",
-      "previous": "See {year}"
+      "previous": "See {year}",
+      "salaryGross": "Salary (taxable)",
+      "christmasGross": "Regalía (outside ISR)"
     },
     "tabs": {
       "payslip": "A salary",
@@ -851,6 +861,18 @@
       "amountLabel": "Amount that arrived",
       "receivedOn": "Date it arrived",
       "deposit": "Arrived in"
+    },
+    "christmas": {
+      "title": "Your Regalía {year}",
+      "estimate": "What you are owed, on the salaries you recorded",
+      "earned": "Salaries recorded this year",
+      "received": "Regalía already recorded",
+      "payBy": "Your employer must pay it by {date}.",
+      "basis": "It is a twelfth of the year’s ordinary salary. If you did not record every salary, the real figure is higher.",
+      "exemptCap": "Free of ISR up to {n} minimum wages.",
+      "exemptAll": "The whole Regalía is free of ISR.",
+      "unsigned": "Worked out with rules no professional has signed yet: it is an estimate.",
+      "unavailable": "We cannot estimate the {year} Regalía: no rules are in force for that year."
     }
   },
   "spending": {

@@ -9,6 +9,7 @@ export interface PayslipView {
   employer: string;
   payDate: string;
   reliability: 'received' | 'expected' | 'non_recurring';
+  kind: 'salary' | 'christmas_salary';
   categoryAccountId: string;
   depositAccountId: string;
   grossMinor: string;
@@ -29,7 +30,20 @@ export interface PayslipYear {
     deductionsMinor: string;
     netMinor: string;
     byType: Record<DeductionType, string>;
+    salaryGrossMinor: string;
+    christmasGrossMinor: string;
   };
+}
+
+/** The Regalía the year's recorded salary earns, from the Christmas-salary rule set. */
+export interface ChristmasEstimate {
+  year: number;
+  earnedMinor: string;
+  estimateMinor: string;
+  receivedMinor: string;
+  payBy: string;
+  isrExemptCapMinimumWages: number | null;
+  ruleSet: { id: string; version: number; title: string; signed: boolean };
 }
 
 /**

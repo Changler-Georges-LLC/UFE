@@ -291,6 +291,8 @@ describe('the year of payslips (FR-039: the start of a tax view)', () => {
       deductionsMinor: '1200000',
       netMinor: '15800000',
       byType: { income_tax: '195300', health: '516800', pension: '487900', other: '0' },
+      salaryGrossMinor: '17000000',
+      christmasGrossMinor: '0',
     });
     const last = (await request('GET', `/v1/spaces/${s.space}/payslips?year=2025`, undefined, s.cookie)).json();
     expect(last.payslips).toHaveLength(1);
@@ -394,5 +396,40 @@ describe('suggested deductions', () => {
     expect((await suggest(s, 'grossMinor=8500000&payDate=2026-11-10&frequency=weekly')).statusCode).toBe(400);
     const other = await setup('luis@example.com');
     expect((await request('GET', `/v1/spaces/${s.space}/payslips/suggestion?grossMinor=8500000&payDate=2026-11-10`, undefined, other.cookie)).statusCode).toBe(403);
+  });
+});
+
+// ---- Quick win: the Regalía pascual -------------------------------------------------------------
+
+describe('the Regalía', () => {
+  let n = 0;
+  const slip = (s: Setup, body: Record<string, unknown>) =>
+    request('POST', `/v1/spaces/${s.space}/payslips`, { employer: 'Banco Ejemplo', depositAccountId: s.ids.bank, deductions: [], ...body }, s.cookie, `regalia-${++n}-key`);
+
+  it('is a payslip of its own kind, credited to its own account and kept out of the year’s taxable salary', async () => {
+    const s = await setup();
+    for (const month of ['09', '10', '11']) expect((await slip(s, { payDate: `2026-${month}-10`, grossMinor: '6000000' })).statusCode).toBe(201);
+    const reg = await slip(s, { payDate: '2026-11-14', grossMinor: '1500000', kind: 'christmas_salary' });
+    expect(reg.statusCode).toBe(201);
+    expect(reg.json().payslip).toMatchObject({ kind: 'christmas_salary', categoryAccountId: s.ids.christmas_salary, netMinor: '1500000' });
+    const balances = await s.balances();
+    expect(balances.christmas_salary).toBe('1500000');
+    expect(balances.salary).toBe('18000000');
+    const year = (await request('GET', `/v1/spaces/${s.space}/payslips?year=2026`, undefined, s.cookie)).json();
+    expect(year.totals).toMatchObject({ grossMinor: '19500000', salaryGrossMinor: '18000000', christmasGrossMinor: '1500000' });
+    expect((await slip(s, { payDate: '2026-11-14', grossMinor: '100', kind: 'bonus' })).statusCode).toBe(400);
+  });
+
+  it('is estimated at a twelfth of the salary recorded, due by 20 December, with its ISR exemption from the rule set', async () => {
+    const s = await setup();
+    for (const month of ['01', '02', '03']) await slip(s, { payDate: `2026-${month}-25`, grossMinor: '5000001' });
+    await slip(s, { payDate: '2026-11-14', grossMinor: '500000', kind: 'christmas_salary' });
+    const est = (await request('GET', `/v1/spaces/${s.space}/payslips/christmas?year=2026`, undefined, s.cookie)).json().christmas;
+    // 150,000.03 / 12 = 12,500.0025 → 12,500.00
+    expect(est).toMatchObject({ year: 2026, earnedMinor: '15000003', estimateMinor: '1250000', receivedMinor: '500000', payBy: '2026-12-20', isrExemptCapMinimumWages: 5 });
+    expect(est.ruleSet.signed).toBe(false);
+    // From 2027 (Ley 30-26) the whole of it is free of ISR.
+    expect((await request('GET', `/v1/spaces/${s.space}/payslips/christmas?year=2027`, undefined, s.cookie)).json().christmas).toMatchObject({ earnedMinor: '0', isrExemptCapMinimumWages: null });
+    expect((await request('GET', `/v1/spaces/${s.space}/payslips/christmas`, undefined, s.cookie)).statusCode).toBe(400);
   });
 });

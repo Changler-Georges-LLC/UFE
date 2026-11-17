@@ -27,8 +27,10 @@ export interface PayslipInput {
   grossMinor: string;
   deductions: { type: DeductionType; name: string; amountMinor: string }[];
   depositAccountId: string;
-  /** Defaults to the "Sueldo" account of the chart. */
+  /** Defaults to the "Sueldo" account of the chart — or "Regalía pascual" for a Christmas salary. */
   categoryAccountId?: string;
+  /** Quick win: a salary (the default) or the Regalía pascual. */
+  kind?: 'salary' | 'christmas_salary';
 }
 
 export interface DeductionSuggestion {
@@ -45,6 +47,7 @@ export interface PayslipView {
   employer: string;
   payDate: string;
   reliability: Payslip['reliability'];
+  kind: 'salary' | 'christmas_salary';
   categoryAccountId: string;
   depositAccountId: string;
   grossMinor: string;
@@ -67,7 +70,28 @@ export interface PayslipYear {
     deductionsMinor: string;
     netMinor: string;
     byType: Record<DeductionType, string>;
+    /** Quick win: the gross split — salary is the year's taxable pay; the Regalía is kept out of it. */
+    salaryGrossMinor: string;
+    christmasGrossMinor: string;
   };
+}
+
+/**
+ * Quick win: the Regalía pascual a year's salary earns — a twelfth of the ordinary salary of the calendar
+ * year (Código de Trabajo), due by the date the rule set names — from the salaries recorded so far.
+ */
+export interface ChristmasEstimate {
+  year: number;
+  /** Salary payslips recorded in the year, reversed ones left out. */
+  earnedMinor: string;
+  /** The twelfth of it: what the Regalía comes to on what is recorded. */
+  estimateMinor: string;
+  /** Regalía payslips already recorded in the year. */
+  receivedMinor: string;
+  payBy: string;
+  /** How many minimum wages of it are free of ISR; null when the whole of it is. */
+  isrExemptCapMinimumWages: number | null;
+  ruleSet: { id: string; version: number; title: string; signed: boolean };
 }
 
 /** FR-039: each deduction type lands in its own expense account of the chart. */
@@ -168,7 +192,7 @@ export class PayslipsService {
     if (!deposit.moneyKind || deposit.moneyKind === 'credit_card') {
       throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_money', 'Net pay arrives in one of your money accounts.');
     }
-    const category = input.categoryAccountId ? byId.get(input.categoryAccountId) : byKey.get('salary');
+    const category = input.categoryAccountId ? byId.get(input.categoryAccountId) : input.kind === 'christmas_salary' ? (byKey.get('christmas_salary') ?? byKey.get('salary')) : byKey.get('salary');
     if (!category) throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_found', 'Unknown account for this space.');
     if (category.type !== 'income') {
       throw new AppError(HttpStatus.BAD_REQUEST, 'account_not_income', 'A salary is credited to an income account.');
@@ -227,6 +251,7 @@ export class PayslipsService {
             employer: input.employer,
             payDate: input.payDate,
             reliability: 'received',
+            kind: input.kind ?? 'salary',
             categoryAccountId: category.id,
             depositAccountId: deposit.id,
             grossMinor: gross,
@@ -290,10 +315,12 @@ export class PayslipsService {
     let deducted = 0n;
     let net = 0n;
     let count = 0;
+    let christmas = 0n;
     for (const p of list) {
       if (p.reversalEntryId) continue;
       count++;
       gross += BigInt(p.grossMinor);
+      if (p.kind === 'christmas_salary') christmas += BigInt(p.grossMinor);
       deducted += BigInt(p.deductionsMinor);
       net += BigInt(p.netMinor);
       for (const d of p.deductions) byType[d.type] += BigInt(d.amountMinor);
@@ -307,7 +334,28 @@ export class PayslipsService {
         deductionsMinor: deducted.toString(),
         netMinor: net.toString(),
         byType: Object.fromEntries(DEDUCTION_TYPES.map((t) => [t, byType[t].toString()])) as Record<DeductionType, string>,
+        salaryGrossMinor: (gross - christmas).toString(),
+        christmasGrossMinor: christmas.toString(),
       },
+    };
+  }
+
+  /** Quick win: the year's Regalía, from the salaries recorded and the Christmas-salary rule set. */
+  async christmas(userId: string, spaceId: string, year: number): Promise<ChristmasEstimate> {
+    const y = await this.year(userId, spaceId, year);
+    const set = await this.rules.forCalculation('christmas_salary', `${year}-12-01`);
+    const [num, den] = String(set.values.fractionOfYear).split('/').map((n) => BigInt(n)) as [bigint, bigint];
+    const earned = BigInt(y.totals.salaryGrossMinor);
+    const cap = set.values.isrExemptCapMinimumWages;
+    return {
+      year,
+      earnedMinor: earned.toString(),
+      // Half up to the centavo.
+      estimateMinor: ((earned * num * 2n + den) / (den * 2n)).toString(),
+      receivedMinor: y.totals.christmasGrossMinor,
+      payBy: `${year}-${String(set.values.payBy)}`,
+      isrExemptCapMinimumWages: cap === null || cap === undefined ? null : Number(cap),
+      ruleSet: { id: set.id, version: set.version, title: set.title, signed: set.unsignedFacts.length === 0 },
     };
   }
 
@@ -342,6 +390,7 @@ export class PayslipsService {
         employer: p.employer,
         payDate: p.payDate,
         reliability: p.reliability,
+        kind: p.kind,
         categoryAccountId: p.categoryAccountId,
         depositAccountId: p.depositAccountId,
         grossMinor: p.grossMinor.toString(),

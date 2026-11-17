@@ -336,7 +336,8 @@
     "fx_differences": "Diferencia cambiaria",
     "inventory_method_effect": "Efecto de cambio de método de valuación",
     "itbis_receivable": "ITBIS adelantado",
-    "itbis_payable": "ITBIS por pagar"
+    "itbis_payable": "ITBIS por pagar",
+    "christmas_salary": "Regalía pascual"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -705,7 +706,14 @@
         "rule_set_contained": "Encontramos un error en las reglas de esa fecha y lo estamos corrigiendo. Escribe los descuentos de tu volante.",
         "generic": "No pudimos calcularlo ahora. Escribe los descuentos de tu volante."
       },
-      "rulesLink": "Ver las reglas"
+      "rulesLink": "Ver las reglas",
+      "kindLabel": "Qué es",
+      "kinds": {
+        "salary": "Sueldo",
+        "christmas_salary": "Regalía pascual"
+      },
+      "christmasNote": "La regalía no paga SFS ni AFP, y está exenta de ISR (hasta el tope de las reglas en vigor). Escribe solo lo que tu volante descuente.",
+      "christmasTag": "Regalía"
     },
     "year": {
       "title": "Tu {year}",
@@ -717,7 +725,9 @@
       "net": "Neto",
       "byType": "Lo que se descontó, por tipo",
       "reversed": "Anulado: ya no cuenta",
-      "previous": "Ver {year}"
+      "previous": "Ver {year}",
+      "salaryGross": "Sueldo (gravable)",
+      "christmasGross": "Regalía (fuera del ISR)"
     },
     "tabs": {
       "payslip": "Un sueldo",
@@ -851,6 +861,18 @@
       "amountLabel": "Monto que llegó",
       "receivedOn": "Fecha en que llegó",
       "deposit": "Llegó a"
+    },
+    "christmas": {
+      "title": "Tu regalía {year}",
+      "estimate": "Te corresponde, según los sueldos que registraste",
+      "earned": "Sueldos registrados en el año",
+      "received": "Regalía ya registrada",
+      "payBy": "Tu empleador debe pagarla a más tardar el {date}.",
+      "basis": "Es la doceava parte del salario ordinario del año. Si no registraste todos tus sueldos, la cifra real será mayor.",
+      "exemptCap": "Exenta de ISR hasta {n} salarios mínimos.",
+      "exemptAll": "Toda la regalía está exenta de ISR.",
+      "unsigned": "Calculada con reglas que ningún profesional ha firmado todavía: es una estimación.",
+      "unavailable": "No podemos estimar la regalía de {year}: no hay reglas en vigor para ese año."
     }
   },
   "spending": {

@@ -560,6 +560,8 @@ export const payslips = pgTable(
     /** Who paid: the employer as the person writes it. */
     employer: text('employer').notNull(),
     payDate: date('pay_date', { mode: 'string' }).notNull(),
+    /** Quick win: a salary, or the Regalía pascual (Christmas salary) — kept apart from the year's taxable pay. */
+    kind: text('kind').$type<'salary' | 'christmas_salary'>().notNull().default('salary'),
     reliability: text('reliability').$type<IncomeReliability>().notNull().default('received'),
     /** The income account credited with gross; "Sueldo" unless the person picks another. */
     categoryAccountId: uuid('category_account_id')
@@ -586,6 +588,7 @@ export const payslips = pgTable(
     uniqueIndex('payslips_idempotency_key').on(t.spaceId, t.idempotencyKey),
     uniqueIndex('payslips_entry').on(t.entryId),
     index('payslips_space_date_idx').on(t.spaceId, t.payDate),
+    check('payslips_kind_known', sql`${t.kind} in ('salary', 'christmas_salary')`),
     check('payslips_employer_present', sql`length(btrim(${t.employer})) > 0`),
     check('payslips_reliability_known', sql`${t.reliability} in ('received', 'expected', 'non_recurring')`),
     check('payslips_gross_positive', sql`${t.grossMinor} > 0`),
