@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -4964,5 +4964,155 @@ export const holidays = pgTable(
     check('holidays_confidence_known', sql`${t.confidence} in ('official', 'secondary', 'unverified')`),
     // Ley 139-97 moves a holiday at most to a nearby Monday.
     check('holidays_moved_near', sql`abs(${t.observedOn} - ${t.originalOn}) <= 3`),
+  ],
+);
+
+/**
+ * E20 / FR-217: a business's employee. Who they are; what they are paid lives in `employeeTerms`, dated, so a
+ * raise is a new row from its date and never an overwrite.
+ */
+export const employees = pgTable(
+  'employees',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    /** The cédula, digits only; null when not given. */
+    taxId: text('tax_id'),
+    startedOn: date('started_on').notNull(),
+    endedOn: date('ended_on'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('employees_idempotency').on(t.spaceId, t.idempotencyKey),
+    check('employees_name', sql`length(btrim(${t.name})) > 0`),
+    check('employees_tax_id', sql`${t.taxId} is null or ${t.taxId} ~ '^[0-9]{11}$'`),
+    check('employees_dates', sql`${t.endedOn} is null or ${t.endedOn} >= ${t.startedOn}`),
+  ],
+);
+
+/** E20 / FR-217: what an employee is paid from a date — a change is a new row, never an edit. */
+export const employeeTerms = pgTable(
+  'employee_terms',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    employeeId: uuid('employee_id')
+      .notNull()
+      .references(() => employees.id),
+    effectiveFrom: date('effective_from').notNull(),
+    monthlySalaryMinor: bigint('monthly_salary_minor', { mode: 'bigint' }).notNull(),
+    /** Paid once a month, or by quincena. */
+    frequency: text('frequency').$type<PayFrequency>().notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('employee_terms_once_a_day').on(t.employeeId, t.effectiveFrom),
+    check('employee_terms_salary', sql`${t.monthlySalaryMinor} > 0`),
+    check('employee_terms_frequency', sql`${t.frequency} in ('monthly', 'twice_monthly')`),
+  ],
+);
+
+/**
+ * E20 / US-097 / FR-209, FR-216: one payroll for a period — a month, or one of its two quincenas. Drawn from
+ * exactly one TSS and one ISR rule set in force on the pay date; a draft can be discarded, a finalised run is
+ * posted and never changes. Its totals must equal the sum of its payslips and its postings to be finalised.
+ */
+export const payrollRuns = pgTable(
+  'payroll_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** YYYY-MM. */
+    period: text('period').notNull(),
+    frequency: text('frequency').$type<PayFrequency>().notNull(),
+    /** 0 for a monthly run; 1 or 2 for the first or second quincena. */
+    part: integer('part').notNull(),
+    payDate: date('pay_date').notNull(),
+    status: text('status').$type<'draft' | 'finalised'>().notNull(),
+    tssRuleSetId: uuid('tss_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    isrRuleSetId: uuid('isr_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    grossMinor: bigint('gross_minor', { mode: 'bigint' }).notNull(),
+    employeeDeductionsMinor: bigint('employee_deductions_minor', { mode: 'bigint' }).notNull(),
+    netMinor: bigint('net_minor', { mode: 'bigint' }).notNull(),
+    employerContributionsMinor: bigint('employer_contributions_minor', { mode: 'bigint' }).notNull(),
+    entryId: uuid('entry_id').references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+    finalisedAt: timestamptz('finalised_at'),
+  },
+  (t) => [
+    uniqueIndex('payroll_runs_idempotency').on(t.spaceId, t.idempotencyKey),
+    // One run per period and part.
+    uniqueIndex('payroll_runs_once').on(t.spaceId, t.period, t.part),
+    check('payroll_runs_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('payroll_runs_part', sql`(${t.frequency} = 'monthly' and ${t.part} = 0) or (${t.frequency} = 'twice_monthly' and ${t.part} in (1, 2))`),
+    check('payroll_runs_status', sql`${t.status} in ('draft', 'finalised')`),
+    check('payroll_runs_net', sql`${t.netMinor} = ${t.grossMinor} - ${t.employeeDeductionsMinor}`),
+    check('payroll_runs_posted', sql`(${t.status} = 'finalised') = (${t.entryId} is not null and ${t.finalisedAt} is not null)`),
+  ],
+);
+
+/**
+ * E20 / US-097 / FR-209: one employee's payslip in a run — every figure, and the two rule sets that produced
+ * them. Kept as computed; a finalised run's payslips never change.
+ */
+export const payrollPayslips = pgTable(
+  'payroll_payslips',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => payrollRuns.id),
+    employeeId: uuid('employee_id')
+      .notNull()
+      .references(() => employees.id),
+    /** The terms the pay was drawn from. */
+    termsId: uuid('terms_id')
+      .notNull()
+      .references(() => employeeTerms.id),
+    grossMinor: bigint('gross_minor', { mode: 'bigint' }).notNull(),
+    sfsEmployeeMinor: bigint('sfs_employee_minor', { mode: 'bigint' }).notNull(),
+    afpEmployeeMinor: bigint('afp_employee_minor', { mode: 'bigint' }).notNull(),
+    isrMinor: bigint('isr_minor', { mode: 'bigint' }).notNull(),
+    netMinor: bigint('net_minor', { mode: 'bigint' }).notNull(),
+    sfsEmployerMinor: bigint('sfs_employer_minor', { mode: 'bigint' }).notNull(),
+    afpEmployerMinor: bigint('afp_employer_minor', { mode: 'bigint' }).notNull(),
+    tssRuleSetId: uuid('tss_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    isrRuleSetId: uuid('isr_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('payroll_payslips_once').on(t.runId, t.employeeId),
+    index('payroll_payslips_employee_idx').on(t.employeeId),
+    check('payroll_payslips_net', sql`${t.netMinor} = ${t.grossMinor} - ${t.sfsEmployeeMinor} - ${t.afpEmployeeMinor} - ${t.isrMinor}`),
+    check('payroll_payslips_positive', sql`${t.grossMinor} > 0 and ${t.sfsEmployeeMinor} >= 0 and ${t.afpEmployeeMinor} >= 0 and ${t.isrMinor} >= 0 and ${t.sfsEmployerMinor} >= 0 and ${t.afpEmployerMinor} >= 0`),
   ],
 );

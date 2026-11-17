@@ -337,7 +337,11 @@
     "inventory_method_effect": "Effect of valuation method change",
     "itbis_receivable": "ITBIS paid on purchases",
     "itbis_payable": "ITBIS payable",
-    "christmas_salary": "Christmas salary (Regalía)"
+    "christmas_salary": "Christmas salary (Regalía)",
+    "employer_contributions": "Employer contributions (TSS)",
+    "tss_payable": "TSS payable",
+    "isr_withheld_payable": "ISR withheld payable",
+    "wages_payable": "Wages payable"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -3337,6 +3341,7 @@
       "dimensions": "Cost centres",
       "consolidation": "Consolidated",
       "pettyCash": "Petty cash",
+      "payroll": "Payroll",
       "reconciliation": "Reconciliation",
       "till": "Till count",
       "myClients": "My clients",
@@ -5637,5 +5642,93 @@
       "export": "Export",
       "foreign_payments": "Foreign payments"
     }
+  },
+  "payroll": {
+    "back": "← Home",
+    "title": "Payroll",
+    "lead": "Your employees and what they are paid. Each payroll is worked out with the TSS and ISR rules in force on the pay date, and each payslip names the version it used.",
+    "estimate": "No professional has signed these rules yet: every payroll figure is an estimate. Compare it with the TSS and the DGII before paying.",
+    "employees": "Employees",
+    "noEmployees": "You have no employees yet.",
+    "salary": "{amount} a month",
+    "frequencies": {
+      "monthly": "monthly",
+      "twice_monthly": "by quincena"
+    },
+    "since": "since {date}",
+    "left": "Left on {date}",
+    "termsCount": "Salary changes: {n}",
+    "employeeForm": {
+      "title": "Add an employee",
+      "name": "Name",
+      "taxId": "Cédula (optional)",
+      "startedOn": "Started on",
+      "salary": "Monthly salary (RD$)",
+      "frequency": "Paid",
+      "submit": "Add employee",
+      "saved": "“{name}” added.",
+      "errors": {
+        "name": "Enter the name.",
+        "salary": "Enter a valid salary.",
+        "taxId": "A cédula has 11 digits.",
+        "tax_id_check_digit": "The last digit of this cédula does not agree: check it.",
+        "generic": "It could not be saved. Try again."
+      }
+    },
+    "runForm": {
+      "title": "Work out a payroll",
+      "period": "Month",
+      "frequency": "For those paid",
+      "part": "Quincena",
+      "parts": {
+        "1": "First",
+        "2": "Second"
+      },
+      "payDate": "Pay date",
+      "submit": "Work out payroll",
+      "errors": {
+        "payroll_no_employees": "Nobody is paid on that schedule in that month.",
+        "payroll_run_exists": "There is already a payroll for that period. Discard the draft to work it out again.",
+        "rule_set_review_due": "The rules for that date are past their review ({title}, version {version}): they are not calculated with.",
+        "rule_set_contained": "We found an error in the rules for that date and are correcting it: they are not calculated with for now.",
+        "rule_set_missing": "No rules are in force for that date.",
+        "generic": "It could not be worked out. Try again."
+      }
+    },
+    "runs": "Payrolls",
+    "noRuns": "You have not worked out a payroll yet.",
+    "runTitle": "Payroll for {period}",
+    "runQuincena": "Payroll for {period}, quincena {part}",
+    "status": {
+      "draft": "Draft",
+      "finalised": "Posted"
+    },
+    "payDay": "Paid on {date}",
+    "rules": "Worked out with {tss} (version {tssV}) and {isr} (version {isrV}).",
+    "totals": {
+      "gross": "Gross salaries",
+      "deductions": "Deducted from employees",
+      "net": "Net to pay",
+      "employer": "Employer contributions",
+      "cost": "Total cost to the business"
+    },
+    "slip": {
+      "gross": "Gross",
+      "sfs": "SFS",
+      "afp": "AFP",
+      "isr": "ISR",
+      "net": "Net",
+      "employer": "Employer contribution",
+      "cost": "Costs the business"
+    },
+    "finalise": "Post it",
+    "finalising": "Posting…",
+    "discard": "Discard draft",
+    "finaliseHelp": "Posting records wages and the employer’s contributions as costs, and the TSS, the ISR withheld and the net pay as owed. It cannot be undone.",
+    "errors": {
+      "payroll_mismatch": "The payroll does not agree with its payslips ({figure}): it cannot be posted.",
+      "generic": "It could not be done. Try again."
+    },
+    "businessOnly": "Payroll is for a business. Switch to your business to see it."
   }
 }

@@ -4028,3 +4028,12 @@ form[inert] {
 .payslip-suggest .btn {
   white-space: normal;
 }
+
+/* E20: a payroll run — its totals, then each employee's payslip. */
+.payroll-run + .payroll-run {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.payroll-slip .hint-text {
+  display: block;
+}

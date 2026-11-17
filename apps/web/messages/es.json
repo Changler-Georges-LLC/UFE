@@ -337,7 +337,11 @@
     "inventory_method_effect": "Efecto de cambio de método de valuación",
     "itbis_receivable": "ITBIS adelantado",
     "itbis_payable": "ITBIS por pagar",
-    "christmas_salary": "Regalía pascual"
+    "christmas_salary": "Regalía pascual",
+    "employer_contributions": "Aportes del empleador (TSS)",
+    "tss_payable": "TSS por pagar",
+    "isr_withheld_payable": "ISR retenido por pagar",
+    "wages_payable": "Sueldos por pagar"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -3337,6 +3341,7 @@
       "dimensions": "Centros de costo",
       "consolidation": "Consolidado",
       "pettyCash": "Caja chica",
+      "payroll": "Nómina",
       "reconciliation": "Conciliación",
       "till": "Cuadre de caja",
       "myClients": "Mis clientes",
@@ -5637,5 +5642,93 @@
       "export": "Exportación",
       "foreign_payments": "Pagos al exterior"
     }
+  },
+  "payroll": {
+    "back": "← Inicio",
+    "title": "Nómina",
+    "lead": "Tus empleados y lo que se les paga. Cada nómina se calcula con las reglas de TSS e ISR en vigor en la fecha de pago, y cada volante dice qué versión usó.",
+    "estimate": "Ningún profesional ha firmado todavía estas reglas: cada cifra de nómina es una estimación. Compárala con la TSS y la DGII antes de pagar.",
+    "employees": "Empleados",
+    "noEmployees": "Todavía no tienes empleados.",
+    "salary": "{amount} al mes",
+    "frequencies": {
+      "monthly": "mensual",
+      "twice_monthly": "por quincena"
+    },
+    "since": "desde el {date}",
+    "left": "Salió el {date}",
+    "termsCount": "Cambios de sueldo: {n}",
+    "employeeForm": {
+      "title": "Agregar empleado",
+      "name": "Nombre",
+      "taxId": "Cédula (opcional)",
+      "startedOn": "Empezó el",
+      "salary": "Sueldo mensual (RD$)",
+      "frequency": "Se le paga",
+      "submit": "Agregar empleado",
+      "saved": "«{name}» agregado.",
+      "errors": {
+        "name": "Escribe el nombre.",
+        "salary": "Escribe un sueldo válido.",
+        "taxId": "Una cédula tiene 11 dígitos.",
+        "tax_id_check_digit": "El último dígito de esta cédula no cuadra: revísala.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "runForm": {
+      "title": "Calcular una nómina",
+      "period": "Mes",
+      "frequency": "Para quienes cobran",
+      "part": "Quincena",
+      "parts": {
+        "1": "Primera",
+        "2": "Segunda"
+      },
+      "payDate": "Fecha de pago",
+      "submit": "Calcular nómina",
+      "errors": {
+        "payroll_no_employees": "Nadie cobra con ese horario en ese mes.",
+        "payroll_run_exists": "Ya hay una nómina para ese período. Descarta el borrador para volver a calcularla.",
+        "rule_set_review_due": "Las reglas de esa fecha tienen la revisión vencida ({title}, versión {version}): no se calcula con ellas.",
+        "rule_set_contained": "Encontramos un error en las reglas de esa fecha y lo estamos corrigiendo: no se calcula con ellas por ahora.",
+        "rule_set_missing": "No hay reglas en vigor para esa fecha.",
+        "generic": "No se pudo calcular. Intenta de nuevo."
+      }
+    },
+    "runs": "Nóminas",
+    "noRuns": "Todavía no has calculado nóminas.",
+    "runTitle": "Nómina de {period}",
+    "runQuincena": "Nómina de {period}, quincena {part}",
+    "status": {
+      "draft": "Borrador",
+      "finalised": "Contabilizada"
+    },
+    "payDay": "Se paga el {date}",
+    "rules": "Calculada con {tss} (versión {tssV}) y {isr} (versión {isrV}).",
+    "totals": {
+      "gross": "Sueldos brutos",
+      "deductions": "Descuentos al empleado",
+      "net": "Neto a pagar",
+      "employer": "Aportes del empleador",
+      "cost": "Costo total para el negocio"
+    },
+    "slip": {
+      "gross": "Bruto",
+      "sfs": "SFS",
+      "afp": "AFP",
+      "isr": "ISR",
+      "net": "Neto",
+      "employer": "Aporte del empleador",
+      "cost": "Le cuesta al negocio"
+    },
+    "finalise": "Contabilizar",
+    "finalising": "Contabilizando…",
+    "discard": "Descartar borrador",
+    "finaliseHelp": "Al contabilizar, los sueldos y los aportes del empleador quedan como gasto, y la TSS, el ISR retenido y el neto quedan por pagar. No se puede deshacer.",
+    "errors": {
+      "payroll_mismatch": "La nómina no cuadra con sus volantes ({figure}): no se puede contabilizar.",
+      "generic": "No se pudo. Intenta de nuevo."
+    },
+    "businessOnly": "La nómina es para un negocio. Cambia a tu negocio para verla."
   }
 }
