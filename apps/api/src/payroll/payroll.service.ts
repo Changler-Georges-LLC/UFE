@@ -118,6 +118,36 @@ export interface PayslipDetail {
   recomputations: { id: string; tss: RuleRef; isr: RuleRef; figures: Figures; difference: Record<string, string>; createdAt: string }[];
 }
 
+/** The five figures that never merge into one (FR-212). */
+export interface CostFigures {
+  grossMinor: string;
+  employeeDeductionsMinor: string;
+  netMinor: string;
+  employerContributionsMinor: string;
+  employerCostMinor: string;
+}
+
+/**
+ * E20 / US-099 / FR-212: what payroll costs the business across a year, told apart from what employees take
+ * home — by month, by employee, and in total, from posted runs only.
+ */
+export interface PayrollCostSummary {
+  year: number;
+  months: (CostFigures & { period: string; runs: number })[];
+  employees: (CostFigures & { id: string; name: string })[];
+  totals: CostFigures & {
+    sfsEmployeeMinor: string;
+    afpEmployeeMinor: string;
+    isrMinor: string;
+    sfsEmployerMinor: string;
+    afpEmployerMinor: string;
+    /** For every RD$100 that reaches employees, what the business spends; null with nothing paid. */
+    costPerHundredNetMinor: string | null;
+  };
+  /** Drafts are not counted until they are posted. */
+  draftsLeftOut: number;
+}
+
 export interface RunInput {
   period: string;
   frequency: PayFrequency;
@@ -364,6 +394,50 @@ export class PayrollService {
   async getRun(userId: string, spaceId: string, runId: string): Promise<PayrollRunView> {
     await this.business(userId, spaceId, 'ledger.read');
     return this.runView(await this.run(spaceId, runId));
+  }
+
+  // -- What payroll costs ------------------------------------------------------------------------
+
+  async costSummary(userId: string, spaceId: string, year: number): Promise<PayrollCostSummary> {
+    await this.business(userId, spaceId, 'ledger.read');
+    const runs = (await this.db.select().from(payrollRuns).where(eq(payrollRuns.spaceId, spaceId))).filter((r) => r.period.startsWith(`${year}-`));
+    const posted = runs.filter((r) => r.status === 'finalised');
+    const slips = posted.length ? await this.db.select().from(payrollPayslips).where(inArray(payrollPayslips.runId, posted.map((r) => r.id))) : [];
+    const people = slips.length ? await this.db.select({ id: employees.id, name: employees.name }).from(employees).where(inArray(employees.id, [...new Set(slips.map((p) => p.employeeId))])) : [];
+    const add = (list: PayslipRow[]): CostFigures => {
+      const sum = (f: (p: PayslipRow) => bigint) => list.reduce((s, p) => s + f(p), 0n);
+      const gross = sum((p) => p.grossMinor);
+      const employer = sum((p) => p.sfsEmployerMinor + p.afpEmployerMinor);
+      return {
+        grossMinor: gross.toString(),
+        employeeDeductionsMinor: sum((p) => p.sfsEmployeeMinor + p.afpEmployeeMinor + p.isrMinor).toString(),
+        netMinor: sum((p) => p.netMinor).toString(),
+        employerContributionsMinor: employer.toString(),
+        employerCostMinor: (gross + employer).toString(),
+      };
+    };
+    const runOf = new Map(posted.map((r) => [r.id, r]));
+    const periods = [...new Set(posted.map((r) => r.period))].sort();
+    const total = add(slips);
+    const net = BigInt(total.netMinor);
+    const sum = (f: (p: PayslipRow) => bigint) => slips.reduce((s, p) => s + f(p), 0n).toString();
+    return {
+      year,
+      months: periods.map((period) => ({ period, runs: posted.filter((r) => r.period === period).length, ...add(slips.filter((p) => runOf.get(p.runId)!.period === period)) })),
+      employees: people
+        .map((e) => ({ id: e.id, name: e.name, ...add(slips.filter((p) => p.employeeId === e.id)) }))
+        .sort((a, b) => Number(BigInt(b.employerCostMinor) - BigInt(a.employerCostMinor)) || a.name.localeCompare(b.name)),
+      totals: {
+        ...total,
+        sfsEmployeeMinor: sum((p) => p.sfsEmployeeMinor),
+        afpEmployeeMinor: sum((p) => p.afpEmployeeMinor),
+        isrMinor: sum((p) => p.isrMinor),
+        sfsEmployerMinor: sum((p) => p.sfsEmployerMinor),
+        afpEmployerMinor: sum((p) => p.afpEmployerMinor),
+        costPerHundredNetMinor: net > 0n ? ((BigInt(total.employerCostMinor) * 10000n * 2n + net) / (net * 2n)).toString() : null,
+      },
+      draftsLeftOut: runs.length - posted.length,
+    };
   }
 
   // -- One payslip, and working it again -----------------------------------------------------------

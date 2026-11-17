@@ -243,3 +243,37 @@ describe('US-098 an employee sees what produced their pay', () => {
     expect((await request('GET', `/v1/spaces/${b.space}/payroll-payslips/${slipId}`, undefined, other)).statusCode).toBe(403);
   });
 });
+
+// ---- US-099 ---------------------------------------------------------------------------------------
+
+describe('US-099 employer cost separated from net pay', () => {
+  it('FR-212: the year by month and by employee — net and cost never one figure — from posted runs only', async () => {
+    const b = await business();
+    await b.hire({ name: 'Ana Pérez', monthlySalaryMinor: '8500000' });
+    await b.hire({ name: 'Luis Gómez', monthlySalaryMinor: '3000000' });
+    for (const [period, payDate] of [['2026-10', '2026-10-30'], ['2026-11', '2026-11-14']] as const) {
+      const run = (await b.run({ period, payDate })).json().run;
+      expect((await b.act(run.id, 'finalise')).statusCode).toBe(200);
+    }
+    await b.run({ period: '2026-12', payDate: '2026-12-15' }); // a draft: not counted
+    const res = await request('GET', `/v1/spaces/${b.space}/payroll-cost?year=2026`, undefined, b.cookie);
+    expect(res.statusCode).toBe(200);
+    const c = res.json().cost;
+    expect(c.draftsLeftOut).toBe(1);
+    // Ana: net 71,399.44, cost 97,061.50. Luis: SFS 912, AFP 861, no ISR → net 28,227.00; employer 4,257.00 → cost 34,257.00.
+    const month = { grossMinor: '11500000', employeeDeductionsMinor: '1537356', netMinor: '9962644', employerContributionsMinor: '1631850', employerCostMinor: '13131850' };
+    expect(c.months).toEqual([
+      { period: '2026-10', runs: 1, ...month },
+      { period: '2026-11', runs: 1, ...month },
+    ]);
+    expect(c.employees.map((e: { name: string; netMinor: string; employerCostMinor: string }) => [e.name, e.netMinor, e.employerCostMinor])).toEqual([
+      ['Ana Pérez', '14279888', '19412300'],
+      ['Luis Gómez', '5645400', '6851400'],
+    ]);
+    expect(c.totals).toMatchObject({ netMinor: '19925288', employerCostMinor: '26263700', isrMinor: '1715412', sfsEmployerMinor: String(2 * (602650 + 212700)) });
+    // For every RD$100 that reaches employees, the business spends RD$131.81.
+    expect(c.totals.costPerHundredNetMinor).toBe('13181');
+    expect((await request('GET', `/v1/spaces/${b.space}/payroll-cost?year=2025`, undefined, b.cookie)).json().cost).toMatchObject({ months: [], employees: [], draftsLeftOut: 0, totals: { costPerHundredNetMinor: null } });
+    expect((await request('GET', `/v1/spaces/${b.space}/payroll-cost`, undefined, b.cookie)).statusCode).toBe(400);
+  });
+});

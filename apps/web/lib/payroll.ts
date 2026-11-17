@@ -89,3 +89,20 @@ export interface PayslipDetail {
     | { status: 'unavailable'; code: string; details: Record<string, unknown> };
   recomputations: { id: string; tss: RuleRef; isr: RuleRef; figures: Figures; difference: Record<string, string>; createdAt: string }[];
 }
+
+export interface CostFigures {
+  grossMinor: string;
+  employeeDeductionsMinor: string;
+  netMinor: string;
+  employerContributionsMinor: string;
+  employerCostMinor: string;
+}
+
+/** E20 / US-099: the year's payroll cost, told apart from net pay. */
+export interface PayrollCostSummary {
+  year: number;
+  months: (CostFigures & { period: string; runs: number })[];
+  employees: (CostFigures & { id: string; name: string })[];
+  totals: CostFigures & { costPerHundredNetMinor: string | null };
+  draftsLeftOut: number;
+}

@@ -5794,6 +5794,20 @@
       "errors": {
         "generic": "Le recalcul a échoué. Réessayez."
       }
+    },
+    "cost": {
+      "title": "Ce que la paie a coûté en {year}",
+      "lead": "Ce que vos employés ont reçu et, à part, ce que cela a coûté à l’entreprise. Seules les paies comptabilisées comptent.",
+      "net": "Net reçu",
+      "withheld": "Retenu pour la TSS et la DGII",
+      "employer": "Cotisations patronales",
+      "cost": "Coût total pour l’entreprise",
+      "ratio": "Pour chaque RD$100 qui arrive à vos employés, l’entreprise dépense {amount}.",
+      "drafts": "Brouillons non comptés : {n}.",
+      "byMonth": "Par mois",
+      "byEmployee": "Par employé",
+      "none": "Aucune paie n’a encore été comptabilisée en {year}.",
+      "line": "Net {net} · Coût {cost}"
     }
   }
 }

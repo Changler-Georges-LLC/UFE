@@ -5794,6 +5794,20 @@
       "errors": {
         "generic": "It could not be worked out again. Try again."
       }
+    },
+    "cost": {
+      "title": "What payroll cost in {year}",
+      "lead": "What your employees received and, apart from it, what it cost the business. Only posted payrolls count.",
+      "net": "Net they received",
+      "withheld": "Withheld for the TSS and the DGII",
+      "employer": "Employer contributions",
+      "cost": "Total cost to the business",
+      "ratio": "For every RD$100 that reaches your employees, the business spends {amount}.",
+      "drafts": "Drafts not counted: {n}.",
+      "byMonth": "By month",
+      "byEmployee": "By employee",
+      "none": "No payroll has been posted in {year} yet.",
+      "line": "Net {net} · Cost {cost}"
     }
   }
 }
