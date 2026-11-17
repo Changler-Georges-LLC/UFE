@@ -1,4 +1,4 @@
-import { taxIdCheckDigitOk } from '@ufe/shared';
+import { type ItbisTreatment, taxIdCheckDigitOk } from '@ufe/shared';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
@@ -8,6 +8,8 @@ import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
 import { accounts, Customer, customers, Item, items, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, saleWriteOffs, stockMovements, User, WriteOffReason } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
+import { RulesService } from '../rules/rules.service';
+import { applyItbis, itbisAccount } from './itbis';
 import { SpacesService } from '../spaces/spaces.service';
 import { costOutFor, LocationError, locationStock, lockItems, methodsFor, onHand, resolveLocation } from './stock';
 
@@ -47,6 +49,8 @@ export interface SaleLineInput {
   revenueAccountId?: string;
   /** US-047: the item sold; a tracked one leaves stock at its average cost. */
   itemId?: string;
+  /** Quick win: the line's ITBIS treatment. The price is net; the tax is added on top. */
+  itbis?: ItbisTreatment;
 }
 
 export interface SaleInput {
@@ -74,6 +78,9 @@ export interface SaleView {
   dueOn: string | null;
   moneyAccountId: string | null;
   totalMinor: string;
+  /** Quick win: the ITBIS within the total, and the rule set its rates came from. */
+  itbisMinor: string;
+  itbisRuleSetId: string | null;
   /** What is still owed on it: the whole of a new invoice, nothing on a cash sale. */
   outstandingMinor: string;
   /** US-043: when the customer says they will pay, and how often that promise has moved. */
@@ -85,7 +92,7 @@ export interface SaleView {
   payments: { id: string; paidOn: string; amountMinor: string; discountMinor: string; moneyAccountId: string; note: string | null }[];
   /** US-045 / AC-08.7: when it was written off, for how much, and why — kept in the history. */
   writeOff: { writtenOffOn: string; amountMinor: string; reason: WriteOffReason; note: string | null } | null;
-  lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string; itemId: string | null }[];
+  lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string; itemId: string | null; itbisTreatment: ItbisTreatment | null; itbisBp: number | null; itbisMinor: string }[];
   /** US-047 / FR-096: what the tracked goods sold cost, posted as its own entry; null when none were. */
   costOfGoodsMinor: string | null;
   createdAt: string;
@@ -185,6 +192,7 @@ export class SalesService {
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
     private readonly privacy: Privacy,
+    private readonly rules: RulesService,
   ) {}
 
   // -- Customers ----------------------------------------------------------------------------------
@@ -271,7 +279,7 @@ export class SalesService {
     const byKey = (key: string) => chart.find((a) => a.templateKey === key);
     const itemIds = [...new Set(input.lines.flatMap((l) => (l.itemId ? [l.itemId] : [])))];
     const itemRows = itemIds.length === 0 ? [] : await this.db.select().from(items).where(and(eq(items.spaceId, spaceId), inArray(items.id, itemIds)));
-    const lines = await Promise.all(
+    const netLines = await Promise.all(
       input.lines.map(async (l, i) => {
         const quantityMilli = parseQuantity(l.quantity);
         if (quantityMilli === null) throw new AppError(HttpStatus.BAD_REQUEST, 'quantity_invalid', 'A quantity is positive, with at most three decimals.', { line: i + 1 });
@@ -296,9 +304,13 @@ export class SalesService {
           revenueAccountId: revenue.id,
           itemId: item?.id ?? null,
           tracked: item?.kind === 'tracked',
+          treatment: l.itbis,
         };
       }),
     );
+    // Quick win: the ITBIS on top of each line's net price, at the rates in force on the sale date.
+    const taxed = await applyItbis(this.rules, soldOn, netLines);
+    const lines = taxed.lines;
     // FR-096: what leaves stock, per tracked item.
     const out = new Map<string, bigint>();
     for (const l of lines) if (l.tracked) out.set(l.itemId!, (out.get(l.itemId!) ?? 0n) + l.quantityMilli);
@@ -307,8 +319,10 @@ export class SalesService {
     if (out.size > 0 && (!costOfSales || !inventory)) {
       throw new AppError(HttpStatus.CONFLICT, 'inventory_missing', 'This business has no inventory or cost-of-sales account.');
     }
-    const total = lines.reduce((s, l) => s + l.amountMinor, 0n);
-    if (total <= 0n) throw new AppError(HttpStatus.BAD_REQUEST, 'total_not_positive', 'A sale is worth something.');
+    const net = lines.reduce((s, l) => s + l.amountMinor, 0n);
+    if (net <= 0n) throw new AppError(HttpStatus.BAD_REQUEST, 'total_not_positive', 'A sale is worth something.');
+    const total = net + taxed.itbisMinor;
+    const itbisPayable = taxed.itbisMinor > 0n ? itbisAccount(chart, 'itbis_payable') : null;
 
     let customer: Customer | null = null;
     if (input.customerId) customer = await this.customer(spaceId, input.customerId);
@@ -337,6 +351,8 @@ export class SalesService {
     // Revenue lines grouped by account, so the entry stays short however many items are sold.
     const credits = new Map<string, bigint>();
     for (const l of lines) credits.set(l.revenueAccountId, (credits.get(l.revenueAccountId) ?? 0n) + l.amountMinor);
+    // The tax is not the business's income: it is owed to the DGII.
+    if (itbisPayable) credits.set(itbisPayable, taxed.itbisMinor);
 
     for (let attempt = 0; ; attempt++) {
       try {
@@ -371,6 +387,8 @@ export class SalesService {
               dueOn,
               moneyAccountId: input.kind === 'cash' ? debitAccountId : null,
               totalMinor: total,
+              itbisMinor: taxed.itbisMinor,
+              itbisRuleSetId: taxed.ruleSetId,
               state: input.kind === 'cash' ? 'paid' : 'open',
               note: input.note ?? null,
               entryId: entry!.id,
@@ -939,6 +957,8 @@ export class SalesService {
       dueOn: r.dueOn,
       moneyAccountId: r.moneyAccountId,
       totalMinor: r.totalMinor.toString(),
+      itbisMinor: r.itbisMinor.toString(),
+      itbisRuleSetId: r.itbisRuleSetId,
       outstandingMinor: (owed.get(r.id) ?? 0n).toString(),
       promisedOn: r.promisedOn,
       promiseChanges: r.promiseChanges,
@@ -961,6 +981,9 @@ export class SalesService {
           amountMinor: l.amountMinor.toString(),
           revenueAccountId: l.revenueAccountId,
           itemId: l.itemId,
+          itbisTreatment: l.itbisTreatment,
+          itbisBp: l.itbisBp,
+          itbisMinor: l.itbisMinor.toString(),
         })),
       costOfGoodsMinor: cogs.has(r.id) ? cogs.get(r.id)!.toString() : null,
       createdAt: r.createdAt.toISOString(),

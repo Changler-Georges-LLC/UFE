@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
 import { createTestApp, TestApp } from './test-app';
@@ -198,5 +199,55 @@ describe('US-041 a cash sale and a credit sale, recorded differently', () => {
     expect((await request('GET', `/v1/spaces/${own}/sales`, undefined, b.cookie)).json().error.code).toBe('business_only');
     const outsider = await signedIn('pedro@example.com');
     expect((await request('GET', `/v1/spaces/${b.space}/customers`, undefined, outsider)).statusCode).toBe(403);
+  });
+});
+
+// ---- Quick win: ITBIS on sale lines -------------------------------------------------------------
+
+describe('ITBIS on a sale', () => {
+  it('adds the tax on top of the net price, at the rule set’s rates, and owes it to the DGII', async () => {
+    const b = await business();
+    const juan = await b.customer();
+    const res = await b.sell({
+      kind: 'credit',
+      customerId: juan.id,
+      lines: [
+        { description: 'Cemento', quantity: '10', unitPriceMinor: '100000', itbis: 'general' }, // RD$10,000 + 18 %
+        { description: 'Yogur', quantity: '3', unitPriceMinor: '10050', itbis: 'reduced' }, // RD$301.50 + 16 % = 48.24
+        { description: 'Arroz', quantity: '1', unitPriceMinor: '50000', itbis: 'exempt' },
+        { description: 'Sin tasa', quantity: '1', unitPriceMinor: '10000' },
+      ],
+    });
+    expect(res.statusCode).toBe(201);
+    const sale = res.json().sale;
+    expect(sale.itbisMinor).toBe('184824');
+    expect(sale.totalMinor).toBe(String(1000000 + 30150 + 50000 + 10000 + 184824));
+    expect(sale.itbisRuleSetId).toEqual(expect.any(String));
+    expect(sale.lines.map((l: { itbisTreatment: string | null; itbisBp: number | null; itbisMinor: string }) => [l.itbisTreatment, l.itbisBp, l.itbisMinor])).toEqual([
+      ['general', 1800, '180000'],
+      ['reduced', 1600, '4824'],
+      ['exempt', null, '0'],
+      [null, null, '0'],
+    ]);
+    // Revenue is the net; the customer owes the total; the tax is a liability.
+    expect(await b.balance('sales')).toBe('1090150');
+    expect(await b.balance('itbis_payable')).toBe('184824');
+    expect(await b.balance('receivables')).toBe(sale.totalMinor);
+    expect(sale.outstandingMinor).toBe(sale.totalMinor);
+  });
+
+  it('a sale with no rated line never asks for the rule set; a rated one is refused when the set may not calculate', async () => {
+    const b = await business();
+    // A defect is being handled in the ITBIS rule set: it is contained, and calculates nothing new.
+    await t.db.execute(sql`insert into rule_incidents (rule_set_id, defect, opened_at) select id, 'Prueba: la tasa general está en duda.', now() from rule_sets where domain = 'itbis' and status = 'active'`);
+    const cookie = b.cookie;
+    const sell = (itbis?: string) =>
+      request('POST', `/v1/spaces/${b.space}/sales`, { kind: 'cash', moneyAccountId: b.ids.cash_register, soldOn: '2026-11-10', lines: [{ description: 'Cemento', quantity: '1', unitPriceMinor: '100000', ...(itbis ? { itbis } : {}) }] }, cookie, freshKey());
+    expect((await sell('exempt')).statusCode).toBe(201);
+    expect((await sell()).statusCode).toBe(201);
+    const refused = await sell('general');
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.code).toBe('rule_set_contained');
+    expect((await sell('vat')).statusCode).toBe(400);
   });
 });

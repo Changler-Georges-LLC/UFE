@@ -74,6 +74,8 @@ const business: TemplateAccount[] = [
   { key: 'inventory', code: '1400', type: 'asset', parent: 'group_asset' },
   // US-119 / FR-275: paid ahead and used up month by month — moved only by its schedule.
   { key: 'prepaid_expenses', code: '1450', type: 'asset', parent: 'group_asset' },
+  // Quick win: ITBIS paid on purchases (adelantado), set against what sales collect.
+  { key: 'itbis_receivable', code: '1460', type: 'asset', parent: 'group_asset' },
   // US-118 / FR-270: what the business owns to use, and how much of it has been used up — moved only by the asset register.
   { key: 'fixed_assets', code: '1500', type: 'asset', parent: 'group_asset' },
   { key: 'accumulated_depreciation', code: '1590', type: 'asset', parent: 'group_asset' },
@@ -82,6 +84,8 @@ const business: TemplateAccount[] = [
   // US-119 / FR-275: expenses incurred before their bill, and income received before it is earned.
   { key: 'accrued_liabilities', code: '2300', type: 'liability', parent: 'group_liability' },
   { key: 'deferred_income', code: '2400', type: 'liability', parent: 'group_liability' },
+  // Quick win: ITBIS charged on sales, owed to the DGII.
+  { key: 'itbis_payable', code: '2500', type: 'liability', parent: 'group_liability' },
   { key: 'owner_capital', code: '3100', type: 'equity', parent: 'group_equity' },
   { key: 'owner_drawings', code: '3200', type: 'equity', parent: 'group_equity' },
   { key: 'sales', code: '4100', type: 'income', parent: 'group_income' },

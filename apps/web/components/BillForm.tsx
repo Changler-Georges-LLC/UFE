@@ -4,6 +4,8 @@ import type { Locale } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { format, type Messages } from '@/lib/i18n';
+import { ItbisSelect } from '@/components/ItbisSelect';
+import { type ItbisRates, type ItbisTreatment, previewItbis } from '@/lib/itbis';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
 import type { ItemView } from '@/lib/inventory';
 import { formatMinor, parseAmountToMinor } from '@/lib/money';
@@ -18,6 +20,8 @@ interface Line {
   /** US-047 / RCP-21: stock bought — goes to inventory, with its quantity, instead of an expense. */
   itemId?: string;
   quantity?: string;
+  /** Quick win: the line's ITBIS treatment; '' is none. */
+  itbis: ItbisTreatment | '';
 }
 
 /** US-044 / FR-089: a supplier's bill — the expense now, a payable until it is paid. */
@@ -31,6 +35,8 @@ export function BillForm({
   m,
   names,
   items = [],
+  itbisRates,
+  mi,
 }: {
   spaceId: string;
   suppliers: SupplierView[];
@@ -42,6 +48,8 @@ export function BillForm({
   locale: Locale;
   m: M;
   names: Messages['accountNames'];
+  itbisRates: ItbisRates | null;
+  mi: Messages['itbis'];
 }) {
   const router = useRouter();
   const f = m.form;
@@ -53,12 +61,14 @@ export function BillForm({
   const [reference, setReference] = useState('');
   const [date, setDate] = useState(today);
   const [due, setDue] = useState('');
-  const [lines, setLines] = useState<Line[]>([{ description: '', amount: '', account: firstCategory }]);
+  const [lines, setLines] = useState<Line[]>([{ description: '', amount: '', account: firstCategory, itbis: '' }]);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const key = useRef<string | null>(null);
   const parsed = lines.map((l) => parseAmountToMinor(l.amount, locale, currency));
-  const total = parsed.reduce((s, a) => s + (a ? BigInt(a) : 0n), 0n);
+  const net = parsed.reduce((s, a) => s + (a ? BigInt(a) : 0n), 0n);
+  const tax = parsed.reduce((s, a, i) => s + (a ? previewItbis(BigInt(a), lines[i]!.itbis, itbisRates) : 0n), 0n);
+  const total = net + tax;
   const set = (i: number, patch: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -81,8 +91,8 @@ export function BillForm({
         ...(reference.trim() ? { reference: reference.trim() } : {}),
         lines: lines.map((l, i) =>
           l.itemId
-            ? { description: l.description.trim(), amountMinor: parsed[i], itemId: l.itemId, quantity: quantityText(parseQuantity(l.quantity ?? '')!) }
-            : { description: l.description.trim(), amountMinor: parsed[i], expenseAccountId: l.account },
+            ? { description: l.description.trim(), amountMinor: parsed[i], itemId: l.itemId, quantity: quantityText(parseQuantity(l.quantity ?? '')!), ...(l.itbis ? { itbis: l.itbis } : {}) }
+            : { description: l.description.trim(), amountMinor: parsed[i], expenseAccountId: l.account, ...(l.itbis ? { itbis: l.itbis } : {}) },
         ),
       }),
     }).catch(() => null);
@@ -90,13 +100,14 @@ export function BillForm({
     key.current = null;
     if (res?.ok) {
       setMessage({ ok: true, text: format(f.saved, { amount: formatMinor(total.toString(), currency, locale) }) });
-      setLines([{ description: '', amount: '', account: firstCategory }]);
+      setLines([{ description: '', amount: '', account: firstCategory, itbis: '' }]);
       setReference('');
       setDue('');
       return router.refresh();
     }
     const code = ((await res?.json().catch(() => null)) as { error?: { code?: string } } | null)?.error?.code;
-    setMessage({ ok: false, text: (code && f.errors[code as keyof typeof f.errors]) || f.errors.generic });
+    const itbisError = code && code in mi ? (mi as unknown as Record<string, string>)[code] : undefined;
+    setMessage({ ok: false, text: itbisError || (code && f.errors[code as keyof typeof f.errors]) || f.errors.generic });
   }
 
   return (
@@ -147,7 +158,7 @@ export function BillForm({
               onChange={(e) => {
                 const item = stocked.find((x) => x.id === e.target.value);
                 if (!item) return;
-                const line = { description: item.name, amount: '', account: firstCategory, itemId: item.id, quantity: '1' };
+                const line: Line = { description: item.name, amount: '', account: firstCategory, itemId: item.id, quantity: '1', itbis: '' };
                 const blank = lines.length === 1 && !lines[0]!.description.trim() && !lines[0]!.amount.trim();
                 setLines(blank ? [line] : [...lines, line]);
               }}
@@ -192,15 +203,27 @@ export function BillForm({
                 ×
               </button>
             )}
+            <ItbisSelect value={l.itbis} onChange={(v) => set(i, { itbis: v })} line={i + 1} rates={itbisRates} locale={locale} m={mi} />
           </div>
         ))}
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => setLines([...lines, { description: '', amount: '', account: firstCategory }])}>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setLines([...lines, { description: '', amount: '', account: firstCategory, itbis: '' }])}>
           {f.addLine}
         </button>
       </fieldset>
+      {tax > 0n && (
+        <div className="sale-subtotals">
+          <div>
+            <span>{mi.subtotal}</span> <span className="num">{formatMinor(net.toString(), currency, locale)}</span>
+          </div>
+          <div>
+            <span>{mi.tax}</span> <span className="num">{formatMinor(tax.toString(), currency, locale)}</span>
+          </div>
+        </div>
+      )}
       <p className="sale-total">
         <span>{f.total}</span> <span className="num">{formatMinor(total.toString(), currency, locale)}</span>
       </p>
+      <p className="hint-text">{itbisRates ? mi.rulesNote : mi.noRates}</p>
       <div className="field">
         <label htmlFor={ids.reference}>{f.reference}</label>
         <div className="input-row">

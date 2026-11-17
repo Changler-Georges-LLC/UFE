@@ -334,7 +334,9 @@
     "accrued_liabilities": "Gastos acumulados por pagar",
     "deferred_income": "Ingresos diferidos",
     "fx_differences": "Diferencia cambiaria",
-    "inventory_method_effect": "Efecto de cambio de método de valuación"
+    "inventory_method_effect": "Efecto de cambio de método de valuación",
+    "itbis_receivable": "ITBIS adelantado",
+    "itbis_payable": "ITBIS por pagar"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -5558,5 +5560,24 @@
       "christmas": "Navidad"
     },
     "read": "leída el {date}"
+  },
+  "itbis": {
+    "lineLabel": "ITBIS de la línea {n}",
+    "options": {
+      "none": "Sin ITBIS",
+      "general": "ITBIS {rate}",
+      "reduced": "ITBIS reducido {rate}",
+      "exempt": "Exento de ITBIS",
+      "zero": "ITBIS 0 % (exportación)"
+    },
+    "subtotal": "Subtotal",
+    "tax": "ITBIS",
+    "noRates": "No hay tasas de ITBIS en vigor ahora mismo, así que las líneas van sin ITBIS.",
+    "rulesNote": "Las tasas vienen de las reglas en vigor y son una estimación hasta que un profesional las firme.",
+    "rule_set_review_due": "La regla de ITBIS de esa fecha tiene la revisión vencida: guarda la línea sin ITBIS o espera a que se revise.",
+    "rule_set_contained": "Encontramos un error en la regla de ITBIS de esa fecha y lo estamos corrigiendo: guarda la línea sin ITBIS por ahora.",
+    "rule_set_missing": "No hay una regla de ITBIS para esa fecha.",
+    "itbis_account_missing": "Este negocio no tiene las cuentas de ITBIS. Escríbenos.",
+    "within": "ITBIS incluido: {amount}"
   }
 }

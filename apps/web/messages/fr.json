@@ -334,7 +334,9 @@
     "accrued_liabilities": "Charges à payer",
     "deferred_income": "Produits constatés d’avance",
     "fx_differences": "Écarts de change",
-    "inventory_method_effect": "Effet du changement de méthode d’évaluation"
+    "inventory_method_effect": "Effet du changement de méthode d’évaluation",
+    "itbis_receivable": "ITBIS payé sur achats",
+    "itbis_payable": "ITBIS à payer"
   },
   "ledger": {
     "link": "Ouvrir le registre",
@@ -5558,5 +5560,24 @@
       "christmas": "Noël"
     },
     "read": "lue le {date}"
+  },
+  "itbis": {
+    "lineLabel": "ITBIS de la ligne {n}",
+    "options": {
+      "none": "Sans ITBIS",
+      "general": "ITBIS {rate}",
+      "reduced": "ITBIS réduit {rate}",
+      "exempt": "Exonéré d’ITBIS",
+      "zero": "ITBIS 0 % (export)"
+    },
+    "subtotal": "Sous-total",
+    "tax": "ITBIS",
+    "noRates": "Aucun taux d’ITBIS n’est en vigueur pour le moment : les lignes sont enregistrées sans ITBIS.",
+    "rulesNote": "Les taux viennent des règles en vigueur et restent une estimation tant qu’un professionnel ne les a pas signées.",
+    "rule_set_review_due": "La révision de la règle d’ITBIS de cette date est échue : enregistrez la ligne sans ITBIS ou attendez sa révision.",
+    "rule_set_contained": "Nous avons trouvé une erreur dans la règle d’ITBIS de cette date et la corrigeons : enregistrez la ligne sans ITBIS pour l’instant.",
+    "rule_set_missing": "Il n’y a pas de règle d’ITBIS pour cette date.",
+    "itbis_account_missing": "Cette entreprise n’a pas les comptes d’ITBIS. Écrivez-nous.",
+    "within": "ITBIS inclus : {amount}"
   }
 }

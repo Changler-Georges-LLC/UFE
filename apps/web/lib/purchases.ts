@@ -24,6 +24,8 @@ export interface BillView {
   billedOn: string;
   dueOn: string;
   totalMinor: string;
+  /** Quick win: the ITBIS within the total. */
+  itbisMinor: string;
   outstandingMinor: string;
   state: BillState;
   note: string | null;

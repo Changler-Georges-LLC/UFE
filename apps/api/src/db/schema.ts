@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { HolidayKey, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -1963,6 +1963,10 @@ export const sales = pgTable(
     /** How many times the promise date was set or moved — a moved promise stays visible. */
     promiseChanges: integer('promise_changes').notNull().default(0),
     totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    /** Quick win: the ITBIS within the total — the total is what the customer owes, tax included. */
+    itbisMinor: bigint('itbis_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    /** The ITBIS rule set the rates were drawn from; null when no line carried a rate. */
+    itbisRuleSetId: uuid('itbis_rule_set_id').references(() => ruleSets.id),
     state: text('state').$type<SaleState>().notNull(),
     note: text('note'),
     entryId: uuid('entry_id')
@@ -1978,6 +1982,7 @@ export const sales = pgTable(
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
+    check('sales_itbis', sql`${t.itbisMinor} >= 0 and ${t.itbisMinor} < ${t.totalMinor} and (${t.itbisMinor} = 0 or ${t.itbisRuleSetId} is not null)`),
     uniqueIndex('sales_idempotency_key').on(t.spaceId, t.idempotencyKey),
     uniqueIndex('sales_reference_key').on(t.spaceId, t.reference),
     index('sales_customer_idx').on(t.spaceId, t.customerId),
@@ -2009,6 +2014,10 @@ export const saleLines = pgTable(
     quantityMilli: bigint('quantity_milli', { mode: 'bigint' }).notNull(),
     unitPriceMinor: bigint('unit_price_minor', { mode: 'bigint' }).notNull(),
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    /** Quick win: the line's ITBIS treatment, the rate it took (basis points) and the tax on `amountMinor`, which is net. Null treatment: none was given. */
+    itbisTreatment: text('itbis_treatment').$type<ItbisTreatment>(),
+    itbisBp: integer('itbis_bp'),
+    itbisMinor: bigint('itbis_minor', { mode: 'bigint' }).notNull().default(sql`0`),
     revenueAccountId: uuid('revenue_account_id')
       .notNull()
       .references(() => accounts.id),
@@ -2016,6 +2025,7 @@ export const saleLines = pgTable(
     itemId: uuid('item_id').references(() => items.id),
   },
   (t) => [
+    check('sale_lines_itbis', sql`(${t.itbisTreatment} is null or ${t.itbisTreatment} in ('general', 'reduced', 'exempt', 'zero')) and coalesce(${t.itbisTreatment} in ('general', 'reduced'), false) = (${t.itbisBp} is not null) and (${t.itbisBp} is not null or ${t.itbisMinor} = 0) and ${t.itbisMinor} >= 0`),
     primaryKey({ columns: [t.saleId, t.lineNo] }),
     check('sale_lines_quantity_positive', sql`${t.quantityMilli} > 0`),
     check('sale_lines_price_not_negative', sql`${t.unitPriceMinor} >= 0`),
@@ -2124,6 +2134,9 @@ export const supplierBills = pgTable(
     billedOn: date('billed_on', { mode: 'string' }).notNull(),
     dueOn: date('due_on', { mode: 'string' }).notNull(),
     totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    /** Quick win: the ITBIS within the total — ITBIS paid on purchases (adelantado), tax included in what is owed. */
+    itbisMinor: bigint('itbis_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    itbisRuleSetId: uuid('itbis_rule_set_id').references(() => ruleSets.id),
     state: text('state').$type<BillState>().notNull().default('open'),
     note: text('note'),
     entryId: uuid('entry_id')
@@ -2137,6 +2150,7 @@ export const supplierBills = pgTable(
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
+    check('supplier_bills_itbis', sql`${t.itbisMinor} >= 0 and ${t.itbisMinor} < ${t.totalMinor} and (${t.itbisMinor} = 0 or ${t.itbisRuleSetId} is not null)`),
     uniqueIndex('supplier_bills_idempotency_key').on(t.spaceId, t.idempotencyKey),
     uniqueIndex('supplier_bills_reference_key').on(t.supplierId, t.reference).where(sql`${t.reference} is not null`),
     index('supplier_bills_space_due_idx').on(t.spaceId, t.dueOn),
@@ -2156,6 +2170,9 @@ export const supplierBillLines = pgTable(
     lineNo: integer('line_no').notNull(),
     description: text('description').notNull(),
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    itbisTreatment: text('itbis_treatment').$type<ItbisTreatment>(),
+    itbisBp: integer('itbis_bp'),
+    itbisMinor: bigint('itbis_minor', { mode: 'bigint' }).notNull().default(sql`0`),
     expenseAccountId: uuid('expense_account_id')
       .notNull()
       .references(() => accounts.id),
@@ -2164,6 +2181,7 @@ export const supplierBillLines = pgTable(
     quantityMilli: bigint('quantity_milli', { mode: 'bigint' }),
   },
   (t) => [
+    check('supplier_bill_lines_itbis', sql`(${t.itbisTreatment} is null or ${t.itbisTreatment} in ('general', 'reduced', 'exempt', 'zero')) and coalesce(${t.itbisTreatment} in ('general', 'reduced'), false) = (${t.itbisBp} is not null) and (${t.itbisBp} is not null or ${t.itbisMinor} = 0) and ${t.itbisMinor} >= 0`),
     primaryKey({ columns: [t.billId, t.lineNo] }),
     check('supplier_bill_lines_item_quantity', sql`(${t.itemId} is null) = (${t.quantityMilli} is null) and (${t.quantityMilli} is null or ${t.quantityMilli} > 0)`),
     check('supplier_bill_lines_amount_positive', sql`${t.amountMinor} > 0`),

@@ -334,7 +334,9 @@
     "accrued_liabilities": "Accrued liabilities",
     "deferred_income": "Deferred income",
     "fx_differences": "Exchange differences",
-    "inventory_method_effect": "Effect of valuation method change"
+    "inventory_method_effect": "Effect of valuation method change",
+    "itbis_receivable": "ITBIS paid on purchases",
+    "itbis_payable": "ITBIS payable"
   },
   "ledger": {
     "link": "Open the ledger",
@@ -5558,5 +5560,24 @@
       "christmas": "Christmas"
     },
     "read": "read on {date}"
+  },
+  "itbis": {
+    "lineLabel": "ITBIS for line {n}",
+    "options": {
+      "none": "No ITBIS",
+      "general": "ITBIS {rate}",
+      "reduced": "Reduced ITBIS {rate}",
+      "exempt": "ITBIS-exempt",
+      "zero": "ITBIS 0% (export)"
+    },
+    "subtotal": "Subtotal",
+    "tax": "ITBIS",
+    "noRates": "No ITBIS rates are in force right now, so lines go without ITBIS.",
+    "rulesNote": "The rates come from the rules in force and are an estimate until a professional signs them.",
+    "rule_set_review_due": "The ITBIS rule for that date is past its review: save the line without ITBIS or wait until it is reviewed.",
+    "rule_set_contained": "We found an error in the ITBIS rule for that date and are correcting it: save the line without ITBIS for now.",
+    "rule_set_missing": "There is no ITBIS rule for that date.",
+    "itbis_account_missing": "This business has no ITBIS accounts. Write to us.",
+    "within": "ITBIS included: {amount}"
   }
 }

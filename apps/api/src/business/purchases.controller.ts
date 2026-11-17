@@ -7,6 +7,7 @@ import { MonthQueryDto } from '../household/contributions.controller';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import { BillView, PurchasesMonth, PurchasesService, SupplierView } from './purchases.service';
 import { Requires } from '../commercial/requires';
+import { ItbisField } from './itbis';
 import { checkTaxId, TaxId, TaxIdConfirmed } from './tax-id';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
@@ -35,7 +36,7 @@ export const BillSchema = z.object({
   dueOn: z.iso.date().optional(),
   note: Text(200).optional(),
   lines: z
-    .array(z.object({ description: Text(120), amountMinor: AmountMinor, expenseAccountId: z.uuid().optional(), itemId: z.uuid().optional(), quantity: z.string().trim().max(14).optional() }))
+    .array(z.object({ description: Text(120), amountMinor: AmountMinor, expenseAccountId: z.uuid().optional(), itemId: z.uuid().optional(), quantity: z.string().trim().max(14).optional(), itbis: ItbisField }))
     .min(1)
     .max(100),
 });
