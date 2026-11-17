@@ -42,6 +42,11 @@ export default async function RuleSetPage({ params }: { params: Promise<{ id: st
             {format(t.reviewDueLate, { date: day(s.reviewDueOn) })}
           </p>
         )}
+        {s.contained && (
+          <p className="notice notice-error" role="alert">
+            {t.contained}
+          </p>
+        )}
         {s.standing === 'superseded' && <p className="notice notice-info">{t.supersededNote}</p>}
         {s.withdrawn && <p className="notice notice-error">{format(t.withdrawnNote, { date: day(s.withdrawn.at.slice(0, 10)), reason: s.withdrawn.reason })}</p>}
         {s.unsignedFacts.length > 0 && s.standing === 'current' && (
@@ -85,6 +90,34 @@ export default async function RuleSetPage({ params }: { params: Promise<{ id: st
                   </span>
                 </span>
                 <span className={`tag ${v.complete ? 'tag-green' : ''}`}>{v.complete ? t.reviewComplete : t.reviewPartial}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {s.incidents.length > 0 && (
+        <section className="card wide-card" aria-labelledby="incidents-title">
+          <h2 id="incidents-title">{t.incidents}</h2>
+          <ul className="entries">
+            {s.incidents.map((i) => (
+              <li key={i.id} className="entry-row">
+                <span className="entry-main">
+                  <span className="hint-text">{format(t.incidentOpened, { date: day(i.openedAt.slice(0, 10)) })}</span>
+                  <blockquote className="rule-scope">{i.defect}</blockquote>
+                  {i.assessed && <span>{format(t.assessedNote, { date: day(i.assessed.at.slice(0, 10)), text: i.assessed.assessment })}</span>}
+                  {i.assessed && !i.assessed.confirmed && <span className="hint-text">{t.noDefect}</span>}
+                  {i.assessed?.confirmed && <span className="hint-text">{format(t.affected, { n: String(i.assessed.affectedFigures), spaces: String(i.assessed.affectedSpaces) })}</span>}
+                  {i.notified && <span className="hint-text">{format(t.notifiedNote, { n: String(i.notified.people), date: day(i.notified.at.slice(0, 10)) })}</span>}
+                  {i.corrected && (
+                    <span className="hint-text">
+                      {format(t.correctedNote, { n: String(i.corrected.figures), date: day(i.corrected.at.slice(0, 10)) })} <Link href={`/reglas/${i.corrected.correctionSetId}`}>{t.correctionLink}</Link>
+                    </span>
+                  )}
+                  {i.reviewed && <span>{format(t.reviewNote, { date: day(i.reviewed.at.slice(0, 10)), text: i.reviewed.review })}</span>}
+                  {i.late.length > 0 && <span className="figure-note">{format(t.late, { steps: i.late.map((x) => t.lateSteps[x]).join(', ') })}</span>}
+                </span>
+                <span className={`tag ${i.closed ? '' : 'tag-orange'}`}>{t.steps[i.step]}</span>
               </li>
             ))}
           </ul>

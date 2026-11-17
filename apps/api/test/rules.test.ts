@@ -1,6 +1,8 @@
+import { calculateRule } from '@ufe/shared';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RulesService } from '../src/rules/rules.service';
+import { SESSION_COOKIE } from '../src/auth/session.service';
 import { createTestApp, TestApp } from './test-app';
 
 const TOKEN = 'internal-test-token-0123456789';
@@ -196,5 +198,178 @@ describe('US-102 a reviewer signs a narrow scope, in their own words', () => {
     await expect(t.db.execute(sql`delete from rule_reviews where rule_set_id = ${set.id}`)).rejects.toThrow();
     await expect(t.db.execute(sql`update rule_sets set reviewer_name = 'Revisora de prueba', reviewed_on = '2026-11-14', review_due_on = '2027-05-14' where id = ${set.id}`)).rejects.toThrow();
     await expect(t.db.execute(sql`update rule_sets set review_due_on = '2030-01-01' where id = ${set.id}`)).rejects.toThrow();
+  });
+});
+
+// ---- US-103 -------------------------------------------------------------------------------------
+
+const HOUR = 3_600_000;
+const PASSWORD = 'clave-segura-2026';
+let keys = 0;
+
+async function person(email: string): Promise<{ cookie: Record<string, string>; space: string }> {
+  await request('POST', '/v1/auth/register', { email, password: PASSWORD });
+  const job = [...t.mail.jobs].reverse().find((j) => j.kind === 'verify-email' && j.to === email);
+  if (job?.kind !== 'verify-email') throw new Error('no verification email');
+  await request('POST', '/v1/auth/verify', { token: new URL(job.verifyUrl).searchParams.get('token') });
+  const res = await request('POST', '/v1/auth/session', { email, password: PASSWORD });
+  const cookie = { cookie: `${SESSION_COOKIE}=${res.cookies.find((c) => c.name === SESSION_COOKIE)!.value}` };
+  const space = (await request('GET', '/v1/spaces', undefined, cookie)).json().spaces[0].id as string;
+  return { cookie, space };
+}
+
+type Figure = { id: string; standing: string; result: Record<string, string>; ruleSet: { id: string; version: number; signed: boolean }; correctedBy: { id: string; difference: Record<string, string>; defect: string } | null; corrects: { id: string; difference: Record<string, string> } | null };
+const figure = async (p: { cookie: Record<string, string>; space: string }, body: Record<string, unknown>, key = `figure-${++keys}-key`) =>
+  request('POST', `/v1/spaces/${p.space}/rule-figures`, body, { ...p.cookie, 'idempotency-key': key });
+const figures = async (p: { cookie: Record<string, string>; space: string }) => (await request('GET', `/v1/spaces/${p.space}/rule-figures`, undefined, p.cookie)).json().figures as Figure[];
+const itbisOn = (amountMinor: string, day = '2026-11-10') => ({ domain: 'itbis', day, inputs: { amountMinor } });
+const DEFECT = 'La tasa general publicada no corresponde a la ley vigente.';
+const step = (id: string, name: string, body?: unknown) => request('POST', `/v1/internal/rule-incidents/${id}/${name}`, body, internal);
+
+async function correctedItbis(generalRateBp: number): Promise<string> {
+  const id = (await request('POST', '/v1/internal/rule-sets', draftItbis({ values: { generalRateBp, reducedRateBp: 1600 } }), internal)).json().ruleSet.id;
+  for (const k of ['generalRateBp', 'reducedRateBp']) await request('POST', `/v1/internal/rule-sets/${id}/sources`, source(k), internal);
+  await request('POST', `/v1/internal/rule-sets/${id}/activate`, undefined, internal);
+  return id;
+}
+
+describe('US-103 a wrong rule is corrected visibly', () => {
+  it('the figures: ITBIS at its rate, TSS within its caps, ISR on the annualised scale — all from the rule set', async () => {
+    const sets = await published();
+    const v = (d: string) => sets.find((s) => s.domain === d && s.version === 1)!.values;
+    expect(calculateRule('itbis', v('itbis'), { amountMinor: '10000000' })).toEqual({ taxMinor: '1800000' });
+    expect(calculateRule('itbis', v('itbis'), { amountMinor: '10000000', rate: 'reduced' })).toEqual({ taxMinor: '1600000' });
+    // RD$50,000 a month: both under their caps.
+    expect(calculateRule('tss_contributions', v('tss_contributions'), { amountMinor: '5000000' })).toEqual({
+      employeeTotalMinor: '295500', sfsEmployeeMinor: '152000', afpEmployeeMinor: '143500', sfsEmployerMinor: '354500', afpEmployerMinor: '355000',
+    });
+    // RD$300,000: SFS stops at 10 minimum wages (RD$232,230); AFP's cap of 20 is not reached.
+    const high = calculateRule('tss_contributions', v('tss_contributions'), { amountMinor: '30000000' });
+    expect(high.sfsEmployeeMinor).toBe('705979');
+    expect(high.afpEmployeeMinor).toBe('861000');
+    // RD$50,000 after TSS → RD$600,000 a year; 15 % over RD$416,220 = RD$27,567 a year, RD$2,297.25 a month.
+    expect(calculateRule('isr_salaried', v('isr_salaried'), { amountMinor: '5000000' })).toEqual({ monthlyTaxMinor: '229725', annualTaxMinor: '2756700' });
+    expect(calculateRule('isr_salaried', v('isr_salaried'), { amountMinor: '3000000' })).toEqual({ monthlyTaxMinor: '0', annualTaxMinor: '0' });
+  });
+
+  it('a figure is drawn from the set in force, posted once, and replays exactly', async () => {
+    const ana = await person('ana@example.com');
+    const res = await figure(ana, itbisOn('10000000'), 'figure-same-key');
+    expect(res.statusCode).toBe(201);
+    const f = res.json().figure as Figure;
+    expect(f.result).toEqual({ taxMinor: '1800000' });
+    expect(f.standing).toBe('current');
+    expect(f.ruleSet).toMatchObject({ version: 1, signed: false });
+    expect((await figure(ana, itbisOn('99'), 'figure-same-key')).json().figure.id).toBe(f.id);
+    const replay = (await request('GET', `/v1/spaces/${ana.space}/rule-figures/${f.id}/replay`, undefined, ana.cookie)).json();
+    expect(replay.matches).toBe(true);
+    // Someone else's space is not theirs to read or write.
+    const luis = await person('luis@example.com');
+    expect((await request('GET', `/v1/spaces/${ana.space}/rule-figures`, undefined, luis.cookie)).statusCode).toBe(403);
+    expect((await figure({ cookie: luis.cookie, space: ana.space }, itbisOn('100'))).statusCode).toBe(403);
+    // A rate belongs to ITBIS alone; a day no set covers has no figure.
+    expect((await figure(ana, { domain: 'tss_contributions', day: '2026-11-10', inputs: { amountMinor: '100', rate: 'general' } })).json().error.code).toBe('validation_failed');
+    expect((await figure(ana, { domain: 'tss_contributions', day: '2026-01-15', inputs: { amountMinor: '100' } })).json().error.code).toBe('rule_set_missing');
+    // FR-222: the posted figure is never changed, not even in the database.
+    await expect(t.db.execute(sql`update rule_figures set result = '{"taxMinor":"1"}' where id = ${f.id}`)).rejects.toThrow();
+    await expect(t.db.execute(sql`delete from rule_figures where id = ${f.id}`)).rejects.toThrow();
+  });
+
+  it('FR-222–FR-224, AC-21.2: contain, assess, notify, correct by recomputation, review — the old figure stays, the difference shows', async () => {
+    const ana = await person('ana@example.com');
+    const posted = (await figure(ana, itbisOn('10000000'))).json().figure as Figure;
+    const itbis = posted.ruleSet.id;
+
+    // Contain: no release, and at once.
+    const opened = await request('POST', `/v1/internal/rule-sets/${itbis}/incidents`, { defect: DEFECT }, internal);
+    expect(opened.statusCode).toBe(201);
+    const incident = opened.json().incident;
+    expect(incident).toMatchObject({ step: 'contained', containing: true, closed: false, late: [] });
+    expect(incident.deadlines.assessBy).toBe(new Date(Date.parse(incident.openedAt) + 24 * HOUR).toISOString());
+    expect((await figures(ana))[0]!.standing).toBe('contained');
+    expect((await figure(ana, itbisOn('500'))).json().error.code).toBe('rule_set_contained');
+    expect((await request('GET', `/v1/rule-sets/${itbis}`)).json().ruleSet).toMatchObject({ contained: true, incidents: [{ defect: DEFECT }] });
+    expect((await request('POST', `/v1/internal/rule-sets/${itbis}/incidents`, { defect: DEFECT }, internal)).json().error.code).toBe('incident_open');
+
+    // In order, each step once.
+    expect((await step(incident.id, 'notify')).json().error).toMatchObject({ code: 'incident_out_of_order', details: { needs: 'assessed' } });
+    t.clock.advance(3 * HOUR);
+    const assessed = (await step(incident.id, 'assess', { assessment: 'Confirmado: la tasa debió ser 16 % en esta prueba.', confirmed: true })).json().incident;
+    expect(assessed.assessed).toMatchObject({ confirmed: true, affectedFigures: 1, affectedSpaces: 1 });
+    expect((await step(incident.id, 'assess', { assessment: 'Otra evaluación, distinta de la primera.', confirmed: false })).json().error.code).toBe('incident_step_done');
+    expect((await step(incident.id, 'correct', { correctionSetId: itbis })).json().error.code).toBe('incident_out_of_order');
+
+    t.clock.advance(10 * HOUR);
+    const notified = (await step(incident.id, 'notify')).json().incident;
+    expect(notified.notified.people).toBe(1);
+    const notices = (await request('GET', '/v1/me/notifications', undefined, ana.cookie)).json().notifications as { kind: string; href: string; details: Record<string, string> }[];
+    expect(notices.find((n) => n.kind === 'rule_defect')).toMatchObject({ href: '/cifras', details: { domain: 'itbis', count: '1' } });
+
+    // The wrong set is still in force: put the corrected version in force first.
+    expect((await step(incident.id, 'correct', { correctionSetId: itbis })).json().error.code).toBe('rule_set_still_in_force');
+    const fixed = await correctedItbis(1600);
+    t.clock.advance(20 * HOUR);
+    const corrected = (await step(incident.id, 'correct', { correctionSetId: fixed })).json().incident;
+    expect(corrected.corrected).toMatchObject({ correctionSetId: fixed, figures: 1 });
+    expect(corrected.late).toEqual([]);
+
+    const [fresh, old] = await figures(ana);
+    expect(old!.id).toBe(posted.id);
+    expect(old!.result).toEqual({ taxMinor: '1800000' });
+    expect(old!.standing).toBe('corrected');
+    expect(old!.correctedBy).toMatchObject({ id: fresh!.id, difference: { taxMinor: '-200000' }, defect: DEFECT });
+    expect(fresh!.result).toEqual({ taxMinor: '1600000' });
+    expect(fresh!.standing).toBe('current');
+    expect(fresh!.corrects).toMatchObject({ id: posted.id, difference: { taxMinor: '-200000' } });
+    const after = (await request('GET', '/v1/me/notifications', undefined, ana.cookie)).json().notifications as { kind: string }[];
+    expect(after.filter((n) => n.kind === 'rule_corrected')).toHaveLength(1);
+    // The old figure still replays exactly from the set it came from (AC-21.3).
+    expect((await request('GET', `/v1/spaces/${ana.space}/rule-figures/${posted.id}/replay`, undefined, ana.cookie)).json().matches).toBe(true);
+
+    // Record and review closes it.
+    expect((await step(incident.id, 'review', { review: 'Faltó contrastar la tasa con la ley; ahora cada tasa cita el artículo.' })).json().incident).toMatchObject({ step: 'reviewed', closed: true });
+    expect((await step(incident.id, 'review', { review: 'Una segunda revisión que no debería quedar.' })).json().error.code).toBe('incident_step_done');
+    await expect(t.db.execute(sql`update rule_incidents set assessment = 'otra cosa' where id = ${incident.id}`)).rejects.toThrow();
+    await expect(t.db.execute(sql`delete from rule_incidents where id = ${incident.id}`)).rejects.toThrow();
+  });
+
+  it('FR-224: a step past its deadline is marked late; an assessment that finds no defect lifts containment', async () => {
+    const ana = await person('ana@example.com');
+    const posted = (await figure(ana, itbisOn('10000000'))).json().figure as Figure;
+    const incident = (await request('POST', `/v1/internal/rule-sets/${posted.ruleSet.id}/incidents`, { defect: DEFECT }, internal)).json().incident;
+    t.clock.advance(25 * HOUR);
+    const late = (await request('GET', '/v1/internal/rule-incidents', undefined, internal)).json().incidents[0];
+    expect(late.late).toEqual(['assessed']);
+    const assessed = (await step(incident.id, 'assess', { assessment: 'No hay defecto: la tasa coincide con la ley citada.', confirmed: false })).json().incident;
+    expect(assessed).toMatchObject({ containing: false, late: ['assessed'], assessed: { affectedFigures: 0 } });
+    // No defect: nothing to tell, nothing to correct — and the set calculates again.
+    expect((await step(incident.id, 'notify')).json().error.code).toBe('incident_not_confirmed');
+    expect((await figures(ana))[0]!.standing).toBe('current');
+    expect((await figure(ana, itbisOn('500'))).statusCode).toBe(201);
+    t.clock.advance(30 * HOUR);
+    expect((await request('GET', '/v1/internal/rule-incidents', undefined, internal)).json().incidents[0].late).toEqual(['assessed']);
+    expect((await step(incident.id, 'review', { review: 'Reporte revisado; la fuente oficial confirma la tasa.' })).json().incident.closed).toBe(true);
+    // Not notified within 48 hours of a confirmed defect: late, until it is.
+    const again = (await request('POST', `/v1/internal/rule-sets/${posted.ruleSet.id}/incidents`, { defect: DEFECT }, internal)).json().incident;
+    await step(again.id, 'assess', { assessment: 'Confirmado en una segunda revisión de la fuente.', confirmed: true });
+    t.clock.advance(49 * HOUR);
+    expect((await request('GET', '/v1/internal/rule-incidents', undefined, internal)).json().incidents[0].late).toEqual(['notified']);
+    expect((await request('GET', '/v1/internal/rule-incidents')).statusCode).toBe(401);
+  });
+
+  it('AC-21.1, AC-21.3: past the review date a figure is stale; a superseded set leaves its figures historical and replayable', async () => {
+    const ana = await person('ana@example.com');
+    const tss = (await figure(ana, { domain: 'tss_contributions', day: '2026-11-10', inputs: { amountMinor: '5000000' } })).json().figure as Figure;
+    const itbis = (await figure(ana, itbisOn('10000000'))).json().figure as Figure;
+    await correctedItbis(1800);
+    const byId = async (id: string) => (await figures(ana)).find((f) => f.id === id)!;
+    expect((await byId(itbis.id)).standing).toBe('historical');
+    expect((await request('GET', `/v1/spaces/${ana.space}/rule-figures/${itbis.id}/replay`, undefined, ana.cookie)).json().matches).toBe(true);
+    t.clock.advance(100 * DAY);
+    // The session has long expired: sign in again.
+    const res = await request('POST', '/v1/auth/session', { email: 'ana@example.com', password: PASSWORD });
+    ana.cookie = { cookie: `${SESSION_COOKIE}=${res.cookies.find((c) => c.name === SESSION_COOKIE)!.value}` };
+    expect((await byId(tss.id)).standing).toBe('stale');
+    expect((await figure(ana, { domain: 'tss_contributions', day: '2027-02-20', inputs: { amountMinor: '5000000' } })).json().error.code).toBe('rule_set_review_due');
   });
 });

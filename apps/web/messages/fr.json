@@ -3296,7 +3296,8 @@
       "credit": "Crédit",
       "insurance": "Assurances",
       "retirement": "Retraite",
-      "rules": "Règles et sources"
+      "rules": "Règles et sources",
+      "figures": "Calculs d’impôts"
     }
   },
   "settings": {
@@ -3641,6 +3642,14 @@
       "policy_renewing": {
         "changed": "{label} : la police {when}",
         "asks": "Renouvelez-la, ou notez que vous la laissez se terminer."
+      },
+      "rule_defect": {
+        "changed": "Nous avons trouvé une erreur dans une règle {domain} : elle touche {n} de vos calculs",
+        "asks": "Ils sont en lecture seule ; nous vous préviendrons une fois corrigés."
+      },
+      "rule_corrected": {
+        "changed": "Nous avons corrigé {n} de vos calculs {domain}",
+        "asks": "Voyez ce qui a changé et pourquoi."
       }
     },
     "choose": "Choisir les avis que je reçois",
@@ -3657,14 +3666,15 @@
         "due": "Paiements à échéance",
         "documents": "Documents qui expirent",
         "plan": "Votre formule et les prélèvements",
-        "members": "Personnes qui rejoignent"
+        "members": "Personnes qui rejoignent",
+        "rules": "Erreurs dans vos calculs"
       },
       "modes": {
         "instant": "Tout de suite",
         "digest": "Dans le résumé du lundi",
         "off": "Ne pas m’avertir"
       },
-      "planNote": "Les avis sur votre formule et les prélèvements ne peuvent pas être désactivés, seulement passés au résumé : ils concernent votre argent et votre accès.",
+      "planNote": "Les avis sur votre forfait et les prélèvements, et ceux sur les erreurs dans vos calculs, ne peuvent pas être désactivés, seulement regroupés dans le résumé : ils touchent à votre argent.",
       "saved": "Enregistré.",
       "error": "Impossible d’enregistrer. Réessayez."
     }
@@ -5404,6 +5414,98 @@
     "reviewCovers": "A vérifié : {list}",
     "reviewDates": "le {date} ; prochaine révision le {due}",
     "reviewComplete": "Tous les chiffres",
-    "reviewPartial": "Certains chiffres"
+    "reviewPartial": "Certains chiffres",
+    "contained": "Nous avons trouvé une erreur dans cette règle et l’avons suspendue le temps de la corriger : elle ne produit aucun nouveau calcul, et ce qui a été calculé avec elle reste en lecture seule jusqu’à ce que nous le recalculions.",
+    "incidents": "Erreurs et corrections",
+    "incidentOpened": "Signalée le {date}",
+    "steps": {
+      "contained": "Suspendue",
+      "assessed": "Évaluée",
+      "notified": "Personnes concernées prévenues",
+      "corrected": "Recalculée",
+      "reviewed": "Clôturée"
+    },
+    "assessedNote": "Évaluation du {date} : {text}",
+    "noDefect": "Ce n’était pas une erreur : la règle calcule de nouveau.",
+    "affected": "Calculs concernés : {n} · espaces : {spaces}.",
+    "notifiedNote": "Personnes prévenues : {n}, le {date}.",
+    "correctedNote": "Calculs recalculés avec la version corrigée : {n}, le {date}.",
+    "correctionLink": "Voir la version corrigée",
+    "reviewNote": "Bilan du {date} : {text}",
+    "late": "Hors délai : {steps}",
+    "lateSteps": {
+      "assessed": "évaluation (24 heures)",
+      "notified": "avis (48 heures)",
+      "corrected": "correction (5 jours)"
+    }
+  },
+  "figures": {
+    "back": "← Accueil",
+    "title": "Calculs d’impôts et de cotisations",
+    "lead": "Calculez l’ITBIS, la TSS ou l’ISR d’un montant avec les règles en vigueur. Chaque calcul est gardé tel qu’il est sorti, avec la version de la règle utilisée. Si cette règle s’avère fausse, vous le verrez corrigé ici, avec l’écart et la raison.",
+    "estimate": "Aucun professionnel n’a encore signé ces règles : chaque résultat est une estimation. Vérifiez-le avec votre bulletin de paie, la DGII ou la TSS.",
+    "rulesLink": "Voir les règles et leurs sources",
+    "form": {
+      "title": "Nouveau calcul",
+      "domain": "Quoi calculer",
+      "amount": "Montant",
+      "day": "Date",
+      "rate": "Taux",
+      "submit": "Calculer",
+      "amountHelp": {
+        "itbis": "Le montant avant ITBIS.",
+        "tss_contributions": "Votre salaire brut du mois.",
+        "isr_salaried": "Votre salaire du mois après SFS et AFP."
+      },
+      "rates": {
+        "general": "Général",
+        "reduced": "Réduit"
+      },
+      "saved": "C’est fait : le calcul est gardé ci-dessous.",
+      "readOnly": "Vous pouvez voir les calculs de cet espace, mais pas en faire de nouveaux.",
+      "errors": {
+        "amount": "Saisissez un montant valide.",
+        "generic": "Le calcul n’a pas pu se faire. Réessayez.",
+        "rule_set_missing": "Aucune règle n’est en vigueur à cette date.",
+        "rule_set_review_due": "La révision de la règle de cette date est échue : elle ne calcule plus jusqu’à sa révision.",
+        "rule_set_contained": "Nous avons trouvé une erreur dans la règle de cette date et la corrigeons : elle ne calcule pas d’ici là."
+      }
+    },
+    "domains": {
+      "itbis": "ITBIS",
+      "tss_contributions": "Cotisations TSS",
+      "isr_salaried": "ISR sur salaire"
+    },
+    "results": {
+      "taxMinor": "ITBIS",
+      "employeeTotalMinor": "Retenu sur vous au total",
+      "sfsEmployeeMinor": "Santé (SFS), votre part",
+      "afpEmployeeMinor": "Retraite (AFP), votre part",
+      "sfsEmployerMinor": "Santé (SFS), part de l’employeur",
+      "afpEmployerMinor": "Retraite (AFP), part de l’employeur",
+      "monthlyTaxMinor": "ISR du mois",
+      "annualTaxMinor": "ISR de l’année"
+    },
+    "list": "Vos calculs",
+    "none": "Vous n’avez encore fait aucun calcul.",
+    "on": "{amount} · pour le {date}",
+    "rate": "taux {rate}",
+    "rule": "Règle : {title}, version {n}",
+    "unsignedTag": "Estimation",
+    "standing": {
+      "current": "À jour",
+      "stale": "Dépassé",
+      "contained": "En révision",
+      "corrected": "Corrigé",
+      "historical": "Historique"
+    },
+    "notes": {
+      "stale": "La révision de la règle utilisée est échue ; le calcul peut ne plus être à jour.",
+      "contained": "Nous avons trouvé une erreur dans la règle utilisée. Ce calcul reste en lecture seule jusqu’à sa correction, et nous vous préviendrons.",
+      "historical": "Une version plus récente de la règle l’a remplacée ; ce calcul reste tel qu’il a été fait."
+    },
+    "correctedTo": "Corrigé le {date} : il est maintenant de {amount} ({diff}).",
+    "correctionOf": "Corrige un calcul antérieur de {amount} ({diff}).",
+    "why": "Pourquoi : {defect}"
   }
 }
