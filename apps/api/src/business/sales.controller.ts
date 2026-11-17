@@ -8,17 +8,14 @@ import { MonthQueryDto } from '../household/contributions.controller';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { Ageing, CustomerView, SalesMonth, SalesService, SaleView } from './sales.service';
 import { Requires } from '../commercial/requires';
+import { checkTaxId, TaxId, TaxIdConfirmed } from './tax-id';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
-/** Digits only: an RNC has 9, a cédula 11; dashes and spaces are dropped. */
-const TaxId = z
-  .string()
-  .transform((v) => v.replace(/[\s-]/g, ''))
-  .pipe(z.string().regex(/^([0-9]{9}|[0-9]{11})$/, 'An RNC has 9 digits; a cédula has 11.'));
 
 export const CustomerSchema = z.object({
   name: Text(120),
   taxId: TaxId.optional(),
+  taxIdConfirmed: TaxIdConfirmed,
   email: z.email().max(200).optional(),
   phone: Text(40).optional(),
   address: Text(200).optional(),
@@ -103,7 +100,7 @@ export class SalesController {
     @Headers('idempotency-key') key: string | undefined,
     @Body() body: CustomerDto,
   ): Promise<{ customer: CustomerView }> {
-    return { customer: await this.sales.createCustomer(auth.user, spaceId, requireIdempotencyKey(key), body) };
+    return { customer: await this.sales.createCustomer(auth.user, spaceId, requireIdempotencyKey(key), checkTaxId(body)) };
   }
 
   @Get('customers/:customerId')
@@ -118,7 +115,7 @@ export class SalesController {
     @Param('customerId', Uuid) customerId: string,
     @Body() body: CustomerEditDto,
   ): Promise<{ customer: CustomerView }> {
-    return { customer: await this.sales.editCustomer(auth.user, spaceId, customerId, body) };
+    return { customer: await this.sales.editCustomer(auth.user, spaceId, customerId, checkTaxId(body)) };
   }
 
   @Get('sales')

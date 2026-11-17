@@ -1889,9 +1889,15 @@
         "name": "Saisissez le nom.",
         "taxId": "Un RNC a 9 chiffres et une cédula 11.",
         "terms": "Entre 0 et 365 jours.",
-        "generic": "Enregistrement impossible. Réessayez."
-      }
-    }
+        "generic": "Enregistrement impossible. Réessayez.",
+        "checkDigit": {
+          "rnc": "Le dernier chiffre de ce RNC ne concorde pas avec les autres : un chiffre est sans doute mal saisi. Vérifiez-le sur le document.",
+          "cedula": "Le dernier chiffre de cette cédula ne concorde pas avec les autres : un chiffre est sans doute mal saisi. Vérifiez-la sur le document."
+        }
+      },
+      "taxIdConfirm": "Je l’ai recopié tel quel depuis le document ; le garder ainsi"
+    },
+    "taxIdFlag": "chiffre de contrôle discordant"
   },
   "ageing": {
     "back": "← Ventes",
@@ -2027,9 +2033,15 @@
         "name": "Saisissez le nom.",
         "taxId": "Un RNC a 9 chiffres et une cédula 11.",
         "terms": "Entre 0 et 365 jours.",
-        "generic": "Enregistrement impossible. Réessayez."
-      }
-    }
+        "generic": "Enregistrement impossible. Réessayez.",
+        "checkDigit": {
+          "rnc": "Le dernier chiffre de ce RNC ne concorde pas avec les autres : un chiffre est sans doute mal saisi. Vérifiez-le sur le document.",
+          "cedula": "Le dernier chiffre de cette cédula ne concorde pas avec les autres : un chiffre est sans doute mal saisi. Vérifiez-la sur le document."
+        }
+      },
+      "taxIdConfirm": "Je l’ai recopié tel quel depuis le document ; le garder ainsi"
+    },
+    "taxIdFlag": "chiffre de contrôle discordant"
   },
   "writeOff": {
     "open": "Passer en perte",
@@ -3353,8 +3365,13 @@
     },
     "errors": {
       "invalid": "Vérifiez les données : l'une d'elles n'est pas valide.",
-      "generic": "L'enregistrement a échoué. Réessayez."
-    }
+      "generic": "L'enregistrement a échoué. Réessayez.",
+      "checkDigit": {
+        "rnc": "Le dernier chiffre de ce RNC ne concorde pas avec les autres : un chiffre est sans doute mal saisi. Vérifiez-le sur le document.",
+        "cedula": "Le dernier chiffre de cette cédula ne concorde pas avec les autres : un chiffre est sans doute mal saisi. Vérifiez-la sur le document."
+      }
+    },
+    "taxIdConfirm": "Je l’ai recopié tel quel depuis le document ; le garder ainsi"
   },
   "desktop": {
     "tooLarge": "« {name} » est trop volumineux pour être envoyé."

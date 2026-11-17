@@ -1,3 +1,4 @@
+import { taxIdCheckDigitOk } from '@ufe/shared';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
@@ -24,6 +25,8 @@ export interface CustomerView {
   id: string;
   name: string;
   taxId: string | null;
+  /** Whether the RNC or cédula check digit agrees; false for a number kept on the person's word. */
+  taxIdCheckDigitOk: boolean | null;
   email: string | null;
   phone: string | null;
   address: string | null;
@@ -892,6 +895,7 @@ export class SalesService {
         id: c.id,
         name: c.name,
         taxId: c.taxId,
+        taxIdCheckDigitOk: c.taxId ? taxIdCheckDigitOk(c.taxId) : null,
         email: c.email,
         phone: c.phone,
         address: c.address,

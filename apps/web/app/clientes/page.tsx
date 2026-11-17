@@ -1,3 +1,4 @@
+import { formatTaxId } from '@ufe/shared';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { CustomerForm } from '@/components/CustomerForm';
@@ -52,7 +53,7 @@ export default async function CustomersPage() {
                       {c.archived && <span className="tag">{t.archived}</span>}
                     </span>
                     <span className="hint-text">
-                      {c.taxId && `${c.taxId.length === 9 ? 'RNC' : 'Cédula'} ${c.taxId} · `}
+                      {c.taxId && `${c.taxId.length === 9 ? 'RNC' : 'Cédula'} ${formatTaxId(c.taxId)}${c.taxIdCheckDigitOk === false ? ` (${t.taxIdFlag})` : ''} · `}
                       {format(t.terms, { days: String(c.creditTermsDays) })}
                       {` · ${format(t.invoices, { count: String(c.invoiceCount) })}`}
                     </span>
