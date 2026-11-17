@@ -1,12 +1,13 @@
 'use client';
 
-import type { Locale } from '@ufe/shared';
+import type { Locale, PayFrequency } from '@ufe/shared';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { DEDUCTION_TYPES, type DeductionType, depositAccounts, payslipNet } from '@/lib/income';
 import { format, type Messages } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
-import { formatMinor, parseAmountToMinor } from '@/lib/money';
+import { formatMinor, minorToInput, parseAmountToMinor } from '@/lib/money';
 
 interface Row {
   key: number;
@@ -40,7 +41,7 @@ export function PayslipForm({
 }) {
   const router = useRouter();
   const defaultName = (type: DeductionType) => (type === 'other' ? '' : m.defaultNames[type]);
-  const ids = { employer: useId(), date: useId(), gross: useId(), deposit: useId(), rows: useId() };
+  const ids = { employer: useId(), date: useId(), gross: useId(), deposit: useId(), rows: useId(), frequency: useId() };
   const nextKey = useRef(STARTING_ROWS.length);
   const [employer, setEmployer] = useState('');
   const [date, setDate] = useState(today);
@@ -55,6 +56,10 @@ export function PayslipForm({
   const [saved, setSaved] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const idempotencyKey = useRef<string | null>(null);
+  // From the rule sets: what this salary usually has taken off — a suggestion the person can change.
+  const [frequency, setFrequency] = useState<PayFrequency>('monthly');
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestNote, setSuggestNote] = useState<{ ok: boolean; text: string; isrExempt?: boolean } | null>(null);
 
   const money = (minor: string) => formatMinor(minor, currency, locale);
   const grossMinor = parseAmountToMinor(gross, locale, currency);
@@ -80,6 +85,37 @@ export function PayslipForm({
     );
   const addRow = () => setRows((rs) => [...rs, { key: nextKey.current++, type: 'other', name: '', amount: '' }]);
   const removeRow = (key: number) => setRows((rs) => rs.filter((r) => r.key !== key));
+
+  async function suggest() {
+    setSuggestNote(null);
+    if (!grossMinor) return setSuggestNote({ ok: false, text: m.suggestNeedsGross });
+    setSuggesting(true);
+    const res = await fetch(`/v1/spaces/${spaceId}/payslips/suggestion?grossMinor=${grossMinor}&payDate=${date}&frequency=${frequency}`, { credentials: 'same-origin' }).catch(() => null);
+    setSuggesting(false);
+    if (res?.status === 401) return router.replace('/entrar');
+    const body = (await res?.json().catch(() => null)) as {
+      suggestion?: { monthlyGrossMinor: string; isrExempt: boolean; deductions: { type: DeductionType; amountMinor: string }[] };
+      error?: { code?: string };
+    } | null;
+    if (!res?.ok || !body?.suggestion) {
+      const code = body?.error?.code as keyof typeof m.suggestErrors | undefined;
+      return setSuggestNote({ ok: false, text: (code && m.suggestErrors[code]) || m.suggestErrors.generic });
+    }
+    const found = body.suggestion;
+    // Fill each type's line, adding it if it was removed; an exempt ISR empties its line.
+    setRows((rs) => {
+      let next = [...rs];
+      for (const type of ['health', 'pension', 'income_tax'] as const) {
+        const minor = found.deductions.find((d) => d.type === type)?.amountMinor;
+        const amount = minor ? minorToInput(minor, locale, currency) : '';
+        const at = next.findIndex((r) => r.type === type);
+        if (at >= 0) next[at] = { ...next[at]!, amount, name: next[at]!.name || defaultName(type) };
+        else if (minor) next = [...next, { key: nextKey.current++, type, name: defaultName(type), amount }];
+      }
+      return next;
+    });
+    setSuggestNote({ ok: true, text: format(m.suggested, { amount: money(found.monthlyGrossMinor) }), isrExempt: found.isrExempt });
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -205,6 +241,34 @@ export function PayslipForm({
       <fieldset className="deductions">
         <legend>{m.deductions}</legend>
         <p className="hint-text">{m.deductionsLead}</p>
+        <div className="field-row payslip-suggest">
+          <div className="field">
+            <label htmlFor={ids.frequency}>{m.frequency}</label>
+            <div className="input-row">
+              <select id={ids.frequency} value={frequency} onChange={(e) => setFrequency(e.target.value as PayFrequency)}>
+                <option value="monthly">{m.frequencies.monthly}</option>
+                <option value="twice_monthly">{m.frequencies.twice_monthly}</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" className="btn btn-ghost" onClick={suggest} disabled={suggesting}>
+            {suggesting ? m.suggesting : m.suggest}
+          </button>
+        </div>
+        <div role="status">
+          {suggestNote && (
+            <p className={`notice ${suggestNote.ok ? 'notice-info' : 'notice-error'}`}>
+              {suggestNote.text}
+              {suggestNote.isrExempt && ` ${m.isrExempt}`}
+              {suggestNote.ok && (
+                <>
+                  {' '}
+                  <Link href="/reglas">{m.rulesLink}</Link>
+                </>
+              )}
+            </p>
+          )}
+        </div>
         {rows.map((r, i) => {
           const error = errors.rows?.[r.key];
           const rowId = `${ids.rows}-${r.key}`;
