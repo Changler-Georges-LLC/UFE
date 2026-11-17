@@ -29,7 +29,7 @@ import { MAPPED_COLUMNS, ROW_REASONS, ROW_STATUSES } from '@/lib/notebook';
 import { neighbours, ONBOARDING_PATHS, ONBOARDING_STEPS } from '@/lib/onboarding';
 import { BLOCKER_KINDS, CARRY_GROUPS, CHANGE_KINDS, CLOSE_CHECKS, COMPARISON_ABSENCES, MONTH_STATES, previousMonth } from '@/lib/periods';
 import { RECONCILIATION_STATES, UNREADABLE_REASONS, VARIANCE_REASONS } from '@/lib/reconciliation';
-import { formatTaxId, taxIdCheckDigitOk } from '@ufe/shared';
+import { formatTaxId, nonWorkingDay, taxIdCheckDigitOk } from '@ufe/shared';
 import { AGEING_BUCKETS, ageingDate, cleanTaxId, lineAmount, parseQuantity, quantityText, CONTROLS, WRITE_OFF_REASONS } from '@/lib/sales';
 import { householdMoney, ownSharedMoney } from '@/lib/household';
 import { freeCategories, RELATIONSHIPS } from '@/lib/dependents';
@@ -847,6 +847,11 @@ describe('US-041 sales on the page', () => {
     expect(taxIdCheckDigitOk('123')).toBeNull();
     expect(formatTaxId('101010632')).toBe('1-01-01063-2');
     expect(formatTaxId('00113918254')).toBe('001-1391825-4');
+    // Ley 139-97: a holiday or a weekend is not worked; the next working day skips both.
+    const hols = [{ observedOn: '2026-12-25', key: 'christmas' as const, originalOn: '2026-12-25' }];
+    expect(nonWorkingDay('2026-12-25', hols)).toEqual({ reason: 'holiday', holiday: 'christmas', nextWorkingDay: '2026-12-28' });
+    expect(nonWorkingDay('2026-11-22', hols)).toEqual({ reason: 'sunday', holiday: null, nextWorkingDay: '2026-11-23' });
+    expect(nonWorkingDay('2026-11-23', hols)).toBeNull();
   });
 });
 

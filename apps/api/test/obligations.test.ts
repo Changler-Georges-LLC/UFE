@@ -264,3 +264,35 @@ describe('FR-047 budgets see what obligations commit', () => {
     expect(month.lines[0]).toMatchObject({ categoryAccountId: s.ids.utilities, committedMinor: '250000' });
   });
 });
+
+// ---- Quick win: Dominican holidays (Ley 139-97) --------------------------------------------------
+
+describe('holidays: a due date on a day nobody works says so', () => {
+  it('publishes each year as the Ministerio de Trabajo did, moved days and their source included', async () => {
+    const y26 = (await request('GET', '/v1/holidays?year=2026')).json();
+    expect(y26.published).toBe(true);
+    expect(y26.holidays).toHaveLength(12);
+    // Tuesday → the Monday before; Friday → the Monday after; a Sunday stays where it falls.
+    expect(y26.holidays.find((h: { key: string }) => h.key === 'epiphany')).toMatchObject({ observedOn: '2026-01-05', originalOn: '2026-01-06', moved: true });
+    expect(y26.holidays.find((h: { key: string }) => h.key === 'labour_day')).toMatchObject({ observedOn: '2026-05-04', originalOn: '2026-05-01', moved: true });
+    expect(y26.holidays.find((h: { key: string }) => h.key === 'restoration')).toMatchObject({ observedOn: '2026-08-16', moved: false });
+    expect(y26.holidays[0].source).toMatchObject({ confidence: 'secondary', retrievedOn: '2026-11-17' });
+    const y27 = (await request('GET', '/v1/holidays?year=2027')).json();
+    expect(y27.holidays.map((h: { observedOn: string }) => h.observedOn)).toContain('2027-01-25');
+    // A year nobody has published yet is said to be so, not guessed.
+    expect((await request('GET', '/v1/holidays?year=2028')).json()).toMatchObject({ published: false, holidays: [] });
+    expect((await request('GET', '/v1/holidays?year=nope')).statusCode).toBe(400);
+  });
+
+  it('marks a due date on a weekend or a holiday with the next working day; a working day is left alone', async () => {
+    const p = await setup();
+    // The test clock reads 2026-11-14 (a Saturday).
+    await p.create({ payee: 'Alquiler', dayOfMonth: 25 }); // 25 Nov (Wed), then Christmas (Fri 25 Dec)
+    await p.create({ payee: 'Internet', dayOfMonth: 21 }); // 21 Nov (Sat), 21 Dec (Mon)
+    const o = await p.outlook(45);
+    expect(o.nonWorkingDays['2026-12-25']).toEqual({ reason: 'holiday', holiday: 'christmas', nextWorkingDay: '2026-12-28' });
+    expect(o.nonWorkingDays['2026-11-21']).toEqual({ reason: 'saturday', holiday: null, nextWorkingDay: '2026-11-23' });
+    expect(o.nonWorkingDays['2026-11-25']).toBeUndefined();
+    expect(o.nonWorkingDays['2026-12-21']).toBeUndefined();
+  });
+});

@@ -1,3 +1,5 @@
+import type { NonWorkingDay } from '@ufe/shared';
+import { HolidaysService } from '../calendar/holidays.service';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import { Clock } from '../common/clock';
@@ -61,6 +63,11 @@ export interface ObligationsOutlook {
   settled: DueInstance[];
   obligations: ObligationView[];
   totals: { dueSoonMinor: string; lapsedMinor: string };
+  /**
+   * Quick win / Ley 139-97: the due dates above that fall on a weekend or a public holiday, keyed by
+   * date — why, and the next working day. A bank or an office may only take the payment then.
+   */
+  nonWorkingDays: Record<string, NonWorkingDay>;
 }
 
 const LAPSED_LOOKBACK_DAYS = 180;
@@ -80,6 +87,7 @@ export class ObligationsService {
     private readonly spending: SpendingService,
     private readonly debts: DebtsService,
     private readonly shares: SharesService,
+    private readonly holidays: HolidaysService,
   ) {}
 
   async create(actor: User, spaceId: string, idempotencyKey: string, input: ObligationInput): Promise<ObligationView> {
@@ -160,6 +168,7 @@ export class ObligationsService {
       settled,
       obligations: await Promise.all(rows.map((o) => this.view(o, today))),
       totals: { dueSoonMinor: sum(dueSoon), lapsedMinor: sum(lapsed) },
+      nonWorkingDays: await this.holidays.nonWorking([...dueSoon, ...lapsed].map((i) => i.dueOn)),
     };
   }
 

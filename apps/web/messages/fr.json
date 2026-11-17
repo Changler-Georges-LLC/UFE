@@ -1198,6 +1198,11 @@
         "already_settled": "Cette facture était déjà réglée.",
         "generic": "L’enregistrement a échoué. Réessayez."
       }
+    },
+    "nonWorking": {
+      "holiday": "Tombe un jour férié ({name}) : le prochain jour ouvré est le {date}.",
+      "saturday": "Tombe un samedi : le prochain jour ouvré est le {date}.",
+      "sunday": "Tombe un dimanche : le prochain jour ouvré est le {date}."
     }
   },
   "debts": {
@@ -3309,7 +3314,8 @@
       "insurance": "Assurances",
       "retirement": "Retraite",
       "rules": "Règles et sources",
-      "figures": "Calculs d’impôts"
+      "figures": "Calculs d’impôts",
+      "holidays": "Jours fériés"
     }
   },
   "settings": {
@@ -5524,5 +5530,30 @@
     "correctedTo": "Corrigé le {date} : il est maintenant de {amount} ({diff}).",
     "correctionOf": "Corrige un calcul antérieur de {amount} ({diff}).",
     "why": "Pourquoi : {defect}"
+  },
+  "holidays": {
+    "back": "← Accueil",
+    "title": "Jours fériés {year}",
+    "lead": "Les jours chômés en République dominicaine, tels que les publie le Ministerio de Trabajo. La loi 139-97 en déplace certains au lundi : du mardi ou mercredi au lundi précédent, du jeudi ou vendredi au lundi suivant.",
+    "moved": "Déplacé du {original}",
+    "source": "Source",
+    "secondaryNote": "Repris de la presse, car nous n’avons pas pu lire la publication du Ministerio de Trabajo. Si une date compte pour vous, vérifiez-la dans le calendrier officiel.",
+    "notPublished": "UFE n’a pas le calendrier {year} : soit le Ministerio de Trabajo ne l’a pas encore publié, soit nous ne l’avons pas encore chargé. Pour cette année-là, UFE sait seulement quels jours tombent un week-end.",
+    "years": "Autres années",
+    "names": {
+      "new_year": "Jour de l’An",
+      "epiphany": "Épiphanie (Santos Reyes)",
+      "altagracia": "Notre-Dame de l’Altagracia",
+      "duarte": "Jour de Duarte",
+      "independence": "Fête de l’Indépendance",
+      "good_friday": "Vendredi saint",
+      "labour_day": "Fête du Travail",
+      "corpus_christi": "Fête-Dieu",
+      "restoration": "Jour de la Restauration",
+      "mercedes": "Notre-Dame de las Mercedes",
+      "constitution": "Jour de la Constitution",
+      "christmas": "Noël"
+    },
+    "read": "lue le {date}"
   }
 }

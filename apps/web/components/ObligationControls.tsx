@@ -22,9 +22,12 @@ export function InstanceRow({
   locale,
   m,
   names,
+  note,
 }: {
   spaceId: string;
   instance: DueInstance;
+  /** Said under the date when it falls on a day nobody works. */
+  note?: string | null;
   accounts: LedgerAccount[];
   currency: string;
   today: string;
@@ -122,6 +125,7 @@ export function InstanceRow({
           <span className="hint-text">
             {m.states[instance.state]} · {dates.format(new Date(`${instance.dueOn}T00:00:00Z`))}
           </span>
+          {note && <span className="hint-text non-working-note">{note}</span>}
         </span>
         <span className="num entry-amount">{money(instance.amountMinor)}</span>
         <span className="expected-actions">
