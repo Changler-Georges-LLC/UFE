@@ -5729,6 +5729,71 @@
       "payroll_mismatch": "La nómina no cuadra con sus volantes ({figure}): no se puede contabilizar.",
       "generic": "No se pudo. Intenta de nuevo."
     },
-    "businessOnly": "La nómina es para un negocio. Cambia a tu negocio para verla."
+    "businessOnly": "La nómina es para un negocio. Cambia a tu negocio para verla.",
+    "slipLink": "Ver volante",
+    "raise": {
+      "open": "Cambiar sueldo",
+      "title": "Nuevo sueldo para {name}",
+      "from": "Desde el",
+      "salary": "Sueldo mensual (RD$)",
+      "frequency": "Se le paga",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "errors": {
+        "salary": "Escribe un sueldo válido.",
+        "terms_exist": "Ya hay un cambio que empieza ese día; elige otra fecha.",
+        "terms_before_start": "El cambio no puede empezar antes de que entrara.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "leave": {
+      "open": "Registrar salida",
+      "title": "Último día de {name}",
+      "date": "Último día",
+      "save": "Registrar salida",
+      "errors": {
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "slipPage": {
+      "back": "← Nómina",
+      "title": "Volante de {name}",
+      "period": "{period}",
+      "periodPart": "{period}, quincena {part}",
+      "payDate": "Fecha de pago: {date}",
+      "draft": "Esta nómina todavía es un borrador: no se ha contabilizado.",
+      "salary": "Sueldo mensual: {amount}",
+      "figures": {
+        "gross": "Sueldo bruto",
+        "sfs": "Seguro de salud (SFS)",
+        "afp": "Pensión (AFP)",
+        "isr": "Impuesto sobre la renta (ISR)",
+        "net": "Neto que recibes",
+        "employer": "Lo que aporta el empleador (SFS y AFP)",
+        "cost": "Lo que le cuesta al negocio"
+      },
+      "paidTitle": "Con qué reglas se calculó",
+      "paidWith": "{title}, versión {version}",
+      "unsigned": "Sin firma de revisor: es una estimación.",
+      "superseded": "Esta versión ya fue reemplazada.",
+      "todayTitle": "Las reglas que aplican hoy a esa fecha",
+      "same": "Son las mismas con que se calculó: no ha cambiado nada.",
+      "changed": "Hoy aplica otra versión. Con ella, el volante sería así:",
+      "unavailable": {
+        "rule_set_review_due": "Las reglas de esa fecha tienen la revisión vencida, así que hoy no se calcula con ellas.",
+        "rule_set_contained": "Encontramos un error en las reglas de esa fecha y lo estamos corrigiendo: hoy no se calcula con ellas.",
+        "rule_set_missing": "Hoy no hay reglas en vigor para esa fecha.",
+        "generic": "Hoy no se puede calcular con las reglas de esa fecha."
+      },
+      "diff": "{amount} ({diff})",
+      "recompute": "Recalcular con la versión de hoy",
+      "recomputing": "Recalculando…",
+      "recomputeHelp": "Se guarda como un recálculo unido a este volante; el volante original no cambia. La diferencia todavía no se contabiliza.",
+      "recomputations": "Recálculos",
+      "recomputedWith": "Con {tss} v{tssV} e {isr} v{isrV}, el {date}",
+      "errors": {
+        "generic": "No se pudo recalcular. Intenta de nuevo."
+      }
+    }
   }
 }

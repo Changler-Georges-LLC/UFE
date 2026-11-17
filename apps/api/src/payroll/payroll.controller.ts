@@ -7,7 +7,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { TaxId } from '../business/tax-id';
 import { Requires } from '../commercial/requires';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
-import { EmployeeView, PayrollRunView, PayrollService } from './payroll.service';
+import { EmployeeView, PayrollRunView, PayrollService, PayslipDetail } from './payroll.service';
 
 const EmployeeSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -80,6 +80,19 @@ export class PayrollController {
   @HttpCode(HttpStatus.OK)
   async finalise(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('runId', Id) runId: string): Promise<{ run: PayrollRunView }> {
     return { run: await this.payroll.finalise(auth.user, spaceId, runId) };
+  }
+
+  /** US-098 / FR-211: one payslip — the versions that produced it, and the ones that apply today. */
+  @Get('payroll-payslips/:payslipId')
+  async payslip(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('payslipId', Id) payslipId: string): Promise<{ payslip: PayslipDetail }> {
+    return { payslip: await this.payroll.payslip(auth.user.id, spaceId, payslipId) };
+  }
+
+  /** FR-210 / AC-20.1: work it out again under today's versions — a linked record; the original stays. */
+  @Post('payroll-payslips/:payslipId/recompute')
+  @HttpCode(HttpStatus.OK)
+  async recompute(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('payslipId', Id) payslipId: string): Promise<{ payslip: PayslipDetail }> {
+    return { payslip: await this.payroll.recompute(auth.user, spaceId, payslipId) };
   }
 
   @Post('payroll-runs/:runId/discard')

@@ -224,3 +224,154 @@ export function RunActions({ spaceId, runId, m }: { spaceId: string; runId: stri
     </div>
   );
 }
+
+/** FR-217: a raise or a new schedule from a date, and an employee's last day — each recorded, never an edit. */
+export function EmployeeControls({ spaceId, employeeId, name, today, locale, m }: { spaceId: string; employeeId: string; name: string; today: string; locale: Locale; m: M }) {
+  const router = useRouter();
+  const ids = { from: useId(), salary: useId(), frequency: useId(), date: useId() };
+  const [open, setOpen] = useState<'raise' | 'leave' | null>(null);
+  const [from, setFrom] = useState(today);
+  const [salary, setSalary] = useState('');
+  const [frequency, setFrequency] = useState<PayFrequency>('monthly');
+  const [date, setDate] = useState(today);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function send(path: string, body: Record<string, unknown>, errors: Record<string, string>) {
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/v1/spaces/${spaceId}/employees/${employeeId}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) }).catch(() => null);
+    setBusy(false);
+    if (res?.ok) {
+      setOpen(null);
+      return router.refresh();
+    }
+    if (res?.status === 401) return router.replace('/entrar');
+    const { code } = await errorCode(res);
+    setError((code && errors[code]) || errors.generic!);
+  }
+
+  if (open === null) {
+    return (
+      <span className="settle-actions">
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen('raise')}>
+          {m.raise.open}
+        </button>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen('leave')}>
+          {m.leave.open}
+        </button>
+      </span>
+    );
+  }
+  const errorBox = error && (
+    <p className="notice notice-error" role="alert">
+      {error}
+    </p>
+  );
+  if (open === 'raise') {
+    return (
+      <form
+        className="stack edit-record"
+        noValidate
+        aria-label={format(m.raise.title, { name })}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const salaryMinor = parseAmountToMinor(salary, locale, 'DOP');
+          if (!salaryMinor) return setError(m.raise.errors.salary);
+          void send('terms', { effectiveFrom: from, monthlySalaryMinor: salaryMinor, frequency }, m.raise.errors);
+        }}
+      >
+        <p className="person-name">{format(m.raise.title, { name })}</p>
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor={ids.from}>{m.raise.from}</label>
+            <div className="input-row">
+              <input id={ids.from} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor={ids.salary}>{m.raise.salary}</label>
+            <div className="input-row">
+              <input id={ids.salary} inputMode="decimal" className="num" autoComplete="off" value={salary} onChange={(e) => setSalary(e.target.value)} />
+            </div>
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor={ids.frequency}>{m.raise.frequency}</label>
+          <div className="input-row">
+            <select id={ids.frequency} value={frequency} onChange={(e) => setFrequency(e.target.value as PayFrequency)}>
+              <option value="monthly">{m.frequencies.monthly}</option>
+              <option value="twice_monthly">{m.frequencies.twice_monthly}</option>
+            </select>
+          </div>
+        </div>
+        {errorBox}
+        <div className="settle-actions">
+          <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+            {m.raise.save}
+          </button>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen(null)} disabled={busy}>
+            {m.raise.cancel}
+          </button>
+        </div>
+      </form>
+    );
+  }
+  return (
+    <form
+      className="stack edit-record"
+      noValidate
+      aria-label={format(m.leave.title, { name })}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send('end', { endedOn: date }, m.leave.errors);
+      }}
+    >
+      <p className="person-name">{format(m.leave.title, { name })}</p>
+      <div className="field">
+        <label htmlFor={ids.date}>{m.leave.date}</label>
+        <div className="input-row">
+          <input id={ids.date} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+      </div>
+      {errorBox}
+      <div className="settle-actions">
+        <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+          {m.leave.save}
+        </button>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen(null)} disabled={busy}>
+          {m.raise.cancel}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** FR-210: work a payslip out again under today's versions, as a linked record. */
+export function RecomputeButton({ spaceId, payslipId, m }: { spaceId: string; payslipId: string; m: M }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function go() {
+    setBusy(true);
+    setError(null);
+    const res = await fetch(`/v1/spaces/${spaceId}/payroll-payslips/${payslipId}/recompute`, { method: 'POST', credentials: 'same-origin' }).catch(() => null);
+    setBusy(false);
+    if (res?.ok) return router.refresh();
+    if (res?.status === 401) return router.replace('/entrar');
+    setError(m.slipPage.errors.generic);
+  }
+  return (
+    <div className="stack">
+      <p className="hint-text">{m.slipPage.recomputeHelp}</p>
+      {error && (
+        <p className="notice notice-error" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="button" className="btn btn-primary btn-small" onClick={go} disabled={busy}>
+        {busy ? m.slipPage.recomputing : m.slipPage.recompute}
+      </button>
+    </div>
+  );
+}

@@ -5,10 +5,12 @@ import { RulesService } from '../src/rules/rules.service';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
+const TOKEN = 'internal-test-token-0123456789';
+const internal = { 'x-internal-token': TOKEN };
 let t: TestApp;
 
 beforeEach(async () => {
-  t = await createTestApp();
+  t = await createTestApp({ INTERNAL_TOKEN: TOKEN });
 });
 afterEach(async () => {
   await t.close();
@@ -158,5 +160,86 @@ describe('US-097 payslips that state the rule version used', () => {
     expect((await request('GET', `/v1/spaces/${b.space}/employees`, undefined, other)).statusCode).toBe(403);
     const personal: string = (await request('GET', '/v1/auth/session', undefined, other)).json().activeSpaceId;
     expect((await request('GET', `/v1/spaces/${personal}/payroll-runs`, undefined, other)).statusCode).toBeGreaterThanOrEqual(400);
+  });
+});
+
+// ---- US-098 ---------------------------------------------------------------------------------------
+
+/** A corrected TSS version: everything as v1 but the employee's SFS rate, put in force so it supersedes v1. */
+async function correctedTss(sfsEmployeeBp: number): Promise<string> {
+  const v1 = (await t.app.inject({ method: 'GET', url: '/v1/rule-sets?domain=tss_contributions' })).json().ruleSets[0];
+  const draft = await t.app.inject({
+    method: 'POST',
+    url: '/v1/internal/rule-sets',
+    headers: internal,
+    payload: { domain: 'tss_contributions', title: 'TSS corregida', effectiveFrom: v1.effectiveFrom, effectiveTo: null, values: { ...v1.values, sfsEmployeeBp }, limitations: 'Prueba.', reviewDueOn: '2027-05-01' },
+  });
+  const id = draft.json().ruleSet.id as string;
+  for (const k of Object.keys(v1.values)) {
+    await t.app.inject({ method: 'POST', url: `/v1/internal/rule-sets/${id}/sources`, headers: internal, payload: { factKey: k, fact: `Fuente de ${k}.`, authority: 'TSS', documentRef: 'Resolución', url: null, retrievedOn: '2026-11-14', confidence: 'official' } });
+  }
+  await t.app.inject({ method: 'POST', url: `/v1/internal/rule-sets/${id}/activate`, headers: internal });
+  return id;
+}
+
+describe('US-098 an employee sees what produced their pay', () => {
+  it('FR-211, AC-20.2: the version paid with, and — told apart — the version that applies today', async () => {
+    const b = await business();
+    await b.hire({ name: 'Ana Pérez', taxId: '00113918254', monthlySalaryMinor: '8500000' });
+    const run = (await b.run({})).json().run;
+    const slipId = run.payslips[0].id as string;
+    const view = await request('GET', `/v1/spaces/${b.space}/payroll-payslips/${slipId}`, undefined, b.cookie);
+    expect(view.statusCode).toBe(200);
+    const p = view.json().payslip;
+    expect(p).toMatchObject({
+      employee: { name: 'Ana Pérez', taxId: '00113918254' },
+      run: { period: '2026-11', part: 0, payDate: '2026-11-14' },
+      monthlySalaryMinor: '8500000',
+      figures: { netMinor: '7139944', employerCostMinor: '9706150' },
+      paid: { tss: { version: 1, standing: 'current', signed: false }, isr: { version: 1 } },
+      today: { status: 'same' },
+      recomputations: [],
+    });
+    expect((await request('POST', `/v1/spaces/${b.space}/payroll-payslips/${slipId}/recompute`, undefined, b.cookie)).json().error.code).toBe('payslip_current');
+  });
+
+  it('FR-210, AC-20.1: after a rule change the payslip is worked out again as a linked record; the original never changes', async () => {
+    const b = await business();
+    await b.hire({ name: 'Ana Pérez', monthlySalaryMinor: '8500000' });
+    const run = (await b.run({})).json().run;
+    await b.act(run.id, 'finalise');
+    const slipId = run.payslips[0].id as string;
+    const v2 = await correctedTss(300);
+
+    const before = (await request('GET', `/v1/spaces/${b.space}/payroll-payslips/${slipId}`, undefined, b.cookie)).json().payslip;
+    expect(before.paid.tss).toMatchObject({ version: 1, standing: 'superseded' });
+    expect(before.today).toMatchObject({ status: 'changed', tss: { id: v2, version: 2 }, isr: { version: 1 } });
+    // SFS 3.00 % instead of 3.04 % of RD$85,000: RD$34.00 less taken off, and that changes the ISR base too.
+    expect(before.today.difference.sfsEmployeeMinor).toBe('-3400');
+    expect(BigInt(before.today.difference.netMinor)).toBeGreaterThan(0n);
+
+    const res = await request('POST', `/v1/spaces/${b.space}/payroll-payslips/${slipId}/recompute`, undefined, b.cookie);
+    expect(res.statusCode).toBe(200);
+    const after = res.json().payslip;
+    expect(after.recomputations).toHaveLength(1);
+    expect(after.recomputations[0]).toMatchObject({ tss: { version: 2 }, difference: { sfsEmployeeMinor: '-3400' } });
+    // The original is as it was paid, and stays so.
+    expect(after.figures).toEqual(before.figures);
+    expect(after.paid.tss.version).toBe(1);
+    await expect(t.db.execute(sql`update payroll_recomputations set net_minor = 1 where payslip_id = ${slipId}`)).rejects.toThrow();
+    // Asking again is the same record.
+    expect((await request('POST', `/v1/spaces/${b.space}/payroll-payslips/${slipId}/recompute`, undefined, b.cookie)).json().payslip.recomputations).toHaveLength(1);
+  });
+
+  it('says when today’s rules may not calculate, and why; and is the business’s own', async () => {
+    const b = await business();
+    await b.hire({ name: 'Ana Pérez', monthlySalaryMinor: '8500000' });
+    const slipId = (await b.run({})).json().run.payslips[0].id as string;
+    await t.db.execute(sql`insert into rule_incidents (rule_set_id, defect, opened_at) select id, 'Prueba: la escala de ISR está en duda.', now() from rule_sets where domain = 'isr_salaried' and version = 1`);
+    const p = (await request('GET', `/v1/spaces/${b.space}/payroll-payslips/${slipId}`, undefined, b.cookie)).json().payslip;
+    expect(p.today).toMatchObject({ status: 'unavailable', code: 'rule_set_contained', details: { domain: 'isr_salaried' } });
+    expect((await request('POST', `/v1/spaces/${b.space}/payroll-payslips/${slipId}/recompute`, undefined, b.cookie)).json().error.code).toBe('rule_set_contained');
+    const other = await signedIn('luis@example.com');
+    expect((await request('GET', `/v1/spaces/${b.space}/payroll-payslips/${slipId}`, undefined, other)).statusCode).toBe(403);
   });
 });
