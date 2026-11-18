@@ -3370,7 +3370,8 @@
       "figures": "Cálculos de impuestos",
       "holidays": "Días feriados",
       "taxProfile": "Perfil fiscal",
-      "taxCalendar": "Calendario fiscal"
+      "taxCalendar": "Calendario fiscal",
+      "taxClaims": "Saldos a favor"
     }
   },
   "settings": {
@@ -6196,6 +6197,68 @@
       "generic": "No se pudo preparar el borrador.",
       "tax_profile_unconfirmed": "Para preparar un borrador hace falta un perfil fiscal confirmado.",
       "rule_set_review_due": "Las reglas tienen la revisión vencida; no se prepara un borrador con ellas."
+    }
+  },
+  "taxClaims": {
+    "link": "Saldos a favor",
+    "title": "Saldos a favor",
+    "back": "← Calendario fiscal",
+    "lead": "Sigue tus solicitudes de saldo a favor por el estado que tú nos cuentas. UFE no sabe si la DGII recibió o decidió algo: solo guarda lo que nos dices. Un saldo a favor no se anota en tus libros ni cuenta como un bien hasta que lo cobres.",
+    "none": "No tienes solicitudes de saldo a favor.",
+    "states": {
+      "preparing": "Preparando",
+      "submitted": "Presentada",
+      "in_review": "En revisión",
+      "resolved": "Resuelta",
+      "rejected": "Rechazada"
+    },
+    "claimTitle": "IT-1 de {period} · {amount}",
+    "current": "Según lo que nos dijiste: {state}",
+    "event": "{date} · {state}",
+    "eventDocument": "{date} · Adjuntaste {file}",
+    "reportedByYou": "(lo informaste tú)",
+    "reason": "Motivo que te dieron: {reason}",
+    "route": "Lo que harás: {route}",
+    "rejectedNote": "Puedes pedir a la DGII que reconsidere la decisión o consultar a un profesional. UFE no opina sobre si te corresponde.",
+    "open": {
+      "title": "Nueva solicitud",
+      "period": "Mes del saldo",
+      "amount": "Monto que solicitas",
+      "startedOn": "Desde cuándo la preparas",
+      "note": "Nota (opcional)",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Solicitud guardada."
+    },
+    "report": {
+      "title": "Contar el siguiente estado",
+      "state": "Estado",
+      "reportedOn": "Fecha",
+      "note": "Nota (opcional)",
+      "reason": "Motivo que te dieron",
+      "route": "Lo que harás (opcional)",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "finished": "Esta solicitud terminó; su historial queda como está."
+    },
+    "attach": {
+      "label": "Adjuntar un documento (acuse, carta)",
+      "reportedOn": "Fecha del documento",
+      "note": "Nota (opcional)",
+      "save": "Adjuntar",
+      "saving": "Adjuntando…"
+    },
+    "errors": {
+      "generic": "No se pudo guardar. Intenta de nuevo.",
+      "amount": "Escribe un monto válido.",
+      "claim_state_not_next": "Ese estado no sigue al último que contaste.",
+      "date_before_last": "La fecha no puede ser anterior al último estado.",
+      "date_in_future": "La fecha no puede ser posterior a hoy.",
+      "reason_required": "Escribe el motivo que te dieron.",
+      "reason_only_when_rejected": "El motivo solo va con un rechazo.",
+      "document_empty": "Elige un archivo.",
+      "too_large": "El archivo pasa de 5 MB.",
+      "unsupported_type": "Ese tipo de archivo no se acepta."
     }
   }
 }

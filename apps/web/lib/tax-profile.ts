@@ -157,3 +157,30 @@ export interface DeclarationDraftView {
   ruleSets: { domain: string; id: string; version: number; title: string; signed: boolean }[];
   createdAt: string;
 }
+
+export const TAX_CLAIM_STATES = ['preparing', 'submitted', 'in_review', 'resolved', 'rejected'] as const;
+export type TaxClaimState = (typeof TAX_CLAIM_STATES)[number];
+
+/** E18 / US-092: a balance-in-favour claim, as the taxpayer reported it — no ledger effect. */
+export interface TaxClaimView {
+  id: string;
+  obligation: 'it1';
+  period: string;
+  amountMinor: string;
+  draftId: string | null;
+  state: TaxClaimState;
+  next: TaxClaimState[];
+  events: {
+    id: string;
+    kind: 'state' | 'document';
+    state: TaxClaimState;
+    reportedOn: string;
+    note: string | null;
+    reason: string | null;
+    disputeRoute: string | null;
+    document: { filename: string; contentType: string; sizeBytes: number } | null;
+    reportedBy: 'user';
+    createdAt: string;
+  }[];
+  createdAt: string;
+}

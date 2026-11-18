@@ -3370,7 +3370,8 @@
       "figures": "Tax calculations",
       "holidays": "Public holidays",
       "taxProfile": "Tax profile",
-      "taxCalendar": "Tax calendar"
+      "taxCalendar": "Tax calendar",
+      "taxClaims": "Balances in favour"
     }
   },
   "settings": {
@@ -6196,6 +6197,68 @@
       "generic": "The draft could not be prepared.",
       "tax_profile_unconfirmed": "A draft needs a confirmed tax profile.",
       "rule_set_review_due": "The rules are past their review date; no draft is prepared with them."
+    }
+  },
+  "taxClaims": {
+    "link": "Balances in favour",
+    "title": "Balances in favour",
+    "back": "← Tax calendar",
+    "lead": "Track your balance-in-favour claims by the state you tell us. UFE does not know whether the DGII received or decided anything: it only keeps what you say. A balance in favour is not booked or counted as an asset until you collect it.",
+    "none": "You have no balance-in-favour claims.",
+    "states": {
+      "preparing": "Preparing",
+      "submitted": "Submitted",
+      "in_review": "In review",
+      "resolved": "Resolved",
+      "rejected": "Rejected"
+    },
+    "claimTitle": "IT-1 for {period} · {amount}",
+    "current": "From what you told us: {state}",
+    "event": "{date} · {state}",
+    "eventDocument": "{date} · You attached {file}",
+    "reportedByYou": "(you reported it)",
+    "reason": "Reason you were given: {reason}",
+    "route": "What you will do: {route}",
+    "rejectedNote": "You can ask the DGII to reconsider the decision or consult a professional. UFE gives no opinion on whether it is owed.",
+    "open": {
+      "title": "New claim",
+      "period": "Month of the balance",
+      "amount": "Amount you are claiming",
+      "startedOn": "Preparing since",
+      "note": "Note (optional)",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Claim saved."
+    },
+    "report": {
+      "title": "Report the next state",
+      "state": "State",
+      "reportedOn": "Date",
+      "note": "Note (optional)",
+      "reason": "Reason you were given",
+      "route": "What you will do (optional)",
+      "save": "Save",
+      "saving": "Saving…",
+      "finished": "This claim has ended; its history stays as it is."
+    },
+    "attach": {
+      "label": "Attach a document (receipt, letter)",
+      "reportedOn": "Date of the document",
+      "note": "Note (optional)",
+      "save": "Attach",
+      "saving": "Attaching…"
+    },
+    "errors": {
+      "generic": "It could not be saved. Try again.",
+      "amount": "Enter a valid amount.",
+      "claim_state_not_next": "That state does not follow the last one you reported.",
+      "date_before_last": "The date cannot be before the last state.",
+      "date_in_future": "The date cannot be after today.",
+      "reason_required": "Enter the reason you were given.",
+      "reason_only_when_rejected": "A reason only goes with a rejection.",
+      "document_empty": "Choose a file.",
+      "too_large": "The file is over 5 MB.",
+      "unsupported_type": "That type of file is not accepted."
     }
   }
 }
