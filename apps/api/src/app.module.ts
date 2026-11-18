@@ -29,6 +29,7 @@ import { GuidanceModule } from './guidance/guidance.module';
 import { RulesModule } from './rules/rules.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { PayrollModule } from './payroll/payroll.module';
+import { TaxProfileModule } from './tax-profile/tax-profile.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ConnectionsModule } from './connections/connections.module';
 import { CreditModule } from './credit/credit.module';
@@ -47,7 +48,7 @@ import { SpacesModule } from './spaces/spaces.module';
 import { SpendingModule } from './spending/spending.module';
 
 @Module({
-  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, RulesModule, CalendarModule, PayrollModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, RetirementModule, FixedAssetsModule, AccrualsModule, FxModule, DimensionsModule, ConsolidationModule, ForecastModule, CombinedModule, PositionModule, ReviewModule, AssistantModule, CommercialModule],
+  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, RulesModule, CalendarModule, PayrollModule, TaxProfileModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, RetirementModule, FixedAssetsModule, AccrualsModule, FxModule, DimensionsModule, ConsolidationModule, ForecastModule, CombinedModule, PositionModule, ReviewModule, AssistantModule, CommercialModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

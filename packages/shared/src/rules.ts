@@ -4,7 +4,7 @@
  * a rate of their own.
  */
 
-export const RULE_DOMAINS = ['isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis'] as const;
+export const RULE_DOMAINS = ['isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability'] as const;
 export type RuleDomain = (typeof RULE_DOMAINS)[number];
 
 /**
@@ -16,6 +16,8 @@ export const RULE_DOMAIN_KEYS: Record<RuleDomain, readonly string[]> = {
   tss_contributions: ['sfsEmployeeBp', 'sfsEmployerBp', 'afpEmployeeBp', 'afpEmployerBp', 'contributionMinimumWageMinor', 'sfsCapMultiple', 'afpCapMultiple'],
   christmas_salary: ['fractionOfYear', 'payBy', 'isrExemptCapMinimumWages'],
   itbis: ['generalRateBp', 'reducedRateBp'],
+  // E16: one row per category a taxpayer can state, and one per ITBIS election — what each means.
+  tax_applicability: ['individualOrdinary', 'companyOrdinary', 'individualRst', 'companyRst', 'itbisRegistered', 'itbisNotRegistered'],
 };
 
 export interface IsrBracket {

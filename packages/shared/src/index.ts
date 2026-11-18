@@ -21,3 +21,4 @@ export * from './rules';
 export * from './taxid';
 export * from './holidays';
 export * from './ncf';
+export * from './tax-profile';

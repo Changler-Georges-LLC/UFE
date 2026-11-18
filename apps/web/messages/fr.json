@@ -3368,7 +3368,8 @@
       "retirement": "Retraite",
       "rules": "Règles et sources",
       "figures": "Calculs d’impôts",
-      "holidays": "Jours fériés"
+      "holidays": "Jours fériés",
+      "taxProfile": "Profil fiscal"
     }
   },
   "settings": {
@@ -5429,7 +5430,8 @@
       "isr_salaried": "Impôt sur le revenu des salariés",
       "tss_contributions": "Cotisations sociales (TSS)",
       "christmas_salary": "Salaire de Noël (regalía pascual)",
-      "itbis": "ITBIS (taxe sur les ventes)"
+      "itbis": "ITBIS (taxe sur les ventes)",
+      "tax_applicability": "Catégories du contribuable"
     },
     "standing": {
       "current": "En vigueur",
@@ -5467,7 +5469,13 @@
       "payBy": "Payé au plus tard le",
       "isrExemptCapMinimumWages": "Plafond exonéré d’impôt",
       "generalRateBp": "Taux général",
-      "reducedRateBp": "Taux réduit"
+      "reducedRateBp": "Taux réduit",
+      "individualOrdinary": "Personne physique, régime ordinaire",
+      "companyOrdinary": "Personne morale, régime ordinaire",
+      "individualRst": "Personne physique au RST",
+      "companyRst": "Personne morale au RST",
+      "itbisRegistered": "Inscrit à l’ITBIS",
+      "itbisNotRegistered": "Non inscrit à l’ITBIS"
     },
     "methods": {
       "annualise_after_tss": "Salaire du mois moins SFS et AFP, fois 12, selon le barème, divisé par 12"
@@ -5513,6 +5521,13 @@
       "assessed": "évaluation (24 heures)",
       "notified": "avis (48 heures)",
       "corrected": "correction (5 jours)"
+    },
+    "applies": {
+      "ir1": "Déclare l’impôt sur le revenu dans la déclaration annuelle IR-1",
+      "ir2": "Déclare l’impôt sur le revenu dans la déclaration annuelle IR-2",
+      "rst": "Suit les règles du Régime simplifié d’imposition (décret 265-19)",
+      "collects": "Facture l’ITBIS sur ses ventes taxables et le déclare à la DGII",
+      "does_not_collect": "Ne facture pas l’ITBIS sur ses ventes"
     }
   },
   "figures": {
@@ -5847,6 +5862,112 @@
         "account_not_money": "Le paiement part d’un compte de caisse ou de banque.",
         "amount": "Saisissez un montant valide."
       }
+    }
+  },
+  "taxProfile": {
+    "back": "← Accueil",
+    "title": "Profil fiscal",
+    "lead": "Votre catégorie auprès de la DGII, d’après vos réponses. UFE ne la déduit ni de vos ventes ni de l’activité de votre entreprise.",
+    "businessOnly": "Le profil fiscal appartient à une entreprise. Passez à votre espace entreprise pour le voir.",
+    "unsigned": "Aucun professionnel n’a encore revu les règles qui expliquent chaque catégorie, et leurs sources n’ont pas été ouvertes. Vérifiez auprès de la DGII avant de vous y fier.",
+    "current": "Votre profil",
+    "none": "Vous n’avez pas encore confirmé de profil fiscal.",
+    "since": "Depuis le {date}",
+    "pending": "Commence le {date}",
+    "fields": {
+      "taxId": "RNC ou cédula",
+      "category": "Catégorie",
+      "itbisRegistered": "ITBIS",
+      "activity": "Activité",
+      "effectiveFrom": "À partir du"
+    },
+    "sources": {
+      "stated": "Saisi par vous",
+      "confirmed": "Confirmé par vous"
+    },
+    "itbis": {
+      "true": "Inscrit : facture l’ITBIS",
+      "false": "Non inscrit : ne facture pas l’ITBIS"
+    },
+    "history": "Changements précédents",
+    "historyLine": "{category} · à partir du {date}",
+    "categories": {
+      "individual_ordinary": "Personne physique au régime ordinaire",
+      "company_ordinary": "Personne morale au régime ordinaire",
+      "individual_rst": "Personne physique au RST",
+      "company_rst": "Personne morale au RST"
+    },
+    "latest": "Votre dernier questionnaire",
+    "determined": "D’après vos réponses, votre catégorie est : {category}.",
+    "indeterminate": "Votre catégorie ne peut pas être déterminée avec ces réponses.",
+    "unresolved": {
+      "unsure": "Reste à savoir : « {question} ». Vous avez répondu que vous ne savez pas.",
+      "not_covered": "Les règles d’UFE ne couvrent pas votre réponse à « {question} »."
+    },
+    "channel": "Pour le savoir, consultez votre inscription dans l’Oficina Virtual de la DGII (dgii.gov.do) ou dans un bureau local de la DGII. En attendant, UFE ne calcule pas d’impôts avec un profil qu’il ne connaît pas.",
+    "why": "Pourquoi",
+    "ruleLine": "Règle « {row} » : {meaning}.",
+    "noRule": "Aucune règle : cette réponse n’a pas pu être résolue.",
+    "ruleSet": "Lu avec « {title} », version {version}.",
+    "source": "{authority} : {document}",
+    "confidence": {
+      "official": "Officielle",
+      "secondary": "Secondaire",
+      "unverified": "Non vérifiée"
+    },
+    "questions": {
+      "legal_form": {
+        "label": "Votre RNC est-il celui d’une personne physique ou d’une entreprise ?",
+        "options": {
+          "individual": "Personne physique",
+          "company": "Entreprise (personne morale)",
+          "unsure": "Je ne sais pas"
+        }
+      },
+      "regime": {
+        "label": "La DGII vous a-t-elle inscrit au Régime simplifié d’imposition (RST) ?",
+        "options": {
+          "ordinary": "Non, je suis au régime ordinaire",
+          "rst": "Oui, je suis au RST",
+          "unsure": "Je ne sais pas"
+        }
+      },
+      "itbis": {
+        "label": "Êtes-vous inscrit pour facturer l’ITBIS ?",
+        "options": {
+          "yes": "Oui",
+          "no": "Non",
+          "unsure": "Je ne sais pas"
+        }
+      }
+    },
+    "form": {
+      "title": "Répondre au questionnaire",
+      "lead": "Répondez selon votre inscription à la DGII. Si vous ne savez pas, dites-le : c’est mieux qu’une réponse devinée.",
+      "submit": "Voir ma catégorie",
+      "submitting": "Lecture des règles…"
+    },
+    "confirm": {
+      "title": "Confirmer ce profil",
+      "lead": "Une fois confirmée, cette catégorie s’applique à partir de la date indiquée. Rien d’antérieur ne change.",
+      "taxId": "RNC ou cédula",
+      "activity": "Activité (facultatif)",
+      "activityHint": "Avec vos mots. UFE ne s’en sert jamais pour déduire quoi que ce soit.",
+      "from": "À partir du",
+      "submit": "Confirmer",
+      "submitting": "Confirmation…",
+      "saved": "Profil confirmé.",
+      "confirmDigit": "Le numéro est copié exactement du document"
+    },
+    "errors": {
+      "generic": "Cela n’a pas fonctionné. Réessayez.",
+      "tax_id_check_digit": "Le chiffre de contrôle ne correspond pas : il y a probablement une faute de frappe. Si vous l’avez copié exactement du document, cochez la case et confirmez à nouveau.",
+      "validation_failed": "Vérifiez le RNC ou la cédula : 9 ou 11 chiffres.",
+      "tax_profile_backdated": "Un changement s’applique vers l’avant : choisissez une date après votre profil actuel.",
+      "tax_indeterminate": "Ce questionnaire n’a pas déterminé de catégorie : il n’y a rien à confirmer.",
+      "rule_set_review_due": "Les règles de catégories ont dépassé leur date de révision ; elles ne sont pas utilisées avant d’être revues.",
+      "rule_set_missing": "Aucune règle de catégories n’est en vigueur aujourd’hui.",
+      "rule_set_contained": "Un défaut des règles de catégories est en cours de correction ; réessayez une fois corrigé."
     }
   }
 }
