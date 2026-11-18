@@ -1,10 +1,10 @@
 import { formatTaxId } from '@ufe/shared';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { TaxDetermination } from '@/components/TaxDetermination';
 import { ConfirmTaxProfile, TaxQuestionnaire } from '@/components/TaxProfileForms';
 import { format, type Messages, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
-import { figureText } from '@/lib/rules';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 import type { TaxDeterminationView, TaxProfileSummary, TaxProfileView } from '@/lib/tax-profile';
 
@@ -96,7 +96,10 @@ export default async function TaxProfilePage() {
           {latest && (
             <section className="card wide-card" aria-labelledby="latest-title">
               <h2 id="latest-title">{t.latest}</h2>
-              <Determination d={latest} t={t} rules={all.rules} locale={locale} />
+              <TaxDetermination d={latest} t={t} rules={all.rules} locale={locale} />
+              <p>
+                <Link href={`/perfil-fiscal/${latest.id}`}>{t.openSteps}</Link>
+              </p>
               {latest.outcome === 'determined' && permissions.canPost && (
                 <ConfirmTaxProfile spaceId={spaceId} determinationId={latest.id} taxId={current ? formatTaxId(current.taxId) : ''} today={today} m={t} />
               )}
@@ -132,54 +135,5 @@ function ProfileFields({ p, t, day }: { p: TaxProfileView; t: Messages['taxProfi
         </div>
       ))}
     </dl>
-  );
-}
-
-/** FR-175: the result, then why — each answer and the rule row it was matched to, with that row's sources. */
-function Determination({ d, t, rules, locale }: { d: TaxDeterminationView; t: Messages['taxProfile']; rules: Messages['rules']; locale: Parameters<typeof figureText>[3] }) {
-  const question = (q: TaxDeterminationView['steps'][number]['question']) => t.questions[q].label;
-  return (
-    <div className="stack">
-      {d.outcome === 'determined' && d.category ? (
-        <p className="person-name">{format(t.determined, { category: t.categories[d.category] })}</p>
-      ) : (
-        <div className="notice notice-error" role="note">
-          <p className="person-name">{t.indeterminate}</p>
-          {d.unresolved && <p>{format(t.unresolved[d.unresolved.reason], { question: question(d.unresolved.question) })}</p>}
-          <p>{t.channel}</p>
-        </div>
-      )}
-      <h3 className="subhead">{t.why}</h3>
-      <ol className="tax-steps">
-        {d.steps.map((s) => (
-          <li key={s.question} className="stack">
-            <span className="hint-text">{question(s.question)}</span>
-            <span className="person-name">{(t.questions[s.question].options as Record<string, string>)[s.answer] ?? s.answer}</span>
-            {s.rule ? (
-              <>
-                <span>{format(t.ruleLine, { row: (rules.facts as Record<string, string>)[s.rule.row] ?? s.rule.row, meaning: figureText(s.rule.row, s.rule.value, rules, locale) })}</span>
-                {s.rule.sources.map((src, i) => (
-                  <span key={i} className="hint-text">
-                    {src.url ? (
-                      <a href={src.url} target="_blank" rel="noreferrer">
-                        {format(t.source, { authority: src.authority, document: src.documentRef })}
-                      </a>
-                    ) : (
-                      format(t.source, { authority: src.authority, document: src.documentRef })
-                    )}{' '}
-                    <span className={`tag ${src.confidence === 'official' ? 'tag-green' : 'tag-orange'}`}>{t.confidence[src.confidence]}</span>
-                  </span>
-                ))}
-              </>
-            ) : (
-              <span className="hint-text">{t.noRule}</span>
-            )}
-          </li>
-        ))}
-      </ol>
-      <p className="hint-text">
-        {format(t.ruleSet, { title: d.ruleSet.title, version: String(d.ruleSet.version) })} <Link href={`/reglas/${d.ruleSet.id}`}>{rules.open}</Link>
-      </p>
-    </div>
   );
 }

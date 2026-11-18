@@ -1,0 +1,4 @@
+ALTER TABLE "tax_determinations" ADD COLUMN "revises_id" uuid;--> statement-breakpoint
+ALTER TABLE "tax_determinations" ADD COLUMN "revised_question" text;--> statement-breakpoint
+ALTER TABLE "tax_determinations" ADD CONSTRAINT "tax_determinations_revises_id_tax_determinations_id_fk" FOREIGN KEY ("revises_id") REFERENCES "public"."tax_determinations"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "tax_determinations" ADD CONSTRAINT "tax_determinations_revision" CHECK (("tax_determinations"."revises_id" is null) = ("tax_determinations"."revised_question" is null));

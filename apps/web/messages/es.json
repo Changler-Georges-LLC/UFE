@@ -5970,13 +5970,34 @@
       "tax_indeterminate": "Este cuestionario no determinó una categoría, así que no hay nada que confirmar.",
       "rule_set_review_due": "Las reglas de categorías tienen la revisión vencida; no se usan hasta que se revisen.",
       "rule_set_missing": "No hay reglas de categorías en vigor para hoy.",
-      "rule_set_contained": "Se está corrigiendo un defecto en las reglas de categorías; vuelve a intentarlo cuando esté corregido."
+      "rule_set_contained": "Se está corrigiendo un defecto en las reglas de categorías; vuelve a intentarlo cuando esté corregido.",
+      "tax_answer_unchanged": "Esa ya es la respuesta de este paso.",
+      "tax_determination_not_found": "Ese cuestionario no existe en este negocio."
     },
     "readiness": {
       "unconfirmed": "Hasta que confirmes un perfil fiscal, UFE no cobra ITBIS ni calcula impuestos que dependan de tu categoría.",
       "indeterminate": "Tu categoría quedó sin determinar: UFE no calcula impuestos con ella hasta que respondas lo que falta.",
       "salesNote": "Para cobrar ITBIS en una venta, confirma primero tu perfil fiscal.",
       "salesLink": "Ir a Perfil fiscal"
+    },
+    "openSteps": "Abrir y revisar cada paso",
+    "detail": {
+      "title": "Cuestionario del {date}",
+      "back": "← Perfil fiscal",
+      "lead": "Cada respuesta y la regla que la respalda. Si no estás de acuerdo con un paso, cambia solo esa respuesta: se crea una determinación nueva enlazada a esta, que no cambia.",
+      "revises": "Revisa un cuestionario anterior: cambió «{question}» (antes: {previous}).",
+      "openPrevious": "Ver el anterior",
+      "revisedBy": "Revisado después:",
+      "revisedLine": "{date}: cambió «{question}»",
+      "stale": "Hay una revisión más nueva de este cuestionario."
+    },
+    "revise": {
+      "open": "Cambiar esta respuesta",
+      "title": "Otra respuesta para este paso",
+      "hint": "Las demás respuestas se mantienen. El resultado es una determinación nueva; esta queda como está.",
+      "save": "Guardar como revisión",
+      "saving": "Guardando…",
+      "cancel": "Cancelar"
     }
   }
 }

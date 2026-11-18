@@ -5244,6 +5244,9 @@ export const taxDeterminations = pgTable(
     itbisRegistered: boolean('itbis_registered'),
     unresolvedQuestion: text('unresolved_question').$type<TaxQuestion>(),
     unresolvedReason: text('unresolved_reason').$type<'unsure' | 'not_covered'>(),
+    /** US-087: the determination this one revises, and the one question whose answer changed. */
+    revisesId: uuid('revises_id').references((): AnyPgColumn => taxDeterminations.id),
+    revisedQuestion: text('revised_question').$type<TaxQuestion>(),
     idempotencyKey: text('idempotency_key').notNull(),
     actorUserId: uuid('actor_user_id')
       .notNull()
@@ -5259,6 +5262,7 @@ export const taxDeterminations = pgTable(
       'tax_determinations_shape',
       sql`(${t.outcome} = 'determined') = (${t.category} is not null and ${t.itbisRegistered} is not null and ${t.unresolvedQuestion} is null and ${t.unresolvedReason} is null)`,
     ),
+    check('tax_determinations_revision', sql`(${t.revisesId} is null) = (${t.revisedQuestion} is null)`),
     check('tax_determinations_unresolved', sql`(${t.outcome} = 'indeterminate') = (${t.unresolvedQuestion} is not null and ${t.unresolvedReason} is not null)`),
   ],
 );

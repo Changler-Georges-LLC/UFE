@@ -5970,13 +5970,34 @@
       "tax_indeterminate": "This questionnaire did not determine a category, so there is nothing to confirm.",
       "rule_set_review_due": "The category rules are past their review date; they are not used until reviewed.",
       "rule_set_missing": "No category rules are in force for today.",
-      "rule_set_contained": "A defect in the category rules is being fixed; try again once it is corrected."
+      "rule_set_contained": "A defect in the category rules is being fixed; try again once it is corrected.",
+      "tax_answer_unchanged": "That is already this step’s answer.",
+      "tax_determination_not_found": "That questionnaire does not exist in this business."
     },
     "readiness": {
       "unconfirmed": "Until you confirm a tax profile, UFE does not charge ITBIS or calculate taxes that depend on your category.",
       "indeterminate": "Your category is undetermined: UFE does not calculate taxes with it until you answer what is missing.",
       "salesNote": "To charge ITBIS on a sale, confirm your tax profile first.",
       "salesLink": "Go to Tax profile"
+    },
+    "openSteps": "Open and review each step",
+    "detail": {
+      "title": "Questionnaire of {date}",
+      "back": "← Tax profile",
+      "lead": "Each answer and the rule behind it. If you disagree with a step, change only that answer: a new determination is created, linked to this one, which stays as it is.",
+      "revises": "Revises an earlier questionnaire: “{question}” changed (was: {previous}).",
+      "openPrevious": "See the earlier one",
+      "revisedBy": "Revised later:",
+      "revisedLine": "{date}: “{question}” changed",
+      "stale": "There is a newer revision of this questionnaire."
+    },
+    "revise": {
+      "open": "Change this answer",
+      "title": "Another answer for this step",
+      "hint": "The other answers stay. The result is a new determination; this one stays as it is.",
+      "save": "Save as a revision",
+      "saving": "Saving…",
+      "cancel": "Cancel"
     }
   }
 }
