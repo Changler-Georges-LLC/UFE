@@ -6163,5 +6163,39 @@
       },
       "none": "No hay un mes anterior con reglas con que comparar."
     }
+  },
+  "declarationDraft": {
+    "prepare": "Preparar borrador de declaración",
+    "preparing": "Preparando…",
+    "prepareHint": "Un borrador con la evidencia, para que lo presentes tú o se lo entregues a un profesional. UFE no lo presenta.",
+    "title": "Borrador del IT-1 · {period}",
+    "back": "← Estimación",
+    "statement": "Esto es un borrador. No es una declaración presentada, no se envió a la DGII y no es asesoría fiscal. Preséntalo tú en la Oficina Virtual de la DGII o entrégaselo a un profesional.",
+    "made": "Preparado el {date}. Si tus registros cambian, prepara uno nuevo: este se queda como estaba.",
+    "figures": "Las cifras",
+    "charged": "ITBIS cobrado",
+    "paid": "ITBIS pagado",
+    "difference": "Diferencia",
+    "confidence": "Confianza: {level}",
+    "rules": "Versiones de las reglas usadas",
+    "ruleLine": "«{title}», versión {version}",
+    "unsigned": "sin firma de revisor",
+    "signed": "firmada",
+    "evidence": "Evidencia",
+    "attached": "Documentos adjuntos",
+    "missing": "Documentos que faltan",
+    "none": "Ninguno.",
+    "billLine": "{supplier} · {reference} · {date} · ITBIS {itbis}",
+    "noRef": "sin número",
+    "files": "Archivos: {files}",
+    "exports": "Descargar",
+    "pdf": "PDF para un profesional",
+    "json": "Archivo estructurado para quien prepara la declaración",
+    "exportNote": "Ambos llevan la marca de borrador.",
+    "errors": {
+      "generic": "No se pudo preparar el borrador.",
+      "tax_profile_unconfirmed": "Para preparar un borrador hace falta un perfil fiscal confirmado.",
+      "rule_set_review_due": "Las reglas tienen la revisión vencida; no se prepara un borrador con ellas."
+    }
   }
 }

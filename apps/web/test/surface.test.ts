@@ -118,6 +118,8 @@ const UNREACHED: Record<string, string> = {
   'POST /v1/internal/connections/sync': 'called by the worker, once a day',
   'POST /v1/internal/connections/:p/revoke': 'for a provider or the platform ending a connection, with the internal token',
   'POST /v1/me/notifications/:p/open': 'built:/v1/me/notifications/${id}/open',
+  'GET /v1/spaces/:p/declaration-drafts/:p/export.pdf': 'built:${base}/export.pdf',
+  'GET /v1/spaces/:p/declaration-drafts/:p/export.json': 'built:${base}/export.json',
   'GET /v1/internal/guidance': 'for guidance editors, with the internal token',
   'POST /v1/internal/guidance': 'for guidance editors, with the internal token',
   'PUT /v1/internal/guidance/:p': 'for guidance editors, with the internal token',

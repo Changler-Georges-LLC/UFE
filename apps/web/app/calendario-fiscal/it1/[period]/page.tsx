@@ -1,6 +1,7 @@
 import { formatTaxId } from '@ufe/shared';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { PrepareDraft } from '@/components/PrepareDraft';
 import { format, MESSAGES } from '@/lib/i18n';
 import { accountName } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
@@ -176,6 +177,8 @@ export default async function ItbisEstimatePage({ params }: { params: Promise<{ 
             </p>
           )}
           {e.nextAction.code !== 'file' && e.nextAction.dueOn && <p className="hint-text">{format(t.next.due, { date: day(e.nextAction.dueOn) })}</p>}
+          {/* E18 / US-091: a draft with its evidence — never a filing. */}
+          <PrepareDraft spaceId={spaceId} period={period} m={all.declarationDraft} />
         </section>
 
         {/* FR-187: what moved since last month, in the same components, and why. */}

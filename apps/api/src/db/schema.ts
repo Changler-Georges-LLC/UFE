@@ -5352,3 +5352,41 @@ export const obligationCompletions = pgTable(
     check('obligation_completions_note', sql`${t.note} is null or length(btrim(${t.note})) between 1 and 200`),
   ],
 );
+
+/**
+ * E18 / US-091: a declaration draft — a snapshot of an estimate with its evidence, for the taxpayer to
+ * file themself or hand to a professional. Never a filing: nothing here is ever submitted (FR-189,
+ * AC-18.4). It keeps the rule set versions and the profile used, so a reviewer can reproduce every
+ * figure (FR-190), and is kept as made; generating again makes a new one.
+ */
+export const declarationDrafts = pgTable(
+  'declaration_drafts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    obligation: text('obligation').$type<TaxObligation>().notNull(),
+    period: text('period').notNull(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => taxProfiles.id),
+    itbisRuleSetId: uuid('itbis_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    deadlinesRuleSetId: uuid('deadlines_rule_set_id').references(() => ruleSets.id),
+    /** The estimate and the evidence list as they stood when the draft was made. */
+    snapshot: jsonb('snapshot').$type<Record<string, unknown>>().notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('declaration_drafts_idempotency').on(t.spaceId, t.idempotencyKey),
+    index('declaration_drafts_space_idx').on(t.spaceId, t.createdAt),
+    check('declaration_drafts_obligation', sql`${t.obligation} in ('it1')`),
+    check('declaration_drafts_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+  ],
+);
