@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
@@ -25,5 +25,18 @@ export class EcfController {
   @Post()
   async issue(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Headers('idempotency-key') key: string | undefined, @Body() body: IssueDto): Promise<{ document: EcfDocumentView }> {
     return { document: await this.ecf.issue(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  /** US-094: one document — its state, every move, and what the partner said. */
+  @Get(':documentId')
+  async get(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('documentId', Id) documentId: string): Promise<{ document: EcfDocumentView }> {
+    return { document: await this.ecf.get(auth.user.id, spaceId, documentId) };
+  }
+
+  /** US-094: ask the partner about a submission still waiting for its answer. */
+  @Post(':documentId/status')
+  @HttpCode(HttpStatus.OK)
+  async check(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('documentId', Id) documentId: string): Promise<{ document: EcfDocumentView; answer: string }> {
+    return this.ecf.check(auth.user, spaceId, documentId);
   }
 }

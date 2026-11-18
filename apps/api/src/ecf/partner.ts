@@ -20,6 +20,8 @@ export type SigningAnswer = { signed: true } | { signed: false; reason: 'certifi
 
 export type PartnerAnswer =
   | { outcome: 'accepted'; reference: string }
+  /** Received, with no answer yet: the authority answers later, and is asked again. */
+  | { outcome: 'pending'; reference: string }
   | { outcome: 'rejected'; reference: string; code: string; message: string }
   | { outcome: 'unreachable' };
 
@@ -30,6 +32,8 @@ export abstract class EcfPartner {
   abstract sign(doc: EcfForPartner): Promise<SigningAnswer>;
   /** FR-200: the same key returns the same answer; the partner never sees a submission twice. */
   abstract submit(key: string, doc: EcfForPartner): Promise<PartnerAnswer>;
+  /** US-094: what became of a submission, asked by its key. Unreachable when the partner cannot say. */
+  abstract status(key: string): Promise<PartnerAnswer>;
 }
 
 /**
@@ -51,5 +55,9 @@ export class FakeEcfPartner extends EcfPartner {
     const answer: PartnerAnswer = { outcome: 'accepted', reference: `PRUEBA-${createHash('sha256').update(key).digest('hex').slice(0, 12).toUpperCase()}` };
     this.answers.set(key, answer);
     return answer;
+  }
+
+  async status(key: string): Promise<PartnerAnswer> {
+    return this.answers.get(key) ?? { outcome: 'unreachable' };
   }
 }

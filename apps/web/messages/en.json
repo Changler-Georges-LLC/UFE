@@ -6338,9 +6338,36 @@
       "tax_profile_unconfirmed": "A confirmed tax profile is needed for the sale’s date: the issuer is the RNC you confirmed.",
       "tax_indeterminate": "Your tax category could not be determined.",
       "sale_cancelled": "The sale is cancelled.",
-      "generic": "The e-CF could not be issued."
+      "generic": "The e-CF could not be issued.",
+      "ecf_not_waiting": "This document is not waiting for an answer.",
+      "ecf_document_not_found": "No such document."
     },
     "profileLink": "Go to tax profile",
-    "salesLink": "Electronic invoices (e-CF) →"
+    "salesLink": "Electronic invoices (e-CF) →",
+    "open": "View document",
+    "detailBack": "← Electronic invoices",
+    "tellTitle": "What you can tell the customer",
+    "tell": {
+      "draft": "The invoice is being prepared: it has not been sent yet.",
+      "signed": "The invoice is signed but has not been sent yet.",
+      "submitted": "The invoice was sent and the DGII has not answered yet. It is neither valid nor invalid yet.",
+      "accepted": "The invoice was accepted and is valid.",
+      "rejected": "The invoice was rejected and is not valid. A new one will be issued.",
+      "contingent": "The invoice was issued in contingency and is queued to be sent; it has no answer yet."
+    },
+    "tellSimulated": "With the test provider, no answer comes from the DGII: do not tell the customer it as a fact.",
+    "check": "Check status",
+    "checking": "Checking…",
+    "answers": {
+      "accepted": "The provider answered: accepted.",
+      "rejected": "The provider answered: rejected.",
+      "pending": "No answer yet. Check again later.",
+      "unreachable": "The provider could not be reached. Nothing was recorded; try again."
+    },
+    "rejectionTitle": "Reason for the rejection",
+    "rejectionVerbatim": "The provider’s message, as it came: “{message}”",
+    "rejectionUnknown": "UFE does not recognise code {code} and does not give it a made-up meaning. It is flagged for review.",
+    "escalated": "Under review",
+    "details": "Document details"
   }
 }
