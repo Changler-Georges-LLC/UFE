@@ -3369,7 +3369,8 @@
       "rules": "Rules and sources",
       "figures": "Tax calculations",
       "holidays": "Public holidays",
-      "taxProfile": "Tax profile"
+      "taxProfile": "Tax profile",
+      "taxCalendar": "Tax calendar"
     }
   },
   "settings": {
@@ -5431,7 +5432,8 @@
       "tss_contributions": "Social security contributions (TSS)",
       "christmas_salary": "Christmas salary (regalía pascual)",
       "itbis": "ITBIS (sales tax)",
-      "tax_applicability": "Taxpayer categories"
+      "tax_applicability": "Taxpayer categories",
+      "tax_deadlines": "DGII deadlines"
     },
     "standing": {
       "current": "In force",
@@ -5475,7 +5477,13 @@
       "individualRst": "Individual in the RST",
       "companyRst": "Company in the RST",
       "itbisRegistered": "Registered for ITBIS",
-      "itbisNotRegistered": "Not registered for ITBIS"
+      "itbisNotRegistered": "Not registered for ITBIS",
+      "ir3DueDay": "IR-3 (salary withholding)",
+      "formats606607DueDay": "Formats 606 and 607",
+      "it1DueDay": "IT-1 (ITBIS)",
+      "ir1DueOn": "IR-1 (individuals)",
+      "ir2DaysAfterClose": "IR-2 (companies)",
+      "nonWorkingDay": "If it falls on a non-working day"
     },
     "methods": {
       "annualise_after_tss": "Month’s salary less SFS and AFP, times 12, through the scale, divided by 12"
@@ -5527,8 +5535,12 @@
       "ir2": "Files income tax on the annual IR-2 return",
       "rst": "Follows the rules of the Simplified Tax Regime (Decree 265-19)",
       "collects": "Charges ITBIS on taxable sales and declares it to the DGII",
-      "does_not_collect": "Does not charge ITBIS on sales"
-    }
+      "does_not_collect": "Does not charge ITBIS on sales",
+      "next_working_day": "Moves to the next working day"
+    },
+    "dueDay": "Day {n} of the following month",
+    "dueOnNextYear": "{date} of the following year",
+    "daysAfterClose": "{n} days after the fiscal year closes"
   },
   "figures": {
     "back": "← Home",
@@ -5998,6 +6010,51 @@
       "save": "Save as a revision",
       "saving": "Saving…",
       "cancel": "Cancel"
+    }
+  },
+  "taxCalendar": {
+    "back": "← Home",
+    "title": "Tax calendar {year}",
+    "lead": "What you file with the DGII and when it is due, from your tax profile and the dates the rules give. Each date cites its rule.",
+    "businessOnly": "A tax calendar belongs to a business. Switch to your business space to see it.",
+    "unsigned": "No professional has reviewed the deadlines yet, and the DGII’s table was not opened. Confirm them at dgii.gov.do; the DGII sometimes grants extensions.",
+    "noProfile": "Without a confirmed tax profile there is no knowing what applies to you, so this calendar is empty.",
+    "profileLink": "Go to Tax profile",
+    "withoutProfile": "No confirmed tax profile for: {periods}. Nothing is assumed for those periods.",
+    "notCovered": "Your profile is in the RST: this calendar does not cover the RST’s own obligations yet.",
+    "withoutRules": "No deadline rules for: {periods}.",
+    "none": "No obligations fall due in {year} under your profile.",
+    "prev": "← {year}",
+    "next": "{year} →",
+    "upcoming": "Upcoming",
+    "past": "Past due date",
+    "obligations": {
+      "ir3": "IR-3 · salary withholding",
+      "f606": "Format 606 · purchases",
+      "f607": "Format 607 · sales",
+      "it1": "IT-1 · ITBIS",
+      "ir1": "IR-1 · individual annual return",
+      "ir2": "IR-2 · company annual return"
+    },
+    "periodMonth": "Period: {period}",
+    "periodYear": "Tax year {year}",
+    "periodFiscal": "Fiscal year {from} to {to}",
+    "due": "Due {date} (legal date)",
+    "moved": "The rule’s date, {date}, falls on a {reason}: it moves to the next working day.",
+    "reasons": {
+      "saturday": "Saturday",
+      "sunday": "Sunday",
+      "holiday": "holiday"
+    },
+    "prepare": "UFE’s suggestion, not the law: have it ready by {date}.",
+    "rule": "Per “{title}”, version {version}, in force from {from}{to}.",
+    "ruleTo": " to {to}",
+    "ruleOpen": "See the rule",
+    "source": "{authority}: {document}",
+    "confidence": {
+      "official": "Official",
+      "secondary": "Secondary",
+      "unverified": "Unchecked"
     }
   }
 }

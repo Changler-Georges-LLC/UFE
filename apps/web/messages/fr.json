@@ -3369,7 +3369,8 @@
       "rules": "Règles et sources",
       "figures": "Calculs d’impôts",
       "holidays": "Jours fériés",
-      "taxProfile": "Profil fiscal"
+      "taxProfile": "Profil fiscal",
+      "taxCalendar": "Calendrier fiscal"
     }
   },
   "settings": {
@@ -5431,7 +5432,8 @@
       "tss_contributions": "Cotisations sociales (TSS)",
       "christmas_salary": "Salaire de Noël (regalía pascual)",
       "itbis": "ITBIS (taxe sur les ventes)",
-      "tax_applicability": "Catégories du contribuable"
+      "tax_applicability": "Catégories du contribuable",
+      "tax_deadlines": "Échéances de la DGII"
     },
     "standing": {
       "current": "En vigueur",
@@ -5475,7 +5477,13 @@
       "individualRst": "Personne physique au RST",
       "companyRst": "Personne morale au RST",
       "itbisRegistered": "Inscrit à l’ITBIS",
-      "itbisNotRegistered": "Non inscrit à l’ITBIS"
+      "itbisNotRegistered": "Non inscrit à l’ITBIS",
+      "ir3DueDay": "IR-3 (retenues sur salaires)",
+      "formats606607DueDay": "Formats 606 et 607",
+      "it1DueDay": "IT-1 (ITBIS)",
+      "ir1DueOn": "IR-1 (personnes physiques)",
+      "ir2DaysAfterClose": "IR-2 (sociétés)",
+      "nonWorkingDay": "Si elle tombe un jour non ouvré"
     },
     "methods": {
       "annualise_after_tss": "Salaire du mois moins SFS et AFP, fois 12, selon le barème, divisé par 12"
@@ -5527,8 +5535,12 @@
       "ir2": "Déclare l’impôt sur le revenu dans la déclaration annuelle IR-2",
       "rst": "Suit les règles du Régime simplifié d’imposition (décret 265-19)",
       "collects": "Facture l’ITBIS sur ses ventes taxables et le déclare à la DGII",
-      "does_not_collect": "Ne facture pas l’ITBIS sur ses ventes"
-    }
+      "does_not_collect": "Ne facture pas l’ITBIS sur ses ventes",
+      "next_working_day": "Passe au jour ouvré suivant"
+    },
+    "dueDay": "Le {n} du mois suivant",
+    "dueOnNextYear": "Le {date} de l’année suivante",
+    "daysAfterClose": "{n} jours après la clôture de l’exercice"
   },
   "figures": {
     "back": "← Accueil",
@@ -5998,6 +6010,51 @@
       "save": "Enregistrer comme révision",
       "saving": "Enregistrement…",
       "cancel": "Annuler"
+    }
+  },
+  "taxCalendar": {
+    "back": "← Accueil",
+    "title": "Calendrier fiscal {year}",
+    "lead": "Ce que vous déclarez à la DGII et quand c’est dû, d’après votre profil fiscal et les dates des règles. Chaque date cite sa règle.",
+    "businessOnly": "Le calendrier fiscal appartient à une entreprise. Passez à votre espace entreprise pour le voir.",
+    "unsigned": "Aucun professionnel n’a encore revu les échéances, et le tableau de la DGII n’a pas été ouvert. Vérifiez-les sur dgii.gov.do ; la DGII accorde parfois des prorogations.",
+    "noProfile": "Sans profil fiscal confirmé, impossible de savoir ce qui vous concerne : ce calendrier est vide.",
+    "profileLink": "Aller au profil fiscal",
+    "withoutProfile": "Pas de profil fiscal confirmé pour : {periods}. Rien n’est supposé pour ces périodes.",
+    "notCovered": "Votre profil est au RST : ce calendrier ne couvre pas encore les obligations propres au RST.",
+    "withoutRules": "Aucune règle d’échéance pour : {periods}.",
+    "none": "Aucune obligation n’arrive à échéance en {year} selon votre profil.",
+    "prev": "← {year}",
+    "next": "{year} →",
+    "upcoming": "À venir",
+    "past": "Échéance passée",
+    "obligations": {
+      "ir3": "IR-3 · retenues sur salaires",
+      "f606": "Format 606 · achats",
+      "f607": "Format 607 · ventes",
+      "it1": "IT-1 · ITBIS",
+      "ir1": "IR-1 · déclaration annuelle de personne physique",
+      "ir2": "IR-2 · déclaration annuelle de la société"
+    },
+    "periodMonth": "Période : {period}",
+    "periodYear": "Année fiscale {year}",
+    "periodFiscal": "Exercice du {from} au {to}",
+    "due": "Échéance le {date} (date légale)",
+    "moved": "La date de la règle, le {date}, tombe un {reason} : elle passe au jour ouvré suivant.",
+    "reasons": {
+      "saturday": "samedi",
+      "sunday": "dimanche",
+      "holiday": "jour férié"
+    },
+    "prepare": "Suggestion d’UFE, pas de la loi : préparez-le pour le {date}.",
+    "rule": "Selon « {title} », version {version}, en vigueur depuis le {from}{to}.",
+    "ruleTo": " jusqu’au {to}",
+    "ruleOpen": "Voir la règle",
+    "source": "{authority} : {document}",
+    "confidence": {
+      "official": "Officielle",
+      "secondary": "Secondaire",
+      "unverified": "Non vérifiée"
     }
   }
 }

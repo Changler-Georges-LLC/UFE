@@ -1,4 +1,4 @@
-import type { RuleStanding, SourceConfidence, TaxCategory, TaxQuestion } from '@ufe/shared';
+import type { RuleStanding, SourceConfidence, TaxCategory, TaxObligation, TaxQuestion } from '@ufe/shared';
 
 export { TAX_ANSWER_OPTIONS, TAX_QUESTIONS } from '@ufe/shared';
 
@@ -45,4 +45,37 @@ export interface TaxProfileSummary {
   current: TaxProfileView | null;
   history: TaxProfileView[];
   latest: TaxDeterminationView | null;
+}
+
+/** E17 / US-088: one obligation on the tax calendar, with the rule that dates it. */
+export interface CalendarEntry {
+  obligation: TaxObligation;
+  period: { kind: 'month' | 'year' | 'fiscal_year'; label: string; from: string; to: string };
+  statutoryOn: string;
+  dueOn: string;
+  moved: { reason: 'holiday' | 'saturday' | 'sunday'; holiday: string | null; nextWorkingDay: string } | null;
+  prepareBy: string;
+  status: 'past' | 'upcoming';
+  profile: { id: string; category: TaxCategory; effectiveFrom: string };
+  rule: {
+    id: string;
+    version: number;
+    title: string;
+    effectiveFrom: string;
+    effectiveTo: string | null;
+    standing: RuleStanding;
+    signed: boolean;
+    row: string;
+    value: unknown;
+    sources: { fact: string; authority: string; documentRef: string; url: string | null; confidence: SourceConfidence }[];
+  };
+}
+
+export interface TaxCalendar {
+  year: number;
+  readiness: TaxReadiness;
+  entries: CalendarEntry[];
+  withoutProfile: string[];
+  notCovered: { period: string; category: TaxCategory }[];
+  withoutRules: string[];
 }

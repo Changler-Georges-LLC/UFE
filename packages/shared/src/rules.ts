@@ -4,7 +4,7 @@
  * a rate of their own.
  */
 
-export const RULE_DOMAINS = ['isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability'] as const;
+export const RULE_DOMAINS = ['isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability', 'tax_deadlines'] as const;
 export type RuleDomain = (typeof RULE_DOMAINS)[number];
 
 /**
@@ -17,6 +17,8 @@ export const RULE_DOMAIN_KEYS: Record<RuleDomain, readonly string[]> = {
   christmas_salary: ['fractionOfYear', 'payBy', 'isrExemptCapMinimumWages'],
   itbis: ['generalRateBp', 'reducedRateBp'],
   // E16: one row per category a taxpayer can state, and one per ITBIS election — what each means.
+  // E17: the statutory day each obligation is due, and what happens when it is not a working day.
+  tax_deadlines: ['ir3DueDay', 'formats606607DueDay', 'it1DueDay', 'ir1DueOn', 'ir2DaysAfterClose', 'nonWorkingDay'],
   tax_applicability: ['individualOrdinary', 'companyOrdinary', 'individualRst', 'companyRst', 'itbisRegistered', 'itbisNotRegistered'],
 };
 

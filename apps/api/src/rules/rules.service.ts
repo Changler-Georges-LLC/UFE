@@ -133,6 +133,20 @@ export class RulesService {
    * FR-225 / AC-21.3: the exact rule set a past figure was produced with, to reproduce it. A
    * superseded or withdrawn set is returned as it was; its standing says it makes no new figure.
    */
+  /**
+   * E17 / FR-180: a dated schedule — every set of a domain that was in force, newest start first, then
+   * newest version. A set that takes over from a date supersedes the one before; for days before that
+   * date the earlier set still says what applied, as history. Withdrawn sets never apply.
+   */
+  async schedule(domain: RuleDomain): Promise<RuleSetView[]> {
+    const rows = await this.db
+      .select()
+      .from(ruleSets)
+      .where(and(eq(ruleSets.domain, domain), inArray(ruleSets.status, ['active', 'superseded'])))
+      .orderBy(desc(ruleSets.effectiveFrom), desc(ruleSets.version));
+    return this.views(rows);
+  }
+
   async forReplay(id: string): Promise<RuleSetView> {
     return this.read(id);
   }
