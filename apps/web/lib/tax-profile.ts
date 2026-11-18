@@ -79,3 +79,39 @@ export interface TaxCalendar {
   notCovered: { period: string; category: TaxCategory }[];
   withoutRules: string[];
 }
+
+export interface EstimateBaseLine {
+  rate: 'general' | 'reduced';
+  rateBp: number;
+  netMinor: string;
+  itbisMinor: string;
+  documents: number;
+}
+
+export interface EstimateRuleRef {
+  id: string;
+  version: number;
+  title: string;
+  standing: RuleStanding;
+  signed: boolean;
+}
+
+/** E17 / US-089: an IT-1 estimate in six parts — always an estimate, never a payable or a filing. */
+export interface ItbisEstimate {
+  kind: 'estimate';
+  obligation: 'it1';
+  period: string;
+  base: { charged: EstimateBaseLine[]; paid: EstimateBaseLine[]; sales: number; bills: number };
+  rate: { generalBp: number; reducedBp: number; ruleSet: EstimateRuleRef };
+  result: { chargedMinor: string; paidMinor: string; differenceMinor: string; direction: 'to_declare' | 'in_favour' | 'nil'; complete: boolean };
+  confidence: {
+    level: 'high' | 'medium' | 'low';
+    reasons: (
+      | { code: 'unreconciled'; accounts: { id: string; name: string | null; templateKey: string | null }[] }
+      | { code: 'bills_without_document'; count: number }
+      | { code: 'imported_entries'; count: number }
+    )[];
+  };
+  nextAction: { code: 'reconcile' | 'attach_documents' | 'review_imports' | 'file'; dueOn: string | null };
+  basis: { profile: { id: string; category: TaxCategory; taxId: string; effectiveFrom: string }; itbis: EstimateRuleRef; deadlines: EstimateRuleRef | null };
+}

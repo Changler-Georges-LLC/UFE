@@ -8,6 +8,7 @@ import { checkTaxId, TaxId, TaxIdConfirmed } from '../business/tax-id';
 import { Requires } from '../commercial/requires';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { TaxCalendar, TaxCalendarService } from './tax-calendar.service';
+import { ItbisEstimate, TaxEstimateService } from './tax-estimate.service';
 import { TaxDeterminationView, TaxProfileService, TaxProfileSummary, TaxProfileView } from './tax-profile.service';
 
 const AnswersSchema = z.object({
@@ -28,6 +29,8 @@ class ReviseDto extends createZodDto(ReviseSchema) {}
 class ConfirmDto extends createZodDto(ConfirmSchema) {}
 const YearSchema = z.object({ year: z.coerce.number().int().min(2000).max(2100) });
 class YearDto extends createZodDto(YearSchema) {}
+const PeriodSchema = z.object({ period: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/) });
+class PeriodDto extends createZodDto(PeriodSchema) {}
 const Id = new ParseUUIDPipe({ version: '4' });
 
 /** E16 / US-085: a business's tax category, from what it says the DGII registered. */
@@ -37,7 +40,14 @@ export class TaxProfileController {
   constructor(
     private readonly tax: TaxProfileService,
     private readonly calendar: TaxCalendarService,
+    private readonly estimates: TaxEstimateService,
   ) {}
+
+  /** E17 / US-089 / FR-182: a month's IT-1 estimate in six components, always labelled an estimate. */
+  @Get('tax-estimates/it1')
+  async itbisEstimate(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Query() q: PeriodDto): Promise<{ estimate: ItbisEstimate }> {
+    return { estimate: await this.estimates.itbis(auth.user.id, spaceId, q.period) };
+  }
 
   /** E17 / US-088: the year's obligations with their statutory dates, each citing its rule (FR-179). */
   @Get('tax-calendar')
