@@ -5970,13 +5970,34 @@
       "tax_indeterminate": "Ce questionnaire n’a pas déterminé de catégorie : il n’y a rien à confirmer.",
       "rule_set_review_due": "Les règles de catégories ont dépassé leur date de révision ; elles ne sont pas utilisées avant d’être revues.",
       "rule_set_missing": "Aucune règle de catégories n’est en vigueur aujourd’hui.",
-      "rule_set_contained": "Un défaut des règles de catégories est en cours de correction ; réessayez une fois corrigé."
+      "rule_set_contained": "Un défaut des règles de catégories est en cours de correction ; réessayez une fois corrigé.",
+      "tax_answer_unchanged": "C’est déjà la réponse de cette étape.",
+      "tax_determination_not_found": "Ce questionnaire n’existe pas dans cette entreprise."
     },
     "readiness": {
       "unconfirmed": "Tant que vous n’avez pas confirmé de profil fiscal, UFE ne facture pas l’ITBIS et ne calcule pas les impôts qui dépendent de votre catégorie.",
       "indeterminate": "Votre catégorie n’est pas déterminée : UFE ne calcule pas d’impôts avec elle tant que vous n’avez pas répondu à ce qui manque.",
       "salesNote": "Pour facturer l’ITBIS sur une vente, confirmez d’abord votre profil fiscal.",
       "salesLink": "Aller au profil fiscal"
+    },
+    "openSteps": "Ouvrir et revoir chaque étape",
+    "detail": {
+      "title": "Questionnaire du {date}",
+      "back": "← Profil fiscal",
+      "lead": "Chaque réponse et la règle qui la justifie. Si vous n’êtes pas d’accord avec une étape, changez seulement cette réponse : une nouvelle détermination est créée, liée à celle-ci, qui ne change pas.",
+      "revises": "Révise un questionnaire précédent : « {question} » a changé (avant : {previous}).",
+      "openPrevious": "Voir le précédent",
+      "revisedBy": "Révisé ensuite :",
+      "revisedLine": "{date} : « {question} » a changé",
+      "stale": "Il existe une révision plus récente de ce questionnaire."
+    },
+    "revise": {
+      "open": "Changer cette réponse",
+      "title": "Une autre réponse pour cette étape",
+      "hint": "Les autres réponses restent. Le résultat est une nouvelle détermination ; celle-ci reste telle quelle.",
+      "save": "Enregistrer comme révision",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler"
     }
   }
 }

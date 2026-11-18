@@ -17,6 +17,8 @@ export interface TaxDeterminationView {
   itbisRegistered: boolean | null;
   unresolved: { question: TaxQuestion; reason: 'unsure' | 'not_covered' } | null;
   steps: TaxStepView[];
+  revises: { id: string; question: TaxQuestion; previousAnswer: string } | null;
+  revisedBy: { id: string; question: TaxQuestion; createdAt: string }[];
   createdAt: string;
 }
 

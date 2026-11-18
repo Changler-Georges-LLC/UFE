@@ -170,3 +170,50 @@ describe('US-086 an honest "I cannot determine this", and no calculation without
     expect((await b.sell('2026-11-02', 'general')).statusCode).toBe(201);
   });
 });
+
+describe('US-087 an accountant can disagree with a specific step', () => {
+  it('AC-16.2: every answer and its rule row are visible, and one answer is changed as a new, linked determination', async () => {
+    const b = await business();
+    const first = (await b.answer({ legal_form: 'company', regime: 'unsure', itbis: 'yes' })).json().determination;
+    const opened = (await request('GET', `/v1/spaces/${b.space}/tax-determinations/${first.id}`, undefined, b.cookie)).json().determination;
+    expect(opened.steps.map((s: Step) => [s.question, s.answer, s.rule?.row ?? null])).toEqual([
+      ['legal_form', 'company', null],
+      ['regime', 'unsure', null],
+      ['itbis', 'yes', 'itbisRegistered'],
+    ]);
+    expect(opened).toMatchObject({ revises: null, revisedBy: [] });
+
+    // The accountant knows the business is in the RST: only that step changes.
+    const revise = (body: Record<string, string>, key = freshKey()) => request('POST', `/v1/spaces/${b.space}/tax-determinations/${first.id}/revise`, body, b.cookie, key);
+    const res = await revise({ question: 'regime', answer: 'rst' }, 'tax-revise-0001');
+    expect(res.statusCode).toBe(201);
+    const second = res.json().determination;
+    expect(second).toMatchObject({ outcome: 'determined', category: 'company_rst', itbisRegistered: true, revises: { id: first.id, question: 'regime', previousAnswer: 'unsure' } });
+    expect(second.steps.map((s: Step) => [s.question, s.answer, s.rule?.row])).toEqual([
+      ['legal_form', 'company', 'companyRst'],
+      ['regime', 'rst', 'companyRst'],
+      ['itbis', 'yes', 'itbisRegistered'],
+    ]);
+    // The same request again is the same revision.
+    expect((await revise({ question: 'regime', answer: 'rst' }, 'tax-revise-0001')).json().determination.id).toBe(second.id);
+    // The original stays as it was, and points to what revised it.
+    const after = (await request('GET', `/v1/spaces/${b.space}/tax-determinations/${first.id}`, undefined, b.cookie)).json().determination;
+    expect(after).toMatchObject({ outcome: 'indeterminate', unresolved: { question: 'regime' }, revisedBy: [{ id: second.id, question: 'regime' }] });
+    expect((await b.summary()).latest.id).toBe(second.id);
+    // The revision is confirmable like any determination.
+    expect((await b.confirm({ determinationId: second.id, taxId: '131234569', effectiveFrom: '2026-01-01' })).json().profile.category).toBe('company_rst');
+  });
+
+  it('refuses an answer that is not one of the question’s, or the one already given; and is the business’s own', async () => {
+    const b = await business();
+    const d = (await b.answer({ legal_form: 'company', regime: 'ordinary', itbis: 'yes' })).json().determination;
+    const revise = (body: Record<string, string>, cookie = b.cookie) => request('POST', `/v1/spaces/${b.space}/tax-determinations/${d.id}/revise`, body, cookie, freshKey());
+    expect((await revise({ question: 'regime', answer: 'yes' })).statusCode).toBe(400);
+    expect((await revise({ question: 'nope', answer: 'rst' })).statusCode).toBe(400);
+    expect((await revise({ question: 'regime', answer: 'ordinary' })).json().error.code).toBe('tax_answer_unchanged');
+    const other = await signedIn('ana@example.com');
+    expect((await request('GET', `/v1/spaces/${b.space}/tax-determinations/${d.id}`, undefined, other)).statusCode).toBe(403);
+    expect((await revise({ question: 'regime', answer: 'rst' }, other)).statusCode).toBe(403);
+    expect((await request('GET', `/v1/spaces/${b.space}/tax-determinations/00000000-0000-4000-8000-000000000000`, undefined, b.cookie)).statusCode).toBe(404);
+  });
+});

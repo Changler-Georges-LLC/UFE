@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { TAX_ANSWER_OPTIONS } from '@ufe/shared';
+import { TAX_ANSWER_OPTIONS, TAX_QUESTIONS } from '@ufe/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
@@ -22,6 +22,8 @@ const ConfirmSchema = z.object({
   activity: z.string().trim().max(200).optional(),
   effectiveFrom: z.iso.date(),
 });
+const ReviseSchema = z.object({ question: z.enum(TAX_QUESTIONS), answer: z.string().min(1).max(40) });
+class ReviseDto extends createZodDto(ReviseSchema) {}
 class ConfirmDto extends createZodDto(ConfirmSchema) {}
 const Id = new ParseUUIDPipe({ version: '4' });
 
@@ -39,6 +41,24 @@ export class TaxProfileController {
   @Post('tax-determinations')
   async determine(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Headers('idempotency-key') key: string | undefined, @Body() body: AnswersDto): Promise<{ determination: TaxDeterminationView }> {
     return { determination: await this.tax.determine(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  /** US-087 / FR-175: one determination with every answer and the rule row behind it. */
+  @Get('tax-determinations/:determinationId')
+  async determination(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('determinationId', Id) id: string): Promise<{ determination: TaxDeterminationView }> {
+    return { determination: await this.tax.determination(auth.user.id, spaceId, id) };
+  }
+
+  /** AC-16.2: change one answer; the result is a new determination linked to this one. */
+  @Post('tax-determinations/:determinationId/revise')
+  async revise(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', Id) spaceId: string,
+    @Param('determinationId', Id) id: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: ReviseDto,
+  ): Promise<{ determination: TaxDeterminationView }> {
+    return { determination: await this.tax.revise(auth.user, spaceId, id, requireIdempotencyKey(key), body) };
   }
 
   @Post('tax-profile')

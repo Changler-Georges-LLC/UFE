@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { determineTaxCategory, type RuleStanding, type TaxAnswers, type TaxCategory, type TaxQuestion, TAX_QUESTIONS } from '@ufe/shared';
+import { determineTaxCategory, type RuleStanding, TAX_ANSWER_OPTIONS, type TaxAnswers, type TaxCategory, type TaxQuestion, TAX_QUESTIONS } from '@ufe/shared';
 import { and, asc, desc, eq } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
@@ -29,6 +29,10 @@ export interface TaxDeterminationView {
   /** FR-176: the question it stopped on — answered "unsure", or a case the rule set does not hold. */
   unresolved: { question: TaxQuestion; reason: 'unsure' | 'not_covered' } | null;
   steps: TaxStepView[];
+  /** US-087: the determination this one revises, the question changed and the answer it replaced. */
+  revises: { id: string; question: TaxQuestion; previousAnswer: string } | null;
+  /** Later determinations that revise this one, oldest first; this one stays as it was. */
+  revisedBy: { id: string; question: TaxQuestion; createdAt: string }[];
   createdAt: string;
 }
 
@@ -132,12 +136,41 @@ export class TaxProfileService {
     return { status: 'unconfirmed' };
   }
 
+  async determination(userId: string, spaceId: string, id: string): Promise<TaxDeterminationView> {
+    await this.business(userId, spaceId, 'ledger.read');
+    return this.view(await this.row(spaceId, id));
+  }
+
   /** Answers the questionnaire against the rule set in force today; the result is kept, whatever it is. */
   async determine(actor: User, spaceId: string, idempotencyKey: string, answers: TaxAnswers): Promise<TaxDeterminationView> {
     const space = await this.business(actor.id, spaceId, 'ledger.post');
+    return this.create(actor, spaceId, space.timezone, idempotencyKey, answers, null);
+  }
+
+  /**
+   * US-087 / AC-16.2: disagree with one step. The answer to one question is changed and the rest kept;
+   * the result is a new determination linked to the one it revises, which is never edited.
+   */
+  async revise(actor: User, spaceId: string, id: string, idempotencyKey: string, change: { question: TaxQuestion; answer: string }): Promise<TaxDeterminationView> {
+    const space = await this.business(actor.id, spaceId, 'ledger.post');
     const replay = await this.byKey(spaceId, idempotencyKey);
     if (replay) return this.view(replay);
-    const set = await this.rules.forCalculation('tax_applicability', this.today(space.timezone));
+    const original = await this.row(spaceId, id);
+    if (!(TAX_ANSWER_OPTIONS[change.question] as readonly string[]).includes(change.answer)) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'That is not an answer to this question.', { question: change.question });
+    }
+    const steps = await this.db.select().from(taxDeterminationSteps).where(eq(taxDeterminationSteps.determinationId, original.id));
+    const answers = Object.fromEntries(steps.map((x) => [x.question, x.answer])) as unknown as TaxAnswers;
+    if (answers[change.question] === change.answer) {
+      throw new AppError(HttpStatus.CONFLICT, 'tax_answer_unchanged', 'That is already the answer to this question.', { question: change.question });
+    }
+    return this.create(actor, spaceId, space.timezone, idempotencyKey, { ...answers, [change.question]: change.answer } as TaxAnswers, { id: original.id, question: change.question });
+  }
+
+  private async create(actor: User, spaceId: string, timezone: string, idempotencyKey: string, answers: TaxAnswers, revision: { id: string; question: TaxQuestion } | null): Promise<TaxDeterminationView> {
+    const replay = await this.byKey(spaceId, idempotencyKey);
+    if (replay) return this.view(replay);
+    const set = await this.rules.forCalculation('tax_applicability', this.today(timezone));
     const result = determineTaxCategory(answers, set.values);
     try {
       const id = await this.db.transaction(async (tx) => {
@@ -151,6 +184,8 @@ export class TaxProfileService {
             itbisRegistered: result.outcome === 'determined' ? result.itbisRegistered : null,
             unresolvedQuestion: result.outcome === 'indeterminate' ? result.unresolved : null,
             unresolvedReason: result.outcome === 'indeterminate' ? result.reason : null,
+            revisesId: revision?.id ?? null,
+            revisedQuestion: revision?.question ?? null,
             idempotencyKey,
             actorUserId: actor.id,
             createdAt: this.clock.now(),
@@ -214,6 +249,10 @@ export class TaxProfileService {
   private async view(d: DeterminationRow): Promise<TaxDeterminationView> {
     const set: RuleSetView = await this.rules.forReplay(d.ruleSetId);
     const steps = await this.db.select().from(taxDeterminationSteps).where(eq(taxDeterminationSteps.determinationId, d.id)).orderBy(asc(taxDeterminationSteps.position));
+    const [previous] = d.revisesId && d.revisedQuestion
+      ? await this.db.select({ answer: taxDeterminationSteps.answer }).from(taxDeterminationSteps).where(and(eq(taxDeterminationSteps.determinationId, d.revisesId), eq(taxDeterminationSteps.question, d.revisedQuestion)))
+      : [];
+    const later = await this.db.select().from(taxDeterminations).where(and(eq(taxDeterminations.spaceId, d.spaceId), eq(taxDeterminations.revisesId, d.id))).orderBy(asc(taxDeterminations.createdAt));
     return {
       id: d.id,
       ruleSet: { id: set.id, version: set.version, title: set.title, standing: set.standing, signed: set.reviewer !== null },
@@ -234,6 +273,8 @@ export class TaxProfileService {
               }
             : null,
         })),
+      revises: d.revisesId && d.revisedQuestion && previous ? { id: d.revisesId, question: d.revisedQuestion, previousAnswer: previous.answer } : null,
+      revisedBy: later.map((r) => ({ id: r.id, question: r.revisedQuestion!, createdAt: r.createdAt.toISOString() })),
       createdAt: d.createdAt.toISOString(),
     };
   }

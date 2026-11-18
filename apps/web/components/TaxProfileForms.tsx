@@ -1,6 +1,6 @@
 'use client';
 
-import { cleanTaxId, TAX_ANSWER_OPTIONS, TAX_QUESTIONS, type TaxAnswers } from '@ufe/shared';
+import { cleanTaxId, TAX_ANSWER_OPTIONS, TAX_QUESTIONS, type TaxAnswers, type TaxQuestion } from '@ufe/shared';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useId, useRef, useState } from 'react';
 import type { Messages } from '@/lib/i18n';
@@ -150,6 +150,80 @@ export function ConfirmTaxProfile({ spaceId, determinationId, taxId, today, m }:
       <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
         {busy ? m.confirm.submitting : m.confirm.submit}
       </button>
+    </form>
+  );
+}
+
+/**
+ * US-087 / AC-16.2: disagree with one step — pick another answer to this question only. The result is a
+ * new determination linked to this one; this one is never edited.
+ */
+export function ReviseStep({ spaceId, determinationId, question, answer, m }: { spaceId: string; determinationId: string; question: TaxQuestion; answer: string; m: M }) {
+  const router = useRouter();
+  const name = useId();
+  const [open, setOpen] = useState(false);
+  const [choice, setChoice] = useState(answer);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const key = useRef<string | null>(null);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (choice === answer) return setOpen(false);
+    setError(null);
+    setBusy(true);
+    key.current ??= crypto.randomUUID();
+    const res = await fetch(`/v1/spaces/${spaceId}/tax-determinations/${determinationId}/revise`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'idempotency-key': key.current },
+      credentials: 'same-origin',
+      body: JSON.stringify({ question, answer: choice }),
+    }).catch(() => null);
+    setBusy(false);
+    if (res?.ok) {
+      const next = ((await res.json()) as { determination: { id: string } }).determination;
+      key.current = null;
+      return router.push(`/perfil-fiscal/${next.id}`);
+    }
+    if (res?.status === 401) return router.replace('/entrar');
+    key.current = null;
+    setError(errorText(m, await errorCode(res)));
+  }
+
+  if (!open) {
+    return (
+      <span className="settle-actions">
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen(true)}>
+          {m.revise.open}
+        </button>
+      </span>
+    );
+  }
+  return (
+    <form className="stack edit-record" noValidate onSubmit={onSubmit} aria-label={m.revise.title}>
+      <fieldset className="tax-question">
+        <legend>{m.revise.title}</legend>
+        {TAX_ANSWER_OPTIONS[question].map((option) => (
+          <label key={option} className="check-field">
+            <input type="radio" name={name} value={option} checked={choice === option} onChange={() => setChoice(option)} />
+            <span>{(m.questions[question].options as Record<string, string>)[option]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="hint-text">{m.revise.hint}</p>
+      {error && (
+        <p className="notice notice-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="settle-actions">
+        <button type="submit" className="btn btn-primary btn-small" disabled={busy || choice === answer}>
+          {busy ? m.revise.saving : m.revise.save}
+        </button>
+        <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen(false)} disabled={busy}>
+          {m.revise.cancel}
+        </button>
+      </div>
     </form>
   );
 }
