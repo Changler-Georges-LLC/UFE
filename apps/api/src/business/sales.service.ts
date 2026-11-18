@@ -9,6 +9,7 @@ import { Privacy } from '../db/privacy';
 import { accounts, Customer, customers, Item, items, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, saleWriteOffs, stockMovements, User, WriteOffReason } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { RulesService } from '../rules/rules.service';
+import { TaxProfileService } from '../tax-profile/tax-profile.service';
 import { applyItbis, itbisAccount } from './itbis';
 import { checkNcf, ncfOf, type NcfView } from './ncf';
 import { SpacesService } from '../spaces/spaces.service';
@@ -84,6 +85,8 @@ export interface SaleView {
   /** Quick win: the ITBIS within the total, and the rule set its rates came from. */
   itbisMinor: string;
   itbisRuleSetId: string | null;
+  /** E16 / FR-178: the tax profile in force when ITBIS was charged; null when none was. */
+  taxProfileId: string | null;
   /** What is still owed on it: the whole of a new invoice, nothing on a cash sale. */
   outstandingMinor: string;
   /** US-043: when the customer says they will pay, and how often that promise has moved. */
@@ -196,6 +199,7 @@ export class SalesService {
     private readonly spaces: SpacesService,
     private readonly privacy: Privacy,
     private readonly rules: RulesService,
+    private readonly taxProfiles: TaxProfileService,
   ) {}
 
   // -- Customers ----------------------------------------------------------------------------------
@@ -313,6 +317,13 @@ export class SalesService {
         };
       }),
     );
+    // E16 / US-086: charging ITBIS is a calculation from the tax profile — only with one confirmed and in
+    // force on the sale date, and only if it says the business is registered for ITBIS (FR-176, FR-178).
+    const charging = netLines.some((l) => l.treatment === 'general' || l.treatment === 'reduced');
+    const profile = charging ? await this.taxProfiles.forCalculation(spaceId, soldOn) : null;
+    if (profile && !profile.itbisRegistered) {
+      throw new AppError(HttpStatus.CONFLICT, 'itbis_not_registered', 'Your tax profile says the business is not registered for ITBIS, so it does not charge it.', { effectiveFrom: profile.effectiveFrom });
+    }
     // Quick win: the ITBIS on top of each line's net price, at the rates in force on the sale date.
     const taxed = await applyItbis(this.rules, soldOn, netLines);
     const lines = taxed.lines;
@@ -394,6 +405,7 @@ export class SalesService {
               totalMinor: total,
               itbisMinor: taxed.itbisMinor,
               itbisRuleSetId: taxed.ruleSetId,
+              taxProfileId: profile?.id ?? null,
               state: input.kind === 'cash' ? 'paid' : 'open',
               note: input.note ?? null,
               entryId: entry!.id,
@@ -965,6 +977,7 @@ export class SalesService {
       totalMinor: r.totalMinor.toString(),
       itbisMinor: r.itbisMinor.toString(),
       itbisRuleSetId: r.itbisRuleSetId,
+      taxProfileId: r.taxProfileId,
       outstandingMinor: (owed.get(r.id) ?? 0n).toString(),
       promisedOn: r.promisedOn,
       promiseChanges: r.promiseChanges,

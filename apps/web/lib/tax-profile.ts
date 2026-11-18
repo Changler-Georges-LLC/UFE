@@ -32,7 +32,14 @@ export interface TaxProfileView {
   confirmedAt: string;
 }
 
+/** E16 / US-086: whether a calculation that depends on the profile may run today. */
+export type TaxReadiness =
+  | { status: 'ready'; profileId: string }
+  | { status: 'unconfirmed' }
+  | { status: 'indeterminate'; question: TaxQuestion; reason: 'unsure' | 'not_covered' };
+
 export interface TaxProfileSummary {
+  readiness: TaxReadiness;
   current: TaxProfileView | null;
   history: TaxProfileView[];
   latest: TaxDeterminationView | null;

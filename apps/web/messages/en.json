@@ -5641,7 +5641,10 @@
     "rule_set_contained": "We found an error in the ITBIS rule for that date and are correcting it: save the line without ITBIS for now.",
     "rule_set_missing": "There is no ITBIS rule for that date.",
     "itbis_account_missing": "This business has no ITBIS accounts. Write to us.",
-    "within": "ITBIS included: {amount}"
+    "within": "ITBIS included: {amount}",
+    "tax_profile_unconfirmed": "Charging ITBIS needs a confirmed tax profile in force on the sale date. Confirm it in Tax profile, or save the line without ITBIS.",
+    "tax_indeterminate": "Your tax category is undetermined, so UFE does not charge ITBIS. Check your DGII registration and answer the questionnaire again in Tax profile.",
+    "itbis_not_registered": "Your tax profile says the business is not registered for ITBIS, so it does not charge it. If that changed, update your tax profile."
   },
   "ncf": {
     "kinds": {
@@ -5968,6 +5971,12 @@
       "rule_set_review_due": "The category rules are past their review date; they are not used until reviewed.",
       "rule_set_missing": "No category rules are in force for today.",
       "rule_set_contained": "A defect in the category rules is being fixed; try again once it is corrected."
+    },
+    "readiness": {
+      "unconfirmed": "Until you confirm a tax profile, UFE does not charge ITBIS or calculate taxes that depend on your category.",
+      "indeterminate": "Your category is undetermined: UFE does not calculate taxes with it until you answer what is missing.",
+      "salesNote": "To charge ITBIS on a sale, confirm your tax profile first.",
+      "salesLink": "Go to Tax profile"
     }
   }
 }

@@ -46,7 +46,7 @@ export default async function TaxProfilePage() {
   }
   const res = await apiGet<{ tax: TaxProfileSummary }>(`/v1/spaces/${spaceId}/tax-profile`);
   if (!res.ok) redirect('/inicio');
-  const { current, history, latest } = res.data.tax;
+  const { readiness, current, history, latest } = res.data.tax;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
@@ -59,6 +59,12 @@ export default async function TaxProfilePage() {
       {latest && !latest.ruleSet.signed && (
         <p className="notice notice-error" role="note">
           {t.unsigned}
+        </p>
+      )}
+      {/* US-086: until a profile is confirmed, nothing that depends on it is calculated. */}
+      {readiness.status !== 'ready' && (
+        <p className="notice notice-info" role="note">
+          {t.readiness[readiness.status]}
         </p>
       )}
       <div className="dash-grid">
