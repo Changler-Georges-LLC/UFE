@@ -3371,7 +3371,8 @@
       "holidays": "Días feriados",
       "taxProfile": "Perfil fiscal",
       "taxCalendar": "Calendario fiscal",
-      "taxClaims": "Saldos a favor"
+      "taxClaims": "Saldos a favor",
+      "dgiiFormats": "Formatos 606 y 607"
     }
   },
   "settings": {
@@ -6260,5 +6261,35 @@
       "too_large": "El archivo pasa de 5 MB.",
       "unsupported_type": "Ese tipo de archivo no se acepta."
     }
+  },
+  "dgiiFormats": {
+    "title": "Formatos 606 y 607 · {period}",
+    "back": "← Calendario fiscal",
+    "lead": "Los formatos de envío de compras (606) y ventas (607) del mes, armados desde tus registros con la estructura de la Norma General 07-2018. Es un borrador: revísalo con la herramienta de la DGII antes de enviarlo por la Oficina Virtual. UFE no lo envía.",
+    "month": "Mes",
+    "show": "Ver",
+    "f606": "606 · Compras de bienes y servicios",
+    "f607": "607 · Ventas de bienes y servicios",
+    "count": "{n} comprobantes en el archivo",
+    "download": "Descargar el TXT",
+    "lines": "Líneas del archivo",
+    "excluded": "Fuera del archivo",
+    "none": "Nada.",
+    "suggested": "El tipo de compra y la división entre bienes y servicios los sugiere UFE según la cuenta de cada línea; revísalos en la herramienta de la DGII.",
+    "incomeType": "El tipo de ingreso se pone como 01 (operaciones); cámbialo si no corresponde.",
+    "notRecorded": "UFE no registra retenciones de ITBIS o ISR, percepciones, impuesto selectivo ni propina legal: esos campos quedan vacíos.",
+    "reasons": {
+      "no_ncf": "Sin NCF en la referencia",
+      "no_tax_id": "El proveedor o cliente no tiene RNC ni cédula",
+      "consumer_below_threshold": "Factura de consumo menor de RD$50,000: va en el resumen de la Oficina Virtual, no en el 607",
+      "consumer_without_tax_id": "Factura de consumo de RD$50,000 o más sin la identificación del comprador",
+      "ncf_not_for_607": "Este tipo de NCF no va en el 607"
+    },
+    "refused": {
+      "tax_profile_unconfirmed": "Hace falta un perfil fiscal confirmado: el encabezado lleva tu RNC.",
+      "tax_indeterminate": "Tu categoría fiscal quedó sin determinar.",
+      "generic": "No se pudo armar el formato."
+    },
+    "profileLink": "Ir a Perfil fiscal"
   }
 }

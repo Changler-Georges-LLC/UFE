@@ -4062,3 +4062,11 @@ form[inert] {
   border-left: 3px solid var(--line-strong);
   padding-left: 12px;
 }
+
+/* A line of a DGII data format, shown as it goes in the file: long, so it wraps anywhere. */
+.dgii-line {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}

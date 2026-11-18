@@ -3371,7 +3371,8 @@
       "holidays": "Public holidays",
       "taxProfile": "Tax profile",
       "taxCalendar": "Tax calendar",
-      "taxClaims": "Balances in favour"
+      "taxClaims": "Balances in favour",
+      "dgiiFormats": "Formats 606 and 607"
     }
   },
   "settings": {
@@ -6260,5 +6261,35 @@
       "too_large": "The file is over 5 MB.",
       "unsupported_type": "That type of file is not accepted."
     }
+  },
+  "dgiiFormats": {
+    "title": "Formats 606 and 607 · {period}",
+    "back": "← Tax calendar",
+    "lead": "The month's purchases (606) and sales (607) data formats, built from your records with the structure of Norma General 07-2018. It is a draft: check it with the DGII's tool before sending it through the Oficina Virtual. UFE does not send it.",
+    "month": "Month",
+    "show": "Show",
+    "f606": "606 · Purchases of goods and services",
+    "f607": "607 · Sales of goods and services",
+    "count": "{n} comprobantes in the file",
+    "download": "Download the TXT",
+    "lines": "Lines in the file",
+    "excluded": "Left out of the file",
+    "none": "Nothing.",
+    "suggested": "The purchase type and the goods/services split are suggested by UFE from each line's account; check them in the DGII's tool.",
+    "incomeType": "The income type is set to 01 (operations); change it if it does not apply.",
+    "notRecorded": "UFE does not record ITBIS or ISR withholdings, perceptions, selective tax or legal tip: those fields stay empty.",
+    "reasons": {
+      "no_ncf": "No NCF in the reference",
+      "no_tax_id": "The supplier or customer has no RNC or cédula",
+      "consumer_below_threshold": "Consumer invoice under RD$50,000: it goes in the Oficina Virtual summary, not the 607",
+      "consumer_without_tax_id": "Consumer invoice of RD$50,000 or more without the buyer's ID",
+      "ncf_not_for_607": "This type of NCF does not go in the 607"
+    },
+    "refused": {
+      "tax_profile_unconfirmed": "A confirmed tax profile is needed: the header carries your RNC.",
+      "tax_indeterminate": "Your tax category is undetermined.",
+      "generic": "The format could not be built."
+    },
+    "profileLink": "Go to Tax profile"
   }
 }

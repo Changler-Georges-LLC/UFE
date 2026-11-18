@@ -78,6 +78,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { key: 'taxProfile', href: '/perfil-fiscal', when: business },
       { key: 'taxCalendar', href: '/calendario-fiscal', when: business },
       { key: 'taxClaims', href: '/calendario-fiscal/saldos-a-favor', when: business },
+      { key: 'dgiiFormats', href: '/calendario-fiscal/formatos', when: business },
       { key: 'reconciliation', href: '/conciliacion', when: business },
       { key: 'till', href: '/cuadre', when: business },
       { key: 'myClients', href: '/mis-clientes', when: (s) => s.role === 'professional' },
