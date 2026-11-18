@@ -19,7 +19,8 @@ import { HolidaysService } from '../calendar/holidays.service';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { employees, spaces, taxProfiles } from '../db/schema';
+import { employees, obligationCompletions, spaces, taxProfiles, type User } from '../db/schema';
+import { isUniqueViolation } from '../ledger/ledger.service';
 import { RulesService, type RuleSetView } from '../rules/rules.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { TaxProfileService, type TaxReadiness } from './tax-profile.service';
@@ -44,6 +45,8 @@ export interface CalendarEntry {
   /** The product's recommendation, not the law: a few working days before. */
   prepareBy: string;
   status: 'past' | 'upcoming';
+  /** FR-188: the taxpayer's own report that it was done outside UFE; never UFE's claim that it was filed. */
+  completion: CompletionView | null;
   /** FR-178: the profile in force for the period that made it apply. */
   profile: { id: string; category: TaxCategory; effectiveFrom: string };
   rule: {
@@ -59,6 +62,29 @@ export interface CalendarEntry {
     sources: { fact: string; authority: string; documentRef: string; url: string | null; confidence: SourceConfidence }[];
   };
 }
+
+export interface CompletionView {
+  completedOn: string;
+  note: string | null;
+  reportedBy: 'user';
+  reportedAt: string;
+}
+
+export interface CompletionInput {
+  obligation: TaxObligation;
+  period: string;
+  completedOn: string;
+  note?: string;
+}
+
+const PERIOD_SHAPE: Record<TaxObligation, RegExp> = {
+  ir3: /^[0-9]{4}-(0[1-9]|1[0-2])$/,
+  f606: /^[0-9]{4}-(0[1-9]|1[0-2])$/,
+  f607: /^[0-9]{4}-(0[1-9]|1[0-2])$/,
+  it1: /^[0-9]{4}-(0[1-9]|1[0-2])$/,
+  ir1: /^[0-9]{4}$/,
+  ir2: /^[0-9]{4}-[0-9]{2}-[0-9]{2}\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/,
+};
 
 export interface TaxCalendar {
   year: number;
@@ -95,6 +121,7 @@ export class TaxCalendarService {
     const sets = await this.rules.schedule('tax_deadlines');
     const days = await this.holidays.between(`${year - 1}-12-01`, `${year + 1}-01-31`);
     const readiness = (await this.taxProfiles.summary(userId, spaceId)).readiness;
+    const reported = new Map((await this.db.select().from(obligationCompletions).where(eq(obligationCompletions.spaceId, spaceId))).map((c) => [`${c.obligation}|${c.period}`, c]));
 
     const inForce = (day: string): ProfileRow | undefined => profiles.find((p) => p.effectiveFrom <= day);
     const setFor = (day: string): RuleSetView | undefined => sets.find((s) => s.effectiveFrom <= day && (s.effectiveTo === null || day <= s.effectiveTo));
@@ -162,6 +189,7 @@ export class TaxCalendarService {
           moved,
           prepareBy: prepareBy(dueOn),
           status: dueOn < today ? 'past' : 'upcoming',
+          completion: completionView(reported.get(`${obligation}|${p.label}`)),
           profile: { id: profile.id, category: profile.category, effectiveFrom: profile.effectiveFrom },
           rule: {
             id: set.id,
@@ -183,4 +211,36 @@ export class TaxCalendarService {
     entries.sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.obligation.localeCompare(b.obligation));
     return { year, readiness, entries, withoutProfile: [...withoutProfile], notCovered, withoutRules: [...withoutRules] };
   }
+
+  /**
+   * FR-188: the taxpayer marks an obligation done outside UFE. Recorded once, as their report; marking it
+   * again returns the report already made.
+   */
+  async complete(actor: User, spaceId: string, input: CompletionInput): Promise<CompletionView> {
+    const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
+    if (space.kind !== 'business') throw new AppError(HttpStatus.BAD_REQUEST, 'business_only', 'A tax calendar is for a business.');
+    if (!PERIOD_SHAPE[input.obligation].test(input.period)) {
+      throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'That period does not fit this obligation.', { obligation: input.obligation });
+    }
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(this.clock.now());
+    if (input.completedOn > today) throw new AppError(HttpStatus.BAD_REQUEST, 'date_in_future', 'It is marked done once it is done.');
+    const find = async () =>
+      (await this.db.select().from(obligationCompletions).where(and(eq(obligationCompletions.spaceId, spaceId), eq(obligationCompletions.obligation, input.obligation), eq(obligationCompletions.period, input.period))))[0];
+    const existing = await find();
+    if (existing) return completionView(existing)!;
+    try {
+      const [row] = await this.db
+        .insert(obligationCompletions)
+        .values({ spaceId, obligation: input.obligation, period: input.period, completedOn: input.completedOn, note: input.note?.trim() || null, actorUserId: actor.id, createdAt: this.clock.now() })
+        .returning();
+      return completionView(row)!;
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+      return completionView(await find())!;
+    }
+  }
+}
+
+function completionView(c: typeof obligationCompletions.$inferSelect | undefined): CompletionView | null {
+  return c ? { completedOn: c.completedOn, note: c.note, reportedBy: 'user', reportedAt: c.createdAt.toISOString() } : null;
 }

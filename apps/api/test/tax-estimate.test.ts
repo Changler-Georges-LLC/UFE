@@ -75,7 +75,7 @@ describe('US-089 an estimate I can take apart', () => {
     expect(res.statusCode).toBe(200);
     const e = res.json().estimate;
     expect(e).toMatchObject({ kind: 'estimate', obligation: 'it1', period: '2026-10' });
-    expect(e.base).toEqual({
+    expect(e.base).toMatchObject({
       charged: [
         { rate: 'general', rateBp: 1800, netMinor: '1000000', itbisMinor: '180000', documents: 1 },
         { rate: 'reduced', rateBp: 1600, netMinor: '30150', itbisMinor: '4824', documents: 1 },
@@ -166,3 +166,64 @@ async function business2() {
     estimate: (period: string) => request('GET', `/v1/spaces/${space}/tax-estimates/it1?period=${period}`, undefined, cookie),
   };
 }
+
+describe('US-090 the entries that produced each line', () => {
+  it('FR-183, AC-17.1: every base line names and links each sale and bill behind it, with its entry', async () => {
+    const b = await business();
+    await b.profile();
+    const s1 = await b.sell('2026-10-03', [{ description: 'Cemento', quantity: '1', unitPriceMinor: '100000', itbis: 'general' }]);
+    const s2 = await b.sell('2026-10-09', [
+      { description: 'Varilla', quantity: '2', unitPriceMinor: '50000', itbis: 'general' },
+      { description: 'Yogur', quantity: '1', unitPriceMinor: '10000', itbis: 'reduced' },
+    ]);
+    const bill = await b.bill('2026-10-08', '300000');
+    const e = (await b.estimate('2026-10')).json().estimate;
+    const general = e.base.charged.find((l: { rate: string }) => l.rate === 'general');
+    expect(general).toMatchObject({ netMinor: '200000', itbisMinor: '36000', documents: 2 });
+    expect(general.items).toEqual([
+      { kind: 'sale', id: s1.id, reference: s1.reference, date: '2026-10-03', entryId: s1.entryId ?? expect.any(String), netMinor: '100000', itbisMinor: '18000' },
+      { kind: 'sale', id: s2.id, reference: s2.reference, date: '2026-10-09', entryId: expect.any(String), netMinor: '100000', itbisMinor: '18000' },
+    ]);
+    expect(e.base.charged.find((l: { rate: string }) => l.rate === 'reduced').items).toEqual([expect.objectContaining({ id: s2.id, netMinor: '10000', itbisMinor: '1600' })]);
+    expect(e.base.paid[0].items).toEqual([expect.objectContaining({ kind: 'bill', id: bill.id, date: '2026-10-08', itbisMinor: '54000' })]);
+    // Each item's entry is a real posted entry of the business.
+    for (const item of [...general.items, ...e.base.paid[0].items]) {
+      expect((await request('GET', `/v1/spaces/${b.space}/entries/${item.entryId}`, undefined, b.cookie)).statusCode).toBe(200);
+    }
+  });
+
+  it('FR-187: the change since the previous month is in the same components and attributed to activity', async () => {
+    const b = await business();
+    await b.profile();
+    await b.sell('2026-09-10', [{ description: 'Cemento', quantity: '1', unitPriceMinor: '100000', itbis: 'general' }]);
+    await b.sell('2026-10-10', [{ description: 'Cemento', quantity: '3', unitPriceMinor: '100000', itbis: 'general' }]);
+    const e = (await b.estimate('2026-10')).json().estimate;
+    expect(e.change).toEqual({
+      previousPeriod: '2026-09',
+      base: { chargedNetDeltaMinor: '200000', paidNetDeltaMinor: '0' },
+      rate: { changed: false, previous: { version: 1, generalBp: 1800, reducedBp: 1600 } },
+      result: { previousDifferenceMinor: '18000', deltaMinor: '36000' },
+      cause: 'activity',
+    });
+    // A quiet month against a quiet month: nothing moved.
+    expect((await b.estimate('2026-08')).json().estimate.change.cause).toBe('none');
+  });
+
+  it('FR-188: marked done outside UFE, the calendar says it is the taxpayer’s own report', async () => {
+    const b = await business();
+    await b.profile();
+    const mark = (body: Record<string, unknown>) => request('POST', `/v1/spaces/${b.space}/tax-calendar/completions`, body, b.cookie);
+    const res = await mark({ obligation: 'it1', period: '2026-09', completedOn: '2026-10-19', note: 'Presentado en la Oficina Virtual' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().completion).toMatchObject({ completedOn: '2026-10-19', note: 'Presentado en la Oficina Virtual', reportedBy: 'user' });
+    // Marking it again is the same report.
+    expect((await mark({ obligation: 'it1', period: '2026-09', completedOn: '2026-10-20' })).json().completion.completedOn).toBe('2026-10-19');
+    const c = (await request('GET', `/v1/spaces/${b.space}/tax-calendar?year=2026`, undefined, b.cookie)).json().calendar;
+    const it1 = (period: string) => c.entries.find((x: { obligation: string; period: { label: string } }) => x.obligation === 'it1' && x.period.label === period);
+    expect(it1('2026-09').completion).toMatchObject({ completedOn: '2026-10-19', reportedBy: 'user' });
+    expect(it1('2026-08').completion).toBeNull();
+    expect((await mark({ obligation: 'it1', period: '2026', completedOn: '2026-10-19' })).statusCode).toBe(400);
+    expect((await mark({ obligation: 'ir1', period: '2025', completedOn: '2026-12-01' })).json().error.code).toBe('date_in_future');
+    await expect(t.db.execute(sql`update obligation_completions set completed_on = '2026-10-01' where space_id = ${b.space}`)).rejects.toThrow();
+  });
+});

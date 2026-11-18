@@ -6055,6 +6055,20 @@
       "official": "Oficial",
       "secondary": "Secundaria",
       "unverified": "Sin comprobar"
+    },
+    "completion": {
+      "reported": "Lo marcaste como hecho fuera de UFE el {date}. Es un dato tuyo: UFE no lo presentó ni lo comprobó.",
+      "open": "Marcar como hecho fuera de UFE",
+      "title": "Hecho fuera de UFE",
+      "date": "Fecha en que lo hiciste",
+      "note": "Nota (opcional)",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "errors": {
+        "date_in_future": "La fecha no puede ser posterior a hoy.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
     }
   },
   "taxEstimate": {
@@ -6071,7 +6085,13 @@
       "paid": "Pagado en compras",
       "line": "{rate}: sobre {net} → {tax} ({n} documentos)",
       "none": "Nada en este mes.",
-      "counts": "{sales} ventas y {bills} facturas de proveedor con ITBIS."
+      "counts": "{sales} ventas y {bills} facturas de proveedor con ITBIS.",
+      "items": "Ver los {n} documentos",
+      "itemSale": "Venta {reference} del {date}",
+      "itemBill": "Factura de proveedor {reference} del {date}",
+      "itemNoRef": "sin número",
+      "itemLine": "{net} → {tax}",
+      "openEntry": "Ver asiento"
     },
     "rate": {
       "title": "2 · La tasa",
@@ -6127,6 +6147,21 @@
       "rule_set_contained": "Se está corrigiendo un defecto en las tasas de ITBIS; la estimación vuelve cuando esté corregido.",
       "rule_set_missing": "No hay tasas de ITBIS en vigor para ese mes.",
       "generic": "No se pudo preparar la estimación."
+    },
+    "change": {
+      "title": "Cambio desde {period}",
+      "charged": "Base cobrada: {delta}",
+      "paid": "Base pagada: {delta}",
+      "rateSame": "Las tasas no cambiaron (versión {version}).",
+      "rateChanged": "Las tasas cambiaron: antes versión {version} ({general} y {reduced}).",
+      "result": "Diferencia del mes anterior: {previous}; cambio: {delta}.",
+      "cause": {
+        "activity": "El movimiento viene de tu actividad: más o menos ventas y compras.",
+        "rule": "El movimiento viene de un cambio en las reglas, no de tu actividad.",
+        "activity_and_rule": "El movimiento viene de tu actividad y de un cambio en las reglas.",
+        "none": "Nada se movió respecto al mes anterior."
+      },
+      "none": "No hay un mes anterior con reglas con que comparar."
     }
   }
 }

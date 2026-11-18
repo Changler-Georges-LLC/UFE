@@ -6055,6 +6055,20 @@
       "official": "Officielle",
       "secondary": "Secondaire",
       "unverified": "Non vérifiée"
+    },
+    "completion": {
+      "reported": "Vous l’avez marqué comme fait hors d’UFE le {date}. C’est votre déclaration : UFE ne l’a ni déposé ni vérifié.",
+      "open": "Marquer comme fait hors d’UFE",
+      "title": "Fait hors d’UFE",
+      "date": "Date à laquelle vous l’avez fait",
+      "note": "Note (facultatif)",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "errors": {
+        "date_in_future": "La date ne peut pas être postérieure à aujourd’hui.",
+        "generic": "L’enregistrement a échoué. Réessayez."
+      }
     }
   },
   "taxEstimate": {
@@ -6071,7 +6085,13 @@
       "paid": "Payé sur les achats",
       "line": "{rate} : sur {net} → {tax} ({n} documents)",
       "none": "Rien ce mois-ci.",
-      "counts": "{sales} ventes et {bills} factures fournisseur avec ITBIS."
+      "counts": "{sales} ventes et {bills} factures fournisseur avec ITBIS.",
+      "items": "Voir les {n} documents",
+      "itemSale": "Vente {reference} du {date}",
+      "itemBill": "Facture fournisseur {reference} du {date}",
+      "itemNoRef": "sans numéro",
+      "itemLine": "{net} → {tax}",
+      "openEntry": "Voir l’écriture"
     },
     "rate": {
       "title": "2 · Le taux",
@@ -6127,6 +6147,21 @@
       "rule_set_contained": "Un défaut des taux d’ITBIS est en cours de correction ; l’estimation revient une fois corrigé.",
       "rule_set_missing": "Aucun taux d’ITBIS n’est en vigueur pour ce mois.",
       "generic": "L’estimation n’a pas pu être préparée."
+    },
+    "change": {
+      "title": "Évolution depuis {period}",
+      "charged": "Base facturée : {delta}",
+      "paid": "Base payée : {delta}",
+      "rateSame": "Les taux n’ont pas changé (version {version}).",
+      "rateChanged": "Les taux ont changé : avant, version {version} ({general} et {reduced}).",
+      "result": "Différence du mois précédent : {previous} ; évolution : {delta}.",
+      "cause": {
+        "activity": "Le mouvement vient de votre activité : plus ou moins de ventes et d’achats.",
+        "rule": "Le mouvement vient d’un changement de règles, pas de votre activité.",
+        "activity_and_rule": "Le mouvement vient de votre activité et d’un changement de règles.",
+        "none": "Rien n’a bougé par rapport au mois précédent."
+      },
+      "none": "Aucun mois précédent avec des règles pour comparer."
     }
   }
 }
