@@ -75,6 +75,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { key: 'consolidation', href: '/consolidado', when: business },
       { key: 'pettyCash', href: '/caja-chica', when: business },
       { key: 'payroll', href: '/nomina', when: business },
+      { key: 'taxProfile', href: '/perfil-fiscal', when: business },
       { key: 'reconciliation', href: '/conciliacion', when: business },
       { key: 'till', href: '/cuadre', when: business },
       { key: 'myClients', href: '/mis-clientes', when: (s) => s.role === 'professional' },

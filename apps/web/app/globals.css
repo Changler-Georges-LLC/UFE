@@ -4037,3 +4037,28 @@ form[inert] {
 .payroll-slip .hint-text {
   display: block;
 }
+
+/* E16: one questionnaire question, its answers as a column of choices. */
+.tax-question {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.tax-question legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+  padding: 0;
+}
+.tax-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.tax-steps li {
+  border-left: 3px solid var(--line-strong);
+  padding-left: 12px;
+}

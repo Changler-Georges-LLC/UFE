@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { TaxCategory, TaxQuestion, PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -4790,7 +4790,7 @@ export const ruleSets = pgTable(
   },
   (t) => [
     uniqueIndex('rule_sets_domain_version').on(t.domain, t.version),
-    check('rule_sets_domain_known', sql`${t.domain} in ('isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis')`),
+    check('rule_sets_domain_known', sql`${t.domain} in ('isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability')`),
     check('rule_sets_status_known', sql`${t.status} in ('draft', 'active', 'superseded', 'withdrawn')`),
     check('rule_sets_span', sql`${t.effectiveTo} is null or ${t.effectiveTo} >= ${t.effectiveFrom}`),
     check('rule_sets_activated', sql`(${t.status} = 'draft') = (${t.activatedAt} is null)`),
@@ -5220,5 +5220,101 @@ export const contributionConfirmations = pgTable(
     check('contribution_confirmations_outcome', sql`${t.outcome} in ('confirmed', 'conflict')`),
     check('contribution_confirmations_amount', sql`${t.amountMinor} >= 0`),
     check('contribution_confirmations_reference', sql`length(btrim(${t.reference})) between 1 and 80`),
+  ],
+);
+
+/**
+ * E16 / US-085: one run of the tax questionnaire — the rule set version it was read against and what it
+ * came to: a category, or indeterminate with the question it stopped on (FR-175, FR-176).
+ */
+export const taxDeterminations = pgTable(
+  'tax_determinations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    outcome: text('outcome').$type<'determined' | 'indeterminate'>().notNull(),
+    category: text('category').$type<TaxCategory>(),
+    itbisRegistered: boolean('itbis_registered'),
+    unresolvedQuestion: text('unresolved_question').$type<TaxQuestion>(),
+    unresolvedReason: text('unresolved_reason').$type<'unsure' | 'not_covered'>(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('tax_determinations_idempotency').on(t.spaceId, t.idempotencyKey),
+    index('tax_determinations_space_idx').on(t.spaceId, t.createdAt),
+    check('tax_determinations_outcome', sql`${t.outcome} in ('determined', 'indeterminate')`),
+    check('tax_determinations_category', sql`${t.category} is null or ${t.category} in ('individual_ordinary', 'company_ordinary', 'individual_rst', 'company_rst')`),
+    check(
+      'tax_determinations_shape',
+      sql`(${t.outcome} = 'determined') = (${t.category} is not null and ${t.itbisRegistered} is not null and ${t.unresolvedQuestion} is null and ${t.unresolvedReason} is null)`,
+    ),
+    check('tax_determinations_unresolved', sql`(${t.outcome} = 'indeterminate') = (${t.unresolvedQuestion} is not null and ${t.unresolvedReason} is not null)`),
+  ],
+);
+
+/** FR-175: each question of a determination — the answer given and the rule row it was matched to. */
+export const taxDeterminationSteps = pgTable(
+  'tax_determination_steps',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    determinationId: uuid('determination_id')
+      .notNull()
+      .references(() => taxDeterminations.id),
+    position: integer('position').notNull(),
+    question: text('question').$type<TaxQuestion>().notNull(),
+    answer: text('answer').notNull(),
+    ruleRow: text('rule_row'),
+  },
+  (t) => [
+    uniqueIndex('tax_determination_steps_question').on(t.determinationId, t.question),
+    check('tax_determination_steps_question_known', sql`${t.question} in ('legal_form', 'regime', 'itbis')`),
+  ],
+);
+
+/**
+ * E16 / FR-173, FR-174, FR-177: the tax profile as the taxpayer confirmed it, from a date. A change is a
+ * new row from its own date; the earlier one stays, so past figures keep the values then in force (FR-178).
+ */
+export const taxProfiles = pgTable(
+  'tax_profiles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    determinationId: uuid('determination_id')
+      .notNull()
+      .references(() => taxDeterminations.id),
+    taxId: text('tax_id').notNull(),
+    category: text('category').$type<TaxCategory>().notNull(),
+    itbisRegistered: boolean('itbis_registered').notNull(),
+    /** What the business does, in the taxpayer's words; never used to infer anything (FR-174). */
+    activity: text('activity'),
+    effectiveFrom: date('effective_from').notNull(),
+    /** FR-174: for each field, whether the taxpayer stated it or confirmed it. */
+    fieldSources: jsonb('field_sources').$type<Record<string, 'stated' | 'confirmed'>>().notNull(),
+    confirmedAt: timestamptz('confirmed_at').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('tax_profiles_from').on(t.spaceId, t.effectiveFrom),
+    check('tax_profiles_tax_id', sql`${t.taxId} ~ '^([0-9]{9}|[0-9]{11})$'`),
+    check('tax_profiles_category', sql`${t.category} in ('individual_ordinary', 'company_ordinary', 'individual_rst', 'company_rst')`),
+    check('tax_profiles_activity', sql`${t.activity} is null or length(btrim(${t.activity})) between 1 and 200`),
   ],
 );

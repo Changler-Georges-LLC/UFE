@@ -3368,7 +3368,8 @@
       "retirement": "Pension savings",
       "rules": "Rules and sources",
       "figures": "Tax calculations",
-      "holidays": "Public holidays"
+      "holidays": "Public holidays",
+      "taxProfile": "Tax profile"
     }
   },
   "settings": {
@@ -5429,7 +5430,8 @@
       "isr_salaried": "Income tax on salaries",
       "tss_contributions": "Social security contributions (TSS)",
       "christmas_salary": "Christmas salary (regalía pascual)",
-      "itbis": "ITBIS (sales tax)"
+      "itbis": "ITBIS (sales tax)",
+      "tax_applicability": "Taxpayer categories"
     },
     "standing": {
       "current": "In force",
@@ -5467,7 +5469,13 @@
       "payBy": "Paid by",
       "isrExemptCapMinimumWages": "Income-tax exempt cap",
       "generalRateBp": "General rate",
-      "reducedRateBp": "Reduced rate"
+      "reducedRateBp": "Reduced rate",
+      "individualOrdinary": "Individual, ordinary regime",
+      "companyOrdinary": "Company, ordinary regime",
+      "individualRst": "Individual in the RST",
+      "companyRst": "Company in the RST",
+      "itbisRegistered": "Registered for ITBIS",
+      "itbisNotRegistered": "Not registered for ITBIS"
     },
     "methods": {
       "annualise_after_tss": "Month’s salary less SFS and AFP, times 12, through the scale, divided by 12"
@@ -5513,6 +5521,13 @@
       "assessed": "assessment (24 hours)",
       "notified": "notice (48 hours)",
       "corrected": "correction (5 days)"
+    },
+    "applies": {
+      "ir1": "Files income tax on the annual IR-1 return",
+      "ir2": "Files income tax on the annual IR-2 return",
+      "rst": "Follows the rules of the Simplified Tax Regime (Decree 265-19)",
+      "collects": "Charges ITBIS on taxable sales and declares it to the DGII",
+      "does_not_collect": "Does not charge ITBIS on sales"
     }
   },
   "figures": {
@@ -5847,6 +5862,112 @@
         "account_not_money": "The payment comes from a cash or bank account.",
         "amount": "Enter a valid amount."
       }
+    }
+  },
+  "taxProfile": {
+    "back": "← Home",
+    "title": "Tax profile",
+    "lead": "Your category with the DGII, based on what you answer. UFE does not infer it from your sales or from what your business does.",
+    "businessOnly": "A tax profile belongs to a business. Switch to your business space to see it.",
+    "unsigned": "No professional has reviewed the rules that explain each category yet, and their sources have not been opened. Check with the DGII before relying on them.",
+    "current": "Your profile",
+    "none": "You have not confirmed a tax profile yet.",
+    "since": "Since {date}",
+    "pending": "Starts on {date}",
+    "fields": {
+      "taxId": "RNC or cédula",
+      "category": "Category",
+      "itbisRegistered": "ITBIS",
+      "activity": "Activity",
+      "effectiveFrom": "From"
+    },
+    "sources": {
+      "stated": "You typed it",
+      "confirmed": "You confirmed it"
+    },
+    "itbis": {
+      "true": "Registered: charges ITBIS",
+      "false": "Not registered: does not charge ITBIS"
+    },
+    "history": "Earlier changes",
+    "historyLine": "{category} · from {date}",
+    "categories": {
+      "individual_ordinary": "Individual in the ordinary regime",
+      "company_ordinary": "Company in the ordinary regime",
+      "individual_rst": "Individual in the RST",
+      "company_rst": "Company in the RST"
+    },
+    "latest": "Your latest questionnaire",
+    "determined": "Based on your answers, your category is: {category}.",
+    "indeterminate": "Your category cannot be determined from these answers.",
+    "unresolved": {
+      "unsure": "Still unknown: “{question}”. You answered that you don’t know.",
+      "not_covered": "UFE’s rules don’t cover your answer to “{question}”."
+    },
+    "channel": "To find out, check your registration in the DGII’s Oficina Virtual (dgii.gov.do) or at a DGII local office. Until then, UFE does not calculate taxes with a profile it does not know.",
+    "why": "Why",
+    "ruleLine": "Rule “{row}”: {meaning}.",
+    "noRule": "No rule: this answer could not be resolved.",
+    "ruleSet": "Read with “{title}”, version {version}.",
+    "source": "{authority}: {document}",
+    "confidence": {
+      "official": "Official",
+      "secondary": "Secondary",
+      "unverified": "Unchecked"
+    },
+    "questions": {
+      "legal_form": {
+        "label": "Is your RNC an individual’s or a company’s?",
+        "options": {
+          "individual": "Individual",
+          "company": "Company (legal entity)",
+          "unsure": "I don’t know"
+        }
+      },
+      "regime": {
+        "label": "Did the DGII register you in the Simplified Tax Regime (RST)?",
+        "options": {
+          "ordinary": "No, I’m in the ordinary regime",
+          "rst": "Yes, I’m in the RST",
+          "unsure": "I don’t know"
+        }
+      },
+      "itbis": {
+        "label": "Are you registered to charge ITBIS?",
+        "options": {
+          "yes": "Yes",
+          "no": "No",
+          "unsure": "I don’t know"
+        }
+      }
+    },
+    "form": {
+      "title": "Answer the questionnaire",
+      "lead": "Answer what your DGII registration says. If you don’t know, say so: that beats a guessed answer.",
+      "submit": "See my category",
+      "submitting": "Reading the rules…"
+    },
+    "confirm": {
+      "title": "Confirm this profile",
+      "lead": "Once confirmed, this category applies from the date you give. Nothing earlier changes.",
+      "taxId": "RNC or cédula",
+      "activity": "Activity (optional)",
+      "activityHint": "In your own words. UFE never uses it to infer anything.",
+      "from": "From",
+      "submit": "Confirm",
+      "submitting": "Confirming…",
+      "saved": "Profile confirmed.",
+      "confirmDigit": "The number is copied exactly from the document"
+    },
+    "errors": {
+      "generic": "That didn’t work. Try again.",
+      "tax_id_check_digit": "The check digit doesn’t match: there is probably a typo. If you copied it exactly from the document, tick the box and confirm again.",
+      "validation_failed": "Check the RNC or cédula: 9 or 11 digits.",
+      "tax_profile_backdated": "A change applies forward: choose a date after your existing profile.",
+      "tax_indeterminate": "This questionnaire did not determine a category, so there is nothing to confirm.",
+      "rule_set_review_due": "The category rules are past their review date; they are not used until reviewed.",
+      "rule_set_missing": "No category rules are in force for today.",
+      "rule_set_contained": "A defect in the category rules is being fixed; try again once it is corrected."
     }
   }
 }

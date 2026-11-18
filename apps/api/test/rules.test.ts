@@ -41,7 +41,7 @@ const source = (factKey: string) => ({ factKey, fact: `Fuente de ${factKey}.`, a
 describe('US-101 every rule has a source, a version and a review date', () => {
   it('FR-219, FR-221: the seeded sets are in force, each figure cited, none signed yet', async () => {
     const sets = await published();
-    expect(sets.map((s) => `${s.domain} v${s.version}`).sort()).toEqual(['christmas_salary v1', 'christmas_salary v2', 'isr_salaried v1', 'isr_salaried v2', 'itbis v1', 'tss_contributions v1']);
+    expect(sets.map((s) => `${s.domain} v${s.version}`).sort()).toEqual(['christmas_salary v1', 'christmas_salary v2', 'isr_salaried v1', 'isr_salaried v2', 'itbis v1', 'tax_applicability v1', 'tss_contributions v1']);
     for (const s of sets) {
       expect(s.status).toBe('active');
       expect(s.standing).toBe('current');
