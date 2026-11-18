@@ -6056,5 +6056,77 @@
       "secondary": "Secundaria",
       "unverified": "Sin comprobar"
     }
+  },
+  "taxEstimate": {
+    "open": "Ver la estimación",
+    "title": "Estimación del IT-1 · {period}",
+    "back": "← Calendario fiscal",
+    "lead": "Una estimación de UFE para que la revises por partes. No es un monto a pagar, ni una factura, ni una declaración presentada.",
+    "tag": "Estimación",
+    "unsigned": "Las tasas y fechas que usa no tienen firma de un profesional. Compruébalas antes de apoyarte en esta estimación.",
+    "base": {
+      "title": "1 · La base",
+      "lead": "El ITBIS que cobraste en ventas y el que pagaste en compras del mes, por tasa.",
+      "charged": "Cobrado en ventas",
+      "paid": "Pagado en compras",
+      "line": "{rate}: sobre {net} → {tax} ({n} documentos)",
+      "none": "Nada en este mes.",
+      "counts": "{sales} ventas y {bills} facturas de proveedor con ITBIS."
+    },
+    "rate": {
+      "title": "2 · La tasa",
+      "general": "General: {rate}",
+      "reduced": "Reducida: {rate}",
+      "rule": "De «{title}», versión {version}."
+    },
+    "result": {
+      "title": "3 · El resultado",
+      "charged": "Cobrado",
+      "paid": "Pagado",
+      "difference": "Diferencia",
+      "to_declare": "Según estos registros, el ITBIS cobrado supera al pagado: esta diferencia sería lo que declararías.",
+      "in_favour": "Según estos registros, pagaste más ITBIS del que cobraste: sería un saldo a tu favor.",
+      "nil": "Según estos registros, lo cobrado y lo pagado se igualan.",
+      "incomplete": "Incompleta: faltan registros (mira la confianza). La cifra real puede ser distinta, no necesariamente menor."
+    },
+    "confidence": {
+      "title": "4 · La confianza",
+      "levels": {
+        "high": "Alta",
+        "medium": "Media",
+        "low": "Baja"
+      },
+      "high": "No vemos nada que falte en los registros del mes.",
+      "unreconciled": "Cuentas de banco sin conciliar hasta el fin del mes: {accounts}.",
+      "bills_without_document": "Facturas de proveedor con ITBIS sin documento adjunto: {n}.",
+      "imported_entries": "Asientos importados en el mes, sin revisar uno por uno: {n}."
+    },
+    "next": {
+      "title": "5 · Lo siguiente",
+      "reconcile": "Concilia tus cuentas de banco hasta el fin del mes.",
+      "attach_documents": "Adjunta las facturas de tus proveedores con ITBIS.",
+      "review_imports": "Revisa los asientos importados del mes.",
+      "file": "Con los registros completos, el IT-1 de este mes vence el {date}.",
+      "due": "Fecha límite: {date}.",
+      "reconcileLink": "Ir a Conciliación",
+      "purchasesLink": "Ir a Compras",
+      "ledgerLink": "Ir al Libro"
+    },
+    "basis": {
+      "title": "6 · De dónde sale",
+      "profile": "Perfil fiscal: {category}, RNC {taxId}, desde el {date}.",
+      "itbis": "Tasas: «{title}», versión {version}.",
+      "deadlines": "Fechas: «{title}», versión {version}.",
+      "profileLink": "Ver perfil fiscal"
+    },
+    "errors": {
+      "tax_profile_unconfirmed": "Para estimar el IT-1 hace falta un perfil fiscal confirmado en vigor ese mes.",
+      "tax_indeterminate": "Tu categoría fiscal quedó sin determinar: UFE no estima impuestos hasta que se resuelva.",
+      "itbis_not_registered": "Tu perfil dice que el negocio no está inscrito en el ITBIS, así que no tiene IT-1.",
+      "rule_set_review_due": "Las tasas de ITBIS «{title}» (versión {version}) tienen la revisión vencida: UFE no estima con ellas hasta que se revisen.",
+      "rule_set_contained": "Se está corrigiendo un defecto en las tasas de ITBIS; la estimación vuelve cuando esté corregido.",
+      "rule_set_missing": "No hay tasas de ITBIS en vigor para ese mes.",
+      "generic": "No se pudo preparar la estimación."
+    }
   }
 }

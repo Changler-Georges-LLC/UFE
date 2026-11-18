@@ -6056,5 +6056,77 @@
       "secondary": "Secondary",
       "unverified": "Unchecked"
     }
+  },
+  "taxEstimate": {
+    "open": "See the estimate",
+    "title": "IT-1 estimate · {period}",
+    "back": "← Tax calendar",
+    "lead": "An estimate from UFE, for you to check part by part. It is not an amount to pay, an invoice or a filed return.",
+    "tag": "Estimate",
+    "unsigned": "The rates and dates it uses are not signed by a professional. Check them before relying on this estimate.",
+    "base": {
+      "title": "1 · The base",
+      "lead": "The ITBIS you charged on sales and paid on purchases in the month, by rate.",
+      "charged": "Charged on sales",
+      "paid": "Paid on purchases",
+      "line": "{rate}: on {net} → {tax} ({n} documents)",
+      "none": "Nothing this month.",
+      "counts": "{sales} sales and {bills} supplier bills with ITBIS."
+    },
+    "rate": {
+      "title": "2 · The rate",
+      "general": "General: {rate}",
+      "reduced": "Reduced: {rate}",
+      "rule": "From “{title}”, version {version}."
+    },
+    "result": {
+      "title": "3 · The result",
+      "charged": "Charged",
+      "paid": "Paid",
+      "difference": "Difference",
+      "to_declare": "On these records, the ITBIS charged exceeds the ITBIS paid: this difference is what you would declare.",
+      "in_favour": "On these records, you paid more ITBIS than you charged: it would be a balance in your favour.",
+      "nil": "On these records, charged and paid are equal.",
+      "incomplete": "Incomplete: records are missing (see confidence). The real figure may differ, not necessarily be smaller."
+    },
+    "confidence": {
+      "title": "4 · Confidence",
+      "levels": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "high": "We see nothing missing from the month’s records.",
+      "unreconciled": "Bank accounts not reconciled to the month’s end: {accounts}.",
+      "bills_without_document": "Supplier bills with ITBIS and no document attached: {n}.",
+      "imported_entries": "Entries imported this month, not reviewed one by one: {n}."
+    },
+    "next": {
+      "title": "5 · Next",
+      "reconcile": "Reconcile your bank accounts to the month’s end.",
+      "attach_documents": "Attach your suppliers’ bills with ITBIS.",
+      "review_imports": "Review the month’s imported entries.",
+      "file": "With complete records, this month’s IT-1 is due {date}.",
+      "due": "Deadline: {date}.",
+      "reconcileLink": "Go to Reconciliation",
+      "purchasesLink": "Go to Purchases",
+      "ledgerLink": "Go to the Ledger"
+    },
+    "basis": {
+      "title": "6 · Where it comes from",
+      "profile": "Tax profile: {category}, RNC {taxId}, from {date}.",
+      "itbis": "Rates: “{title}”, version {version}.",
+      "deadlines": "Dates: “{title}”, version {version}.",
+      "profileLink": "See tax profile"
+    },
+    "errors": {
+      "tax_profile_unconfirmed": "An IT-1 estimate needs a confirmed tax profile in force that month.",
+      "tax_indeterminate": "Your tax category is undetermined: UFE does not estimate taxes until it is resolved.",
+      "itbis_not_registered": "Your profile says the business is not registered for ITBIS, so it has no IT-1.",
+      "rule_set_review_due": "The ITBIS rates “{title}” (version {version}) are past their review date: UFE does not estimate with them until reviewed.",
+      "rule_set_contained": "A defect in the ITBIS rates is being fixed; the estimate returns once corrected.",
+      "rule_set_missing": "No ITBIS rates are in force for that month.",
+      "generic": "The estimate could not be prepared."
+    }
   }
 }

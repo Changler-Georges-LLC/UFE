@@ -89,7 +89,7 @@ export function dayFormatter(locale: Locale): (iso: string) => string {
 }
 
 // 7.10 %, not 7.1 %: a rate keeps both decimals unless it is whole.
-const percent = (bp: number, locale: Locale) => new Intl.NumberFormat(locale === 'es' ? 'es-DO' : locale, { style: 'percent', minimumFractionDigits: bp % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 }).format(bp / 10000);
+export const percent = (bp: number, locale: Locale) => new Intl.NumberFormat(locale === 'es' ? 'es-DO' : locale, { style: 'percent', minimumFractionDigits: bp % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 }).format(bp / 10000);
 
 /** One figure of a rule set, said in words: a rate as a percentage, money as money, a scale as its brackets. */
 export function figureText(key: string, value: unknown, m: Messages['rules'], locale: Locale): string {

@@ -92,7 +92,7 @@ export default async function TaxCalendarPage({ searchParams }: { searchParams: 
             </h2>
             <ul className="tax-steps">
               {list.map((e) => (
-                <Entry key={`${e.obligation}-${e.period.label}`} e={e} t={t} day={day} plain={plain} monthName={monthName} />
+                <Entry key={`${e.obligation}-${e.period.label}`} e={e} t={t} day={day} plain={plain} monthName={monthName} openEstimate={MESSAGES[locale].taxEstimate.open} />
               ))}
             </ul>
           </section>
@@ -102,7 +102,7 @@ export default async function TaxCalendarPage({ searchParams }: { searchParams: 
   );
 }
 
-function Entry({ e, t, day, plain, monthName }: { e: CalendarEntry; t: Messages['taxCalendar']; day: (iso: string) => string; plain: (iso: string) => string; monthName: (ym: string) => string }) {
+function Entry({ e, t, day, plain, monthName, openEstimate }: { e: CalendarEntry; t: Messages['taxCalendar']; openEstimate: string; day: (iso: string) => string; plain: (iso: string) => string; monthName: (ym: string) => string }) {
   const period =
     e.period.kind === 'month'
       ? format(t.periodMonth, { period: monthName(e.period.label) })
@@ -123,6 +123,11 @@ function Entry({ e, t, day, plain, monthName }: { e: CalendarEntry; t: Messages[
         {format(t.rule, { title: e.rule.title, version: String(e.rule.version), from: plain(e.rule.effectiveFrom), to: e.rule.effectiveTo ? format(t.ruleTo, { to: plain(e.rule.effectiveTo) }) : '' })}{' '}
         <Link href={`/reglas/${e.rule.id}`}>{t.ruleOpen}</Link>
       </span>
+      {e.obligation === 'it1' && (
+        <span>
+          <Link href={`/calendario-fiscal/it1/${e.period.label}`}>{openEstimate}</Link>
+        </span>
+      )}
       {e.rule.sources.map((s, i) => (
         <span key={i} className="hint-text">
           {s.url ? (

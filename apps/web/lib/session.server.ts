@@ -51,7 +51,7 @@ export async function getSpaces(): Promise<SpaceSummary[]> {
   }
 }
 
-export type ApiGet<T> = { ok: true; data: T } | { ok: false; status: number };
+export type ApiGet<T> = { ok: true; data: T } | { ok: false; status: number; error?: { code: string; details?: Record<string, unknown> } };
 
 /** A GET to the API on behalf of the signed-in user. */
 export async function apiGet<T>(path: string): Promise<ApiGet<T>> {
@@ -62,7 +62,10 @@ export async function apiGet<T>(path: string): Promise<ApiGet<T>> {
       headers: { cookie: `${SESSION_COOKIE}=${token}` },
       cache: 'no-store',
     });
-    return res.ok ? { ok: true, data: (await res.json()) as T } : { ok: false, status: res.status };
+    if (res.ok) return { ok: true, data: (await res.json()) as T };
+    // The refusal's code and details, so a page can say why (e.g. a rule set past its review).
+    const body = (await res.json().catch(() => null)) as { error?: { code: string; details?: Record<string, unknown> } } | null;
+    return { ok: false, status: res.status, ...(body?.error ? { error: body.error } : {}) };
   } catch {
     return { ok: false, status: 0 };
   }

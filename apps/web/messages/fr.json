@@ -6056,5 +6056,77 @@
       "secondary": "Secondaire",
       "unverified": "Non vérifiée"
     }
+  },
+  "taxEstimate": {
+    "open": "Voir l’estimation",
+    "title": "Estimation de l’IT-1 · {period}",
+    "back": "← Calendrier fiscal",
+    "lead": "Une estimation d’UFE, à vérifier partie par partie. Ce n’est ni un montant à payer, ni une facture, ni une déclaration déposée.",
+    "tag": "Estimation",
+    "unsigned": "Les taux et dates utilisés ne sont pas signés par un professionnel. Vérifiez-les avant de vous fier à cette estimation.",
+    "base": {
+      "title": "1 · La base",
+      "lead": "L’ITBIS facturé sur vos ventes et payé sur vos achats du mois, par taux.",
+      "charged": "Facturé sur les ventes",
+      "paid": "Payé sur les achats",
+      "line": "{rate} : sur {net} → {tax} ({n} documents)",
+      "none": "Rien ce mois-ci.",
+      "counts": "{sales} ventes et {bills} factures fournisseur avec ITBIS."
+    },
+    "rate": {
+      "title": "2 · Le taux",
+      "general": "Général : {rate}",
+      "reduced": "Réduit : {rate}",
+      "rule": "Selon « {title} », version {version}."
+    },
+    "result": {
+      "title": "3 · Le résultat",
+      "charged": "Facturé",
+      "paid": "Payé",
+      "difference": "Différence",
+      "to_declare": "D’après ces écritures, l’ITBIS facturé dépasse l’ITBIS payé : cette différence serait ce que vous déclareriez.",
+      "in_favour": "D’après ces écritures, vous avez payé plus d’ITBIS que vous n’en avez facturé : ce serait un solde en votre faveur.",
+      "nil": "D’après ces écritures, facturé et payé sont égaux.",
+      "incomplete": "Incomplète : des écritures manquent (voir la confiance). Le chiffre réel peut être différent, pas forcément plus petit."
+    },
+    "confidence": {
+      "title": "4 · La confiance",
+      "levels": {
+        "high": "Élevée",
+        "medium": "Moyenne",
+        "low": "Faible"
+      },
+      "high": "Rien ne semble manquer dans les écritures du mois.",
+      "unreconciled": "Comptes bancaires non rapprochés jusqu’à la fin du mois : {accounts}.",
+      "bills_without_document": "Factures fournisseur avec ITBIS sans document joint : {n}.",
+      "imported_entries": "Écritures importées ce mois-ci, non revues une à une : {n}."
+    },
+    "next": {
+      "title": "5 · La suite",
+      "reconcile": "Rapprochez vos comptes bancaires jusqu’à la fin du mois.",
+      "attach_documents": "Joignez les factures de vos fournisseurs avec ITBIS.",
+      "review_imports": "Revoyez les écritures importées du mois.",
+      "file": "Avec des écritures complètes, l’IT-1 de ce mois est dû le {date}.",
+      "due": "Échéance : {date}.",
+      "reconcileLink": "Aller au rapprochement",
+      "purchasesLink": "Aller aux achats",
+      "ledgerLink": "Aller au journal"
+    },
+    "basis": {
+      "title": "6 · D’où elle vient",
+      "profile": "Profil fiscal : {category}, RNC {taxId}, depuis le {date}.",
+      "itbis": "Taux : « {title} », version {version}.",
+      "deadlines": "Dates : « {title} », version {version}.",
+      "profileLink": "Voir le profil fiscal"
+    },
+    "errors": {
+      "tax_profile_unconfirmed": "Une estimation de l’IT-1 demande un profil fiscal confirmé en vigueur ce mois-là.",
+      "tax_indeterminate": "Votre catégorie fiscale n’est pas déterminée : UFE n’estime pas d’impôts tant qu’elle ne l’est pas.",
+      "itbis_not_registered": "Votre profil indique que l’entreprise n’est pas inscrite à l’ITBIS : elle n’a pas d’IT-1.",
+      "rule_set_review_due": "Les taux d’ITBIS « {title} » (version {version}) ont dépassé leur date de révision : UFE n’estime pas avec eux avant leur révision.",
+      "rule_set_contained": "Un défaut des taux d’ITBIS est en cours de correction ; l’estimation revient une fois corrigé.",
+      "rule_set_missing": "Aucun taux d’ITBIS n’est en vigueur pour ce mois.",
+      "generic": "L’estimation n’a pas pu être préparée."
+    }
   }
 }
