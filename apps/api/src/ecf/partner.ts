@@ -1,0 +1,55 @@
+import { createHash } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+
+/**
+ * FR-201: what UFE hands the certified partner, in UFE's own words. No partner's type crosses this line —
+ * the domain sees only this shape and the answers below.
+ */
+export interface EcfForPartner {
+  encf: string;
+  ecfType: string;
+  issuerTaxId: string;
+  buyerTaxId: string | null;
+  issuedOn: string;
+  totalMinor: string;
+  itbisMinor: string;
+  lines: { description: string; quantityMilli: string; unitPriceMinor: string; amountMinor: string; itbisMinor: string }[];
+}
+
+export type SigningAnswer = { signed: true } | { signed: false; reason: 'certificate_expired'; expiredOn: string };
+
+export type PartnerAnswer =
+  | { outcome: 'accepted'; reference: string }
+  | { outcome: 'rejected'; reference: string; code: string; message: string }
+  | { outcome: 'unreachable' };
+
+/** The partner who signs and transmits. Which one is a deployment choice; the domain never knows. */
+export abstract class EcfPartner {
+  /** False for a stand-in: nothing it answers came from the DGII, and every surface says so. */
+  abstract readonly live: boolean;
+  abstract sign(doc: EcfForPartner): Promise<SigningAnswer>;
+  /** FR-200: the same key returns the same answer; the partner never sees a submission twice. */
+  abstract submit(key: string, doc: EcfForPartner): Promise<PartnerAnswer>;
+}
+
+/**
+ * The stand-in until a partner is contracted (blocker B-02): it signs nothing and sends nothing, and
+ * accepts every document with a made-up tracking number. Its answers are deterministic per key.
+ */
+@Injectable()
+export class FakeEcfPartner extends EcfPartner {
+  readonly live = false;
+  private readonly answers = new Map<string, PartnerAnswer>();
+
+  async sign(): Promise<SigningAnswer> {
+    return { signed: true };
+  }
+
+  async submit(key: string): Promise<PartnerAnswer> {
+    const seen = this.answers.get(key);
+    if (seen) return seen;
+    const answer: PartnerAnswer = { outcome: 'accepted', reference: `PRUEBA-${createHash('sha256').update(key).digest('hex').slice(0, 12).toUpperCase()}` };
+    this.answers.set(key, answer);
+    return answer;
+  }
+}

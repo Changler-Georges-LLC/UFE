@@ -3327,6 +3327,7 @@
       "household": "Household payments",
       "dependents": "Dependents",
       "sales": "Sales",
+      "ecf": "Electronic invoices",
       "customers": "Customers",
       "receivables": "Receivables",
       "purchases": "Purchases",
@@ -6291,5 +6292,55 @@
       "generic": "The format could not be built."
     },
     "profileLink": "Go to Tax profile"
+  },
+  "ecf": {
+    "title": "Electronic invoices (e-CF)",
+    "back": "← Sales",
+    "lead": "Issue the e-CF of a sale you already recorded: the revenue stays where it is and the document is built from it. Every step is kept: draft, signed, submitted and the answer.",
+    "simulated": "Test provider: no certified provider is contracted yet, so nothing is signed or reaches the DGII. Answers are simulated and tracking numbers start with PRUEBA.",
+    "issuableTitle": "Sales with an e-NCF to issue",
+    "issuableNone": "No sales with an e-NCF are waiting. Record the sale with the e-NCF the DGII authorised you (E31…, E32…).",
+    "issue": "Issue e-CF",
+    "issuing": "Issuing…",
+    "issued": "Issued.",
+    "sale": "{reference} · {date} · {amount}",
+    "customer": "Customer: {name}",
+    "documentsTitle": "Issued documents",
+    "documentsNone": "You have not issued an e-CF yet.",
+    "docTitle": "{encf} · {amount}",
+    "type": "Type {type}",
+    "generation": "Attempt {n}",
+    "buyer": "Buyer: {taxId}",
+    "noBuyer": "No identified buyer",
+    "itbis": "ITBIS: {amount}",
+    "states": {
+      "draft": "Draft",
+      "signed": "Signed",
+      "submitted": "Submitted",
+      "accepted": "Accepted",
+      "rejected": "Rejected",
+      "contingent": "Contingent"
+    },
+    "byUser": "by you",
+    "byPartner": "provider’s answer",
+    "move": "{state} · {when}",
+    "attempt": "submission {n}",
+    "reference": "Tracking: {ref}",
+    "code": "Code {code}: {message}",
+    "rejectedNote": "This document was rejected and does not change. The sale is back on the list to issue as a new draft.",
+    "blockers": {
+      "buyer_tax_id_required": "This e-CF type carries the buyer’s RNC or cédula: add it to the customer."
+    },
+    "errors": {
+      "ecf_needs_encf": "The sale has no valid e-NCF to issue.",
+      "buyer_tax_id_required": "The buyer’s RNC or cédula is missing.",
+      "ecf_already_issued": "This sale already has its e-CF.",
+      "tax_profile_unconfirmed": "A confirmed tax profile is needed for the sale’s date: the issuer is the RNC you confirmed.",
+      "tax_indeterminate": "Your tax category could not be determined.",
+      "sale_cancelled": "The sale is cancelled.",
+      "generic": "The e-CF could not be issued."
+    },
+    "profileLink": "Go to tax profile",
+    "salesLink": "Electronic invoices (e-CF) →"
   }
 }

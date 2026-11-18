@@ -3327,6 +3327,7 @@
       "household": "Pagos por el hogar",
       "dependents": "Dependientes",
       "sales": "Ventas",
+      "ecf": "Facturas electrónicas",
       "customers": "Clientes",
       "receivables": "Por cobrar",
       "purchases": "Compras",
@@ -6291,5 +6292,55 @@
       "generic": "No se pudo armar el formato."
     },
     "profileLink": "Ir a Perfil fiscal"
+  },
+  "ecf": {
+    "title": "Facturas electrónicas (e-CF)",
+    "back": "← Ventas",
+    "lead": "Emite el e-CF de una venta ya registrada: el ingreso queda donde está y el comprobante sale de él. Cada paso queda anotado: borrador, firmado, enviado y la respuesta.",
+    "simulated": "Proveedor de prueba: todavía no hay un proveedor certificado contratado, así que nada se firma ni llega a la DGII. Las respuestas son simuladas y los números de seguimiento empiezan con PRUEBA.",
+    "issuableTitle": "Ventas con e-NCF por emitir",
+    "issuableNone": "No hay ventas con un e-NCF pendiente. Registra la venta con el e-NCF que la DGII te autorizó (E31…, E32…).",
+    "issue": "Emitir e-CF",
+    "issuing": "Emitiendo…",
+    "issued": "Emitido.",
+    "sale": "{reference} · {date} · {amount}",
+    "customer": "Cliente: {name}",
+    "documentsTitle": "Comprobantes emitidos",
+    "documentsNone": "Aún no has emitido ningún e-CF.",
+    "docTitle": "{encf} · {amount}",
+    "type": "Tipo {type}",
+    "generation": "Intento {n}",
+    "buyer": "Comprador: {taxId}",
+    "noBuyer": "Sin comprador identificado",
+    "itbis": "ITBIS: {amount}",
+    "states": {
+      "draft": "Borrador",
+      "signed": "Firmado",
+      "submitted": "Enviado",
+      "accepted": "Aceptado",
+      "rejected": "Rechazado",
+      "contingent": "En contingencia"
+    },
+    "byUser": "por ti",
+    "byPartner": "respuesta del proveedor",
+    "move": "{state} · {when}",
+    "attempt": "envío {n}",
+    "reference": "Seguimiento: {ref}",
+    "code": "Código {code}: {message}",
+    "rejectedNote": "Este comprobante quedó rechazado y no cambia. La venta vuelve a la lista para emitirla en un borrador nuevo.",
+    "blockers": {
+      "buyer_tax_id_required": "Este tipo de e-CF lleva el RNC o la cédula del comprador: agrégalo al cliente."
+    },
+    "errors": {
+      "ecf_needs_encf": "La venta no tiene un e-NCF válido para emitir.",
+      "buyer_tax_id_required": "Falta el RNC o la cédula del comprador.",
+      "ecf_already_issued": "Esta venta ya tiene su e-CF.",
+      "tax_profile_unconfirmed": "Hace falta un perfil fiscal confirmado para la fecha de la venta: el emisor es el RNC que confirmaste.",
+      "tax_indeterminate": "Tu categoría fiscal quedó sin determinar.",
+      "sale_cancelled": "La venta está anulada.",
+      "generic": "No se pudo emitir el e-CF."
+    },
+    "profileLink": "Ir al perfil fiscal",
+    "salesLink": "Facturas electrónicas (e-CF) →"
   }
 }

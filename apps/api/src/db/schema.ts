@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { TaxCategory, TaxObligation, TaxQuestion, PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { TaxCategory, TaxObligation, TaxQuestion, PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind, EcfState } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -5460,5 +5460,80 @@ export const taxClaimEvents = pgTable(
     // A rejection says why, in the taxpayer's words; nothing else carries a reason or a route.
     check('tax_claim_events_rejection', sql`(${t.kind} = 'state' and ${t.state} = 'rejected') = (${t.reason} is not null) and (${t.disputeRoute} is null or ${t.reason} is not null)`),
     check('tax_claim_events_texts', sql`(${t.note} is null or length(btrim(${t.note})) between 1 and 500) and (${t.reason} is null or length(btrim(${t.reason})) between 1 and 500) and (${t.disputeRoute} is null or length(btrim(${t.disputeRoute})) between 1 and 300)`),
+  ],
+);
+
+/**
+ * E19 / US-093: an electronic fiscal document issued from a sale. The row is what was put up for signing —
+ * the sale as it stood, with its e-NCF — and never changes (INV-22); its state is the last transition.
+ * A sale may have a second document only after a rejection, as a new draft (FR-208): `generation` counts them.
+ */
+export const ecfDocuments = pgTable(
+  'ecf_documents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    saleId: uuid('sale_id')
+      .notNull()
+      .references(() => sales.id),
+    generation: integer('generation').notNull(),
+    encf: text('encf').notNull(),
+    ecfType: text('ecf_type').notNull(),
+    /** The document's content as it went for signing: issuer, buyer, lines and totals. */
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('ecf_documents_idempotency').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('ecf_documents_sale_generation').on(t.saleId, t.generation),
+    check('ecf_documents_generation', sql`${t.generation} >= 1`),
+    check('ecf_documents_encf', sql`${t.encf} ~ '^E(31|32|44|45|46)[0-9]{10}$' and substr(${t.encf}, 2, 2) = ${t.ecfType}`),
+  ],
+);
+
+/**
+ * FR-198: every move of a document — who made it (the user, or the partner's answer), when, and from where
+ * to where. A move the state machine does not allow cannot be stored (AC-19.1); `seq` keeps two writers
+ * from both moving the same state.
+ */
+export const ecfTransitions = pgTable(
+  'ecf_transitions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => ecfDocuments.id),
+    seq: integer('seq').notNull(),
+    fromState: text('from_state').$type<EcfState>(),
+    toState: text('to_state').$type<EcfState>().notNull(),
+    actorKind: text('actor_kind').$type<'user' | 'partner'>().notNull(),
+    actorUserId: uuid('actor_user_id').references(() => users.id),
+    /** FR-200: the submission attempt and its key (document id and attempt). */
+    attempt: integer('attempt'),
+    submissionKey: text('submission_key'),
+    /** The partner's tracking number for the submission, and any code and message it answered with. */
+    partnerReference: text('partner_reference'),
+    code: text('code'),
+    message: text('message'),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('ecf_transitions_seq').on(t.documentId, t.seq),
+    check('ecf_transitions_seq_from', sql`(${t.seq} = 1) = (${t.fromState} is null)`),
+    check(
+      'ecf_transitions_legal',
+      sql`(${t.fromState} is null and ${t.toState} = 'draft') or (${t.fromState} = 'draft' and ${t.toState} = 'signed') or (${t.fromState} = 'signed' and ${t.toState} = 'submitted') or (${t.fromState} in ('submitted', 'contingent') and ${t.toState} in ('accepted', 'rejected')) or (${t.fromState} = 'submitted' and ${t.toState} = 'contingent')`,
+    ),
+    check('ecf_transitions_actor', sql`(${t.actorKind} = 'user') = (${t.actorUserId} is not null) and ${t.actorKind} in ('user', 'partner')`),
+    check('ecf_transitions_submission', sql`(${t.toState} = 'submitted') = (${t.attempt} is not null and ${t.submissionKey} is not null) and (${t.attempt} is null or ${t.attempt} >= 1)`),
   ],
 );

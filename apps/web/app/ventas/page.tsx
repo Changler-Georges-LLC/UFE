@@ -72,6 +72,7 @@ export default async function SalesPage() {
         </Link>
         <h1>{t.title}</h1>
         <p className="hint-text">{t.lead}</p>
+        <Link href="/ventas/e-cf">{m.ecf.salesLink}</Link>
       </div>
       <div className="dash-grid">
         <div className="stack-lg">
