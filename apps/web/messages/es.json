@@ -5808,6 +5808,45 @@
       "byEmployee": "Por empleado",
       "none": "Todavía no hay nóminas contabilizadas en {year}.",
       "line": "Neto {net} · Costo {cost}"
+    },
+    "contributions": {
+      "title": "Aportes a la TSS en {year}",
+      "lead": "Pagado y confirmado son dos cosas distintas: un pago queda sin confirmar hasta que anotes la confirmación de la TSS.",
+      "affiliation": "UFE no sabe a qué ARS ni a qué AFP está afiliado cada empleado y no lo afirma; eso lo confirma la TSS.",
+      "none": "Todavía no hay nóminas contabilizadas en {year}, así que no se debe nada a la TSS.",
+      "status": {
+        "owed": "Por pagar",
+        "unconfirmed": "Pagado, sin confirmar",
+        "confirmed": "Confirmado por la TSS"
+      },
+      "owed": "Se debe a la TSS: {amount} ({employee} de los empleados y {employer} del empleador)",
+      "paid": "Pagado el {date} desde {account}: {amount}",
+      "outstanding": "Después del pago se contabilizó más nómina: faltan {amount} por pagar.",
+      "confirmed": "Confirmación {reference} del {date}: {amount}",
+      "difference": "La confirmación difiere de lo pagado en {amount}. Revísalo con la TSS; UFE no lo corrige.",
+      "conflicts": "Confirmaciones que llegaron después de la primera (no se aplicaron):",
+      "conflict": "{reference} del {date}: {amount}",
+      "employeeLine": "Empleado {employee} · Empleador {employer}",
+      "pay": "Anotar el pago",
+      "confirm": "Anotar la confirmación",
+      "account": "Pagado desde",
+      "paidOn": "Fecha de pago",
+      "reference": "Número de la confirmación",
+      "amount": "Monto confirmado",
+      "confirmedOn": "Fecha de la confirmación",
+      "unpaidHint": "Este mes no tiene pago anotado; al confirmarlo se anota el pago desde la cuenta que elijas.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "conflictSaved": "Este mes ya estaba confirmado: la nueva confirmación quedó anotada como conflicto y no movió nada.",
+      "noAccounts": "Para anotar el pago hace falta una cuenta de caja o de banco.",
+      "errors": {
+        "contribution_nothing_owed": "Ninguna nómina contabilizada debe a la TSS en este mes.",
+        "contribution_not_paid": "Este mes no tiene pago anotado; elige la cuenta desde la que se pagó.",
+        "date_in_future": "La fecha no puede ser posterior a hoy.",
+        "account_not_money": "El pago sale de una cuenta de caja o de banco.",
+        "amount": "Escribe un monto válido."
+      }
     }
   }
 }

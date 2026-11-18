@@ -5808,6 +5808,45 @@
       "byEmployee": "Par employé",
       "none": "Aucune paie n’a encore été comptabilisée en {year}.",
       "line": "Net {net} · Coût {cost}"
+    },
+    "contributions": {
+      "title": "Cotisations à la TSS en {year}",
+      "lead": "Payé et confirmé sont deux choses différentes : un paiement reste non confirmé tant que vous n’avez pas noté la confirmation de la TSS.",
+      "affiliation": "UFE ne sait pas à quelle ARS ni à quelle AFP chaque employé est affilié et ne l’affirme pas ; c’est la TSS qui le confirme.",
+      "none": "Aucune paie n’a encore été comptabilisée en {year} : rien n’est dû à la TSS.",
+      "status": {
+        "owed": "À payer",
+        "unconfirmed": "Payé, non confirmé",
+        "confirmed": "Confirmé par la TSS"
+      },
+      "owed": "Dû à la TSS : {amount} ({employee} des employés et {employer} de l’employeur)",
+      "paid": "Payé le {date} depuis {account} : {amount}",
+      "outstanding": "De la paie a été comptabilisée après le paiement : il reste {amount} à payer.",
+      "confirmed": "Confirmation {reference} du {date} : {amount}",
+      "difference": "La confirmation diffère du paiement de {amount}. Vérifiez-le avec la TSS ; UFE ne le corrige pas.",
+      "conflicts": "Confirmations arrivées après la première (non appliquées) :",
+      "conflict": "{reference} du {date} : {amount}",
+      "employeeLine": "Employé {employee} · Employeur {employer}",
+      "pay": "Noter le paiement",
+      "confirm": "Noter la confirmation",
+      "account": "Payé depuis",
+      "paidOn": "Date du paiement",
+      "reference": "Numéro de la confirmation",
+      "amount": "Montant confirmé",
+      "confirmedOn": "Date de la confirmation",
+      "unpaidHint": "Ce mois n’a pas de paiement noté ; le confirmer note le paiement depuis le compte choisi.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler",
+      "conflictSaved": "Ce mois était déjà confirmé : la nouvelle confirmation a été notée comme conflit et n’a rien changé.",
+      "noAccounts": "Pour noter le paiement, il faut un compte de caisse ou de banque.",
+      "errors": {
+        "contribution_nothing_owed": "Aucune paie comptabilisée ne doit à la TSS pour ce mois.",
+        "contribution_not_paid": "Ce mois n’a pas de paiement noté ; choisissez le compte qui l’a payé.",
+        "date_in_future": "La date ne peut pas être postérieure à aujourd’hui.",
+        "account_not_money": "Le paiement part d’un compte de caisse ou de banque.",
+        "amount": "Saisissez un montant valide."
+      }
     }
   }
 }

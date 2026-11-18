@@ -375,3 +375,190 @@ export function RecomputeButton({ spaceId, payslipId, m }: { spaceId: string; pa
     </div>
   );
 }
+
+/**
+ * E20 / US-100: record a month's TSS payment, and — apart from it — the TSS's confirmation. A confirmation
+ * for a month already confirmed is kept as a conflict and moves nothing (FR-218, AC-20.5).
+ */
+export function ContributionActions({
+  spaceId,
+  period,
+  status,
+  accounts,
+  today,
+  locale,
+  m,
+}: {
+  spaceId: string;
+  period: string;
+  status: 'owed' | 'unconfirmed' | 'confirmed';
+  accounts: { id: string; label: string }[];
+  today: string;
+  locale: Locale;
+  m: M;
+}) {
+  const router = useRouter();
+  const c = m.contributions;
+  const ids = { account: useId(), paidOn: useId(), reference: useId(), amount: useId(), confirmedOn: useId() };
+  const [open, setOpen] = useState<'pay' | 'confirm' | null>(null);
+  const [account, setAccount] = useState(accounts[0]?.id ?? '');
+  const [paidOn, setPaidOn] = useState(today);
+  const [reference, setReference] = useState('');
+  const [amount, setAmount] = useState('');
+  const [confirmedOn, setConfirmedOn] = useState(today);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const key = useRef<string | null>(null);
+
+  async function send(what: 'pay' | 'confirm', body: Record<string, unknown>) {
+    setBusy(true);
+    setMessage(null);
+    if (what === 'confirm') key.current ??= crypto.randomUUID();
+    const res = await fetch(`/v1/spaces/${spaceId}/payroll-contributions/${period}/${what}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(what === 'confirm' ? { 'idempotency-key': key.current! } : {}) },
+      credentials: 'same-origin',
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    setBusy(false);
+    if (res?.ok) {
+      key.current = null;
+      const outcome = what === 'confirm' ? ((await res.json().catch(() => null)) as { outcome?: string } | null)?.outcome : null;
+      setOpen(null);
+      setReference('');
+      setAmount('');
+      if (outcome === 'conflict') setMessage({ ok: false, text: c.conflictSaved });
+      return router.refresh();
+    }
+    if (res?.status === 401) return router.replace('/entrar');
+    key.current = null;
+    const { code } = await errorCode(res);
+    setMessage({ ok: false, text: (code && c.errors[code as keyof typeof c.errors]) || m.errors.generic });
+  }
+
+  const note = message && (
+    <p className={`notice ${message.ok ? 'notice-success' : 'notice-error'}`} role={message.ok ? 'status' : 'alert'}>
+      {message.text}
+    </p>
+  );
+  const accountField = (
+    <div className="field">
+      <label htmlFor={ids.account}>{c.account}</label>
+      <div className="input-row">
+        <select id={ids.account} value={account} onChange={(e) => setAccount(e.target.value)}>
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+  const buttons = (
+    <div className="settle-actions">
+      <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+        {busy ? c.saving : c.save}
+      </button>
+      <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen(null)} disabled={busy}>
+        {c.cancel}
+      </button>
+    </div>
+  );
+
+  if (open === 'pay') {
+    return (
+      <form
+        className="stack edit-record"
+        noValidate
+        aria-label={c.pay}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send('pay', { accountId: account, paidOn });
+        }}
+      >
+        <div className="field-row">
+          {accountField}
+          <div className="field">
+            <label htmlFor={ids.paidOn}>{c.paidOn}</label>
+            <div className="input-row">
+              <input id={ids.paidOn} type="date" value={paidOn} max={today} onChange={(e) => setPaidOn(e.target.value)} />
+            </div>
+          </div>
+        </div>
+        {note}
+        {buttons}
+      </form>
+    );
+  }
+  if (open === 'confirm') {
+    return (
+      <form
+        className="stack edit-record"
+        noValidate
+        aria-label={c.confirm}
+        onSubmit={(e) => {
+          e.preventDefault();
+          const amountMinor = parseAmountToMinor(amount, locale, 'DOP');
+          if (!amountMinor) return setMessage({ ok: false, text: c.errors.amount });
+          void send('confirm', { reference: reference.trim(), amountMinor, confirmedOn, ...(status === 'owed' ? { accountId: account, paidOn: confirmedOn } : {}) });
+        }}
+      >
+        <div className="field-row">
+          <div className="field">
+            <label htmlFor={ids.reference}>{c.reference}</label>
+            <div className="input-row">
+              <input id={ids.reference} autoComplete="off" maxLength={80} value={reference} onChange={(e) => setReference(e.target.value)} required />
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor={ids.amount}>{c.amount}</label>
+            <div className="input-row">
+              <input id={ids.amount} inputMode="decimal" className="num" autoComplete="off" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            </div>
+          </div>
+        </div>
+        <div className="field">
+          <label htmlFor={ids.confirmedOn}>{c.confirmedOn}</label>
+          <div className="input-row">
+            <input id={ids.confirmedOn} type="date" value={confirmedOn} max={today} onChange={(e) => setConfirmedOn(e.target.value)} />
+          </div>
+        </div>
+        {status === 'owed' && (
+          <>
+            <p className="hint-text">{c.unpaidHint}</p>
+            {accountField}
+          </>
+        )}
+        {note}
+        {buttons}
+      </form>
+    );
+  }
+  const canPay = accounts.length > 0;
+  return (
+    <div className="stack">
+      {note}
+      {!canPay && status === 'owed' && <p className="hint-text">{c.noAccounts}</p>}
+      <span className="settle-actions">
+        {status === 'owed' && canPay && (
+          <button type="button" className="btn btn-primary btn-small" onClick={() => setOpen('pay')}>
+            {c.pay}
+          </button>
+        )}
+        {(status !== 'owed' || canPay) && (
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            onClick={() => {
+              setAmount('');
+              setOpen('confirm');
+            }}
+          >
+            {c.confirm}
+          </button>
+        )}
+      </span>
+    </div>
+  );
+}

@@ -277,3 +277,70 @@ describe('US-099 employer cost separated from net pay', () => {
     expect((await request('GET', `/v1/spaces/${b.space}/payroll-cost`, undefined, b.cookie)).statusCode).toBe(400);
   });
 });
+
+describe('US-100 contribution confirmations tracked', () => {
+  const TSS = String(258400 + 243950 + 602650 + 603500);
+  async function posted() {
+    const b = await business();
+    await b.hire({ name: 'Ana Pérez', monthlySalaryMinor: '8500000' });
+    const run = (await b.run({})).json().run;
+    await b.act(run.id, 'finalise');
+    const accounts = (await request('GET', `/v1/spaces/${b.space}/accounts`, undefined, b.cookie)).json().accounts as { id: string; templateKey: string | null }[];
+    const bank = accounts.find((a) => a.templateKey === 'bank')!.id;
+    const at = (what: string, body?: unknown, key?: string) => request(body === undefined ? 'GET' : 'POST', `/v1/spaces/${b.space}/payroll-contributions/2026-11${what}`, body, b.cookie, key ?? (what === '/confirm' ? freshKey() : undefined));
+    return { ...b, bank, at };
+  }
+
+  it('FR-213: owed, then paid — and paid is labelled unconfirmed until the TSS confirms it', async () => {
+    const b = await posted();
+    const owed = (await request('GET', `/v1/spaces/${b.space}/payroll-contributions?year=2026`, undefined, b.cookie)).json().months[0];
+    expect(owed).toMatchObject({ period: '2026-11', owedMinor: TSS, employeeShareMinor: String(258400 + 243950), employerShareMinor: String(602650 + 603500), status: 'owed', payment: null, confirmation: null, conflicts: [] });
+    expect(owed.employees).toEqual([{ id: expect.any(String), name: 'Ana Pérez', employeeShareMinor: '502350', employerShareMinor: '1206150' }]);
+    // FR-214: nothing about whom she is affiliated with — the platform was never told.
+    expect(JSON.stringify(owed)).not.toMatch(/ars|afp[^_]|affiliat/i);
+
+    const paid = await b.at('/pay', { accountId: b.bank, paidOn: '2026-11-13' });
+    expect(paid.statusCode).toBe(200);
+    expect(paid.json().month).toMatchObject({ status: 'unconfirmed', outstandingMinor: '0', payment: { amountMinor: TSS, paidOn: '2026-11-13', account: { id: b.bank } }, confirmation: null });
+    expect(await b.balance('tss_payable')).toBe('0');
+    expect(await b.balance('bank')).toBe(`-${TSS}`);
+
+    const list = (await request('GET', `/v1/spaces/${b.space}/payroll-contributions?year=2026`, undefined, b.cookie)).json().months;
+    expect(list.map((m: { period: string; status: string }) => [m.period, m.status])).toEqual([['2026-11', 'unconfirmed']]);
+  });
+
+  it('FR-218, AC-20.5, INV-24: confirmed twice — the second is recorded as a conflict, and the payable moves once', async () => {
+    const b = await posted();
+    // Not paid and no account given: nothing is assumed.
+    expect((await b.at('/confirm', { reference: 'TSS-1', amountMinor: TSS, confirmedOn: '2026-11-14' })).json().error.code).toBe('contribution_not_paid');
+    // The confirmation arrives first, naming the account it was paid from: the payment is recorded with it.
+    const body = { reference: 'TSS-1', amountMinor: TSS, confirmedOn: '2026-11-14', accountId: b.bank };
+    const first = await b.at('/confirm', body, 'confirm-once-0001');
+    expect(first.json()).toMatchObject({ outcome: 'confirmed', month: { status: 'confirmed', payment: { amountMinor: TSS, paidOn: '2026-11-14' }, confirmation: { reference: 'TSS-1', differenceMinor: '0' }, conflicts: [] } });
+    // The same request sent again is the same confirmation, not a second one.
+    expect((await b.at('/confirm', body, 'confirm-once-0001')).json()).toMatchObject({ outcome: 'confirmed', month: { conflicts: [] } });
+    const second = await b.at('/confirm', { reference: 'TSS-2', amountMinor: '100', confirmedOn: '2026-11-14', accountId: b.bank });
+    expect(second.json()).toMatchObject({ outcome: 'conflict', month: { status: 'confirmed', confirmation: { reference: 'TSS-1' }, conflicts: [{ reference: 'TSS-2', amountMinor: '100' }] } });
+    // Paying again is the payment already made.
+    expect((await b.at('/pay', { accountId: b.bank, paidOn: '2026-11-14' })).json().month.payment.amountMinor).toBe(TSS);
+    expect(await b.balance('tss_payable')).toBe('0');
+    expect(await b.balance('bank')).toBe(`-${TSS}`);
+    // INV-24 holds in the database, and the records are kept as made.
+    const { id } = ((await t.db.execute(sql`select id from payroll_contributions where space_id = ${b.space}`)).rows as { id: string }[])[0]!;
+    await expect(t.db.execute(sql`insert into contribution_confirmations (space_id, contribution_id, reference, amount_minor, confirmed_on, outcome, idempotency_key, actor_user_id, created_at) select space_id, contribution_id, 'X', 1, confirmed_on, 'confirmed', 'raw-key-0001', actor_user_id, now() from contribution_confirmations limit 1`)).rejects.toThrow();
+    await expect(t.db.execute(sql`update payroll_contributions set amount_minor = 1 where id = ${id}`)).rejects.toThrow();
+    await expect(t.db.execute(sql`delete from contribution_confirmations where contribution_id = ${id}`)).rejects.toThrow();
+  });
+
+  it('a confirmed amount that differs from the payment is shown, not corrected; nothing owed is not paid', async () => {
+    const b = await posted();
+    await b.at('/pay', { accountId: b.bank, paidOn: '2026-11-14' });
+    const res = await b.at('/confirm', { reference: 'TSS-9', amountMinor: String(Number(TSS) - 500), confirmedOn: '2026-11-14' });
+    expect(res.json().month.confirmation.differenceMinor).toBe('-500');
+    expect((await request('POST', `/v1/spaces/${b.space}/payroll-contributions/2026-10/pay`, { accountId: b.bank, paidOn: '2026-11-14' }, b.cookie)).json().error.code).toBe('contribution_nothing_owed');
+    expect((await b.at('/pay', { accountId: b.bank, paidOn: '2026-12-01' })).statusCode).toBe(200); // already paid: the payment stands
+    expect((await request('POST', `/v1/spaces/${b.space}/payroll-contributions/2026-13/pay`, { accountId: b.bank, paidOn: '2026-11-14' }, b.cookie)).statusCode).toBe(400);
+    const other = await signedIn('otro@example.com');
+    expect((await request('GET', `/v1/spaces/${b.space}/payroll-contributions?year=2026`, undefined, other)).statusCode).toBe(403);
+  });
+});

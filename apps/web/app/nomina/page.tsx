@@ -1,11 +1,12 @@
 import { formatTaxId } from '@ufe/shared';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { EmployeeControls, EmployeeForm, PayrollRunForm, RunActions } from '@/components/PayrollForms';
+import { ContributionActions, EmployeeControls, EmployeeForm, PayrollRunForm, RunActions } from '@/components/PayrollForms';
 import { format, type Messages, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
-import type { EmployeeView, PayrollCostSummary, PayrollRunView } from '@/lib/payroll';
+import { accountName, type LedgerAccount } from '@/lib/ledger';
+import type { ContributionMonth, EmployeeView, PayrollCostSummary, PayrollRunView } from '@/lib/payroll';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
@@ -45,10 +46,12 @@ export default async function PayrollPage() {
     );
   }
   const year = Number(new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone, year: 'numeric' }).format(new Date()));
-  const [employeesRes, runsRes, costRes] = await Promise.all([
+  const [employeesRes, runsRes, costRes, contributionsRes, accountsRes] = await Promise.all([
     apiGet<{ employees: EmployeeView[] }>(`/v1/spaces/${spaceId}/employees`),
     apiGet<{ runs: PayrollRunView[] }>(`/v1/spaces/${spaceId}/payroll-runs`),
     apiGet<{ cost: PayrollCostSummary }>(`/v1/spaces/${spaceId}/payroll-cost?year=${year}`),
+    apiGet<{ months: ContributionMonth[] }>(`/v1/spaces/${spaceId}/payroll-contributions?year=${year}`),
+    apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
   ]);
   if (!employeesRes.ok || !runsRes.ok) redirect('/inicio');
   const people = employeesRes.data.employees;
@@ -57,6 +60,11 @@ export default async function PayrollPage() {
   const money = (minor: string) => formatMinor(minor, 'DOP', locale);
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  const ledger = accountsRes.ok ? accountsRes.data.accounts : [];
+  const names = MESSAGES[locale].accountNames;
+  const nameOf = new Map(ledger.map((a) => [a.id, accountName(a, names)]));
+  // The TSS is paid from the register or the bank.
+  const payers = ledger.filter((a) => (a.moneyKind === 'cash' || a.moneyKind === 'bank') && !a.isGroup && !a.archived).map((a) => ({ id: a.id, label: accountName(a, names) }));
   const month = (period: string) => new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${period}-01T00:00:00Z`));
 
   return (
@@ -141,6 +149,26 @@ export default async function PayrollPage() {
 
           {/* US-099 / FR-212: what employees took home, and apart from it, what it cost. */}
           {costRes.ok && <CostCard c={costRes.data.cost} t={t.cost} money={money} month={month} />}
+
+          {/* US-100 / FR-213, FR-218: each month's TSS — paid, and apart from paid, confirmed. */}
+          {contributionsRes.ok && (
+            <section className="card wide-card" aria-labelledby="tss-title">
+              <h2 id="tss-title">{format(t.contributions.title, { year: String(year) })}</h2>
+              <p className="hint-text">{t.contributions.lead}</p>
+              <p className="hint-text">{t.contributions.affiliation}</p>
+              {contributionsRes.data.months.length === 0 ? (
+                <p className="hint-text">{format(t.contributions.none, { year: String(year) })}</p>
+              ) : (
+                <div className="stack-lg">
+                  {contributionsRes.data.months.map((c) => (
+                    <ContributionMonthView key={c.period} c={c} t={t.contributions} money={money} day={day} month={month} account={(id) => nameOf.get(id) ?? ''}>
+                      {permissions.canPost && <ContributionActions spaceId={spaceId} period={c.period} status={c.status} accounts={payers} today={today} locale={locale} m={t} />}
+                    </ContributionMonthView>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           <section className="card wide-card" aria-labelledby="employees-title">
             <h2 id="employees-title">{t.employees}</h2>
@@ -238,5 +266,63 @@ function CostCard({ c, t, money, month }: { c: PayrollCostSummary; t: Messages['
       )}
       {c.draftsLeftOut > 0 && <p className="hint-text">{format(t.drafts, { n: String(c.draftsLeftOut) })}</p>}
     </section>
+  );
+}
+
+const CONTRIBUTION_TAG = { owed: 'tag-orange', unconfirmed: 'tag-orange', confirmed: 'tag-green' } as const;
+
+function ContributionMonthView({
+  c,
+  t,
+  money,
+  day,
+  month,
+  account,
+  children,
+}: {
+  c: ContributionMonth;
+  t: Messages['payroll']['contributions'];
+  money: (minor: string) => string;
+  day: (iso: string) => string;
+  month: (period: string) => string;
+  account: (id: string) => string;
+  children: React.ReactNode;
+}) {
+  const difference = c.confirmation ? BigInt(c.confirmation.differenceMinor) : 0n;
+  return (
+    <article className="payroll-run" aria-labelledby={`tss-${c.period}`}>
+      <div className="card-head">
+        <h3 id={`tss-${c.period}`} className="subhead">
+          {month(c.period)}
+        </h3>
+        <span className={`tag ${CONTRIBUTION_TAG[c.status]}`}>{t.status[c.status]}</span>
+      </div>
+      <p>{format(t.owed, { amount: money(c.owedMinor), employee: money(c.employeeShareMinor), employer: money(c.employerShareMinor) })}</p>
+      {c.payment && <p className="hint-text">{format(t.paid, { date: day(c.payment.paidOn), account: account(c.payment.account.id), amount: money(c.payment.amountMinor) })}</p>}
+      {c.payment && BigInt(c.outstandingMinor) > 0n && <p className="notice notice-info">{format(t.outstanding, { amount: money(c.outstandingMinor) })}</p>}
+      {c.confirmation && <p className="hint-text">{format(t.confirmed, { reference: c.confirmation.reference, date: day(c.confirmation.confirmedOn), amount: money(c.confirmation.amountMinor) })}</p>}
+      {difference !== 0n && <p className="notice notice-error">{format(t.difference, { amount: money((difference < 0n ? -difference : difference).toString()) })}</p>}
+      {c.conflicts.length > 0 && (
+        <div className="notice notice-error" role="note">
+          <p>{t.conflicts}</p>
+          <ul>
+            {c.conflicts.map((x) => (
+              <li key={x.id}>{format(t.conflict, { reference: x.reference, date: day(x.confirmedOn), amount: money(x.amountMinor) })}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <ul className="entries">
+        {c.employees.map((e) => (
+          <li key={e.id} className="entry-row">
+            <span className="entry-main">
+              <span className="person-name">{e.name}</span>
+              <span className="hint-text">{format(t.employeeLine, { employee: money(e.employeeShareMinor), employer: money(e.employerShareMinor) })}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {children}
+    </article>
   );
 }
