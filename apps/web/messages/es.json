@@ -5794,6 +5794,20 @@
       "errors": {
         "generic": "No se pudo recalcular. Intenta de nuevo."
       }
+    },
+    "cost": {
+      "title": "Lo que costó la nómina en {year}",
+      "lead": "Lo que recibieron tus empleados y, aparte, lo que le costó al negocio. Solo cuentan las nóminas contabilizadas.",
+      "net": "Neto que recibieron",
+      "withheld": "Retenido para la TSS y la DGII",
+      "employer": "Aportes del empleador",
+      "cost": "Costo total para el negocio",
+      "ratio": "Por cada RD$100 que llegan a tus empleados, el negocio gasta {amount}.",
+      "drafts": "Borradores sin contar: {n}.",
+      "byMonth": "Por mes",
+      "byEmployee": "Por empleado",
+      "none": "Todavía no hay nóminas contabilizadas en {year}.",
+      "line": "Neto {net} · Costo {cost}"
     }
   }
 }

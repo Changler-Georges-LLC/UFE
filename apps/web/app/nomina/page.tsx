@@ -2,10 +2,10 @@ import { formatTaxId } from '@ufe/shared';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { EmployeeControls, EmployeeForm, PayrollRunForm, RunActions } from '@/components/PayrollForms';
-import { format, MESSAGES } from '@/lib/i18n';
+import { format, type Messages, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
-import type { EmployeeView, PayrollRunView } from '@/lib/payroll';
+import type { EmployeeView, PayrollCostSummary, PayrollRunView } from '@/lib/payroll';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
@@ -44,7 +44,12 @@ export default async function PayrollPage() {
       </div>
     );
   }
-  const [employeesRes, runsRes] = await Promise.all([apiGet<{ employees: EmployeeView[] }>(`/v1/spaces/${spaceId}/employees`), apiGet<{ runs: PayrollRunView[] }>(`/v1/spaces/${spaceId}/payroll-runs`)]);
+  const year = Number(new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone, year: 'numeric' }).format(new Date()));
+  const [employeesRes, runsRes, costRes] = await Promise.all([
+    apiGet<{ employees: EmployeeView[] }>(`/v1/spaces/${spaceId}/employees`),
+    apiGet<{ runs: PayrollRunView[] }>(`/v1/spaces/${spaceId}/payroll-runs`),
+    apiGet<{ cost: PayrollCostSummary }>(`/v1/spaces/${spaceId}/payroll-cost?year=${year}`),
+  ]);
   if (!employeesRes.ok || !runsRes.ok) redirect('/inicio');
   const people = employeesRes.data.employees;
   const runs = runsRes.data.runs;
@@ -134,6 +139,9 @@ export default async function PayrollPage() {
             )}
           </section>
 
+          {/* US-099 / FR-212: what employees took home, and apart from it, what it cost. */}
+          {costRes.ok && <CostCard c={costRes.data.cost} t={t.cost} money={money} month={month} />}
+
           <section className="card wide-card" aria-labelledby="employees-title">
             <h2 id="employees-title">{t.employees}</h2>
             {people.length === 0 ? (
@@ -172,5 +180,63 @@ export default async function PayrollPage() {
         )}
       </div>
     </div>
+  );
+}
+
+function CostCard({ c, t, money, month }: { c: PayrollCostSummary; t: Messages['payroll']['cost']; money: (minor: string) => string; month: (period: string) => string }) {
+  const y = String(c.year);
+  return (
+    <section className="card wide-card" aria-labelledby="cost-title">
+      <h2 id="cost-title">{format(t.title, { year: y })}</h2>
+      <p className="hint-text">{t.lead}</p>
+      {c.months.length === 0 ? (
+        <p className="hint-text">{format(t.none, { year: y })}</p>
+      ) : (
+        <>
+          <dl className="payslip-sum payslip-totals">
+            <div className="payslip-net">
+              <dt>{t.net}</dt>
+              <dd className="num">{money(c.totals.netMinor)}</dd>
+            </div>
+            <div>
+              <dt>{t.withheld}</dt>
+              <dd className="num">{money(c.totals.employeeDeductionsMinor)}</dd>
+            </div>
+            <div>
+              <dt>{t.employer}</dt>
+              <dd className="num">{money(c.totals.employerContributionsMinor)}</dd>
+            </div>
+            <div className="payslip-net">
+              <dt>{t.cost}</dt>
+              <dd className="num">{money(c.totals.employerCostMinor)}</dd>
+            </div>
+          </dl>
+          {c.totals.costPerHundredNetMinor && <p>{format(t.ratio, { amount: money(c.totals.costPerHundredNetMinor) })}</p>}
+          <h3 className="subhead">{t.byMonth}</h3>
+          <ul className="entries">
+            {c.months.map((m) => (
+              <li key={m.period} className="entry-row">
+                <span className="entry-main">
+                  <span className="person-name">{month(m.period)}</span>
+                  <span className="hint-text">{format(t.line, { net: money(m.netMinor), cost: money(m.employerCostMinor) })}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <h3 className="subhead">{t.byEmployee}</h3>
+          <ul className="entries">
+            {c.employees.map((e) => (
+              <li key={e.id} className="entry-row">
+                <span className="entry-main">
+                  <span className="person-name">{e.name}</span>
+                  <span className="hint-text">{format(t.line, { net: money(e.netMinor), cost: money(e.employerCostMinor) })}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {c.draftsLeftOut > 0 && <p className="hint-text">{format(t.drafts, { n: String(c.draftsLeftOut) })}</p>}
+    </section>
   );
 }

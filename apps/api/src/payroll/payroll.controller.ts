@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { PAY_FREQUENCIES } from '@ufe/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -7,7 +7,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { TaxId } from '../business/tax-id';
 import { Requires } from '../commercial/requires';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
-import { EmployeeView, PayrollRunView, PayrollService, PayslipDetail } from './payroll.service';
+import { EmployeeView, PayrollCostSummary, PayrollRunView, PayrollService, PayslipDetail } from './payroll.service';
 
 const EmployeeSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -28,6 +28,8 @@ const RunSchema = z.object({
   payDate: z.iso.date(),
 });
 class RunDto extends createZodDto(RunSchema) {}
+const YearSchema = z.object({ year: z.coerce.number().int().min(2000).max(2100) });
+class YearDto extends createZodDto(YearSchema) {}
 const Id = new ParseUUIDPipe({ version: '4' });
 
 /** E20 / US-097: a business's employees and payroll runs. */
@@ -58,6 +60,12 @@ export class PayrollController {
   @HttpCode(HttpStatus.OK)
   async end(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('employeeId', Id) employeeId: string, @Body() body: EndDto): Promise<{ employee: EmployeeView }> {
     return { employee: await this.payroll.endEmployee(auth.user, spaceId, employeeId, body.endedOn) };
+  }
+
+  /** US-099 / FR-212: the year's payroll — what employees took home and, apart from it, what it cost. */
+  @Get('payroll-cost')
+  async cost(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Query() q: YearDto): Promise<{ cost: PayrollCostSummary }> {
+    return { cost: await this.payroll.costSummary(auth.user.id, spaceId, q.year) };
   }
 
   @Get('payroll-runs')
