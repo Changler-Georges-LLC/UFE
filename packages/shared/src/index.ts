@@ -24,3 +24,4 @@ export * from './ncf';
 export * from './tax-profile';
 export * from './tax-calendar';
 export * from './dgii-formats';
+export * from './ecf';

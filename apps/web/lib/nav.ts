@@ -60,6 +60,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: 'business',
     items: [
       { key: 'sales', href: '/ventas', when: business },
+      { key: 'ecf', href: '/ventas/e-cf', when: business },
       { key: 'customers', href: '/clientes', when: business },
       { key: 'receivables', href: '/cobros', when: business },
       { key: 'purchases', href: '/compras', when: business },

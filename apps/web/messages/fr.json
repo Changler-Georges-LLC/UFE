@@ -3327,6 +3327,7 @@
       "household": "Paiements du foyer",
       "dependents": "Personnes à charge",
       "sales": "Ventes",
+      "ecf": "Factures électroniques",
       "customers": "Clients",
       "receivables": "À encaisser",
       "purchases": "Achats",
@@ -6291,5 +6292,55 @@
       "generic": "Le format n’a pas pu être construit."
     },
     "profileLink": "Aller au profil fiscal"
+  },
+  "ecf": {
+    "title": "Factures électroniques (e-CF)",
+    "back": "← Ventes",
+    "lead": "Émettez l’e-CF d’une vente déjà enregistrée : le revenu reste où il est et le document en est tiré. Chaque étape est conservée : brouillon, signé, envoyé et la réponse.",
+    "simulated": "Prestataire de test : aucun prestataire certifié n’est encore sous contrat, donc rien n’est signé ni n’arrive à la DGII. Les réponses sont simulées et les numéros de suivi commencent par PRUEBA.",
+    "issuableTitle": "Ventes avec un e-NCF à émettre",
+    "issuableNone": "Aucune vente avec un e-NCF n’attend. Enregistrez la vente avec l’e-NCF que la DGII vous a autorisé (E31…, E32…).",
+    "issue": "Émettre l’e-CF",
+    "issuing": "Émission…",
+    "issued": "Émis.",
+    "sale": "{reference} · {date} · {amount}",
+    "customer": "Client : {name}",
+    "documentsTitle": "Documents émis",
+    "documentsNone": "Vous n’avez encore émis aucun e-CF.",
+    "docTitle": "{encf} · {amount}",
+    "type": "Type {type}",
+    "generation": "Tentative {n}",
+    "buyer": "Acheteur : {taxId}",
+    "noBuyer": "Acheteur non identifié",
+    "itbis": "ITBIS : {amount}",
+    "states": {
+      "draft": "Brouillon",
+      "signed": "Signé",
+      "submitted": "Envoyé",
+      "accepted": "Accepté",
+      "rejected": "Rejeté",
+      "contingent": "En contingence"
+    },
+    "byUser": "par vous",
+    "byPartner": "réponse du prestataire",
+    "move": "{state} · {when}",
+    "attempt": "envoi {n}",
+    "reference": "Suivi : {ref}",
+    "code": "Code {code} : {message}",
+    "rejectedNote": "Ce document a été rejeté et ne change pas. La vente revient dans la liste pour être émise dans un nouveau brouillon.",
+    "blockers": {
+      "buyer_tax_id_required": "Ce type d’e-CF porte le RNC ou la cédula de l’acheteur : ajoutez-le au client."
+    },
+    "errors": {
+      "ecf_needs_encf": "La vente n’a pas d’e-NCF valide à émettre.",
+      "buyer_tax_id_required": "Le RNC ou la cédula de l’acheteur manque.",
+      "ecf_already_issued": "Cette vente a déjà son e-CF.",
+      "tax_profile_unconfirmed": "Il faut un profil fiscal confirmé à la date de la vente : l’émetteur est le RNC que vous avez confirmé.",
+      "tax_indeterminate": "Votre catégorie fiscale n’a pas pu être déterminée.",
+      "sale_cancelled": "La vente est annulée.",
+      "generic": "L’e-CF n’a pas pu être émis."
+    },
+    "profileLink": "Aller au profil fiscal",
+    "salesLink": "Factures électroniques (e-CF) →"
   }
 }
