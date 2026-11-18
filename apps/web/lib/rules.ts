@@ -106,6 +106,13 @@ export function figureText(key: string, value: unknown, m: Messages['rules'], lo
     return new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`2026-${month}-${day}T00:00:00Z`));
   }
   if (key === 'monthlyMethod' && typeof value === 'string') return m.methods[value as keyof typeof m.methods] ?? value;
+  if (key.endsWith('DueDay') && typeof value === 'number') return format(m.dueDay, { n: String(value) });
+  if (key === 'ir1DueOn' && typeof value === 'string') {
+    const [month, day] = value.split('-');
+    const date = new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`2026-${month}-${day}T00:00:00Z`));
+    return format(m.dueOnNextYear, { date });
+  }
+  if (key === 'ir2DaysAfterClose' && typeof value === 'number') return format(m.daysAfterClose, { n: String(value) });
   if (typeof value === 'string' && value in m.applies) return m.applies[value as keyof typeof m.applies];
   return String(value);
 }

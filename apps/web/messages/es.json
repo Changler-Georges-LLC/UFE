@@ -3369,7 +3369,8 @@
       "rules": "Reglas y fuentes",
       "figures": "Cálculos de impuestos",
       "holidays": "Días feriados",
-      "taxProfile": "Perfil fiscal"
+      "taxProfile": "Perfil fiscal",
+      "taxCalendar": "Calendario fiscal"
     }
   },
   "settings": {
@@ -5431,7 +5432,8 @@
       "tss_contributions": "Aportes a la seguridad social (TSS)",
       "christmas_salary": "Salario de Navidad (regalía pascual)",
       "itbis": "ITBIS",
-      "tax_applicability": "Categorías del contribuyente"
+      "tax_applicability": "Categorías del contribuyente",
+      "tax_deadlines": "Fechas límite de la DGII"
     },
     "standing": {
       "current": "En vigor",
@@ -5475,7 +5477,13 @@
       "individualRst": "Persona física en el RST",
       "companyRst": "Persona jurídica en el RST",
       "itbisRegistered": "Inscrito en el ITBIS",
-      "itbisNotRegistered": "No inscrito en el ITBIS"
+      "itbisNotRegistered": "No inscrito en el ITBIS",
+      "ir3DueDay": "IR-3 (retenciones de asalariados)",
+      "formats606607DueDay": "Formatos 606 y 607",
+      "it1DueDay": "IT-1 (ITBIS)",
+      "ir1DueOn": "IR-1 (personas físicas)",
+      "ir2DaysAfterClose": "IR-2 (sociedades)",
+      "nonWorkingDay": "Si cae en día no laborable"
     },
     "methods": {
       "annualise_after_tss": "Salario del mes menos SFS y AFP, por 12, por la escala, entre 12"
@@ -5527,8 +5535,12 @@
       "ir2": "Declara su impuesto sobre la renta en la declaración jurada anual IR-2",
       "rst": "Sigue las reglas del Régimen Simplificado de Tributación (Decreto 265-19)",
       "collects": "Cobra ITBIS en sus ventas gravadas y lo declara a la DGII",
-      "does_not_collect": "No cobra ITBIS en sus ventas"
-    }
+      "does_not_collect": "No cobra ITBIS en sus ventas",
+      "next_working_day": "Pasa al siguiente día laborable"
+    },
+    "dueDay": "Día {n} del mes siguiente",
+    "dueOnNextYear": "{date} del año siguiente",
+    "daysAfterClose": "{n} días después del cierre fiscal"
   },
   "figures": {
     "back": "← Inicio",
@@ -5998,6 +6010,51 @@
       "save": "Guardar como revisión",
       "saving": "Guardando…",
       "cancel": "Cancelar"
+    }
+  },
+  "taxCalendar": {
+    "back": "← Inicio",
+    "title": "Calendario fiscal {year}",
+    "lead": "Lo que te toca presentar a la DGII y cuándo vence, según tu perfil fiscal y las fechas que dicen las reglas. Cada fecha cita su regla.",
+    "businessOnly": "El calendario fiscal es de un negocio. Cambia a tu espacio de negocio para verlo.",
+    "unsigned": "Ningún profesional ha revisado todavía las fechas límite, y la tabla de la DGII no se abrió. Confírmalas en dgii.gov.do; la DGII a veces concede prórrogas.",
+    "noProfile": "Sin un perfil fiscal confirmado no se puede saber qué te toca, así que este calendario está vacío.",
+    "profileLink": "Ir a Perfil fiscal",
+    "withoutProfile": "Sin perfil fiscal confirmado para: {periods}. Para esos períodos no se asume nada.",
+    "notCovered": "Tu perfil está en el RST: este calendario todavía no cubre las obligaciones propias del RST.",
+    "withoutRules": "No hay reglas de fechas límite para: {periods}.",
+    "none": "No hay obligaciones con vencimiento en {year} según tu perfil.",
+    "prev": "← {year}",
+    "next": "{year} →",
+    "upcoming": "Pendiente",
+    "past": "Ya venció",
+    "obligations": {
+      "ir3": "IR-3 · retenciones de asalariados",
+      "f606": "Formato 606 · compras",
+      "f607": "Formato 607 · ventas",
+      "it1": "IT-1 · ITBIS",
+      "ir1": "IR-1 · declaración anual de persona física",
+      "ir2": "IR-2 · declaración anual de la sociedad"
+    },
+    "periodMonth": "Período: {period}",
+    "periodYear": "Año fiscal {year}",
+    "periodFiscal": "Año fiscal del {from} al {to}",
+    "due": "Vence el {date} (fecha legal)",
+    "moved": "La fecha de la regla, el {date}, cae en {reason}: pasa al siguiente día laborable.",
+    "reasons": {
+      "saturday": "sábado",
+      "sunday": "domingo",
+      "holiday": "feriado"
+    },
+    "prepare": "Recomendación de UFE, no de la ley: tenlo listo el {date}.",
+    "rule": "Según «{title}», versión {version}, vigente desde el {from}{to}.",
+    "ruleTo": " hasta el {to}",
+    "ruleOpen": "Ver la regla",
+    "source": "{authority}: {document}",
+    "confidence": {
+      "official": "Oficial",
+      "secondary": "Secundaria",
+      "unverified": "Sin comprobar"
     }
   }
 }

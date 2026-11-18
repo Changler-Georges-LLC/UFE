@@ -4792,7 +4792,7 @@ export const ruleSets = pgTable(
   },
   (t) => [
     uniqueIndex('rule_sets_domain_version').on(t.domain, t.version),
-    check('rule_sets_domain_known', sql`${t.domain} in ('isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability')`),
+    check('rule_sets_domain_known', sql`${t.domain} in ('isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability', 'tax_deadlines')`),
     check('rule_sets_status_known', sql`${t.status} in ('draft', 'active', 'superseded', 'withdrawn')`),
     check('rule_sets_span', sql`${t.effectiveTo} is null or ${t.effectiveTo} >= ${t.effectiveFrom}`),
     check('rule_sets_activated', sql`(${t.status} = 'draft') = (${t.activatedAt} is null)`),

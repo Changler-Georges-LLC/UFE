@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { TAX_ANSWER_OPTIONS, TAX_QUESTIONS } from '@ufe/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -7,6 +7,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { checkTaxId, TaxId, TaxIdConfirmed } from '../business/tax-id';
 import { Requires } from '../commercial/requires';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
+import { TaxCalendar, TaxCalendarService } from './tax-calendar.service';
 import { TaxDeterminationView, TaxProfileService, TaxProfileSummary, TaxProfileView } from './tax-profile.service';
 
 const AnswersSchema = z.object({
@@ -25,13 +26,24 @@ const ConfirmSchema = z.object({
 const ReviseSchema = z.object({ question: z.enum(TAX_QUESTIONS), answer: z.string().min(1).max(40) });
 class ReviseDto extends createZodDto(ReviseSchema) {}
 class ConfirmDto extends createZodDto(ConfirmSchema) {}
+const YearSchema = z.object({ year: z.coerce.number().int().min(2000).max(2100) });
+class YearDto extends createZodDto(YearSchema) {}
 const Id = new ParseUUIDPipe({ version: '4' });
 
 /** E16 / US-085: a business's tax category, from what it says the DGII registered. */
 @Requires('business')
 @Controller('spaces/:id')
 export class TaxProfileController {
-  constructor(private readonly tax: TaxProfileService) {}
+  constructor(
+    private readonly tax: TaxProfileService,
+    private readonly calendar: TaxCalendarService,
+  ) {}
+
+  /** E17 / US-088: the year's obligations with their statutory dates, each citing its rule (FR-179). */
+  @Get('tax-calendar')
+  async taxCalendar(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Query() q: YearDto): Promise<{ calendar: TaxCalendar }> {
+    return { calendar: await this.calendar.calendar(auth.user.id, spaceId, q.year) };
+  }
 
   @Get('tax-profile')
   async summary(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string): Promise<{ tax: TaxProfileSummary }> {

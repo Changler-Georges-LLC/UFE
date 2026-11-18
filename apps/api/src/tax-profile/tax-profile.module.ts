@@ -1,14 +1,16 @@
 import { Module } from '@nestjs/common';
+import { CalendarModule } from '../calendar/calendar.module';
 import { RulesModule } from '../rules/rules.module';
 import { SpacesModule } from '../spaces/spaces.module';
 import { TaxProfileController } from './tax-profile.controller';
+import { TaxCalendarService } from './tax-calendar.service';
 import { TaxProfileService } from './tax-profile.service';
 
 /** E16: tax profile and applicability — a category the taxpayer stated and can defend. */
 @Module({
-  imports: [SpacesModule, RulesModule],
+  imports: [SpacesModule, RulesModule, CalendarModule],
   controllers: [TaxProfileController],
-  providers: [TaxProfileService],
+  providers: [TaxProfileService, TaxCalendarService],
   exports: [TaxProfileService],
 })
 export class TaxProfileModule {}
