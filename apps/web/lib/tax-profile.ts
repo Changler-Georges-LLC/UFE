@@ -56,6 +56,7 @@ export interface CalendarEntry {
   moved: { reason: 'holiday' | 'saturday' | 'sunday'; holiday: string | null; nextWorkingDay: string } | null;
   prepareBy: string;
   status: 'past' | 'upcoming';
+  completion: { completedOn: string; note: string | null; reportedBy: 'user'; reportedAt: string } | null;
   profile: { id: string; category: TaxCategory; effectiveFrom: string };
   rule: {
     id: string;
@@ -80,12 +81,23 @@ export interface TaxCalendar {
   withoutRules: string[];
 }
 
+export interface EstimateBaseItem {
+  kind: 'sale' | 'bill';
+  id: string;
+  reference: string | null;
+  date: string;
+  entryId: string;
+  netMinor: string;
+  itbisMinor: string;
+}
+
 export interface EstimateBaseLine {
   rate: 'general' | 'reduced';
   rateBp: number;
   netMinor: string;
   itbisMinor: string;
   documents: number;
+  items: EstimateBaseItem[];
 }
 
 export interface EstimateRuleRef {
@@ -114,4 +126,11 @@ export interface ItbisEstimate {
   };
   nextAction: { code: 'reconcile' | 'attach_documents' | 'review_imports' | 'file'; dueOn: string | null };
   basis: { profile: { id: string; category: TaxCategory; taxId: string; effectiveFrom: string }; itbis: EstimateRuleRef; deadlines: EstimateRuleRef | null };
+  change: {
+    previousPeriod: string;
+    base: { chargedNetDeltaMinor: string; paidNetDeltaMinor: string };
+    rate: { changed: boolean; previous: { version: number; generalBp: number; reducedBp: number } };
+    result: { previousDifferenceMinor: string; deltaMinor: string };
+    cause: 'activity' | 'rule' | 'activity_and_rule' | 'none';
+  } | null;
 }

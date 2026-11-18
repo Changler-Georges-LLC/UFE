@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import { TAX_ANSWER_OPTIONS, TAX_QUESTIONS } from '@ufe/shared';
+import { TAX_ANSWER_OPTIONS, TAX_OBLIGATIONS, TAX_QUESTIONS } from '@ufe/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { CurrentSession } from '../auth/session.guard';
@@ -7,7 +7,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { checkTaxId, TaxId, TaxIdConfirmed } from '../business/tax-id';
 import { Requires } from '../commercial/requires';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
-import { TaxCalendar, TaxCalendarService } from './tax-calendar.service';
+import { CompletionView, TaxCalendar, TaxCalendarService } from './tax-calendar.service';
 import { ItbisEstimate, TaxEstimateService } from './tax-estimate.service';
 import { TaxDeterminationView, TaxProfileService, TaxProfileSummary, TaxProfileView } from './tax-profile.service';
 
@@ -31,6 +31,8 @@ const YearSchema = z.object({ year: z.coerce.number().int().min(2000).max(2100) 
 class YearDto extends createZodDto(YearSchema) {}
 const PeriodSchema = z.object({ period: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/) });
 class PeriodDto extends createZodDto(PeriodSchema) {}
+const CompletionSchema = z.object({ obligation: z.enum(TAX_OBLIGATIONS), period: z.string().min(4).max(21), completedOn: z.iso.date(), note: z.string().trim().max(200).optional() });
+class CompletionDto extends createZodDto(CompletionSchema) {}
 const Id = new ParseUUIDPipe({ version: '4' });
 
 /** E16 / US-085: a business's tax category, from what it says the DGII registered. */
@@ -42,6 +44,13 @@ export class TaxProfileController {
     private readonly calendar: TaxCalendarService,
     private readonly estimates: TaxEstimateService,
   ) {}
+
+  /** FR-188: the taxpayer reports an obligation done outside UFE; the record says it is their report. */
+  @Post('tax-calendar/completions')
+  @HttpCode(HttpStatus.OK)
+  async complete(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Body() body: CompletionDto): Promise<{ completion: CompletionView }> {
+    return { completion: await this.calendar.complete(auth.user, spaceId, body) };
+  }
 
   /** E17 / US-089 / FR-182: a month's IT-1 estimate in six components, always labelled an estimate. */
   @Get('tax-estimates/it1')

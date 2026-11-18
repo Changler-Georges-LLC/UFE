@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { TaxCategory, TaxQuestion, PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { TaxCategory, TaxObligation, TaxQuestion, PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -5322,5 +5322,33 @@ export const taxProfiles = pgTable(
     check('tax_profiles_tax_id', sql`${t.taxId} ~ '^([0-9]{9}|[0-9]{11})$'`),
     check('tax_profiles_category', sql`${t.category} in ('individual_ordinary', 'company_ordinary', 'individual_rst', 'company_rst')`),
     check('tax_profiles_activity', sql`${t.activity} is null or length(btrim(${t.activity})) between 1 and 200`),
+  ],
+);
+
+/**
+ * E17 / FR-188: an obligation the taxpayer says they completed outside UFE — filed at the DGII's Oficina
+ * Virtual, say. The record is theirs: it says who reported it and when, and UFE never claims it was filed.
+ */
+export const obligationCompletions = pgTable(
+  'obligation_completions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    obligation: text('obligation').$type<TaxObligation>().notNull(),
+    /** The calendar period it covers: `YYYY-MM`, `YYYY`, or a fiscal year `from/to`. */
+    period: text('period').notNull(),
+    completedOn: date('completed_on').notNull(),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('obligation_completions_once').on(t.spaceId, t.obligation, t.period),
+    check('obligation_completions_obligation', sql`${t.obligation} in ('ir3', 'f606', 'f607', 'it1', 'ir1', 'ir2')`),
+    check('obligation_completions_note', sql`${t.note} is null or length(btrim(${t.note})) between 1 and 200`),
   ],
 );

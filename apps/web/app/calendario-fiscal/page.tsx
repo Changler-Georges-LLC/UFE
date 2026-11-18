@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { MarkDone } from '@/components/ObligationCompletion';
 import { format, type Messages, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
@@ -7,6 +8,7 @@ import type { CalendarEntry, TaxCalendar } from '@/lib/tax-profile';
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
+  permissions: { canPost: boolean };
 }
 
 /**
@@ -22,7 +24,7 @@ export default async function TaxCalendarPage({ searchParams }: { searchParams: 
   const t = MESSAGES[locale].taxCalendar;
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok) redirect('/inicio');
-  const { space } = detail.data;
+  const { space, permissions } = detail.data;
   const thisYear = Number(new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone, year: 'numeric' }).format(new Date()));
   const asked = Number((await searchParams).year);
   const year = Number.isInteger(asked) && asked >= 2000 && asked <= 2100 ? asked : thisYear;
@@ -53,6 +55,7 @@ export default async function TaxCalendarPage({ searchParams }: { searchParams: 
   const byMonth = new Map<string, CalendarEntry[]>();
   for (const e of c.entries) byMonth.set(e.dueOn.slice(0, 7), [...(byMonth.get(e.dueOn.slice(0, 7)) ?? []), e]);
   const unsigned = c.entries.some((e) => !e.rule.signed);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: space.timezone }).format(new Date());
 
   return (
     <div className="dash">
@@ -92,7 +95,7 @@ export default async function TaxCalendarPage({ searchParams }: { searchParams: 
             </h2>
             <ul className="tax-steps">
               {list.map((e) => (
-                <Entry key={`${e.obligation}-${e.period.label}`} e={e} t={t} day={day} plain={plain} monthName={monthName} openEstimate={MESSAGES[locale].taxEstimate.open} />
+                <Entry key={`${e.obligation}-${e.period.label}`} e={e} t={t} day={day} plain={plain} monthName={monthName} openEstimate={MESSAGES[locale].taxEstimate.open} action={permissions.canPost && !e.completion ? <MarkDone spaceId={spaceId} obligation={e.obligation} period={e.period.label} today={today} m={t.completion} /> : null} />
               ))}
             </ul>
           </section>
@@ -102,7 +105,7 @@ export default async function TaxCalendarPage({ searchParams }: { searchParams: 
   );
 }
 
-function Entry({ e, t, day, plain, monthName, openEstimate }: { e: CalendarEntry; t: Messages['taxCalendar']; openEstimate: string; day: (iso: string) => string; plain: (iso: string) => string; monthName: (ym: string) => string }) {
+function Entry({ e, t, day, plain, monthName, openEstimate, action }: { e: CalendarEntry; t: Messages['taxCalendar']; openEstimate: string; action: React.ReactNode; day: (iso: string) => string; plain: (iso: string) => string; monthName: (ym: string) => string }) {
   const period =
     e.period.kind === 'month'
       ? format(t.periodMonth, { period: monthName(e.period.label) })
@@ -115,6 +118,12 @@ function Entry({ e, t, day, plain, monthName, openEstimate }: { e: CalendarEntry
         <span className="person-name">{t.obligations[e.obligation]}</span>
         <span className={`tag ${e.status === 'upcoming' ? 'tag-orange' : ''}`}>{t[e.status]}</span>
       </span>
+      {e.completion && (
+        <span className="notice notice-info" role="note">
+          {format(t.completion.reported, { date: day(e.completion.completedOn) })}
+          {e.completion.note ? ` · ${e.completion.note}` : ''}
+        </span>
+      )}
       <span className="hint-text">{period}</span>
       <span>{format(t.due, { date: day(e.dueOn) })}</span>
       {e.moved && <span className="hint-text">{format(t.moved, { date: day(e.statutoryOn), reason: t.reasons[e.moved.reason] })}</span>}
@@ -128,6 +137,7 @@ function Entry({ e, t, day, plain, monthName, openEstimate }: { e: CalendarEntry
           <Link href={`/calendario-fiscal/it1/${e.period.label}`}>{openEstimate}</Link>
         </span>
       )}
+      {action}
       {e.rule.sources.map((s, i) => (
         <span key={i} className="hint-text">
           {s.url ? (

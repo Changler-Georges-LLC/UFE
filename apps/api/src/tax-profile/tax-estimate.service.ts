@@ -11,12 +11,37 @@ import { TaxProfileService } from './tax-profile.service';
 
 type Rate = 'general' | 'reduced';
 
+/** US-090 / FR-183: one document behind a base line, with the entry it posted. */
+export interface BaseItem {
+  kind: 'sale' | 'bill';
+  id: string;
+  reference: string | null;
+  date: string;
+  entryId: string;
+  netMinor: string;
+  itbisMinor: string;
+}
+
 export interface BaseLine {
   rate: Rate;
   rateBp: number;
   netMinor: string;
   itbisMinor: string;
   documents: number;
+  /** FR-183, AC-17.1: every document that makes up the line, each linked to its entry. */
+  items: BaseItem[];
+}
+
+/**
+ * FR-187: what moved since the previous month, in the same components, and why — more or less activity,
+ * a rule change, or both. Null when the previous month has nothing to compare with.
+ */
+export interface EstimateChange {
+  previousPeriod: string;
+  base: { chargedNetDeltaMinor: string; paidNetDeltaMinor: string };
+  rate: { changed: boolean; previous: { version: number; generalBp: number; reducedBp: number } };
+  result: { previousDifferenceMinor: string; deltaMinor: string };
+  cause: 'activity' | 'rule' | 'activity_and_rule' | 'none';
 }
 
 export type ConfidenceReason =
@@ -54,6 +79,8 @@ export interface ItbisEstimate {
   nextAction: { code: 'reconcile' | 'attach_documents' | 'review_imports' | 'file'; dueOn: string | null };
   /** 6. What it was drawn from: the profile in force and the rule sets, by version. */
   basis: { profile: { id: string; category: TaxCategory; taxId: string; effectiveFrom: string }; itbis: RuleRef; deadlines: RuleRef | null };
+  /** FR-187: the change since the previous month, attributed. */
+  change: EstimateChange | null;
 }
 
 @Injectable()
@@ -79,20 +106,7 @@ export class TaxEstimateService {
     // AC-17.5: a set past its review is refused, by name.
     const set = await this.rules.forCalculation('itbis', to);
 
-    const charged = await this.db
-      .select({ bp: saleLines.itbisBp, treatment: saleLines.itbisTreatment, net: sql<string>`sum(${saleLines.amountMinor})::text`, tax: sql<string>`sum(${saleLines.itbisMinor})::text`, docs: sql<number>`count(distinct ${sales.id})::int` })
-      .from(saleLines)
-      .innerJoin(sales, eq(sales.id, saleLines.saleId))
-      .where(and(eq(sales.spaceId, spaceId), gte(sales.soldOn, from), lte(sales.soldOn, to), ne(sales.state, 'cancelled'), inArray(saleLines.itbisTreatment, ['general', 'reduced'])))
-      .groupBy(saleLines.itbisTreatment, saleLines.itbisBp);
-    const paid = await this.db
-      .select({ bp: supplierBillLines.itbisBp, treatment: supplierBillLines.itbisTreatment, net: sql<string>`sum(${supplierBillLines.amountMinor})::text`, tax: sql<string>`sum(${supplierBillLines.itbisMinor})::text`, docs: sql<number>`count(distinct ${supplierBills.id})::int` })
-      .from(supplierBillLines)
-      .innerJoin(supplierBills, eq(supplierBills.id, supplierBillLines.billId))
-      .where(and(eq(supplierBills.spaceId, spaceId), gte(supplierBills.billedOn, from), lte(supplierBills.billedOn, to), ne(supplierBills.state, 'cancelled'), inArray(supplierBillLines.itbisTreatment, ['general', 'reduced'])))
-      .groupBy(supplierBillLines.itbisTreatment, supplierBillLines.itbisBp);
-    const lines = (rows: typeof charged): BaseLine[] =>
-      rows.map((r) => ({ rate: r.treatment as Rate, rateBp: r.bp!, netMinor: r.net, itbisMinor: r.tax, documents: r.docs })).sort((a, b) => b.rateBp - a.rateBp);
+    const { charged: chargedLines, paid: paidLines } = await this.base(spaceId, from, to);
     const sum = (rows: BaseLine[]) => rows.reduce((s, l) => s + BigInt(l.itbisMinor), 0n);
     const [saleCount] = await this.db
       .select({ n: sql<number>`count(distinct ${sales.id})::int` })
@@ -146,8 +160,6 @@ export class TaxEstimateService {
       .where(and(eq(journalEntries.spaceId, spaceId), eq(journalEntries.source, 'import'), gte(journalEntries.entryDate, from), lte(journalEntries.entryDate, to)));
     if (imported!.n > 0) reasons.push({ code: 'imported_entries', count: imported!.n });
 
-    const chargedLines = lines(charged);
-    const paidLines = lines(paid);
     const difference = sum(chargedLines) - sum(paidLines);
     const deadlines = (await this.rules.schedule('tax_deadlines')).find((s) => s.effectiveFrom <= to && (s.effectiveTo === null || to <= s.effectiveTo)) ?? null;
     let dueOn: string | null = null;
@@ -178,6 +190,84 @@ export class TaxEstimateService {
         dueOn,
       },
       basis: { profile: { id: profile.id, category: profile.category, taxId: profile.taxId, effectiveFrom: profile.effectiveFrom }, itbis: ref(set), deadlines: deadlines ? ref(deadlines) : null },
+      change: await this.change(spaceId, period, set, chargedLines, paidLines, difference),
+    };
+  }
+
+  /** FR-183: the documents behind the base, one per sale or bill and rate, grouped into lines by rate. */
+  private async base(spaceId: string, from: string, to: string): Promise<{ charged: BaseLine[]; paid: BaseLine[] }> {
+    const saleRows = await this.db
+      .select({
+        id: sales.id,
+        reference: sales.reference,
+        date: sales.soldOn,
+        entryId: sales.entryId,
+        treatment: saleLines.itbisTreatment,
+        bp: saleLines.itbisBp,
+        net: sql<string>`sum(${saleLines.amountMinor})::text`,
+        tax: sql<string>`sum(${saleLines.itbisMinor})::text`,
+      })
+      .from(saleLines)
+      .innerJoin(sales, eq(sales.id, saleLines.saleId))
+      .where(and(eq(sales.spaceId, spaceId), gte(sales.soldOn, from), lte(sales.soldOn, to), ne(sales.state, 'cancelled'), inArray(saleLines.itbisTreatment, ['general', 'reduced'])))
+      .groupBy(sales.id, sales.reference, sales.soldOn, sales.entryId, saleLines.itbisTreatment, saleLines.itbisBp);
+    const billRows = await this.db
+      .select({
+        id: supplierBills.id,
+        reference: supplierBills.reference,
+        date: supplierBills.billedOn,
+        entryId: supplierBills.entryId,
+        treatment: supplierBillLines.itbisTreatment,
+        bp: supplierBillLines.itbisBp,
+        net: sql<string>`sum(${supplierBillLines.amountMinor})::text`,
+        tax: sql<string>`sum(${supplierBillLines.itbisMinor})::text`,
+      })
+      .from(supplierBillLines)
+      .innerJoin(supplierBills, eq(supplierBills.id, supplierBillLines.billId))
+      .where(and(eq(supplierBills.spaceId, spaceId), gte(supplierBills.billedOn, from), lte(supplierBills.billedOn, to), ne(supplierBills.state, 'cancelled'), inArray(supplierBillLines.itbisTreatment, ['general', 'reduced'])))
+      .groupBy(supplierBills.id, supplierBills.reference, supplierBills.billedOn, supplierBills.entryId, supplierBillLines.itbisTreatment, supplierBillLines.itbisBp);
+    const group = (kind: BaseItem['kind'], rows: typeof billRows): BaseLine[] => {
+      const lines = new Map<string, BaseLine>();
+      for (const r of rows) {
+        const key = `${r.treatment}:${r.bp}`;
+        const line = lines.get(key) ?? { rate: r.treatment as Rate, rateBp: r.bp!, netMinor: '0', itbisMinor: '0', documents: 0, items: [] };
+        line.netMinor = (BigInt(line.netMinor) + BigInt(r.net)).toString();
+        line.itbisMinor = (BigInt(line.itbisMinor) + BigInt(r.tax)).toString();
+        line.items.push({ kind, id: r.id, reference: r.reference, date: r.date, entryId: r.entryId, netMinor: r.net, itbisMinor: r.tax });
+        line.documents = line.items.length;
+        lines.set(key, line);
+      }
+      for (const l of lines.values()) l.items.sort((a, b) => a.date.localeCompare(b.date) || (a.reference ?? '').localeCompare(b.reference ?? ''));
+      return [...lines.values()].sort((a, b) => b.rateBp - a.rateBp);
+    };
+    return { charged: group('sale', saleRows), paid: group('bill', billRows) };
+  }
+
+  /**
+   * FR-187: the previous month in the same components. A movement in the base is activity; a different
+   * rule set or rates is a rule change. It is a comparison of records, not a second estimate.
+   */
+  private async change(spaceId: string, period: string, set: RuleSetView, charged: BaseLine[], paid: BaseLine[], difference: bigint): Promise<EstimateChange | null> {
+    const [y, m] = period.split('-').map(Number) as [number, number];
+    const prev = new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+    const prevTo = periodEnd(prev);
+    const prevSet = (await this.rules.schedule('itbis')).find((x) => x.effectiveFrom <= prevTo && (x.effectiveTo === null || prevTo <= x.effectiveTo));
+    if (!prevSet) return null;
+    const before = await this.base(spaceId, `${prev}-01`, prevTo);
+    const net = (lines: BaseLine[]) => lines.reduce((s, l) => s + BigInt(l.netMinor), 0n);
+    const tax = (lines: BaseLine[]) => lines.reduce((s, l) => s + BigInt(l.itbisMinor), 0n);
+    const prevDifference = tax(before.charged) - tax(before.paid);
+    const chargedDelta = net(charged) - net(before.charged);
+    const paidDelta = net(paid) - net(before.paid);
+    const bp = (x: RuleSetView, k: string) => Number(x.values[k]);
+    const ruleChanged = prevSet.id !== set.id && (bp(prevSet, 'generalRateBp') !== bp(set, 'generalRateBp') || bp(prevSet, 'reducedRateBp') !== bp(set, 'reducedRateBp'));
+    const activity = chargedDelta !== 0n || paidDelta !== 0n;
+    return {
+      previousPeriod: prev,
+      base: { chargedNetDeltaMinor: chargedDelta.toString(), paidNetDeltaMinor: paidDelta.toString() },
+      rate: { changed: ruleChanged, previous: { version: prevSet.version, generalBp: bp(prevSet, 'generalRateBp'), reducedBp: bp(prevSet, 'reducedRateBp') } },
+      result: { previousDifferenceMinor: prevDifference.toString(), deltaMinor: (difference - prevDifference).toString() },
+      cause: activity && ruleChanged ? 'activity_and_rule' : ruleChanged ? 'rule' : activity ? 'activity' : 'none',
     };
   }
 }

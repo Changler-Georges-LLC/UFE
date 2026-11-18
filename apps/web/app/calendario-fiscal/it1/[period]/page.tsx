@@ -27,6 +27,9 @@ export default async function ItbisEstimatePage({ params }: { params: Promise<{ 
   const monthName = new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${period}-01T00:00:00Z`));
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   const money = (minor: string) => formatMinor(minor, 'DOP', locale);
+  const shortDay = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  const signed = (minor: string) => (minor.startsWith('-') ? money(minor) : `+${money(minor)}`);
+  const monthOf = (p: string) => new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${p}-01T00:00:00Z`));
   const head = (
     <div className="page-head">
       <Link href={`/calendario-fiscal?year=${period.slice(0, 4)}`} className="back-link">
@@ -67,8 +70,24 @@ export default async function ItbisEstimatePage({ params }: { params: Promise<{ 
     ) : (
       <ul className="entries">
         {list.map((l) => (
-          <li key={`${l.rate}-${l.rateBp}`} className="entry-row">
+          <li key={`${l.rate}-${l.rateBp}`} className="stack">
             <span className="hint-text">{format(t.base.line, { rate: rateName(l.rate, l.rateBp), net: money(l.netMinor), tax: money(l.itbisMinor), n: String(l.documents) })}</span>
+            {/* US-090 / FR-183: every document behind the line, each linked to its entry. */}
+            <details>
+              <summary>{format(t.base.items, { n: String(l.items.length) })}</summary>
+              <ul className="entries">
+                {l.items.map((i) => (
+                  <li key={`${i.kind}-${i.id}`} className="entry-row">
+                    <span className="entry-main">
+                      <span>{format(i.kind === 'sale' ? t.base.itemSale : t.base.itemBill, { reference: i.reference ?? t.base.itemNoRef, date: shortDay(i.date) })}</span>
+                      <span className="hint-text">
+                        {format(t.base.itemLine, { net: money(i.netMinor), tax: money(i.itbisMinor) })} · <Link href={`/libro/asientos/${i.entryId}`}>{t.base.openEntry}</Link>
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
           </li>
         ))}
       </ul>
@@ -157,6 +176,26 @@ export default async function ItbisEstimatePage({ params }: { params: Promise<{ 
             </p>
           )}
           {e.nextAction.code !== 'file' && e.nextAction.dueOn && <p className="hint-text">{format(t.next.due, { date: day(e.nextAction.dueOn) })}</p>}
+        </section>
+
+        {/* FR-187: what moved since last month, in the same components, and why. */}
+        <section className="card wide-card stack" aria-labelledby="est-change">
+          <h2 id="est-change">{e.change ? format(t.change.title, { period: monthOf(e.change.previousPeriod) }) : format(t.change.title, { period: '—' })}</h2>
+          {e.change ? (
+            <>
+              <p className="hint-text">{format(t.change.charged, { delta: signed(e.change.base.chargedNetDeltaMinor) })}</p>
+              <p className="hint-text">{format(t.change.paid, { delta: signed(e.change.base.paidNetDeltaMinor) })}</p>
+              <p className="hint-text">
+                {e.change.rate.changed
+                  ? format(t.change.rateChanged, { version: String(e.change.rate.previous.version), general: percent(e.change.rate.previous.generalBp, locale), reduced: percent(e.change.rate.previous.reducedBp, locale) })
+                  : format(t.change.rateSame, { version: String(e.change.rate.previous.version) })}
+              </p>
+              <p className="hint-text">{format(t.change.result, { previous: money(e.change.result.previousDifferenceMinor), delta: signed(e.change.result.deltaMinor) })}</p>
+              <p>{t.change.cause[e.change.cause]}</p>
+            </>
+          ) : (
+            <p className="hint-text">{t.change.none}</p>
+          )}
         </section>
 
         <section className="card wide-card stack" aria-labelledby="est-basis">

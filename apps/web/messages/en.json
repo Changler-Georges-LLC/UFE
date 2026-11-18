@@ -6055,6 +6055,20 @@
       "official": "Official",
       "secondary": "Secondary",
       "unverified": "Unchecked"
+    },
+    "completion": {
+      "reported": "You marked it done outside UFE on {date}. This is your report: UFE neither filed nor checked it.",
+      "open": "Mark as done outside UFE",
+      "title": "Done outside UFE",
+      "date": "Date you did it",
+      "note": "Note (optional)",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "errors": {
+        "date_in_future": "The date cannot be after today.",
+        "generic": "It could not be saved. Try again."
+      }
     }
   },
   "taxEstimate": {
@@ -6071,7 +6085,13 @@
       "paid": "Paid on purchases",
       "line": "{rate}: on {net} → {tax} ({n} documents)",
       "none": "Nothing this month.",
-      "counts": "{sales} sales and {bills} supplier bills with ITBIS."
+      "counts": "{sales} sales and {bills} supplier bills with ITBIS.",
+      "items": "See the {n} documents",
+      "itemSale": "Sale {reference} of {date}",
+      "itemBill": "Supplier bill {reference} of {date}",
+      "itemNoRef": "no number",
+      "itemLine": "{net} → {tax}",
+      "openEntry": "See entry"
     },
     "rate": {
       "title": "2 · The rate",
@@ -6127,6 +6147,21 @@
       "rule_set_contained": "A defect in the ITBIS rates is being fixed; the estimate returns once corrected.",
       "rule_set_missing": "No ITBIS rates are in force for that month.",
       "generic": "The estimate could not be prepared."
+    },
+    "change": {
+      "title": "Change since {period}",
+      "charged": "Base charged: {delta}",
+      "paid": "Base paid: {delta}",
+      "rateSame": "The rates did not change (version {version}).",
+      "rateChanged": "The rates changed: before, version {version} ({general} and {reduced}).",
+      "result": "Previous month’s difference: {previous}; change: {delta}.",
+      "cause": {
+        "activity": "The movement comes from your activity: more or fewer sales and purchases.",
+        "rule": "The movement comes from a rule change, not your activity.",
+        "activity_and_rule": "The movement comes from your activity and a rule change.",
+        "none": "Nothing moved from the previous month."
+      },
+      "none": "There is no previous month with rules to compare with."
     }
   }
 }
