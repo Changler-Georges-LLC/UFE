@@ -3371,7 +3371,8 @@
       "holidays": "Jours fériés",
       "taxProfile": "Profil fiscal",
       "taxCalendar": "Calendrier fiscal",
-      "taxClaims": "Soldes en votre faveur"
+      "taxClaims": "Soldes en votre faveur",
+      "dgiiFormats": "Formats 606 et 607"
     }
   },
   "settings": {
@@ -6260,5 +6261,35 @@
       "too_large": "Le fichier dépasse 5 Mo.",
       "unsupported_type": "Ce type de fichier n’est pas accepté."
     }
+  },
+  "dgiiFormats": {
+    "title": "Formats 606 et 607 · {period}",
+    "back": "← Calendrier fiscal",
+    "lead": "Les formats d’envoi des achats (606) et des ventes (607) du mois, construits à partir de vos écritures selon la structure de la Norma General 07-2018. C’est un brouillon : vérifiez-le avec l’outil de la DGII avant de l’envoyer par l’Oficina Virtual. UFE ne l’envoie pas.",
+    "month": "Mois",
+    "show": "Voir",
+    "f606": "606 · Achats de biens et services",
+    "f607": "607 · Ventes de biens et services",
+    "count": "{n} comprobantes dans le fichier",
+    "download": "Télécharger le TXT",
+    "lines": "Lignes du fichier",
+    "excluded": "Hors du fichier",
+    "none": "Rien.",
+    "suggested": "Le type d’achat et la répartition biens/services sont suggérés par UFE selon le compte de chaque ligne ; vérifiez-les dans l’outil de la DGII.",
+    "incomeType": "Le type de revenu est mis à 01 (opérations) ; changez-le s’il ne convient pas.",
+    "notRecorded": "UFE n’enregistre pas les retenues d’ITBIS ou d’ISR, les perceptions, la taxe sélective ni le pourboire légal : ces champs restent vides.",
+    "reasons": {
+      "no_ncf": "Pas de NCF dans la référence",
+      "no_tax_id": "Le fournisseur ou le client n’a ni RNC ni cédula",
+      "consumer_below_threshold": "Facture de consommation de moins de RD$50 000 : elle va dans le résumé de l’Oficina Virtual, pas dans le 607",
+      "consumer_without_tax_id": "Facture de consommation de RD$50 000 ou plus sans l’identité de l’acheteur",
+      "ncf_not_for_607": "Ce type de NCF ne va pas dans le 607"
+    },
+    "refused": {
+      "tax_profile_unconfirmed": "Il faut un profil fiscal confirmé : l’en-tête porte votre RNC.",
+      "tax_indeterminate": "Votre catégorie fiscale n’est pas déterminée.",
+      "generic": "Le format n’a pas pu être construit."
+    },
+    "profileLink": "Aller au profil fiscal"
   }
 }
