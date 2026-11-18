@@ -3370,7 +3370,8 @@
       "figures": "Calculs d’impôts",
       "holidays": "Jours fériés",
       "taxProfile": "Profil fiscal",
-      "taxCalendar": "Calendrier fiscal"
+      "taxCalendar": "Calendrier fiscal",
+      "taxClaims": "Soldes en votre faveur"
     }
   },
   "settings": {
@@ -6196,6 +6197,68 @@
       "generic": "Le brouillon n’a pas pu être préparé.",
       "tax_profile_unconfirmed": "Un brouillon demande un profil fiscal confirmé.",
       "rule_set_review_due": "Les règles ont dépassé leur date de révision ; aucun brouillon n’est préparé avec elles."
+    }
+  },
+  "taxClaims": {
+    "link": "Soldes en votre faveur",
+    "title": "Soldes en votre faveur",
+    "back": "← Calendrier fiscal",
+    "lead": "Suivez vos demandes de solde en votre faveur selon l’état que vous nous indiquez. UFE ne sait pas si la DGII a reçu ou décidé quoi que ce soit : il garde seulement ce que vous dites. Un solde en votre faveur n’est ni comptabilisé ni compté comme un bien tant que vous ne l’avez pas encaissé.",
+    "none": "Vous n’avez aucune demande de solde en votre faveur.",
+    "states": {
+      "preparing": "En préparation",
+      "submitted": "Déposée",
+      "in_review": "En examen",
+      "resolved": "Résolue",
+      "rejected": "Rejetée"
+    },
+    "claimTitle": "IT-1 de {period} · {amount}",
+    "current": "D’après ce que vous nous avez dit : {state}",
+    "event": "{date} · {state}",
+    "eventDocument": "{date} · Vous avez joint {file}",
+    "reportedByYou": "(indiqué par vous)",
+    "reason": "Motif qui vous a été donné : {reason}",
+    "route": "Ce que vous ferez : {route}",
+    "rejectedNote": "Vous pouvez demander à la DGII de reconsidérer la décision ou consulter un professionnel. UFE ne donne pas d’avis sur le bien-fondé.",
+    "open": {
+      "title": "Nouvelle demande",
+      "period": "Mois du solde",
+      "amount": "Montant demandé",
+      "startedOn": "En préparation depuis",
+      "note": "Note (facultatif)",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Demande enregistrée."
+    },
+    "report": {
+      "title": "Indiquer l’état suivant",
+      "state": "État",
+      "reportedOn": "Date",
+      "note": "Note (facultatif)",
+      "reason": "Motif qui vous a été donné",
+      "route": "Ce que vous ferez (facultatif)",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "finished": "Cette demande est terminée ; son historique reste tel quel."
+    },
+    "attach": {
+      "label": "Joindre un document (accusé, lettre)",
+      "reportedOn": "Date du document",
+      "note": "Note (facultatif)",
+      "save": "Joindre",
+      "saving": "Envoi…"
+    },
+    "errors": {
+      "generic": "L’enregistrement a échoué. Réessayez.",
+      "amount": "Saisissez un montant valide.",
+      "claim_state_not_next": "Cet état ne suit pas le dernier que vous avez indiqué.",
+      "date_before_last": "La date ne peut pas précéder le dernier état.",
+      "date_in_future": "La date ne peut pas être postérieure à aujourd’hui.",
+      "reason_required": "Indiquez le motif qui vous a été donné.",
+      "reason_only_when_rejected": "Un motif ne va qu’avec un rejet.",
+      "document_empty": "Choisissez un fichier.",
+      "too_large": "Le fichier dépasse 5 Mo.",
+      "unsupported_type": "Ce type de fichier n’est pas accepté."
     }
   }
 }

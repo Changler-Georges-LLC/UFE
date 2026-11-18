@@ -67,6 +67,9 @@ export default async function TaxCalendarPage({ searchParams }: { searchParams: 
         <Link href={`/calendario-fiscal?year=${year + 1}`} className="btn btn-ghost btn-small">
           {format(t.next, { year: String(year + 1) })}
         </Link>
+        <Link href="/calendario-fiscal/saldos-a-favor" className="btn btn-ghost btn-small">
+          {MESSAGES[locale].taxClaims.link}
+        </Link>
       </p>
       {unsigned && (
         <p className="notice notice-error" role="note">

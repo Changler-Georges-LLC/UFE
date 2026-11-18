@@ -3,12 +3,15 @@ import type { FastifyReply } from 'fastify';
 import { TAX_ANSWER_OPTIONS, TAX_OBLIGATIONS, TAX_QUESTIONS } from '@ufe/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { AppError } from '../common/errors';
 import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { checkTaxId, TaxId, TaxIdConfirmed } from '../business/tax-id';
 import { Requires } from '../commercial/requires';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
 import { DeclarationDraftsService, DeclarationDraftView } from './declaration-drafts.service';
+import { TaxClaimsService, TaxClaimView } from './tax-claims.service';
+import { TAX_CLAIM_STATES } from '../db/schema';
 import { CompletionView, TaxCalendar, TaxCalendarService } from './tax-calendar.service';
 import { ItbisEstimate, TaxEstimateService } from './tax-estimate.service';
 import { TaxDeterminationView, TaxProfileService, TaxProfileSummary, TaxProfileView } from './tax-profile.service';
@@ -39,6 +42,35 @@ const DraftSchema = z.object({ obligation: z.literal('it1'), period: z.string().
 class DraftDto extends createZodDto(DraftSchema) {}
 const LangSchema = z.object({ lang: z.enum(['es', 'en', 'fr']).default('es') });
 class LangDto extends createZodDto(LangSchema) {}
+const ClaimSchema = z.object({
+  obligation: z.literal('it1'),
+  period: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/),
+  amountMinor: z.string().regex(/^[1-9][0-9]{0,14}$/),
+  draftId: z.uuid().optional(),
+  note: z.string().trim().max(500).optional(),
+  startedOn: z.iso.date().optional(),
+});
+class ClaimDto extends createZodDto(ClaimSchema) {}
+const ReportSchema = z.object({
+  state: z.enum(TAX_CLAIM_STATES),
+  reportedOn: z.iso.date(),
+  note: z.string().trim().max(500).optional(),
+  reason: z.string().trim().max(500).optional(),
+  disputeRoute: z.string().trim().max(300).optional(),
+});
+class ReportDto extends createZodDto(ReportSchema) {}
+const headerDay = (v: string | undefined): string => {
+  if (!v || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v)) throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'x-reported-on is a date.');
+  return v;
+};
+const headerText = (v: string | undefined): string | undefined => {
+  if (v === undefined) return undefined;
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    throw new AppError(HttpStatus.BAD_REQUEST, 'validation_failed', 'Headers must be URI-encoded.');
+  }
+};
 const Id = new ParseUUIDPipe({ version: '4' });
 
 /** E16 / US-085: a business's tax category, from what it says the DGII registered. */
@@ -50,7 +82,54 @@ export class TaxProfileController {
     private readonly calendar: TaxCalendarService,
     private readonly estimates: TaxEstimateService,
     private readonly drafts: DeclarationDraftsService,
+    private readonly claims: TaxClaimsService,
   ) {}
+
+  /** E18 / US-092: balance-in-favour claims — what the taxpayer reported, with no ledger effect (FR-195). */
+  @Get('tax-claims')
+  async listClaims(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string): Promise<{ claims: TaxClaimView[] }> {
+    return { claims: await this.claims.list(auth.user.id, spaceId) };
+  }
+
+  @Post('tax-claims')
+  async openClaim(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Headers('idempotency-key') key: string | undefined, @Body() body: ClaimDto): Promise<{ claim: TaxClaimView }> {
+    return { claim: await this.claims.open(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  /** FR-193, FR-196: the next state as the taxpayer reports it; a rejection carries their reason. */
+  @Post('tax-claims/:claimId/states')
+  @HttpCode(HttpStatus.OK)
+  async reportClaim(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('claimId', Id) claimId: string, @Body() body: ReportDto): Promise<{ claim: TaxClaimView }> {
+    return { claim: await this.claims.report(auth.user, spaceId, claimId, body) };
+  }
+
+  /** FR-194: the file itself is the body; its date and note come in headers. */
+  @Post('tax-claims/:claimId/documents')
+  @HttpCode(HttpStatus.OK)
+  async attachClaim(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', Id) spaceId: string,
+    @Param('claimId', Id) claimId: string,
+    @Headers('content-type') contentType: string | undefined,
+    @Headers('x-filename') filename: string | undefined,
+    @Headers('x-reported-on') reportedOn: string | undefined,
+    @Headers('x-note') note: string | undefined,
+    @Body() body: unknown,
+  ): Promise<{ claim: TaxClaimView }> {
+    return { claim: await this.claims.attach(auth.user, spaceId, claimId, { body, contentType, filename: headerText(filename) }, { reportedOn: headerDay(reportedOn), note: headerText(note) }) };
+  }
+
+  @Get('tax-claims/:claimId/events/:eventId/file')
+  async claimFile(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('claimId', Id) claimId: string, @Param('eventId', Id) eventId: string, @Res({ passthrough: true }) reply: FastifyReply): Promise<Buffer> {
+    const doc = await this.claims.file(auth.user.id, spaceId, claimId, eventId);
+    void reply
+      .header('content-type', doc.contentType)
+      .header('content-length', String(doc.sizeBytes))
+      .header('content-disposition', `inline; filename*=UTF-8''${encodeURIComponent(doc.filename)}`)
+      .header('x-content-type-options', 'nosniff')
+      .header('cache-control', 'private, max-age=31536000, immutable');
+    return doc.content;
+  }
 
   /**
    * E18 / US-091: a declaration draft with its evidence. There is deliberately no route that submits,

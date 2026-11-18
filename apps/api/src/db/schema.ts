@@ -5390,3 +5390,75 @@ export const declarationDrafts = pgTable(
     check('declaration_drafts_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
   ],
 );
+
+/** E18 / FR-193: the states a balance-in-favour claim moves through, as the taxpayer reports them. */
+export const TAX_CLAIM_STATES = ['preparing', 'submitted', 'in_review', 'resolved', 'rejected'] as const;
+export type TaxClaimState = (typeof TAX_CLAIM_STATES)[number];
+
+/**
+ * E18 / US-092: a balance in favour the taxpayer is claiming back, tracked as a process they report. It
+ * has no ledger effect and is never an asset (FR-195): UFE only keeps what the taxpayer said.
+ */
+export const taxClaims = pgTable(
+  'tax_claims',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    obligation: text('obligation').$type<TaxObligation>().notNull(),
+    period: text('period').notNull(),
+    /** The amount the taxpayer says they are claiming. */
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    draftId: uuid('draft_id').references(() => declarationDrafts.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('tax_claims_idempotency').on(t.spaceId, t.idempotencyKey),
+    check('tax_claims_obligation', sql`${t.obligation} in ('it1')`),
+    check('tax_claims_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('tax_claims_amount', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/**
+ * FR-194, FR-196: each thing the taxpayer reported about a claim — a state, or a document they attached.
+ * A rejection carries the reason they were given and the route they may follow; UFE gives no opinion.
+ */
+export const taxClaimEvents = pgTable(
+  'tax_claim_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    claimId: uuid('claim_id')
+      .notNull()
+      .references(() => taxClaims.id),
+    kind: text('kind').$type<'state' | 'document'>().notNull(),
+    /** The state reported; for a document, the state it was attached in. */
+    state: text('state').$type<TaxClaimState>().notNull(),
+    reportedOn: date('reported_on').notNull(),
+    note: text('note'),
+    reason: text('reason'),
+    disputeRoute: text('dispute_route'),
+    documentId: uuid('document_id').references(() => documents.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('tax_claim_events_claim_idx').on(t.claimId, t.createdAt),
+    check('tax_claim_events_kind', sql`${t.kind} in ('state', 'document')`),
+    check('tax_claim_events_state', sql`${t.state} in ('preparing', 'submitted', 'in_review', 'resolved', 'rejected')`),
+    check('tax_claim_events_document', sql`(${t.kind} = 'document') = (${t.documentId} is not null)`),
+    // A rejection says why, in the taxpayer's words; nothing else carries a reason or a route.
+    check('tax_claim_events_rejection', sql`(${t.kind} = 'state' and ${t.state} = 'rejected') = (${t.reason} is not null) and (${t.disputeRoute} is null or ${t.reason} is not null)`),
+    check('tax_claim_events_texts', sql`(${t.note} is null or length(btrim(${t.note})) between 1 and 500) and (${t.reason} is null or length(btrim(${t.reason})) between 1 and 500) and (${t.disputeRoute} is null or length(btrim(${t.disputeRoute})) between 1 and 300)`),
+  ],
+);
