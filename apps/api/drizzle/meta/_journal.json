@@ -715,6 +715,13 @@
       "when": 1794993671002,
       "tag": "0101_obligation_completions",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1794995059204,
+      "tag": "0102_declaration_drafts",
+      "breakpoints": true
     }
   ]
 }

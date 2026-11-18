@@ -134,3 +134,26 @@ export interface ItbisEstimate {
     cause: 'activity' | 'rule' | 'activity_and_rule' | 'none';
   } | null;
 }
+
+export interface EvidenceItem {
+  kind: 'supplier_bill';
+  id: string;
+  supplier: string;
+  reference: string | null;
+  date: string;
+  itbisMinor: string;
+  files: string[];
+}
+
+/** E18 / US-091: a declaration draft — never a filing, never submitted. */
+export interface DeclarationDraftView {
+  id: string;
+  kind: 'draft';
+  notAFiling: true;
+  obligation: 'it1';
+  period: string;
+  estimate: ItbisEstimate;
+  evidence: { attached: EvidenceItem[]; missing: EvidenceItem[] };
+  ruleSets: { domain: string; id: string; version: number; title: string; signed: boolean }[];
+  createdAt: string;
+}

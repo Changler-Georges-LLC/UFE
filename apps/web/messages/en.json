@@ -6163,5 +6163,39 @@
       },
       "none": "There is no previous month with rules to compare with."
     }
+  },
+  "declarationDraft": {
+    "prepare": "Prepare a declaration draft",
+    "preparing": "Preparing…",
+    "prepareHint": "A draft with its evidence, for you to file yourself or hand to a professional. UFE does not file it.",
+    "title": "IT-1 draft · {period}",
+    "back": "← Estimate",
+    "statement": "This is a draft. It is not a filed return, it was not sent to the DGII, and it is not tax advice. File it yourself at the DGII Oficina Virtual or give it to a professional.",
+    "made": "Prepared on {date}. If your records change, prepare a new one: this one stays as it was.",
+    "figures": "The figures",
+    "charged": "ITBIS charged",
+    "paid": "ITBIS paid",
+    "difference": "Difference",
+    "confidence": "Confidence: {level}",
+    "rules": "Rule versions used",
+    "ruleLine": "“{title}”, version {version}",
+    "unsigned": "not signed by a reviewer",
+    "signed": "signed",
+    "evidence": "Evidence",
+    "attached": "Documents attached",
+    "missing": "Documents missing",
+    "none": "None.",
+    "billLine": "{supplier} · {reference} · {date} · ITBIS {itbis}",
+    "noRef": "no number",
+    "files": "Files: {files}",
+    "exports": "Download",
+    "pdf": "PDF for a professional",
+    "json": "Structured file for whoever prepares the return",
+    "exportNote": "Both are marked as drafts.",
+    "errors": {
+      "generic": "The draft could not be prepared.",
+      "tax_profile_unconfirmed": "A draft needs a confirmed tax profile.",
+      "rule_set_review_due": "The rules are past their review date; no draft is prepared with them."
+    }
   }
 }

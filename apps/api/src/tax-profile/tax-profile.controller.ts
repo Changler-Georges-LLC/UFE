@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
+import type { FastifyReply } from 'fastify';
 import { TAX_ANSWER_OPTIONS, TAX_OBLIGATIONS, TAX_QUESTIONS } from '@ufe/shared';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
@@ -7,6 +8,7 @@ import type { ActiveSession } from '../auth/session.service';
 import { checkTaxId, TaxId, TaxIdConfirmed } from '../business/tax-id';
 import { Requires } from '../commercial/requires';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
+import { DeclarationDraftsService, DeclarationDraftView } from './declaration-drafts.service';
 import { CompletionView, TaxCalendar, TaxCalendarService } from './tax-calendar.service';
 import { ItbisEstimate, TaxEstimateService } from './tax-estimate.service';
 import { TaxDeterminationView, TaxProfileService, TaxProfileSummary, TaxProfileView } from './tax-profile.service';
@@ -33,6 +35,10 @@ const PeriodSchema = z.object({ period: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-
 class PeriodDto extends createZodDto(PeriodSchema) {}
 const CompletionSchema = z.object({ obligation: z.enum(TAX_OBLIGATIONS), period: z.string().min(4).max(21), completedOn: z.iso.date(), note: z.string().trim().max(200).optional() });
 class CompletionDto extends createZodDto(CompletionSchema) {}
+const DraftSchema = z.object({ obligation: z.literal('it1'), period: z.string().regex(/^[0-9]{4}-(0[1-9]|1[0-2])$/) });
+class DraftDto extends createZodDto(DraftSchema) {}
+const LangSchema = z.object({ lang: z.enum(['es', 'en', 'fr']).default('es') });
+class LangDto extends createZodDto(LangSchema) {}
 const Id = new ParseUUIDPipe({ version: '4' });
 
 /** E16 / US-085: a business's tax category, from what it says the DGII registered. */
@@ -43,7 +49,48 @@ export class TaxProfileController {
     private readonly tax: TaxProfileService,
     private readonly calendar: TaxCalendarService,
     private readonly estimates: TaxEstimateService,
+    private readonly drafts: DeclarationDraftsService,
   ) {}
+
+  /**
+   * E18 / US-091: a declaration draft with its evidence. There is deliberately no route that submits,
+   * files or sends a draft anywhere (FR-189, AC-18.4): the taxpayer files it themself.
+   */
+  @Post('declaration-drafts')
+  async createDraft(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Headers('idempotency-key') key: string | undefined, @Body() body: DraftDto): Promise<{ draft: DeclarationDraftView }> {
+    return { draft: await this.drafts.create(auth.user, spaceId, requireIdempotencyKey(key), body) };
+  }
+
+  @Get('declaration-drafts')
+  async listDrafts(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string): Promise<{ drafts: DeclarationDraftView[] }> {
+    return { drafts: await this.drafts.list(auth.user.id, spaceId) };
+  }
+
+  @Get('declaration-drafts/:draftId')
+  async draft(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('draftId', Id) id: string): Promise<{ draft: DeclarationDraftView }> {
+    return { draft: await this.drafts.get(auth.user.id, spaceId, id) };
+  }
+
+  /** FR-192: the structured file for a preparer, labelled a draft. */
+  @Get('declaration-drafts/:draftId/export.json')
+  async draftJson(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('draftId', Id) id: string, @Res({ passthrough: true }) reply: FastifyReply): Promise<Record<string, unknown>> {
+    const out = await this.drafts.json(auth.user.id, spaceId, id);
+    void reply.header('content-disposition', `attachment; filename="borrador-it1-${id.slice(0, 8)}.json"`).header('cache-control', 'private, no-store');
+    return out;
+  }
+
+  /** FR-192, AC-18.1: the PDF for a professional; the not-a-filing statement is on every page. */
+  @Get('declaration-drafts/:draftId/export.pdf')
+  async draftPdf(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('draftId', Id) id: string, @Query() q: LangDto, @Res({ passthrough: true }) reply: FastifyReply): Promise<Buffer> {
+    const pdf = await this.drafts.pdf(auth.user.id, spaceId, id, q.lang);
+    void reply
+      .header('content-type', 'application/pdf')
+      .header('content-length', String(pdf.length))
+      .header('content-disposition', `attachment; filename="borrador-it1-${id.slice(0, 8)}.pdf"`)
+      .header('x-content-type-options', 'nosniff')
+      .header('cache-control', 'private, no-store');
+    return pdf;
+  }
 
   /** FR-188: the taxpayer reports an obligation done outside UFE; the record says it is their report. */
   @Post('tax-calendar/completions')

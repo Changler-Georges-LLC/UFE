@@ -6163,5 +6163,39 @@
       },
       "none": "Aucun mois précédent avec des règles pour comparer."
     }
+  },
+  "declarationDraft": {
+    "prepare": "Préparer un brouillon de déclaration",
+    "preparing": "Préparation…",
+    "prepareHint": "Un brouillon avec ses justificatifs, à déposer vous-même ou à confier à un professionnel. UFE ne le dépose pas.",
+    "title": "Brouillon de l’IT-1 · {period}",
+    "back": "← Estimation",
+    "statement": "Ceci est un brouillon. Ce n’est pas une déclaration déposée, elle n’a pas été envoyée à la DGII, et ce n’est pas un conseil fiscal. Déposez-la vous-même dans l’Oficina Virtual de la DGII ou confiez-la à un professionnel.",
+    "made": "Préparé le {date}. Si vos écritures changent, préparez-en un nouveau : celui-ci reste tel quel.",
+    "figures": "Les chiffres",
+    "charged": "ITBIS facturé",
+    "paid": "ITBIS payé",
+    "difference": "Différence",
+    "confidence": "Confiance : {level}",
+    "rules": "Versions des règles utilisées",
+    "ruleLine": "« {title} », version {version}",
+    "unsigned": "sans signature de réviseur",
+    "signed": "signée",
+    "evidence": "Justificatifs",
+    "attached": "Documents joints",
+    "missing": "Documents manquants",
+    "none": "Aucun.",
+    "billLine": "{supplier} · {reference} · {date} · ITBIS {itbis}",
+    "noRef": "sans numéro",
+    "files": "Fichiers : {files}",
+    "exports": "Télécharger",
+    "pdf": "PDF pour un professionnel",
+    "json": "Fichier structuré pour qui prépare la déclaration",
+    "exportNote": "Les deux portent la mention brouillon.",
+    "errors": {
+      "generic": "Le brouillon n’a pas pu être préparé.",
+      "tax_profile_unconfirmed": "Un brouillon demande un profil fiscal confirmé.",
+      "rule_set_review_due": "Les règles ont dépassé leur date de révision ; aucun brouillon n’est préparé avec elles."
+    }
   }
 }

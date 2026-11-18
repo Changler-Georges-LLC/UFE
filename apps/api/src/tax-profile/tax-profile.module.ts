@@ -3,6 +3,7 @@ import { CalendarModule } from '../calendar/calendar.module';
 import { RulesModule } from '../rules/rules.module';
 import { SpacesModule } from '../spaces/spaces.module';
 import { TaxProfileController } from './tax-profile.controller';
+import { DeclarationDraftsService } from './declaration-drafts.service';
 import { TaxEstimateService } from './tax-estimate.service';
 import { TaxCalendarService } from './tax-calendar.service';
 import { TaxProfileService } from './tax-profile.service';
@@ -11,7 +12,7 @@ import { TaxProfileService } from './tax-profile.service';
 @Module({
   imports: [SpacesModule, RulesModule, CalendarModule],
   controllers: [TaxProfileController],
-  providers: [TaxProfileService, TaxCalendarService, TaxEstimateService],
+  providers: [TaxProfileService, TaxCalendarService, TaxEstimateService, DeclarationDraftsService],
   exports: [TaxProfileService],
 })
 export class TaxProfileModule {}
