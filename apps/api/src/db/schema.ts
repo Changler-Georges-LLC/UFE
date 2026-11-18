@@ -5155,3 +5155,70 @@ export const payrollRecomputations = pgTable(
     check('payroll_recomputations_net', sql`${t.netMinor} = ${t.grossMinor} - ${t.sfsEmployeeMinor} - ${t.afpEmployeeMinor} - ${t.isrMinor}`),
   ],
 );
+
+/**
+ * E20 / US-100: a month's TSS contributions as paid — what the posted runs owed, and the one payment that
+ * moved the payable (Dr TSS por pagar, Cr the account it left from). Paid is not confirmed (FR-213).
+ */
+export const payrollContributions = pgTable(
+  'payroll_contributions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    period: text('period').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    paidOn: date('paid_on').notNull(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    // The payable moves once for a month (AC-20.5).
+    uniqueIndex('payroll_contributions_once').on(t.spaceId, t.period),
+    check('payroll_contributions_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('payroll_contributions_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/**
+ * E20 / US-100 / FR-218, INV-24: what the TSS confirmed for a month's payment, as the employer read it. A
+ * contribution is confirmed at most once; any further confirmation is kept as a conflict, never applied.
+ */
+export const contributionConfirmations = pgTable(
+  'contribution_confirmations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    contributionId: uuid('contribution_id')
+      .notNull()
+      .references(() => payrollContributions.id),
+    reference: text('reference').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    confirmedOn: date('confirmed_on').notNull(),
+    outcome: text('outcome').$type<'confirmed' | 'conflict'>().notNull(),
+    // A request sent twice is one confirmation, not a conflict.
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('contribution_confirmations_once').on(t.contributionId).where(sql`${t.outcome} = 'confirmed'`),
+    uniqueIndex('contribution_confirmations_idempotency').on(t.spaceId, t.idempotencyKey),
+    check('contribution_confirmations_outcome', sql`${t.outcome} in ('confirmed', 'conflict')`),
+    check('contribution_confirmations_amount', sql`${t.amountMinor} >= 0`),
+    check('contribution_confirmations_reference', sql`length(btrim(${t.reference})) between 1 and 80`),
+  ],
+);

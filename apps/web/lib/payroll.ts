@@ -106,3 +106,26 @@ export interface PayrollCostSummary {
   totals: CostFigures & { costPerHundredNetMinor: string | null };
   draftsLeftOut: number;
 }
+
+export interface ContributionConfirmation {
+  id: string;
+  reference: string;
+  amountMinor: string;
+  confirmedOn: string;
+  createdAt: string;
+}
+
+/** E20 / US-100: a month's TSS — owed, paid, and apart from paid, confirmed or not (FR-213, FR-218). */
+export interface ContributionMonth {
+  period: string;
+  owedMinor: string;
+  employeeShareMinor: string;
+  employerShareMinor: string;
+  runs: number;
+  employees: { id: string; name: string; employeeShareMinor: string; employerShareMinor: string }[];
+  payment: { id: string; amountMinor: string; paidOn: string; account: { id: string; name: string | null; templateKey: string | null }; entryId: string } | null;
+  outstandingMinor: string;
+  status: 'owed' | 'unconfirmed' | 'confirmed';
+  confirmation: (ContributionConfirmation & { differenceMinor: string }) | null;
+  conflicts: ContributionConfirmation[];
+}

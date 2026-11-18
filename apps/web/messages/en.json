@@ -5808,6 +5808,45 @@
       "byEmployee": "By employee",
       "none": "No payroll has been posted in {year} yet.",
       "line": "Net {net} · Cost {cost}"
+    },
+    "contributions": {
+      "title": "TSS contributions in {year}",
+      "lead": "Paid and confirmed are two different things: a payment stays unconfirmed until you record the TSS confirmation.",
+      "affiliation": "UFE does not know which ARS or AFP each employee is affiliated with and does not claim to; the TSS confirms that.",
+      "none": "No payroll has been posted in {year} yet, so nothing is owed to the TSS.",
+      "status": {
+        "owed": "To pay",
+        "unconfirmed": "Paid, unconfirmed",
+        "confirmed": "Confirmed by the TSS"
+      },
+      "owed": "Owed to the TSS: {amount} ({employee} from employees and {employer} from the employer)",
+      "paid": "Paid on {date} from {account}: {amount}",
+      "outstanding": "More payroll was posted after the payment: {amount} is still to pay.",
+      "confirmed": "Confirmation {reference} of {date}: {amount}",
+      "difference": "The confirmation differs from the payment by {amount}. Check it with the TSS; UFE does not correct it.",
+      "conflicts": "Confirmations that arrived after the first (not applied):",
+      "conflict": "{reference} of {date}: {amount}",
+      "employeeLine": "Employee {employee} · Employer {employer}",
+      "pay": "Record the payment",
+      "confirm": "Record the confirmation",
+      "account": "Paid from",
+      "paidOn": "Payment date",
+      "reference": "Confirmation number",
+      "amount": "Amount confirmed",
+      "confirmedOn": "Confirmation date",
+      "unpaidHint": "This month has no payment recorded; confirming it records the payment from the account you choose.",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "conflictSaved": "This month was already confirmed: the new confirmation was recorded as a conflict and moved nothing.",
+      "noAccounts": "Recording the payment needs a cash or bank account.",
+      "errors": {
+        "contribution_nothing_owed": "No posted payroll owes the TSS for this month.",
+        "contribution_not_paid": "This month has no payment recorded; choose the account it was paid from.",
+        "date_in_future": "The date cannot be after today.",
+        "account_not_money": "The payment comes from a cash or bank account.",
+        "amount": "Enter a valid amount."
+      }
     }
   }
 }
