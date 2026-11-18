@@ -687,6 +687,13 @@
       "when": 1794981670063,
       "tag": "0097_tax_determinations",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1794987381490,
+      "tag": "0098_sale_tax_profile",
+      "breakpoints": true
     }
   ]
 }

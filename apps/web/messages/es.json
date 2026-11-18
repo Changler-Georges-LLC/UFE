@@ -5641,7 +5641,10 @@
     "rule_set_contained": "Encontramos un error en la regla de ITBIS de esa fecha y lo estamos corrigiendo: guarda la línea sin ITBIS por ahora.",
     "rule_set_missing": "No hay una regla de ITBIS para esa fecha.",
     "itbis_account_missing": "Este negocio no tiene las cuentas de ITBIS. Escríbenos.",
-    "within": "ITBIS incluido: {amount}"
+    "within": "ITBIS incluido: {amount}",
+    "tax_profile_unconfirmed": "Para cobrar ITBIS hace falta un perfil fiscal confirmado en vigor en la fecha de la venta. Confírmalo en Perfil fiscal o guarda la línea sin ITBIS.",
+    "tax_indeterminate": "Tu categoría fiscal quedó sin determinar, así que UFE no cobra ITBIS. Consulta tu registro en la DGII y responde de nuevo el cuestionario en Perfil fiscal.",
+    "itbis_not_registered": "Tu perfil fiscal dice que el negocio no está inscrito en el ITBIS, así que no lo cobra. Si eso cambió, actualiza tu perfil fiscal."
   },
   "ncf": {
     "kinds": {
@@ -5968,6 +5971,12 @@
       "rule_set_review_due": "Las reglas de categorías tienen la revisión vencida; no se usan hasta que se revisen.",
       "rule_set_missing": "No hay reglas de categorías en vigor para hoy.",
       "rule_set_contained": "Se está corrigiendo un defecto en las reglas de categorías; vuelve a intentarlo cuando esté corregido."
+    },
+    "readiness": {
+      "unconfirmed": "Hasta que confirmes un perfil fiscal, UFE no cobra ITBIS ni calcula impuestos que dependan de tu categoría.",
+      "indeterminate": "Tu categoría quedó sin determinar: UFE no calcula impuestos con ella hasta que respondas lo que falta.",
+      "salesNote": "Para cobrar ITBIS en una venta, confirma primero tu perfil fiscal.",
+      "salesLink": "Ir a Perfil fiscal"
     }
   }
 }

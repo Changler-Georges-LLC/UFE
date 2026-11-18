@@ -1970,6 +1970,8 @@ export const sales = pgTable(
     itbisMinor: bigint('itbis_minor', { mode: 'bigint' }).notNull().default(sql`0`),
     /** The ITBIS rule set the rates were drawn from; null when no line carried a rate. */
     itbisRuleSetId: uuid('itbis_rule_set_id').references(() => ruleSets.id),
+    /** E16 / FR-178: the tax profile in force when ITBIS was charged — its category and identifier, as they were. */
+    taxProfileId: uuid('tax_profile_id').references((): AnyPgColumn => taxProfiles.id),
     state: text('state').$type<SaleState>().notNull(),
     note: text('note'),
     entryId: uuid('entry_id')

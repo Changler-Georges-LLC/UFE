@@ -53,7 +53,14 @@ async function business() {
   };
   const sell = (body: Record<string, unknown>, key = freshKey()) =>
     request('POST', `/v1/spaces/${space}/sales`, { soldOn: '2026-11-10', lines: [{ description: 'Cemento', quantity: '10', unitPriceMinor: '120000' }], ...body }, cookie, key);
-  return { cookie, space, ids, list, balance, customer, sell };
+  // E16: charging ITBIS needs a confirmed tax profile in force on the sale date.
+  const registered = async (itbis: 'yes' | 'no' = 'yes', effectiveFrom = '2026-01-01') => {
+    const d = (await request('POST', `/v1/spaces/${space}/tax-determinations`, { legal_form: 'company', regime: 'ordinary', itbis }, cookie, freshKey())).json().determination;
+    const res = await request('POST', `/v1/spaces/${space}/tax-profile`, { determinationId: d.id, taxId: '131234569', effectiveFrom }, cookie);
+    if (res.statusCode !== 200) throw new Error(res.body);
+    return res.json().profile as { id: string };
+  };
+  return { cookie, space, ids, list, balance, customer, sell, registered };
 }
 
 // The test clock reads 2026-11-14.
@@ -207,6 +214,7 @@ describe('US-041 a cash sale and a credit sale, recorded differently', () => {
 describe('ITBIS on a sale', () => {
   it('adds the tax on top of the net price, at the rule set’s rates, and owes it to the DGII', async () => {
     const b = await business();
+    const profile = await b.registered();
     const juan = await b.customer();
     const res = await b.sell({
       kind: 'credit',
@@ -223,6 +231,7 @@ describe('ITBIS on a sale', () => {
     expect(sale.itbisMinor).toBe('184824');
     expect(sale.totalMinor).toBe(String(1000000 + 30150 + 50000 + 10000 + 184824));
     expect(sale.itbisRuleSetId).toEqual(expect.any(String));
+    expect(sale.taxProfileId).toBe(profile.id);
     expect(sale.lines.map((l: { itbisTreatment: string | null; itbisBp: number | null; itbisMinor: string }) => [l.itbisTreatment, l.itbisBp, l.itbisMinor])).toEqual([
       ['general', 1800, '180000'],
       ['reduced', 1600, '4824'],
@@ -238,6 +247,7 @@ describe('ITBIS on a sale', () => {
 
   it('a sale with no rated line never asks for the rule set; a rated one is refused when the set may not calculate', async () => {
     const b = await business();
+    await b.registered();
     // A defect is being handled in the ITBIS rule set: it is contained, and calculates nothing new.
     await t.db.execute(sql`insert into rule_incidents (rule_set_id, defect, opened_at) select id, 'Prueba: la tasa general está en duda.', now() from rule_sets where domain = 'itbis' and status = 'active'`);
     const cookie = b.cookie;

@@ -45,7 +45,21 @@ export interface TaxProfileView {
   confirmedAt: string;
 }
 
+/**
+ * Whether a tax calculation may run today: `ready` with a confirmed profile in force; otherwise refused —
+ * `unconfirmed` (AC-16.4) or `indeterminate` with the question it stopped on (AC-16.1).
+ */
+export type TaxReadiness =
+  | { status: 'ready'; profileId: string }
+  | { status: 'unconfirmed' }
+  | { status: 'indeterminate'; question: TaxQuestion; reason: 'unsure' | 'not_covered' };
+
+/** FR-176: where to settle what UFE cannot determine. */
+export const OFFICIAL_CHANNEL = 'dgii';
+
 export interface TaxProfileSummary {
+  /** Whether a calculation that depends on the profile may run today, and if not, why. */
+  readiness: TaxReadiness;
   /** The profile in force today; null before one is confirmed or takes effect. */
   current: TaxProfileView | null;
   /** FR-177: every profile, newest date first; none is ever retyped. */
@@ -82,7 +96,40 @@ export class TaxProfileService {
     const profiles = await this.db.select().from(taxProfiles).where(eq(taxProfiles.spaceId, spaceId)).orderBy(desc(taxProfiles.effectiveFrom));
     const [latest] = await this.db.select().from(taxDeterminations).where(eq(taxDeterminations.spaceId, spaceId)).orderBy(desc(taxDeterminations.createdAt)).limit(1);
     const history = profiles.map(profileView);
-    return { current: history.find((p) => p.effectiveFrom <= today) ?? null, history, latest: latest ? await this.view(latest) : null };
+    const current = history.find((p) => p.effectiveFrom <= today) ?? null;
+    return { readiness: this.readiness(current, latest), current, history, latest: latest ? await this.view(latest) : null };
+  }
+
+  /**
+   * E16 / US-086: the profile a calculation dated `day` must use (FR-178). Without a confirmed profile in
+   * force that day it is refused: an indeterminate questionnaire names its question and the official
+   * channel (FR-176, AC-16.1); otherwise the taxpayer is asked to confirm a profile (AC-16.4).
+   */
+  async forCalculation(spaceId: string, day: string): Promise<ProfileRow> {
+    const profiles = await this.db.select().from(taxProfiles).where(eq(taxProfiles.spaceId, spaceId)).orderBy(desc(taxProfiles.effectiveFrom));
+    const profile = profiles.find((p) => p.effectiveFrom <= day);
+    if (profile) return profile;
+    const [latest] = await this.db.select().from(taxDeterminations).where(eq(taxDeterminations.spaceId, spaceId)).orderBy(desc(taxDeterminations.createdAt)).limit(1);
+    const readiness = this.readiness(null, latest);
+    if (readiness.status === 'indeterminate') {
+      throw new AppError(HttpStatus.CONFLICT, 'tax_indeterminate', 'Your tax category could not be determined, so this cannot be calculated.', {
+        question: readiness.question,
+        reason: readiness.reason,
+        channel: OFFICIAL_CHANNEL,
+      });
+    }
+    throw new AppError(HttpStatus.CONFLICT, 'tax_profile_unconfirmed', 'Confirm your tax profile before anything is calculated with it.', {
+      day,
+      ...(profiles.length > 0 ? { startsOn: profiles[profiles.length - 1]!.effectiveFrom } : {}),
+    });
+  }
+
+  private readiness(current: TaxProfileView | null, latest: DeterminationRow | undefined): TaxReadiness {
+    if (current) return { status: 'ready', profileId: current.id };
+    if (latest?.outcome === 'indeterminate' && latest.unresolvedQuestion && latest.unresolvedReason) {
+      return { status: 'indeterminate', question: latest.unresolvedQuestion, reason: latest.unresolvedReason };
+    }
+    return { status: 'unconfirmed' };
   }
 
   /** Answers the questionnaire against the rule set in force today; the result is kept, whatever it is. */

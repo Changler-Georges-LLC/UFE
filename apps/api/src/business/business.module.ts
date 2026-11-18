@@ -1,3 +1,4 @@
+import { TaxProfileModule } from '../tax-profile/tax-profile.module';
 import { Module } from '@nestjs/common';
 import { RulesModule } from '../rules/rules.module';
 import { SpacesModule } from '../spaces/spaces.module';
@@ -21,7 +22,7 @@ import { SalesController } from './sales.controller';
 import { SalesService } from './sales.service';
 
 @Module({
-  imports: [SpacesModule, RulesModule],
+  imports: [SpacesModule, RulesModule, TaxProfileModule],
   controllers: [SalesController, PurchasesController, ControlsController, InventoryController, ReconciliationController, TillController, ValuationController, LandedCostController, LocationsController],
   providers: [SalesService, PurchasesService, ControlsService, InventoryService, ReconciliationService, TillService, ValuationService, LandedCostService, LocationsService],
   exports: [SalesService, PurchasesService, ReconciliationService],

@@ -109,3 +109,64 @@ describe('US-085 a category from a short questionnaire, with its reasoning', () 
     expect((await request('POST', `/v1/spaces/${b.space}/tax-determinations`, { legal_form: 'company', regime: 'ordinary', itbis: 'yes' }, other, freshKey())).statusCode).toBe(403);
   });
 });
+
+describe('US-086 an honest "I cannot determine this", and no calculation without a confirmed profile', () => {
+  async function selling() {
+    const b = await business();
+    const accounts = (await request('GET', `/v1/spaces/${b.space}/accounts`, undefined, b.cookie)).json().accounts as { id: string; templateKey: string | null }[];
+    const cash = accounts.find((a) => a.templateKey === 'cash_register')!.id;
+    const sell = (soldOn: string, itbis?: string) =>
+      request('POST', `/v1/spaces/${b.space}/sales`, { kind: 'cash', moneyAccountId: cash, soldOn, lines: [{ description: 'Cemento', quantity: '1', unitPriceMinor: '100000', ...(itbis ? { itbis } : {}) }] }, b.cookie, freshKey());
+    return { ...b, sell };
+  }
+
+  it('AC-16.4: never confirmed — charging ITBIS is refused with a request to confirm; a sale without it is not', async () => {
+    const b = await selling();
+    expect((await b.summary()).readiness).toEqual({ status: 'unconfirmed' });
+    const refused = await b.sell('2026-11-10', 'general');
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error).toMatchObject({ code: 'tax_profile_unconfirmed', details: { day: '2026-11-10' } });
+    expect((await b.sell('2026-11-10')).statusCode).toBe(201);
+    expect((await b.sell('2026-11-10', 'exempt')).statusCode).toBe(201);
+    // A determined questionnaire not yet confirmed is still not a profile.
+    await b.answer({ legal_form: 'company', regime: 'ordinary', itbis: 'yes' });
+    expect((await b.sell('2026-11-10', 'general')).json().error.code).toBe('tax_profile_unconfirmed');
+  });
+
+  it('AC-16.1, FR-176: indeterminate — refused, naming the unresolved question and the official channel', async () => {
+    const b = await selling();
+    await b.answer({ legal_form: 'company', regime: 'unsure', itbis: 'yes' });
+    expect((await b.summary()).readiness).toEqual({ status: 'indeterminate', question: 'regime', reason: 'unsure' });
+    const refused = await b.sell('2026-11-10', 'general');
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error).toMatchObject({ code: 'tax_indeterminate', details: { question: 'regime', reason: 'unsure', channel: 'dgii' } });
+  });
+
+  it('AC-16.3, FR-178: a change mid-period applies forward; earlier sales keep the profile then in force', async () => {
+    const b = await selling();
+    const first = (await b.answer({ legal_form: 'company', regime: 'ordinary', itbis: 'yes' })).json().determination;
+    const january = (await b.confirm({ determinationId: first.id, taxId: '131234569', effectiveFrom: '2026-01-01' })).json().profile;
+    expect((await b.summary()).readiness).toEqual({ status: 'ready', profileId: january.id });
+    const before = (await b.sell('2026-11-05', 'general')).json().sale;
+    expect(before).toMatchObject({ itbisMinor: '18000', taxProfileId: january.id });
+
+    // From 10 November the business is no longer registered for ITBIS.
+    const second = (await b.answer({ legal_form: 'company', regime: 'ordinary', itbis: 'no' })).json().determination;
+    await b.confirm({ determinationId: second.id, taxId: '131234569', effectiveFrom: '2026-11-10' });
+    const refused = await b.sell('2026-11-12', 'general');
+    expect(refused.json().error).toMatchObject({ code: 'itbis_not_registered', details: { effectiveFrom: '2026-11-10' } });
+    // A sale dated before the change still uses the profile then in force.
+    expect((await b.sell('2026-11-06', 'general')).json().sale.taxProfileId).toBe(january.id);
+    // And the earlier sale is unchanged.
+    const again = (await request('GET', `/v1/spaces/${b.space}/sales/${before.id}`, undefined, b.cookie)).json().sale;
+    expect(again).toMatchObject({ itbisMinor: '18000', taxProfileId: january.id });
+  });
+
+  it('a sale dated before the first profile starts is refused, and says when it starts', async () => {
+    const b = await selling();
+    const d = (await b.answer({ legal_form: 'company', regime: 'ordinary', itbis: 'yes' })).json().determination;
+    await b.confirm({ determinationId: d.id, taxId: '131234569', effectiveFrom: '2026-11-01' });
+    expect((await b.sell('2026-10-30', 'general')).json().error).toMatchObject({ code: 'tax_profile_unconfirmed', details: { day: '2026-10-30', startsOn: '2026-11-01' } });
+    expect((await b.sell('2026-11-02', 'general')).statusCode).toBe(201);
+  });
+});
