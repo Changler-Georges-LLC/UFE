@@ -8,6 +8,7 @@ import { Privacy } from '../db/privacy';
 import {
   Account,
   accounts,
+  connectionFacts,
   journalEntries,
   journalLines,
   Reconciliation,
@@ -68,6 +69,8 @@ export interface StatementLineView {
   entryId: string | null;
   /** FR-100: an entry already in the books that looks like this movement — proposed, never posted. */
   proposal: { entryId: string; entryDate: string; description: string } | null;
+  /** E24 / US-109: brought by a bank connection — which provider transaction, and which part of it (FR-250). */
+  provider: { factId: string; provider: string; providerRef: string; part: 'movement' | 'fee' } | null;
 }
 
 export interface ManualLineInput {
@@ -234,6 +237,7 @@ export class ReconciliationService {
       .orderBy(asc(statementLines.postedOn), asc(statementLines.lineNo), asc(statementLines.createdAt))
       .limit(500);
     const proposals = await this.propose(accountId, rows.filter((r) => r.state === 'unmatched'));
+    const sources = await this.sources(rows);
     return rows.map((r) => ({
       id: r.id,
       accountId: r.accountId,
@@ -244,7 +248,24 @@ export class ReconciliationService {
       state: r.state,
       entryId: r.entryId,
       proposal: proposals.get(r.id) ?? null,
+      provider: sources.get(r.id) ?? null,
     }));
+  }
+
+  /** E24: the provider transaction behind each line that a bank connection brought. */
+  private async sources(rows: StatementLine[]): Promise<Map<string, NonNullable<StatementLineView['provider']>>> {
+    const fed = rows.filter((r) => r.factId !== null);
+    const out = new Map<string, NonNullable<StatementLineView['provider']>>();
+    if (fed.length === 0) return out;
+    const facts = await this.db
+      .select({ id: connectionFacts.id, provider: connectionFacts.provider, ref: connectionFacts.providerRef })
+      .from(connectionFacts)
+      .where(inArray(connectionFacts.id, fed.map((r) => r.factId!)));
+    for (const r of fed) {
+      const f = facts.find((x) => x.id === r.factId)!;
+      out.set(r.id, { factId: f.id, provider: f.provider, providerRef: f.ref, part: r.providerPart! });
+    }
+    return out;
   }
 
   /** FR-104: an unreadable row, entered by hand; it then waits for confirmation like any other. */
@@ -295,7 +316,8 @@ export class ReconciliationService {
     const into = line.amountMinor > 0n;
 
     try {
-      return await this.db.transaction(async (tx) => {
+      // The view is built once the transaction is done: it reads with its own queries.
+      const saved = await this.db.transaction(async (tx) => {
         const [locked] = await tx.select().from(statementLines).where(eq(statementLines.id, line.id)).for('update');
         if (locked!.state !== 'unmatched') throw new AppError(HttpStatus.CONFLICT, 'statement_line_confirmed', 'This bank movement is already confirmed.');
         const [entry] = await tx
@@ -323,8 +345,9 @@ export class ReconciliationService {
           .set({ state: 'recorded', entryId: entry!.id, confirmedByUserId: actor.id, confirmedAt: this.clock.now() })
           .where(eq(statementLines.id, line.id))
           .returning();
-        return this.lineView(saved!);
+        return saved!;
       });
+      return await this.lineView(saved);
     } catch (err) {
       if (err instanceof AppError) throw err;
       throw dbRefusal(err) ?? err;
@@ -552,6 +575,7 @@ export class ReconciliationService {
       state: line.state,
       entryId: line.entryId,
       proposal,
+      provider: (await this.sources([line])).get(line.id) ?? null,
     };
   }
 

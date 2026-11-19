@@ -2390,7 +2390,10 @@
         "match_amount_differs": "L’écriture a un autre montant.",
         "control_account": "Clients, fournisseurs et stock ne bougent que par factures et stock.",
         "generic": "Échec de l’enregistrement. Réessayez."
-      }
+      },
+      "fromBank": "Apporté par la connexion avec {provider} : proposé, non enregistré.",
+      "feeLine": "Frais retenus par le prestataire sur le paiement : ils ont leur propre ligne.",
+      "fedNote": "Les mouvements d’une banque connectée apparaissent ici comme propositions. Rien n’est enregistré tant que vous ne l’avez pas confirmé."
     },
     "rec": {
       "title": "Rapprochements",

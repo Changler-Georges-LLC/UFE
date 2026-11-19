@@ -54,6 +54,8 @@ export class FakeConnectionProviders extends ConnectionProviders {
   leaky = false;
   /** Re-sends the day's transactions under new references, as a bank does when a pending item posts (US-108). */
   refSuffix = '';
+  /** E24 / FR-250: a card settlement into the business account, with the processor's fee netted from it (off unless a test sets it). */
+  settlementFeeMinor: string | null = null;
   /** US-116: what the pretend payment provider says about the day's second payment. */
   secondPaymentStatus: PaymentConfirmationStatus = 'pending';
   list(): readonly ProviderInfo[] {
@@ -86,6 +88,10 @@ export class FakeConnectionProviders extends ConnectionProviders {
           fact('transactions', `tx-${day}-2${this.refSuffix}`, a, { accountRef: a.ref, date: day, amountMinor: '-35000', currency: 'DOP', description: 'FARMACIA CAROL' });
         }
         if (a.ref === 'acc-3') fact('transactions', `tx-${day}-3${this.refSuffix}`, a, { accountRef: a.ref, date: day, amountMinor: '2300000', currency: 'DOP', description: 'DEPOSITO CLIENTE' });
+        if (a.ref === 'acc-3' && this.settlementFeeMinor) {
+          const fee = BigInt(this.settlementFeeMinor);
+          fact('transactions', `tx-${day}-4${this.refSuffix}`, a, { accountRef: a.ref, date: day, amountMinor: (1000000n - fee).toString(), feeMinor: fee.toString(), currency: 'DOP', description: 'LIQUIDACION TARJETAS' });
+        }
       }
     }
     if (this.duringFetch) await this.duringFetch();

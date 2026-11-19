@@ -1,0 +1,5 @@
+ALTER TABLE "statement_lines" ADD COLUMN "fact_id" uuid;--> statement-breakpoint
+ALTER TABLE "statement_lines" ADD COLUMN "provider_part" text;--> statement-breakpoint
+ALTER TABLE "statement_lines" ADD CONSTRAINT "statement_lines_fact_id_connection_facts_id_fk" FOREIGN KEY ("fact_id") REFERENCES "public"."connection_facts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "statement_lines_one_per_fact" ON "statement_lines" USING btree ("fact_id","provider_part") WHERE "statement_lines"."fact_id" is not null;--> statement-breakpoint
+ALTER TABLE "statement_lines" ADD CONSTRAINT "statement_lines_provider_part" CHECK (("statement_lines"."fact_id" is null) = ("statement_lines"."provider_part" is null) and ("statement_lines"."provider_part" is null or "statement_lines"."provider_part" in ('movement', 'fee')));

@@ -1,3 +1,4 @@
+import { BankFeedService } from './bank-feed.service';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type ConflictDecision, freshnessOf } from '@ufe/shared';
 import { and, asc, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
@@ -75,6 +76,7 @@ export class ProvenanceService {
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
     private readonly connections: ConnectionsService,
+    private readonly feed: BankFeedService,
   ) {}
 
   /**
@@ -165,6 +167,8 @@ export class ProvenanceService {
         linkedAt: this.clock.now(),
       });
     });
+    // E24: what this bank account already brought is put up for the owner to confirm.
+    await this.feed.feed(connectionId);
   }
 
   async unlink(userId: string, spaceId: string, connectionId: string, accountRef: string): Promise<void> {
