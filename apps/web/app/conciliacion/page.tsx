@@ -125,6 +125,7 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
           <section className="card wide-card" aria-labelledby="waiting-title">
             <h2 id="waiting-title">{t.lines.title}</h2>
             {waiting.some((l) => l.provider) && <p className="hint-text">{t.lines.fedNote}</p>}
+            {waiting.some((l) => l.proposal) && <p className="hint-text">{t.lines.rejectNote}</p>}
             {waiting.length === 0 ? (
               <p className="hint-text">{t.lines.empty}</p>
             ) : (
@@ -155,6 +156,7 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
           {done.length > 0 && (
             <section className="card wide-card" aria-labelledby="done-title">
               <h2 id="done-title">{t.lines.doneTitle}</h2>
+              <p className="hint-text">{t.lines.unmatchNote}</p>
               <ul className="entries">
                 {done.map((l) => (
                   <li key={l.id} className="entry-row sale-row">

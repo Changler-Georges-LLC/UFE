@@ -2538,6 +2538,43 @@ export const statementLines = pgTable(
 );
 export type StatementLine = typeof statementLines.$inferSelect;
 
+/**
+ * E24 / US-110, FR-248: "this entry is not that counterparty's" — remembered on the account, so the same wrong
+ * proposal is not made again for a movement from the same counterparty. Made when the owner rejects a
+ * proposal, or undoes a match that proved wrong (FR-251). Kept as it was said.
+ */
+export const statementMatchRejections = pgTable(
+  'statement_match_rejections',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    /** The movement's counterparty as UFE reads it from the description: letters only, in capitals. */
+    counterparty: text('counterparty').notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    /** The line it was said about, and how: a proposal turned down, or a match undone. */
+    lineId: uuid('line_id')
+      .notNull()
+      .references(() => statementLines.id),
+    kind: text('kind').$type<'rejected' | 'undone'>().notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('statement_match_rejections_once').on(t.accountId, t.counterparty, t.entryId),
+    check('statement_match_rejections_kind', sql`${t.kind} in ('rejected', 'undone')`),
+    check('statement_match_rejections_counterparty', sql`length(${t.counterparty}) between 1 and 200`),
+  ],
+);
+
 export const RECONCILIATION_STATES = ['balanced', 'unresolved', 'carried'] as const;
 export type ReconciliationState = (typeof RECONCILIATION_STATES)[number];
 export const VARIANCE_REASONS = ['in_transit', 'bank_error', 'under_review', 'other'] as const;

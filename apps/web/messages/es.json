@@ -2393,7 +2393,10 @@
       },
       "fromBank": "Traído por la conexión con {provider}: propuesto, no registrado.",
       "feeLine": "Comisión que el proveedor descontó del pago: va en su propia línea.",
-      "fedNote": "Los movimientos de un banco conectado aparecen aquí como propuestas. Nada se registra hasta que lo confirmes."
+      "fedNote": "Los movimientos de un banco conectado aparecen aquí como propuestas. Nada se registra hasta que lo confirmes.",
+      "reject": "No es este",
+      "unmatchNote": "Deshacer una coincidencia deja el asiento como está y no lo vuelve a proponer para este mismo origen.",
+      "rejectNote": "Si descartas una propuesta, UFE no vuelve a sugerir ese asiento para movimientos del mismo origen."
     },
     "rec": {
       "title": "Conciliaciones",

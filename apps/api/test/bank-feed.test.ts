@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
 import { ConnectionProviders, FakeConnectionProviders } from '../src/connections/connection-provider';
+import { counterpartyOf } from '../src/business/reconciliation.service';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
@@ -138,5 +139,77 @@ describe('US-109 bank movements proposed against the entries, never posted', () 
     expect((await b.link('acc-3', b.ids.bank)).statusCode).toBe(204);
     const all = (await t.db.execute(sql`select count(*)::int as n from statement_lines`)).rows;
     expect(all).toEqual([{ n: 1 }]);
+  });
+});
+
+describe('US-110 a wrong match remembered', () => {
+  async function withDeposit(b: Awaited<ReturnType<typeof business>>, date: string, key: string, description = 'Otro depósito') {
+    const res = await request(
+      'POST',
+      `/v1/spaces/${b.shop}/entries`,
+      { date, description, lines: [{ accountId: b.ids.bank, direction: 'debit', amountMinor: '2300000' }, { accountId: b.ids.sales, direction: 'credit', amountMinor: '2300000' }] },
+      b.ana,
+      { 'idempotency-key': key },
+    );
+    expect(res.statusCode).toBe(201);
+    return res.json().entry.id as string;
+  }
+  const reject = (b: { shop: string; ana: string }, lineId: string, entryId: string) => request('POST', `/v1/spaces/${b.shop}/statement-lines/${lineId}/reject`, { entryId }, b.ana);
+
+  it('reads one counterparty from descriptions that differ only in accents, case, digits and punctuation', () => {
+    expect(counterpartyOf('Depósito cliente #0042')).toBe('DEPOSITO CLIENTE');
+    expect(counterpartyOf('DEPOSITO  CLIENTE 0043')).toBe('DEPOSITO CLIENTE');
+    expect(counterpartyOf('0042')).toBe('0042');
+  });
+
+  it('FR-248, AC-24.4: a rejected proposal is not made again — not for that movement, nor the next from the same counterparty', async () => {
+    const b = await business();
+    const wrong = await withDeposit(b, '2026-11-14', 'feed-wrong-0001');
+    await b.link();
+    const [first] = await b.lines();
+    expect(first!.proposal?.entryId).toBe(wrong);
+    const res = await reject(b, first!.id, wrong);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().line).toMatchObject({ state: 'unmatched', proposal: null });
+
+    t.clock.advance(86_400_000);
+    await sync();
+    const next = (await b.lines()).find((l) => l.postedOn === '2026-11-15')!;
+    expect(next.description).toBe('DEPOSITO CLIENTE');
+    expect(next.proposal).toBeNull();
+    // Another entry of the amount is proposed in its place (to the earliest movement waiting), never the rejected one.
+    const right = await withDeposit(b, '2026-11-15', 'feed-right-0001');
+    const now = await b.lines();
+    expect(now.map((l) => l.proposal?.entryId ?? null)).toEqual([right, null]);
+
+    // Another counterparty is not bound by it: the entry may still be its.
+    const other = await request('POST', `/v1/spaces/${b.shop}/statement-lines`, { accountId: b.ids.bank, postedOn: '2026-11-14', description: 'TRANSFERENCIA JUAN', amountMinor: '2300000' }, b.ana);
+    expect(other.json().line.proposal?.entryId).toBe(wrong);
+  });
+
+  it('FR-251: a match that proved wrong is undone as a link — the entry stays, the movement waits again, and the pair is remembered', async () => {
+    const b = await business();
+    const entry = await withDeposit(b, '2026-11-14', 'feed-undo-0001');
+    await b.link();
+    const [line] = await b.lines();
+    expect((await b.confirm(line!.id, { entryId: entry })).json().line.state).toBe('matched');
+    const undone = await request('POST', `/v1/spaces/${b.shop}/statement-lines/${line!.id}/unmatch`, undefined, b.ana);
+    expect(undone.json().line).toMatchObject({ state: 'unmatched', entryId: null, proposal: null });
+    expect((await t.db.execute(sql`select count(*)::int as n from journal_entries where id = ${entry}`)).rows).toEqual([{ n: 1 }]);
+    const kept = (await t.db.execute(sql`select counterparty, kind from statement_match_rejections`)).rows;
+    expect(kept).toEqual([{ counterparty: 'DEPOSITO CLIENTE', kind: 'undone' }]);
+    await expect(t.db.execute(sql`delete from statement_match_rejections`)).rejects.toThrow();
+  });
+
+  it('refuses to reject on a movement already confirmed, or an entry of another space', async () => {
+    const b = await business();
+    const entry = await withDeposit(b, '2026-11-14', 'feed-confirmed-0001');
+    await b.link();
+    const [line] = await b.lines();
+    expect((await reject(b, line!.id, '00000000-0000-4000-8000-000000000000')).statusCode).toBe(404);
+    await b.confirm(line!.id, { entryId: entry });
+    const res = await reject(b, line!.id, entry);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('statement_line_confirmed');
   });
 });

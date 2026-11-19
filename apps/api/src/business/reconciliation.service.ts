@@ -19,6 +19,7 @@ import {
   StatementLine,
   StatementLineState,
   statementLines,
+  statementMatchRejections,
   User,
   VarianceReason,
 } from '../db/schema';
@@ -361,12 +362,37 @@ export class ReconciliationService {
     if (line.state !== 'matched') {
       throw new AppError(HttpStatus.CONFLICT, 'statement_line_not_matched', 'Only a match can be undone; a recorded entry is reversed instead.');
     }
-    const [saved] = await this.db
-      .update(statementLines)
-      .set({ state: 'unmatched', entryId: null, confirmedByUserId: null, confirmedAt: null })
-      .where(eq(statementLines.id, line.id))
-      .returning();
-    return this.lineView(saved!);
+    // FR-251, FR-248: undone as a link — and remembered, so it is not proposed again for this counterparty.
+    const saved = await this.db.transaction(async (tx) => {
+      await tx
+        .insert(statementMatchRejections)
+        .values({ spaceId, accountId: line.accountId, counterparty: counterpartyOf(line.description), entryId: line.entryId!, lineId: line.id, kind: 'undone', actorUserId: actor.id, createdAt: this.clock.now() })
+        .onConflictDoNothing();
+      const [row] = await tx
+        .update(statementLines)
+        .set({ state: 'unmatched', entryId: null, confirmedByUserId: null, confirmedAt: null })
+        .where(eq(statementLines.id, line.id))
+        .returning();
+      return row!;
+    });
+    return this.lineView(saved);
+  }
+
+  /**
+   * US-110 / FR-248, AC-24.4: "that is not it". The proposal is set aside for this movement and for every
+   * later one from the same counterparty on this account; the next likely entry, if any, is proposed instead.
+   */
+  async reject(actor: User, spaceId: string, lineId: string, entryId: string): Promise<StatementLineView> {
+    await this.business(actor.id, spaceId, 'ledger.post');
+    const line = await this.findLine(spaceId, lineId);
+    if (line.state !== 'unmatched') throw new AppError(HttpStatus.CONFLICT, 'statement_line_confirmed', 'This bank movement is already confirmed.');
+    const [entry] = await this.db.select({ id: journalEntries.id }).from(journalEntries).where(and(eq(journalEntries.id, entryId), eq(journalEntries.spaceId, spaceId)));
+    if (!entry) throw new AppError(HttpStatus.NOT_FOUND, 'entry_not_found', 'No entry with this id in the space.');
+    await this.db
+      .insert(statementMatchRejections)
+      .values({ spaceId, accountId: line.accountId, counterparty: counterpartyOf(line.description), entryId: entry.id, lineId: line.id, kind: 'rejected', actorUserId: actor.id, createdAt: this.clock.now() })
+      .onConflictDoNothing();
+    return this.lineView(line);
   }
 
   async reconciliationsFor(userId: string, spaceId: string, accountId: string): Promise<ReconciliationView[]> {
@@ -490,10 +516,17 @@ export class ReconciliationService {
         ),
       )
       .groupBy(journalEntries.id, journalEntries.entryDate, journalEntries.description);
+    // FR-248: an entry the owner said is not a counterparty's is never proposed for it again.
+    const rejected = await this.db
+      .select({ counterparty: statementMatchRejections.counterparty, entryId: statementMatchRejections.entryId })
+      .from(statementMatchRejections)
+      .where(eq(statementMatchRejections.accountId, accountId));
+    const turnedDown = new Set(rejected.map((r) => `${r.counterparty}|${r.entryId}`));
     const used = new Set<string>();
     for (const line of [...lines].sort((a, b) => a.postedOn.localeCompare(b.postedOn))) {
+      const who = counterpartyOf(line.description);
       const best = candidates
-        .filter((c) => !used.has(c.entryId) && BigInt(c.net) === line.amountMinor && dayGap(c.entryDate, line.postedOn) <= MATCH_WINDOW_DAYS)
+        .filter((c) => !used.has(c.entryId) && !turnedDown.has(`${who}|${c.entryId}`) && BigInt(c.net) === line.amountMinor && dayGap(c.entryDate, line.postedOn) <= MATCH_WINDOW_DAYS)
         .sort((a, b) => dayGap(a.entryDate, line.postedOn) - dayGap(b.entryDate, line.postedOn))[0];
       if (best) {
         used.add(best.entryId);
@@ -610,4 +643,19 @@ export class ReconciliationService {
   private today(timezone: string): string {
     return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(this.clock.now());
   }
+}
+
+/**
+ * US-110: who a movement is with, as far as its description says — accents, digits and punctuation dropped,
+ * capitals, single spaces — so "Depósito cliente 0042" and "DEPOSITO CLIENTE 0043" are one counterparty.
+ */
+export function counterpartyOf(description: string): string {
+  const letters = description
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+  return (letters || description.trim().toUpperCase()).slice(0, 200);
 }

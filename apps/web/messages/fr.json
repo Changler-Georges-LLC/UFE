@@ -2393,7 +2393,10 @@
       },
       "fromBank": "Apporté par la connexion avec {provider} : proposé, non enregistré.",
       "feeLine": "Frais retenus par le prestataire sur le paiement : ils ont leur propre ligne.",
-      "fedNote": "Les mouvements d’une banque connectée apparaissent ici comme propositions. Rien n’est enregistré tant que vous ne l’avez pas confirmé."
+      "fedNote": "Les mouvements d’une banque connectée apparaissent ici comme propositions. Rien n’est enregistré tant que vous ne l’avez pas confirmé.",
+      "reject": "Pas celui-ci",
+      "unmatchNote": "Défaire une correspondance laisse l’écriture telle quelle et ne la repropose pas pour la même contrepartie.",
+      "rejectNote": "Si vous écartez une proposition, UFE ne suggère plus cette écriture pour les mouvements de la même contrepartie."
     },
     "rec": {
       "title": "Rapprochements",
