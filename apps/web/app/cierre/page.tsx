@@ -67,6 +67,8 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
         return format(text, { account: name({ name: b.accountName, templateKey: b.templateKey }) });
       case 'variance_unresolved':
         return format(text, { date: day(b.periodEnd!), amount: money(b.varianceMinor!) });
+      case 'ecf_unreconciled':
+        return format(text, { encf: b.encf!, amount: money(b.varianceMinor!) });
       default:
         return format(text, { control: t.controlNames[b.control as keyof typeof t.controlNames] ?? b.control ?? '' });
     }
@@ -82,6 +84,8 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
       case 'control_mismatch':
       case 'control_incident':
         return '/ventas';
+      case 'ecf_unreconciled':
+        return `/ventas/e-cf/${b.documentId}`;
       default:
         return null;
     }
@@ -205,6 +209,22 @@ export default async function ClosePage({ searchParams }: { searchParams: Promis
                     </li>
                   ))}
                 </ul>
+                {/* FR-206: sales with an e-NCF and no accepted e-CF, named without stopping the close. */}
+                {list.notices.length > 0 && (
+                  <div className="stack">
+                    <h3 className="subhead">{t.noticesTitle}</h3>
+                    <ul className="entries">
+                      {list.notices.map((n) => (
+                        <li key={n.saleId} className="entry-row">
+                          <span className="entry-main">
+                            <Link href="/ventas/e-cf">{format(t.notices[n.kind], { reference: n.reference, date: day(n.soldOn), amount: money(n.totalMinor) })}</Link>
+                            {n.ecfState && <span className="hint-text block">{format(t.noticeState, { state: m.ecf.states[n.ecfState as keyof typeof m.ecf.states] ?? n.ecfState })}</span>}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {list.permissions.close && list.canClose && (
                   <CloseMonthButton spaceId={spaceId} month={list.month} label={format(t.close, { month: monthName(list.month) })} confirm={format(t.confirm, { month: monthName(list.month) })} m={t} />
                 )}

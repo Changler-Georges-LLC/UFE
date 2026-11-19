@@ -53,7 +53,7 @@ export interface MonthSummary {
 }
 
 /** US-054 / FR-108: what a close checks, and how each blocker is named. */
-export const CLOSE_CHECKS = ['drafts', 'reconciled', 'variances', 'controls', 'statements'] as const;
+export const CLOSE_CHECKS = ['drafts', 'reconciled', 'variances', 'controls', 'ecf', 'statements'] as const;
 export const BLOCKER_KINDS = [
   'month_not_ended',
   'previous_month_open',
@@ -63,6 +63,7 @@ export const BLOCKER_KINDS = [
   'variance_unresolved',
   'control_mismatch',
   'control_incident',
+  'ecf_unreconciled',
 ] as const;
 export type BlockerKind = (typeof BLOCKER_KINDS)[number];
 
@@ -76,6 +77,21 @@ export interface Blocker {
   periodEnd?: string;
   varianceMinor?: string;
   control?: string;
+  /** US-096: an accepted e-CF that does not match its sale's posted revenue. */
+  documentId?: string;
+  encf?: string;
+  documentMinor?: string;
+  postedMinor?: string;
+}
+
+/** FR-206: named at close without blocking it. */
+export interface CloseNotice {
+  kind: 'sale_without_ecf';
+  saleId: string;
+  reference: string;
+  soldOn: string;
+  totalMinor: string;
+  ecfState: string | null;
 }
 
 export interface CloseView {
@@ -96,6 +112,7 @@ export interface CloseChecklist {
   periodEnd: string;
   sequence: Blocker[];
   checks: { key: (typeof CLOSE_CHECKS)[number]; ok: boolean; blockers: Blocker[] }[];
+  notices: CloseNotice[];
   canClose: boolean;
   close: CloseView | null;
   /** US-055: earlier closes of the month, reopened with a reason; their snapshots unchanged. */

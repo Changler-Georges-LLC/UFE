@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { CheckEcfStatus, ContinueEcf } from '@/components/IssueEcf';
-import type { EcfDocumentView } from '@/lib/ecf';
+import { CheckEcfStatus, ContinueEcf, CorrectEcf } from '@/components/IssueEcf';
+import type { EcfDocumentView, EcfList } from '@/lib/ecf';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
@@ -28,9 +28,14 @@ export default async function EcfDocumentPage({ params }: { params: Promise<{ id
   const { space, permissions } = detail.data;
   if (space.kind !== 'business') redirect('/inicio');
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const res = await apiGet<{ document: EcfDocumentView }>(`/v1/spaces/${spaceId}/ecf-documents/${id}`);
+  const [res, listRes] = await Promise.all([apiGet<{ document: EcfDocumentView }>(`/v1/spaces/${spaceId}/ecf-documents/${id}`), apiGet<EcfList>(`/v1/spaces/${spaceId}/ecf-documents`)]);
   if (!res.ok) notFound();
   const d = res.data.document;
+  // The documents it corrects or is corrected by, by their e-NCF.
+  const others = listRes.ok ? listRes.data.documents : [];
+  const corrected = d.correctsId ? others.find((o) => o.id === d.correctsId) : undefined;
+  const notes = others.filter((o) => d.corrections.includes(o.id));
+  const correctable = d.state === 'accepted' && d.correctsId === null && notes.every((n) => n.state === 'rejected');
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   const when = (iso: string) => new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeStyle: 'short', timeZone: space.timezone }).format(new Date(iso));
@@ -46,8 +51,26 @@ export default async function EcfDocumentPage({ params }: { params: Promise<{ id
         <h1>{format(t.docTitle, { encf: d.encf, amount: money(d.totalMinor) })}</h1>
         <p>
           <span className={`tag ${d.state === 'accepted' ? 'tag-green' : d.state === 'draft' || d.state === 'signed' ? 'tag-blue' : 'tag-orange'}`}>{t.states[d.state]}</span>{' '}
-          {d.escalated && <span className="tag tag-orange">{t.escalated}</span>} {d.contingency && <span className="tag tag-orange">{t.contingencyTag}</span>}
+          {d.escalated && <span className="tag tag-orange">{t.escalated}</span>} {d.contingency && <span className="tag tag-orange">{t.contingencyTag}</span>}{' '}
+          {d.correctsId && <span className="tag tag-blue">{t.creditNoteTag}</span>}
         </p>
+        {corrected && (
+          <p>
+            <Link href={`/ventas/e-cf/${corrected.id}`}>{format(t.corrects, { encf: corrected.encf })}</Link>
+          </p>
+        )}
+        {d.reason && <p className="hint-text">{format(t.reasonLine, { reason: d.reason })}</p>}
+        {notes.length > 0 && (
+          <p className="hint-text">
+            {t.correctedBy.split('{list}')[0]}
+            {notes.map((n, i) => (
+              <span key={n.id}>
+                {i > 0 && ', '}
+                <Link href={`/ventas/e-cf/${n.id}`}>{`${n.encf} (${t.states[n.state]})`}</Link>
+              </span>
+            ))}
+          </p>
+        )}
       </div>
       {d.simulated && (
         <p className="notice notice-info" role="note">
@@ -75,6 +98,29 @@ export default async function EcfDocumentPage({ params }: { params: Promise<{ id
               </>
             )}
           </section>
+          {d.reconciliation && (
+            <section className="card wide-card stack" aria-labelledby="ecf-recon">
+              <h2 id="ecf-recon" className="subhead">
+                {t.reconTitle}
+              </h2>
+              <p className={d.reconciliation.matched ? undefined : 'notice notice-error'}>
+                {format(d.reconciliation.matched ? t.reconMatched : t.reconVariance, {
+                  document: money(d.reconciliation.documentMinor),
+                  posted: money(d.reconciliation.postedMinor),
+                  variance: money(d.reconciliation.varianceMinor),
+                })}
+              </p>
+            </section>
+          )}
+          {correctable && permissions.canPost && (
+            <section className="card wide-card stack" aria-labelledby="ecf-correct">
+              <h2 id="ecf-correct" className="subhead">
+                {t.correctTitle}
+              </h2>
+              <p className="hint-text">{t.correctLead}</p>
+              <CorrectEcf spaceId={spaceId} documentId={d.id} m={t} />
+            </section>
+          )}
           {d.rejection && (
             <section className="card wide-card stack" aria-labelledby="ecf-rejection">
               <h2 id="ecf-rejection" className="subhead">

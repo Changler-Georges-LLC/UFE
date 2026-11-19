@@ -1,15 +1,18 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { addDays, canTransition, type ContingencyRefusal, ECF_NEXT, ECF_SALE_TYPES, ECF_TYPES_NEEDING_BUYER, type EcfContingencyValues, type EcfSaleType, type EcfState, isKnownRejection, parseNcf, submissionKey } from '@ufe/shared';
-import { and, asc, desc, eq, inArray, like, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, like, ne, sql } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { customers, ecfDocuments, ecfTransitions, saleLines, sales, type User } from '../db/schema';
-import { isUniqueViolation } from '../ledger/ledger.service';
+import { ENV, Env } from '../config/env';
+import { customers, ecfDocuments, ecfTransitions, journalEntries, journalLines, saleLines, sales, type User } from '../db/schema';
+import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
 import { RulesService } from '../rules/rules.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { TaxProfileService } from '../tax-profile/tax-profile.service';
 import { EcfPartner, type EcfForPartner, type PartnerAnswer } from './partner';
+import { type EcfReconciliation, reconcileEcf } from './reconcile';
 
 type DocumentRow = typeof ecfDocuments.$inferSelect;
 type TransitionRow = typeof ecfTransitions.$inferSelect;
@@ -45,6 +48,12 @@ export interface EcfDocumentView {
   rejection: { code: string; message: string | null; known: boolean } | null;
   /** FR-203: a code UFE cannot explain is flagged for review — never mapped to a guess. */
   escalated: boolean;
+  /** US-096: a credit note names the document it corrects and why; an invoice lists its credit notes. */
+  correctsId: string | null;
+  reason: string | null;
+  corrections: string[];
+  /** FR-205: an accepted invoice against its sale's posted revenue; null until accepted, and on a credit note. */
+  reconciliation: Omit<EcfReconciliation, 'documentId' | 'saleId' | 'encf' | 'issuedOn'> | null;
   /** FR-202: issued in contingency, and the rule set that allowed it — shown for good, even once answered. */
   contingency: { ruleSetId: string; at: string } | null;
   /** True while the partner is a stand-in: nothing here reached the DGII. */
@@ -80,7 +89,12 @@ export class EcfService {
     private readonly taxProfiles: TaxProfileService,
     private readonly partner: EcfPartner,
     private readonly rules: RulesService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
+
+  get toleranceMinor(): bigint {
+    return BigInt(this.env.ECF_RECONCILIATION_TOLERANCE_MINOR);
+  }
 
   async list(userId: string, spaceId: string): Promise<EcfList> {
     const space = await this.business(userId, spaceId, 'ledger.read');
@@ -97,7 +111,7 @@ export class EcfService {
       const type = ecfTypeOf(s.reference);
       if (!type) continue;
       // The latest document for the sale decides: none, or a rejected one, leaves it issuable (FR-208).
-      const latest = documents.filter((d) => d.saleId === s.id).sort((a, b) => b.generation - a.generation)[0];
+      const latest = documents.filter((d) => d.saleId === s.id && d.correctsId === null).sort((a, b) => b.generation - a.generation)[0];
       if (latest && latest.state !== 'rejected') continue;
       issuable.push({
         saleId: s.id,
@@ -147,7 +161,7 @@ export class EcfService {
     if (ECF_TYPES_NEEDING_BUYER.includes(type) && !sale.taxId) {
       throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'buyer_tax_id_required', 'This type of e-CF names the buyer by RNC or cédula; add it to the customer.', { ecfType: type });
     }
-    const previous = await this.db.select().from(ecfDocuments).where(eq(ecfDocuments.saleId, sale.id)).orderBy(desc(ecfDocuments.generation));
+    const previous = await this.db.select().from(ecfDocuments).where(and(eq(ecfDocuments.saleId, sale.id), isNull(ecfDocuments.correctsId))).orderBy(desc(ecfDocuments.generation));
     const last = previous[0];
     if (last) {
       const state = await this.state(last.id);
@@ -185,6 +199,105 @@ export class EcfService {
       throw new AppError(HttpStatus.CONFLICT, 'ecf_already_issued', 'This sale already has its e-CF.');
     }
 
+    await this.advance(actor, doc, space.timezone);
+    return this.one(spaceId, doc.id);
+  }
+
+  /**
+   * US-096 / FR-207, AC-19.2: revenue already accepted is corrected only by a credit note — a new e-CF (type 34)
+   * naming the one it corrects. The accepted document is not touched. For now a credit note is for the whole
+   * sale: its revenue is reversed in the same step and the sale is cancelled, so the books and the tax record
+   * move together. A rejected credit note is issued again; the reversal is not made twice.
+   */
+  async correct(actor: User, spaceId: string, originalId: string, idempotencyKey: string, input: { encf: string; reason: string }): Promise<EcfDocumentView> {
+    const space = await this.business(actor.id, spaceId, 'ledger.post');
+    const replay = await this.byKey(spaceId, idempotencyKey);
+    if (replay) {
+      await this.advance(actor, replay, space.timezone);
+      return this.one(spaceId, replay.id);
+    }
+    const original = await this.row(spaceId, originalId);
+    if (original.correctsId) throw new AppError(HttpStatus.CONFLICT, 'ecf_not_correctable', 'A credit note is not corrected by another.');
+    const state = await this.state(original.id);
+    if (state !== 'accepted') throw new AppError(HttpStatus.CONFLICT, 'ecf_not_accepted', 'Only an accepted document is corrected by a credit note; until then it is not revenue the authority holds.', { state });
+    const parsed = parseNcf(input.encf);
+    if (!parsed || !('ncf' in parsed) || parsed.ncf.series !== 'E' || parsed.ncf.type !== '34') {
+      throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'ecf_credit_note_encf', 'A credit note carries an e-NCF of type 34 that the DGII authorised you.');
+    }
+    const earlier = await this.db.select().from(ecfDocuments).where(eq(ecfDocuments.correctsId, original.id)).orderBy(desc(ecfDocuments.generation));
+    const lastNote = earlier[0];
+    if (lastNote && (await this.state(lastNote.id)) !== 'rejected') {
+      throw new AppError(HttpStatus.CONFLICT, 'ecf_already_corrected', 'This document already has its credit note.', { documentId: lastNote.id });
+    }
+    const [sale] = await this.db.select().from(sales).where(eq(sales.id, original.saleId));
+    if (!sale) throw new AppError(HttpStatus.NOT_FOUND, 'sale_not_found', 'No such sale.');
+    if (sale.state !== 'cancelled') {
+      if (sale.cogsEntryId) throw new AppError(HttpStatus.UNPROCESSABLE_ENTITY, 'ecf_correction_with_stock', 'Goods returned to stock are not corrected here yet.');
+      const whole = (sale.kind === 'cash' && sale.state === 'paid') || (sale.kind === 'credit' && sale.state === 'open');
+      if (!whole) throw new AppError(HttpStatus.CONFLICT, 'ecf_correction_needs_unpaid', 'A credit invoice is corrected here only while nothing has been paid on it.', { state: sale.state });
+    }
+    const today = this.today(space.timezone);
+    const profile = await this.taxProfiles.forCalculation(spaceId, today);
+    const was = original.payload as unknown as EcfForPartner;
+    const content: EcfForPartner & { modifiedEncf: string; reason: string } = { ...was, encf: parsed.ncf.value, ecfType: '34', issuedOn: today, issuerTaxId: profile.taxId, modifiedEncf: original.encf, reason: input.reason };
+    let doc: DocumentRow;
+    try {
+      doc = await this.db.transaction(async (tx) => {
+        const now = this.clock.now();
+        const [locked] = await tx.select().from(sales).where(eq(sales.id, sale.id)).for('update');
+        if (locked!.state !== 'cancelled') {
+          if (locked!.state !== sale.state) throw new AppError(HttpStatus.CONFLICT, 'ecf_correction_needs_unpaid', 'The sale changed meanwhile.', { state: locked!.state });
+          const lines = await tx.select().from(journalLines).where(eq(journalLines.entryId, sale.entryId)).orderBy(asc(journalLines.lineNo));
+          const [entry] = await tx
+            .insert(journalEntries)
+            .values({
+              spaceId,
+              entryDate: today,
+              description: `Nota de crédito ${parsed.ncf.value} · ${sale.reference}`,
+              currency: space.functionalCurrency,
+              source: 'correction',
+              idempotencyKey: `ecf-credit-note:${original.id}`,
+              requestHash: createHash('sha256').update(`${original.id}:${sale.entryId}`).digest('hex'),
+              actorUserId: actor.id,
+              reversesEntryId: sale.entryId,
+              reversalReason: 'other',
+              reversalNote: `Nota de crédito ${parsed.ncf.value}: ${input.reason}`.slice(0, 500),
+              createdAt: now,
+            })
+            .returning({ id: journalEntries.id });
+          await tx.insert(journalLines).values(
+            lines.map((l) => ({ entryId: entry!.id, lineNo: l.lineNo, accountId: l.accountId, direction: l.direction === 'debit' ? ('credit' as const) : ('debit' as const), amountMinor: l.amountMinor, foreignAmountMinor: l.foreignAmountMinor })),
+          );
+          await tx.update(sales).set({ state: 'cancelled' }).where(eq(sales.id, sale.id));
+        }
+        const [row] = await tx
+          .insert(ecfDocuments)
+          .values({
+            spaceId,
+            saleId: sale.id,
+            generation: (lastNote?.generation ?? 0) + 1,
+            encf: parsed.ncf.value,
+            ecfType: '34',
+            correctsId: original.id,
+            reason: input.reason,
+            payload: content as unknown as Record<string, unknown>,
+            idempotencyKey,
+            actorUserId: actor.id,
+            createdAt: now,
+          })
+          .returning();
+        await tx.insert(ecfTransitions).values({ spaceId, documentId: row!.id, seq: 1, fromState: null, toState: 'draft', actorKind: 'user', actorUserId: actor.id, createdAt: now });
+        return row!;
+      });
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      if (isUniqueViolation(err)) {
+        const winner = await this.byKey(spaceId, idempotencyKey);
+        if (winner) return this.one(spaceId, winner.id);
+        throw new AppError(HttpStatus.CONFLICT, 'ecf_already_corrected', 'This document already has its credit note.');
+      }
+      throw dbRefusal(err) ?? err;
+    }
     await this.advance(actor, doc, space.timezone);
     return this.one(spaceId, doc.id);
   }
@@ -344,7 +457,15 @@ export class EcfService {
   private async views(rows: DocumentRow[]): Promise<EcfDocumentView[]> {
     if (rows.length === 0) return [];
     const moves = await this.db.select().from(ecfTransitions).where(inArray(ecfTransitions.documentId, rows.map((r) => r.id))).orderBy(asc(ecfTransitions.seq));
+    const spaceIds = [...new Set(rows.map((r) => r.spaceId))];
+    const reconciled = (await Promise.all(spaceIds.map((id) => reconcileEcf(this.db, id, this.toleranceMinor)))).flat();
+    const corrections = await this.db
+      .select({ id: ecfDocuments.id, correctsId: ecfDocuments.correctsId })
+      .from(ecfDocuments)
+      .where(inArray(ecfDocuments.correctsId, rows.map((r) => r.id)))
+      .orderBy(asc(ecfDocuments.generation));
     return rows.map((r) => {
+      const rec = reconciled.find((x) => x.documentId === r.id);
       const mine = moves.filter((m) => m.documentId === r.id);
       const content = r.payload as unknown as EcfForPartner;
       const rejected = mine.find((m) => m.toState === 'rejected');
@@ -364,6 +485,10 @@ export class EcfService {
         transitions: mine.map(transitionView),
         rejection,
         escalated: rejection !== null && !rejection.known,
+        correctsId: r.correctsId,
+        reason: r.reason,
+        corrections: corrections.filter((c) => c.correctsId === r.id).map((c) => c.id),
+        reconciliation: rec ? { documentMinor: rec.documentMinor, postedMinor: rec.postedMinor, varianceMinor: rec.varianceMinor, matched: rec.matched } : null,
         contingency: contingentMove ? { ruleSetId: contingentMove.ruleSetId!, at: contingentMove.createdAt.toISOString() } : null,
         simulated: !this.partner.live,
         createdAt: r.createdAt.toISOString(),

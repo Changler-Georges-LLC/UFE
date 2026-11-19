@@ -9,8 +9,10 @@ import { can } from '../authz/permissions';
 import { isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { RolloverService } from './rollover.service';
+import { ENV, Env } from '../config/env';
+import { reconcileEcf } from '../ecf/reconcile';
 
-export type CheckKey = 'drafts' | 'reconciled' | 'variances' | 'controls' | 'statements';
+export type CheckKey = 'drafts' | 'reconciled' | 'variances' | 'controls' | 'ecf' | 'statements';
 
 /** AC-10.2: each blocker is named, with what it is about, so the owner knows where to go. */
 export type Blocker =
@@ -21,7 +23,20 @@ export type Blocker =
   | { kind: 'cash_not_counted'; accountId: string; accountName: string | null; templateKey: string | null }
   | { kind: 'variance_unresolved'; reconciliationId: string; accountId: string; periodEnd: string; varianceMinor: string }
   | { kind: 'control_mismatch'; control: string; ledgerMinor: string; openItemsMinor: string }
-  | { kind: 'control_incident'; control: string };
+  | { kind: 'control_incident'; control: string }
+  /** AC-19.7, INV-23: an accepted e-CF whose sale's posted revenue does not match it. */
+  | { kind: 'ecf_unreconciled'; documentId: string; encf: string; documentMinor: string; postedMinor: string; varianceMinor: string };
+
+/** FR-206: surfaced at close without blocking it — a sale carrying an e-NCF with no accepted e-CF behind it. */
+export interface CloseNotice {
+  kind: 'sale_without_ecf';
+  saleId: string;
+  reference: string;
+  soldOn: string;
+  totalMinor: string;
+  /** The state of its latest e-CF, or null when none was issued. */
+  ecfState: string | null;
+}
 
 export interface CloseCheck {
   key: CheckKey;
@@ -48,6 +63,7 @@ export interface CloseChecklist {
   /** Blockers about the month itself — not ended, out of order, already closed. */
   sequence: Blocker[];
   checks: CloseCheck[];
+  notices: CloseNotice[];
   canClose: boolean;
   close: CloseView | null;
   /** Earlier closes of this month that were reopened, each with its reason and its untouched snapshot. */
@@ -145,6 +161,7 @@ export class CloseService {
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
     private readonly rollover: RolloverService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async closes(userId: string, spaceId: string): Promise<CloseView[]> {
@@ -182,6 +199,7 @@ export class CloseService {
       periodEnd: end,
       sequence,
       checks,
+      notices: await this.notices(spaceId, start, end),
       canClose: sequence.length === 0 && checks.every((c) => c.ok),
       close: existing ? closeView(existing) : null,
       reopened: reopened.map(closeView),
@@ -373,15 +391,37 @@ export class CloseService {
       ...incidents.map((i) => ({ kind: 'control_incident', control: i.control }) as Blocker),
     ];
 
+    // US-096 / FR-205: every accepted e-CF issued by the month's end matches its sale's posted revenue.
+    const ecf: Blocker[] = (await reconcileEcf(this.db, spaceId, BigInt(this.env.ECF_RECONCILIATION_TOLERANCE_MINOR), end))
+      .filter((r) => !r.matched)
+      .map((r) => ({ kind: 'ecf_unreconciled', documentId: r.documentId, encf: r.encf, documentMinor: r.documentMinor, postedMinor: r.postedMinor, varianceMinor: r.varianceMinor }));
+
     return [
       // UFE has no draft entries: every entry posts whole or not at all. The check stays, so the list is the spec's.
       { key: 'drafts', ok: true, blockers: [] },
       { key: 'reconciled', ok: reconciled.length === 0, blockers: reconciled },
       { key: 'variances', ok: variances.length === 0, blockers: variances },
       { key: 'controls', ok: controls.length === 0, blockers: controls },
+      { key: 'ecf', ok: ecf.length === 0, blockers: ecf },
       // Produced by the close itself, and snapshotted with it.
       { key: 'statements', ok: true, blockers: [] },
     ];
+  }
+
+  /** FR-206: the month's sales carrying an e-NCF that have no accepted e-CF — named, for the owner to see to. */
+  private async notices(spaceId: string, start: string, end: string): Promise<CloseNotice[]> {
+    const rows = await this.db.execute(sql`
+      select s.id, s.reference, s.sold_on::text, s.total_minor::text,
+             (select t.to_state from ecf_documents d join ecf_transitions t on t.document_id = d.id
+               where d.sale_id = s.id and d.corrects_id is null order by d.generation desc, t.seq desc limit 1) as state
+        from sales s
+       where s.space_id = ${spaceId} and s.state <> 'cancelled' and s.sold_on >= ${start} and s.sold_on <= ${end}
+         and s.reference ~ '^E(31|32|44|45|46)[0-9]{10}$'
+       order by s.sold_on, s.reference
+    `);
+    return (rows.rows as { id: string; reference: string; sold_on: string; total_minor: string; state: string | null }[])
+      .filter((r) => r.state !== 'accepted')
+      .map((r) => ({ kind: 'sale_without_ecf', saleId: r.id, reference: r.reference, soldOn: r.sold_on, totalMinor: r.total_minor, ecfState: r.state }));
   }
 
   /** The balance sheet at the month's end and the month's income statement, every figure from entries. */

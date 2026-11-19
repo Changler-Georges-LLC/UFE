@@ -14,6 +14,9 @@ export interface EcfForPartner {
   totalMinor: string;
   itbisMinor: string;
   lines: { description: string; quantityMilli: string; unitPriceMinor: string; amountMinor: string; itbisMinor: string }[];
+  /** On a credit note: the e-NCF it modifies, and why. */
+  modifiedEncf?: string;
+  reason?: string;
 }
 
 export type SigningAnswer = { signed: true } | { signed: false; reason: 'certificate_expired'; expiredOn: string };
