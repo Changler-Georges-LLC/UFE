@@ -33,6 +33,8 @@ export const ConfirmSchema = z
   .object({ entryId: z.uuid().optional(), counterAccountId: z.uuid().optional(), description: Text(200).optional() })
   .refine((v) => (v.entryId === undefined) !== (v.counterAccountId === undefined), { message: 'Give an entry to match, or an account to record against.' });
 export class ConfirmDto extends createZodDto(ConfirmSchema) {}
+const RejectSchema = z.object({ entryId: z.uuid() }).strict();
+class RejectDto extends createZodDto(RejectSchema) {}
 
 export const ReconcileSchema = z.object({
   accountId: z.uuid(),
@@ -99,6 +101,13 @@ export class ReconciliationController {
   @HttpCode(HttpStatus.OK)
   async unmatch(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Param('lineId', Uuid) lineId: string): Promise<{ line: StatementLineView }> {
     return { line: await this.reconciliation.unmatch(auth.user, spaceId, lineId) };
+  }
+
+  /** US-110 / FR-248: "that is not it" — the proposal set aside, for this counterparty from now on. */
+  @Post('statement-lines/:lineId/reject')
+  @HttpCode(HttpStatus.OK)
+  async reject(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Param('lineId', Uuid) lineId: string, @Body() body: RejectDto): Promise<{ line: StatementLineView }> {
+    return { line: await this.reconciliation.reject(auth.user, spaceId, lineId, body.entryId) };
   }
 
   @Get('reconciliations')

@@ -2393,7 +2393,10 @@
       },
       "fromBank": "Brought by the connection with {provider}: proposed, not recorded.",
       "feeLine": "A fee the provider took from the payment: it goes on its own line.",
-      "fedNote": "Movements from a connected bank appear here as proposals. Nothing is recorded until you confirm it."
+      "fedNote": "Movements from a connected bank appear here as proposals. Nothing is recorded until you confirm it.",
+      "reject": "Not this one",
+      "unmatchNote": "Undoing a match leaves the entry as it is and does not propose it again for the same counterparty.",
+      "rejectNote": "If you set a proposal aside, UFE does not suggest that entry again for movements from the same counterparty."
     },
     "rec": {
       "title": "Reconciliations",
