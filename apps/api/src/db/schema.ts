@@ -2512,6 +2512,12 @@ export const statementLines = pgTable(
     entryId: uuid('entry_id').references(() => journalEntries.id),
     confirmedByUserId: uuid('confirmed_by_user_id').references(() => users.id),
     confirmedAt: timestamptz('confirmed_at'),
+    /**
+     * E24 / US-109: brought by a bank connection — the provider transaction it is, and which part of it: the
+     * movement, or the fee the provider netted from it (FR-250), each its own line.
+     */
+    factId: uuid('fact_id').references((): AnyPgColumn => connectionFacts.id),
+    providerPart: text('provider_part').$type<'movement' | 'fee'>(),
     actorUserId: uuid('actor_user_id')
       .notNull()
       .references(() => users.id),
@@ -2519,6 +2525,9 @@ export const statementLines = pgTable(
   },
   (t) => [
     uniqueIndex('statement_lines_row_key').on(t.accountId, t.rowKey),
+    // FR-245, AC-24.3: one proposal per provider transaction (and one for its fee), however often it is read.
+    uniqueIndex('statement_lines_one_per_fact').on(t.factId, t.providerPart).where(sql`${t.factId} is not null`),
+    check('statement_lines_provider_part', sql`(${t.factId} is null) = (${t.providerPart} is null) and (${t.providerPart} is null or ${t.providerPart} in ('movement', 'fee'))`),
     // One bank movement per entry: an entry is never matched twice.
     uniqueIndex('statement_lines_one_per_entry').on(t.entryId).where(sql`${t.entryId} is not null`),
     index('statement_lines_account_idx').on(t.accountId, t.postedOn),

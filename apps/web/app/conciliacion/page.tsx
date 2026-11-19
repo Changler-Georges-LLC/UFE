@@ -6,6 +6,7 @@ import { accountName, type LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
 import type { ImportView, ReconciliationView, StatementLineView } from '@/lib/reconciliation';
+import type { Provider } from '@/lib/connections';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
@@ -27,7 +28,9 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
   const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
   const { space, permissions } = detail.data;
-  const accountsRes = await apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`);
+  const [accountsRes, providersRes] = await Promise.all([apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`), apiGet<{ providers: Provider[] }>('/v1/connections/providers')]);
+  // E24: lines a bank connection brought are named by the provider's name.
+  const providerName = (key: string) => (providersRes.ok ? providersRes.data.providers.find((p) => p.key === key)?.name : undefined) ?? key;
   if (!accountsRes.ok) redirect('/inicio');
   const accounts = accountsRes.data.accounts;
   const statementAccounts = accounts.filter((a) => (a.moneyKind === 'bank' || a.moneyKind === 'cash') && !a.isGroup && !a.archived);
@@ -121,6 +124,7 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
           )}
           <section className="card wide-card" aria-labelledby="waiting-title">
             <h2 id="waiting-title">{t.lines.title}</h2>
+            {waiting.some((l) => l.provider) && <p className="hint-text">{t.lines.fedNote}</p>}
             {waiting.length === 0 ? (
               <p className="hint-text">{t.lines.empty}</p>
             ) : (
@@ -134,6 +138,8 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
                         {l.reference && ` · ${l.reference}`}
                       </span>
                       {l.proposal && <span className="hint-text block">{format(t.lines.proposal, { description: l.proposal.description, date: day(l.proposal.entryDate) })}</span>}
+                      {l.provider && <span className="hint-text block">{format(t.lines.fromBank, { provider: providerName(l.provider.provider) })}</span>}
+                      {l.provider?.part === 'fee' && <span className="hint-text block">{t.lines.feeLine}</span>}
                     </span>
                     <span className="num entry-amount">{money(l.amountMinor)}</span>
                     {permissions.canPost && (

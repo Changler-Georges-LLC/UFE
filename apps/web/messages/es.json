@@ -2390,7 +2390,10 @@
         "match_amount_differs": "El asiento no tiene el mismo monto.",
         "control_account": "Las cuentas por cobrar, por pagar e inventario se mueven solo con facturas y stock.",
         "generic": "No se pudo guardar. Intenta de nuevo."
-      }
+      },
+      "fromBank": "Traído por la conexión con {provider}: propuesto, no registrado.",
+      "feeLine": "Comisión que el proveedor descontó del pago: va en su propia línea.",
+      "fedNote": "Los movimientos de un banco conectado aparecen aquí como propuestas. Nada se registra hasta que lo confirmes."
     },
     "rec": {
       "title": "Conciliaciones",

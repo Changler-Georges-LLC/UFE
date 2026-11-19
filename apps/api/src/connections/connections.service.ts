@@ -1,3 +1,4 @@
+import { BankFeedService } from './bank-feed.service';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type AccountHolder, CONNECTION_SCOPES, type ConnectionActor, FRESHNESS_HOURS, freshnessOf, holderFor, type ConnectionMonths, type ConnectionScope, type ConnectionStatus, CONSENT_NOTICE_VERSION, type UserRevokeReason } from '@ufe/shared';
 import { createHash } from 'node:crypto';
@@ -94,6 +95,7 @@ export class ConnectionsService {
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
     private readonly providers: ConnectionProviders,
+    private readonly feed: BankFeedService,
   ) {}
 
   available(): readonly ProviderInfo[] {
@@ -302,7 +304,10 @@ export class ConnectionsService {
     // US-106: only the accounts whose holder this connection may read are asked for.
     const supplied = await this.providers.fetch(provider.key, { grant: cred.grant, scopes: c.scopes, holder: c.holder, asOf: now });
     try {
-      return await this.write(c, cred.grant, supplied, now);
+      const written = await this.write(c, cred.grant, supplied, now);
+      // E24 / FR-244: transactions on linked accounts become proposals — never entries.
+      await this.feed.feed(c.id);
+      return written;
     } catch (err) {
       // AC-22.4: the database refuses a fact about an account this connection may not reach — and with it, the whole read.
       const code = (err as { code?: string }).code ?? (err as { cause?: { code?: string } }).cause?.code;

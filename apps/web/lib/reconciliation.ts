@@ -30,6 +30,8 @@ export interface StatementLineView {
   state: 'unmatched' | 'matched' | 'recorded';
   entryId: string | null;
   proposal: { entryId: string; entryDate: string; description: string } | null;
+  /** E24: brought by a bank connection — the provider transaction, and which part of it. */
+  provider: { factId: string; provider: string; providerRef: string; part: 'movement' | 'fee' } | null;
 }
 
 export interface ReconciliationView {

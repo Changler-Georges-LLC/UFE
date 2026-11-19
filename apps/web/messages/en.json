@@ -2390,7 +2390,10 @@
         "match_amount_differs": "The entry has a different amount.",
         "control_account": "Receivables, payables and inventory move only through invoices, bills and stock.",
         "generic": "Could not save. Try again."
-      }
+      },
+      "fromBank": "Brought by the connection with {provider}: proposed, not recorded.",
+      "feeLine": "A fee the provider took from the payment: it goes on its own line.",
+      "fedNote": "Movements from a connected bank appear here as proposals. Nothing is recorded until you confirm it."
     },
     "rec": {
       "title": "Reconciliations",
