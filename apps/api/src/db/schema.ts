@@ -3258,6 +3258,8 @@ export const connections = pgTable(
     revokedAt: timestamptz('revoked_at'),
     /** US-106 / FR-233: whose accounts it may read — fixed by its space's kind, checked by the database. */
     holder: text('holder').$type<AccountHolder>().notNull(),
+    /** E24 / FR-249: up to when the last successful read went; the next starts seven days before it. */
+    syncedThrough: timestamptz('synced_through'),
   },
   (t) => [
     index('connections_space_idx').on(t.spaceId, t.createdAt),
@@ -3343,6 +3345,29 @@ export const connectionFacts = pgTable(
     check('connection_facts_holder_known', sql`${t.holder} in ('personal', 'business')`),
     check('connection_facts_window_after_fetch', sql`${t.freshUntil} > ${t.fetchedAt}`),
     index('connection_facts_fingerprint_idx').on(t.spaceId, t.fingerprint),
+  ],
+);
+
+/**
+ * E24 / US-111, FR-252: how each account fared in each read — read, or not available and why — so an outage
+ * is reported for the account it hit, not for the whole connection. Kept as it happened.
+ */
+export const connectionAccountReads = pgTable(
+  'connection_account_reads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => connections.id),
+    accountRef: text('account_ref').notNull(),
+    outcome: text('outcome').$type<'read' | 'unavailable'>().notNull(),
+    reason: text('reason'),
+    at: timestamptz('at').notNull(),
+  },
+  (t) => [
+    index('connection_account_reads_idx').on(t.connectionId, t.accountRef, t.at),
+    check('connection_account_reads_outcome', sql`${t.outcome} in ('read', 'unavailable') and (${t.outcome} = 'unavailable') = (${t.reason} is not null)`),
   ],
 );
 

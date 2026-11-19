@@ -1,4 +1,5 @@
 import { BankFeedService } from './bank-feed.service';
+import type { FetchResult } from './connection-provider';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type AccountHolder, CONNECTION_SCOPES, type ConnectionActor, FRESHNESS_HOURS, freshnessOf, holderFor, type ConnectionMonths, type ConnectionScope, type ConnectionStatus, CONSENT_NOTICE_VERSION, type UserRevokeReason } from '@ufe/shared';
 import { createHash } from 'node:crypto';
@@ -7,7 +8,7 @@ import { can } from '../authz/permissions';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
-import { connectionCredentials, connectionEvents, connectionFacts, connections, memberships, type Role, users } from '../db/schema';
+import { connectionAccountReads, connectionCredentials, connectionEvents, connectionFacts, connections, memberships, type Role, users } from '../db/schema';
 import { SpacesService } from '../spaces/spaces.service';
 import { ConnectionProviders, type ProviderInfo, type SuppliedFact } from './connection-provider';
 
@@ -52,6 +53,9 @@ export interface ConnectionView {
 
 type Row = typeof connections.$inferSelect;
 
+/** FR-249: how far back each read reaches before the last successful one. */
+const OVERLAP_DAYS = 7;
+
 /** Lower case, no accents, single spaces: how a description is compared. */
 const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -60,8 +64,10 @@ const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g,
  * kind it is in this read. Two identical coffees in one read are two; the same one sent again is one.
  */
 function fingerprintOf(provider: string, fact: SuppliedFact, all: SuppliedFact[]): string {
-  const p = fact.payload as { date?: string; amountMinor?: string; description?: string };
-  const base = createHash('sha256').update(JSON.stringify([provider, fact.accountRef, p.date ?? '', p.amountMinor ?? '', fold(p.description ?? '')])).digest('hex');
+  const p = fact.payload as { date?: string; amountMinor?: string; description?: string; status?: string };
+  // E24 / FR-246: a pending authorisation is not the movement it may become — they never fold into one.
+  const pending = p.status === 'pending' ? ['pending'] : [];
+  const base = createHash('sha256').update(JSON.stringify([provider, fact.accountRef, p.date ?? '', p.amountMinor ?? '', fold(p.description ?? ''), ...pending])).digest('hex');
   const same = all.filter((f) => f.scope === 'transactions' && f.accountRef === fact.accountRef && JSON.stringify([(f.payload as typeof p).date, (f.payload as typeof p).amountMinor, fold((f.payload as typeof p).description ?? '')]) === JSON.stringify([p.date, p.amountMinor, fold(p.description ?? '')]));
   return `${base}#${same.indexOf(fact) + 1}`;
 }
@@ -301,10 +307,13 @@ export class ConnectionsService {
     const [cred] = await this.db.select().from(connectionCredentials).where(eq(connectionCredentials.connectionId, c.id));
     if (!cred) throw this.refusal('connection_revoked');
     const now = this.clock.now();
+    // FR-249: from the last successful read, seven days back — never before the connection began. What was
+    // already held comes back under the same reference and is not written twice.
+    const since = c.syncedThrough ? new Date(Math.max(c.syncedThrough.getTime() - OVERLAP_DAYS * 86_400_000, c.consentedAt.getTime())) : now;
     // US-106: only the accounts whose holder this connection may read are asked for.
-    const supplied = await this.providers.fetch(provider.key, { grant: cred.grant, scopes: c.scopes, holder: c.holder, asOf: now });
+    const { facts: supplied, unavailable } = await this.providers.fetch(provider.key, { grant: cred.grant, scopes: c.scopes, holder: c.holder, asOf: now, since });
     try {
-      const written = await this.write(c, cred.grant, supplied, now);
+      const written = await this.write(c, cred.grant, supplied, now, unavailable);
       // E24 / FR-244: transactions on linked accounts become proposals — never entries.
       await this.feed.feed(c.id);
       return written;
@@ -316,13 +325,22 @@ export class ConnectionsService {
     }
   }
 
-  private write(c: Row, grant: string, supplied: SuppliedFact[], now: Date): Promise<{ facts: number }> {
+  private write(c: Row, grant: string, supplied: SuppliedFact[], now: Date, unavailable: FetchResult['unavailable'] = []): Promise<{ facts: number }> {
     return this.db.transaction(async (tx) => {
       const held = await tx.execute(sql`select 1 from connection_credentials where connection_id = ${c.id} and "grant" = ${grant} for update`);
       const [still] = await tx.select({ status: connections.status }).from(connections).where(eq(connections.id, c.id));
       if (held.rows.length === 0 || still?.status !== 'active') throw this.refusal('connection_revoked');
       // Only the scopes consented to, whatever the provider sent.
       const facts = supplied.filter((f) => c.scopes.includes(f.scope)).map((f, _, all) => ({ ...f, fingerprint: f.scope === 'transactions' ? fingerprintOf(c.provider, f, all) : null }));
+      // FR-252: each account's outcome in this read — an outage is the account's, not the connection's.
+      const readRefs = [...new Set(facts.map((f) => f.accountRef))].filter((ref) => !unavailable.some((u) => u.accountRef === ref));
+      const outcomes = [
+        ...readRefs.map((accountRef) => ({ spaceId: c.spaceId, connectionId: c.id, accountRef, outcome: 'read' as const, reason: null, at: now })),
+        ...unavailable.map((u) => ({ spaceId: c.spaceId, connectionId: c.id, accountRef: u.accountRef, outcome: 'unavailable' as const, reason: u.reason.slice(0, 200), at: now })),
+      ];
+      if (outcomes.length) await tx.insert(connectionAccountReads).values(outcomes);
+      // FR-249: the cursor moves only on a read that was written.
+      await tx.update(connections).set({ syncedThrough: now }).where(eq(connections.id, c.id));
       if (facts.length === 0) return { facts: 0 };
       // FR-243: the same transaction under another reference repeats one already held — kept, and linked to it.
       const prints = facts.map((f) => f.fingerprint).filter((x): x is string => x !== null);

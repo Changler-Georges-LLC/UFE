@@ -5,7 +5,7 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { STATEMENT_LINE_STATES, VARIANCE_REASONS } from '../db/schema';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
-import { ImportResult, ImportView, ReconciliationService, ReconciliationView, StatementLineView } from './reconciliation.service';
+import { ImportResult, ImportView, ReconciliationService, ReconciliationView, StatementLineView, BankFeedView } from './reconciliation.service';
 import { Requires } from '../commercial/requires';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
@@ -74,8 +74,8 @@ export class ReconciliationController {
   }
 
   @Get('statement-lines')
-  async lines(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Query() q: AccountQueryDto): Promise<{ lines: StatementLineView[] }> {
-    return { lines: await this.reconciliation.lines(auth.user.id, spaceId, q.accountId, q.state) };
+  async lines(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Query() q: AccountQueryDto): Promise<{ lines: StatementLineView[]; feed: BankFeedView }> {
+    return { lines: await this.reconciliation.lines(auth.user.id, spaceId, q.accountId, q.state), feed: await this.reconciliation.feed(auth.user.id, spaceId, q.accountId) };
   }
 
   /** FR-104: an unreadable row entered by hand. */

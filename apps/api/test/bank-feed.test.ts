@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
 import { ConnectionProviders, FakeConnectionProviders } from '../src/connections/connection-provider';
-import { counterpartyOf } from '../src/business/reconciliation.service';
+import { counterpartyOf, ReconciliationService } from '../src/business/reconciliation.service';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
@@ -46,13 +46,19 @@ async function business() {
   const fake = t.app.get(ConnectionProviders) as FakeConnectionProviders;
   const link = (ref = 'acc-3', accountId = ids.bank!) => request('PUT', `/v1/spaces/${shop}/connections/${id}/links/${ref}`, { accountId }, ana);
   const lines = async () => (await request('GET', `/v1/spaces/${shop}/statement-lines?accountId=${ids.bank}`, undefined, ana)).json().lines as StatementLine[];
+  const feed = async () => (await request('GET', `/v1/spaces/${shop}/statement-lines?accountId=${ids.bank}`, undefined, ana)).json().feed as Feed;
   const confirm = (lineId: string, body: Record<string, unknown>) => request('POST', `/v1/spaces/${shop}/statement-lines/${lineId}/confirm`, body, ana);
   const entries = async () => ((await t.db.execute(sql`select count(*)::int as n from journal_entries where space_id = ${shop}`)).rows[0] as { n: number }).n;
   await sync();
-  return { ana, shop, id, ids, fake, link, lines, confirm, entries };
+  return { ana, shop, id, ids, fake, link, lines, feed, confirm, entries };
 }
 
-type StatementLine = { id: string; postedOn: string; description: string; reference: string; amountMinor: string; state: string; entryId: string | null; proposal: { entryId: string } | null; provider: { factId: string; provider: string; providerRef: string; part: string } | null };
+type Feed = {
+  holds: { factId: string; provider: string; date: string; amountMinor: string; description: string; ageDays: number }[];
+  queue: { count: number; oldestDays: number | null };
+  sources: { connectionId: string; accountRef: string; provider: string; lastReadAt: string | null; unavailable: { since: string; reason: string } | null }[];
+};
+type StatementLine = { ageDays: number | null; id: string; postedOn: string; description: string; reference: string; amountMinor: string; state: string; entryId: string | null; proposal: { entryId: string } | null; provider: { factId: string; provider: string; providerRef: string; part: string } | null };
 
 // The test clock reads 2026-11-14.
 describe('US-109 bank movements proposed against the entries, never posted', () => {
@@ -124,7 +130,8 @@ describe('US-109 bank movements proposed against the entries, never posted', () 
     t.clock.advance(86_400_000);
     await sync();
     await b.link();
-    const settlement = (await b.lines()).filter((l) => l.description.includes('LIQUIDACION TARJETAS'));
+    // The read covers the 14th and the 15th; the 15th's settlement is the one looked at.
+    const settlement = (await b.lines()).filter((l) => l.description.includes('LIQUIDACION TARJETAS') && l.postedOn === '2026-11-15');
     expect(settlement.map((l) => [l.amountMinor, l.provider!.part])).toEqual([
       ['1000000', 'movement'],
       ['-30000', 'fee'],
@@ -211,5 +218,86 @@ describe('US-110 a wrong match remembered', () => {
     const res = await reject(b, line!.id, entry);
     expect(res.statusCode).toBe(409);
     expect(res.json().error.code).toBe('statement_line_confirmed');
+  });
+});
+
+describe('US-111 unmatched movements stay in view', () => {
+  it('FR-247, AC-24.5: a movement still unmatched after 30 days is there, with its age', async () => {
+    const b = await business();
+    await b.link();
+    t.clock.advance(30 * 86_400_000);
+    // Thirty days on, the trial has ended (402 on the routes): the service is asked directly — what the queue holds does not depend on billing.
+    const svc = t.app.get(ReconciliationService);
+    const [user] = (await t.db.execute(sql`select id from users where email = 'ana@example.com'`)).rows as { id: string }[];
+    const lines = await svc.lines(user!.id, b.shop, b.ids.bank!);
+    expect(lines).toMatchObject([{ postedOn: '2026-11-14', state: 'unmatched', ageDays: 30 }]);
+    expect((await svc.feed(user!.id, b.shop, b.ids.bank!)).queue).toEqual({ count: 1, oldestDays: 30 });
+  });
+
+  it('FR-246: a pending authorisation is a hold — shown apart, never a movement to confirm — until the bank posts it', async () => {
+    const b = await business();
+    await b.link();
+    b.fake.pendingHoldMinor = '450000';
+    t.clock.advance(86_400_000);
+    await sync();
+    expect((await b.lines()).map((l) => l.description)).not.toContain('AUTORIZACION POS FERRETERIA');
+    expect((await b.feed()).holds).toMatchObject([{ provider: 'fake_bank', date: '2026-11-15', amountMinor: '-450000', description: 'AUTORIZACION POS FERRETERIA', ageDays: 0 }]);
+
+    b.fake.settledHoldRef = 'hold-2026-11-15-1';
+    t.clock.advance(86_400_000);
+    await sync();
+    expect((await b.feed()).holds).toEqual([]);
+    expect((await b.lines()).find((l) => l.description === 'COMPRA POS FERRETERIA')).toMatchObject({ amountMinor: '-450000', state: 'unmatched', provider: { part: 'movement' } });
+  });
+
+  it('FR-249: each read starts seven days before the last good one — days missed are filled, days held are not repeated', async () => {
+    const b = await business();
+    await b.link();
+    t.clock.advance(3 * 86_400_000);
+    await sync();
+    expect((await b.lines()).map((l) => l.postedOn)).toEqual(['2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17']);
+    await sync();
+    expect(await b.lines()).toHaveLength(4);
+    const [c] = (await t.db.execute(sql`select synced_through from connections where id = ${b.id}`)).rows as { synced_through: string }[];
+    expect(new Date(c!.synced_through).toISOString().slice(0, 10)).toBe('2026-11-17');
+  });
+
+  it('FR-252: an account the bank cannot read is reported for that account — the connection stays live, and the report clears on the next good read', async () => {
+    const b = await business();
+    await b.link();
+    const before = (await b.feed()).sources;
+    expect(before).toMatchObject([{ provider: 'fake_bank', accountRef: 'acc-3', unavailable: null }]);
+    expect(before[0]!.lastReadAt).not.toBeNull();
+
+    b.fake.unavailableAccounts = ['acc-3'];
+    t.clock.advance(86_400_000);
+    expect((await sync()).refused).toBe(0);
+    const down = (await b.feed()).sources[0]!;
+    expect(down).toMatchObject({ lastReadAt: before[0]!.lastReadAt, unavailable: { reason: 'provider_timeout' } });
+    const [conn] = (await t.db.execute(sql`select status from connections where id = ${b.id}`)).rows as { status: string }[];
+    expect(conn!.status).toBe('active');
+
+    b.fake.unavailableAccounts = [];
+    t.clock.advance(86_400_000);
+    await sync();
+    expect((await b.feed()).sources[0]!.unavailable).toBeNull();
+    // The missed day came in with the overlap.
+    expect((await b.lines()).map((l) => l.postedOn)).toEqual(['2026-11-14', '2026-11-15', '2026-11-16']);
+  });
+});
+
+describe('E24 a restored copy', () => {
+  it('keeps the movements a bank brought, without the provider facts that never travel', async () => {
+    const b = await business();
+    await b.link();
+    b.fake.unavailableAccounts = ['acc-3'];
+    t.clock.advance(86_400_000);
+    await sync();
+    const archive = (await request('POST', `/v1/spaces/${b.shop}/export`, {}, b.ana)).rawPayload;
+    const res = await t.app.inject({ method: 'POST', url: '/v1/restore', payload: archive, headers: { cookie: `${SESSION_COOKIE}=${b.ana}`, 'content-type': 'application/zip' } });
+    expect(res.statusCode).toBe(201);
+    const restored: string = res.json().spaces[0].id;
+    const rows = (await t.db.execute(sql`select description, amount_minor::text as amount, fact_id, provider_part from statement_lines where space_id = ${restored}`)).rows;
+    expect(rows).toEqual([{ description: 'DEPOSITO CLIENTE', amount: '2300000', fact_id: null, provider_part: null }]);
   });
 });

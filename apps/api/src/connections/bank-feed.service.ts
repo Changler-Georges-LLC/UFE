@@ -41,9 +41,11 @@ export class BankFeedService {
           ),
         );
       const rows = facts.flatMap((f) => {
-        const p = f.payload as { date?: string; amountMinor?: string; feeMinor?: string; currency?: string; description?: string };
+        const p = f.payload as { date?: string; amountMinor?: string; feeMinor?: string; currency?: string; description?: string; status?: string };
         // Only what can stand on this account as it is: its own currency, a date, a movement.
         if (!p.date || !p.amountMinor || p.currency !== currency) return [];
+        // FR-246: a pending authorisation is a hold, never a movement to confirm; it is shown apart.
+        if (p.status === 'pending') return [];
         const fee = p.feeMinor ? BigInt(p.feeMinor) : 0n;
         const gross = BigInt(p.amountMinor) + fee;
         const base = { spaceId: link.spaceId, accountId: link.accountId, postedOn: p.date, reference: f.providerRef, factId: f.id, actorUserId: link.linkedBy, createdAt: this.clock.now() };

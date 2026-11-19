@@ -2396,7 +2396,9 @@
       "fedNote": "Les mouvements d’une banque connectée apparaissent ici comme propositions. Rien n’est enregistré tant que vous ne l’avez pas confirmé.",
       "reject": "Pas celui-ci",
       "unmatchNote": "Défaire une correspondance laisse l’écriture telle quelle et ne la repropose pas pour la même contrepartie.",
-      "rejectNote": "Si vous écartez une proposition, UFE ne suggère plus cette écriture pour les mouvements de la même contrepartie."
+      "rejectNote": "Si vous écartez une proposition, UFE ne suggère plus cette écriture pour les mouvements de la même contrepartie.",
+      "age": "en attente depuis {days} jours",
+      "ageToday": "arrivé aujourd’hui"
     },
     "rec": {
       "title": "Rapprochements",
@@ -2437,6 +2439,14 @@
         "period_invalid": "La période doit commencer avant de finir.",
         "generic": "Échec de l’enregistrement. Réessayez."
       }
+    },
+    "feed": {
+      "lastRead": "{provider} a lu ce compte pour la dernière fois le {when}.",
+      "notRead": "{provider} n’a pas encore lu ce compte.",
+      "unavailable": "{provider} n’a pas pu lire ce compte depuis le {when}. Les autres comptes de la connexion sont toujours lus ; ce qui manque arrivera avec la prochaine lecture réussie.",
+      "holdsTitle": "Retenues en attente",
+      "holdsLead": "Autorisations que la banque n’a pas encore débitées. Ce ne sont ni des mouvements ni des écritures : une fois débitées, elles apparaîtront pour confirmation.",
+      "queue": "{count} à confirmer ; le plus ancien attend depuis {days} jours. Rien ne quitte cette liste sans votre confirmation."
     }
   },
   "till": {

@@ -2396,7 +2396,9 @@
       "fedNote": "Movements from a connected bank appear here as proposals. Nothing is recorded until you confirm it.",
       "reject": "Not this one",
       "unmatchNote": "Undoing a match leaves the entry as it is and does not propose it again for the same counterparty.",
-      "rejectNote": "If you set a proposal aside, UFE does not suggest that entry again for movements from the same counterparty."
+      "rejectNote": "If you set a proposal aside, UFE does not suggest that entry again for movements from the same counterparty.",
+      "age": "waiting {days} days",
+      "ageToday": "arrived today"
     },
     "rec": {
       "title": "Reconciliations",
@@ -2437,6 +2439,14 @@
         "period_invalid": "The period must start before it ends.",
         "generic": "Could not save. Try again."
       }
+    },
+    "feed": {
+      "lastRead": "{provider} last read this account on {when}.",
+      "notRead": "{provider} has not read this account yet.",
+      "unavailable": "{provider} has not been able to read this account since {when}. The connection’s other accounts are still read; what is missing will come with the next good read.",
+      "holdsTitle": "Pending holds",
+      "holdsLead": "Authorisations the bank has not charged yet. They are not movements or entries: once the bank charges them, they appear to confirm.",
+      "queue": "{count} to confirm; the oldest has waited {days} days. Nothing leaves this list without your confirmation."
     }
   },
   "till": {
