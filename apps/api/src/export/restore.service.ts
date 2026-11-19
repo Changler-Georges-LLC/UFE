@@ -19,13 +19,13 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
  * Who belongs and who was asked: the person restoring becomes the only member, so these start anew.
  * The audit trail too: the restore writes its own (US-067), naming who restored and when.
  */
-const SKIP = new Set(['memberships', 'invitations', 'access_audit', 'audit_events', 'space_plans', 'checkout_offers', 'subscriptions', 'charges', 'connections', 'connection_events', 'connection_credentials', 'connection_facts', 'provider_account_links', 'figure_conflict_decisions']);
+const SKIP = new Set(['memberships', 'invitations', 'access_audit', 'audit_events', 'space_plans', 'checkout_offers', 'subscriptions', 'charges', 'connections', 'connection_events', 'connection_credentials', 'connection_facts', 'connection_account_reads', 'provider_account_links', 'figure_conflict_decisions']);
 /** Closing a month locks it, so closes go in after every entry they cover. */
 const LAST = ['period_closes'];
 /** Text kept byte for byte: a close's snapshot is checked against its hash (FR-112), so its old ids stay. */
 const VERBATIM: Record<string, string[]> = { period_closes: ['statements'] };
 /** What a personal space holds before anything is recorded in it. */
-const FRESH_ALLOWED = new Set(['accounts', 'memberships', 'onboarding_progress', 'due_reminders', 'audit_events', 'space_plans', 'checkout_offers', 'subscriptions', 'charges', 'connections', 'connection_events', 'connection_credentials', 'connection_facts', 'provider_account_links', 'figure_conflict_decisions']);
+const FRESH_ALLOWED = new Set(['accounts', 'memberships', 'onboarding_progress', 'due_reminders', 'audit_events', 'space_plans', 'checkout_offers', 'subscriptions', 'charges', 'connections', 'connection_events', 'connection_credentials', 'connection_facts', 'connection_account_reads', 'provider_account_links', 'figure_conflict_decisions']);
 
 interface Manifest {
   format: string;
@@ -216,6 +216,7 @@ export class RestoreService {
       let lines = a.rows.get(name)!.map((line) => this.remapRow(name, line, remap));
       lines = this.parentsFirst(info, lines);
       if (name === 'obligation_instances') lines = lines.map(unverified);
+      if (name === 'statement_lines') lines = lines.map(unfed);
       if (info.identity.length) {
         // Postgres numbers these itself; the order they were numbered in is kept.
         const col = info.identity[0]!;
@@ -341,4 +342,12 @@ function unverified(line: string): string {
   if (!/"provenance":\s*"provider_verified"/.test(line)) return line;
   const posted = !/"spend_id":\s*null/.test(line) || !/"repayment_id":\s*null/.test(line);
   return line.replace(/"provenance":\s*"provider_verified"/, `"provenance": "${posted ? 'ledger' : 'user_reported'}"`).replace(/"confirmation_fact_id":\s*"[0-9a-f-]+"/, '"confirmation_fact_id": null');
+}
+
+/**
+ * E24: a statement line a bank connection brought keeps its movement in a restored space, but not the link
+ * to the provider fact — those never travel. Done on the text, since a row holds bigints.
+ */
+function unfed(line: string): string {
+  return line.replace(/"fact_id":\s*"[0-9a-f-]+"/, '"fact_id": null').replace(/"provider_part":\s*"[a-z]+"/, '"provider_part": null');
 }

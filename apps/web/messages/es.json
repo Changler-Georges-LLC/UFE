@@ -2396,7 +2396,9 @@
       "fedNote": "Los movimientos de un banco conectado aparecen aquí como propuestas. Nada se registra hasta que lo confirmes.",
       "reject": "No es este",
       "unmatchNote": "Deshacer una coincidencia deja el asiento como está y no lo vuelve a proponer para este mismo origen.",
-      "rejectNote": "Si descartas una propuesta, UFE no vuelve a sugerir ese asiento para movimientos del mismo origen."
+      "rejectNote": "Si descartas una propuesta, UFE no vuelve a sugerir ese asiento para movimientos del mismo origen.",
+      "age": "espera hace {days} días",
+      "ageToday": "llegó hoy"
     },
     "rec": {
       "title": "Conciliaciones",
@@ -2437,6 +2439,14 @@
         "period_invalid": "El periodo empieza antes de terminar.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
+    },
+    "feed": {
+      "lastRead": "{provider} leyó esta cuenta por última vez el {when}.",
+      "notRead": "{provider} todavía no ha leído esta cuenta.",
+      "unavailable": "{provider} no ha podido leer esta cuenta desde el {when}. Las demás cuentas de la conexión siguen leyéndose; lo que falte llegará con la próxima lectura buena.",
+      "holdsTitle": "Retenciones pendientes",
+      "holdsLead": "Autorizaciones que el banco todavía no ha cobrado. No son movimientos ni asientos: cuando el banco las cobre, aparecerán para confirmar.",
+      "queue": "{count} por confirmar; el más antiguo espera hace {days} días. Nada sale de esta lista sin tu confirmación."
     }
   },
   "till": {

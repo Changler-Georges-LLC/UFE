@@ -7,6 +7,7 @@ import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
 import type { ImportView, ReconciliationView, StatementLineView } from '@/lib/reconciliation';
 import type { Provider } from '@/lib/connections';
+import type { BankFeedView } from '@/lib/reconciliation';
 import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
@@ -63,12 +64,14 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
   const q = `accountId=${account.id}`;
   const [importsRes, linesRes, recsRes] = await Promise.all([
     apiGet<{ imports: ImportView[] }>(`/v1/spaces/${spaceId}/statement-imports?${q}`),
-    apiGet<{ lines: StatementLineView[] }>(`/v1/spaces/${spaceId}/statement-lines?${q}`),
+    apiGet<{ lines: StatementLineView[]; feed: BankFeedView }>(`/v1/spaces/${spaceId}/statement-lines?${q}`),
     apiGet<{ reconciliations: ReconciliationView[] }>(`/v1/spaces/${spaceId}/reconciliations?${q}`),
   ]);
   if (!importsRes.ok || !linesRes.ok || !recsRes.ok) redirect('/inicio');
   const last = importsRes.data.imports[0];
   const lines = linesRes.data.lines;
+  const feed = linesRes.data.feed;
+  const when = (iso: string) => new Intl.DateTimeFormat(locale === 'es' ? 'es-DO' : locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: space.timezone }).format(new Date(iso));
   const waiting = lines.filter((l) => l.state === 'unmatched');
   const done = lines.filter((l) => l.state !== 'unmatched').slice(-10).reverse();
   const recs = recsRes.data.reconciliations;
@@ -122,8 +125,41 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
               )}
             </section>
           )}
+          {/* E24 / FR-252: each linked bank account's last read — or since when the bank could not read it. */}
+          {feed.sources.map((src) => (
+            <p key={`${src.connectionId}:${src.accountRef}`} className={`notice ${src.unavailable ? 'notice-error' : 'notice-info'}`} role={src.unavailable ? 'alert' : 'note'}>
+              {src.unavailable
+                ? format(t.feed.unavailable, { provider: providerName(src.provider), since: when(src.unavailable.since) })
+                : src.lastReadAt
+                  ? format(t.feed.lastRead, { provider: providerName(src.provider), when: when(src.lastReadAt) })
+                  : format(t.feed.notRead, { provider: providerName(src.provider) })}
+            </p>
+          ))}
+          {/* FR-246: pending authorisations — holds, never movements to confirm. */}
+          {feed.holds.length > 0 && (
+            <section className="card wide-card" aria-labelledby="holds-title">
+              <h2 id="holds-title">{t.feed.holdsTitle}</h2>
+              <p className="hint-text">{t.feed.holdsLead}</p>
+              <ul className="entries">
+                {feed.holds.map((h) => (
+                  <li key={h.factId} className="entry-row">
+                    <span className="entry-main">
+                      <span className="person-name">{h.description}</span>
+                      <span className="hint-text">
+                        {day(h.date)} · {providerName(h.provider)}
+                      </span>
+                    </span>
+                    <span className="num entry-amount">{money(h.amountMinor)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section className="card wide-card" aria-labelledby="waiting-title">
             <h2 id="waiting-title">{t.lines.title}</h2>
+            {feed.queue.count > 0 && feed.queue.oldestDays !== null && (
+              <p className="hint-text">{format(t.feed.queue, { count: String(feed.queue.count), days: String(feed.queue.oldestDays) })}</p>
+            )}
             {waiting.some((l) => l.provider) && <p className="hint-text">{t.lines.fedNote}</p>}
             {waiting.some((l) => l.proposal) && <p className="hint-text">{t.lines.rejectNote}</p>}
             {waiting.length === 0 ? (
@@ -137,6 +173,7 @@ export default async function ReconciliationPage({ searchParams }: { searchParam
                       <span className="hint-text">
                         {day(l.postedOn)}
                         {l.reference && ` · ${l.reference}`}
+                        {l.ageDays !== null && ` · ${l.ageDays === 0 ? t.lines.ageToday : format(t.lines.age, { days: String(l.ageDays) })}`}
                       </span>
                       {l.proposal && <span className="hint-text block">{format(t.lines.proposal, { description: l.proposal.description, date: day(l.proposal.entryDate) })}</span>}
                       {l.provider && <span className="hint-text block">{format(t.lines.fromBank, { provider: providerName(l.provider.provider) })}</span>}
