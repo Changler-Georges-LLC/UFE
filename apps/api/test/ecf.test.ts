@@ -157,3 +157,56 @@ describe('US-093 an e-CF issued from the sale that recorded the revenue', () => 
     expect((await b.list()).documents.find((d: { id: string }) => d.id === doc.id)).toEqual(doc);
   });
 });
+
+describe('US-094 the state an invoice is in, as the partner last said it', () => {
+  it('a submission waiting for its answer stays submitted until the partner answers; asking again moves it, attributed to the partner', async () => {
+    const b = await withSales();
+    const partner = t.app.get(EcfPartner);
+    partner.submit = async () => ({ outcome: 'pending', reference: 'TRK-9' });
+    const doc = (await b.issue(b.credit.id)).json().document;
+    expect(doc).toMatchObject({ state: 'submitted', rejection: null, escalated: false });
+    expect(doc.transitions).toHaveLength(3);
+    const ask = () => request('POST', `/v1/spaces/${b.space}/ecf-documents/${doc.id}/status`, undefined, b.cookie);
+
+    let asked: string | null = null;
+    partner.status = async (key) => ((asked = key), { outcome: 'pending', reference: 'TRK-9' });
+    const r1 = await ask();
+    expect(r1.statusCode).toBe(200);
+    expect(r1.json()).toMatchObject({ answer: 'pending', document: { state: 'submitted' } });
+    expect(asked).toBe(`${doc.id}:1`);
+    expect(r1.json().document.transitions).toHaveLength(3);
+
+    partner.status = async () => ({ outcome: 'unreachable' });
+    const r2 = await ask();
+    expect(r2.json()).toMatchObject({ answer: 'unreachable', document: { state: 'submitted' } });
+
+    partner.status = async () => ({ outcome: 'accepted', reference: 'TRK-9' });
+    const r3 = await ask();
+    expect(r3.json()).toMatchObject({ answer: 'accepted', document: { state: 'accepted' } });
+    expect(r3.json().document.transitions.at(-1)).toMatchObject({ from: 'submitted', to: 'accepted', actor: 'partner', partnerReference: 'TRK-9' });
+
+    // Accepted is the end: there is nothing to ask, and nothing is recorded.
+    const r4 = await ask();
+    expect(r4.statusCode).toBe(409);
+    expect(r4.json().error.code).toBe('ecf_not_waiting');
+    const one = await b.get(`/ecf-documents/${doc.id}`);
+    expect(one.json().document).toEqual(r3.json().document);
+  });
+
+  it('FR-203, AC-19.6: a rejection code UFE cannot explain is flagged for review and shown in the partner’s words — no meaning is made up', async () => {
+    const b = await withSales();
+    t.app.get(EcfPartner).submit = async () => ({ outcome: 'rejected', reference: 'TRK-3', code: '917', message: 'Secuencia utilizada' });
+    const doc = (await b.issue(b.credit.id)).json().document;
+    expect(doc).toMatchObject({ state: 'rejected', escalated: true, rejection: { code: '917', message: 'Secuencia utilizada', known: false } });
+    expect((await b.list()).documents[0].escalated).toBe(true);
+  });
+
+  it('a document of another space is not found', async () => {
+    const b = await withSales();
+    const doc = (await b.issue(b.credit.id)).json().document;
+    const other = await signedIn('otro@example.com');
+    const space: string = (await request('POST', '/v1/spaces', { kind: 'business', name: 'Otro negocio' }, other)).json().space.id;
+    const res = await request('GET', `/v1/spaces/${space}/ecf-documents/${doc.id}`, undefined, other);
+    expect(res.statusCode).toBe(404);
+  });
+});

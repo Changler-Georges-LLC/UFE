@@ -6338,9 +6338,36 @@
       "tax_profile_unconfirmed": "Hace falta un perfil fiscal confirmado para la fecha de la venta: el emisor es el RNC que confirmaste.",
       "tax_indeterminate": "Tu categoría fiscal quedó sin determinar.",
       "sale_cancelled": "La venta está anulada.",
-      "generic": "No se pudo emitir el e-CF."
+      "generic": "No se pudo emitir el e-CF.",
+      "ecf_not_waiting": "Este comprobante no está esperando respuesta.",
+      "ecf_document_not_found": "No existe ese comprobante."
     },
     "profileLink": "Ir al perfil fiscal",
-    "salesLink": "Facturas electrónicas (e-CF) →"
+    "salesLink": "Facturas electrónicas (e-CF) →",
+    "open": "Ver comprobante",
+    "detailBack": "← Facturas electrónicas",
+    "tellTitle": "Lo que puedes decirle al cliente",
+    "tell": {
+      "draft": "La factura está en preparación: todavía no se ha enviado.",
+      "signed": "La factura está firmada pero todavía no se ha enviado.",
+      "submitted": "La factura se envió y la DGII todavía no ha respondido. Aún no es válida ni inválida.",
+      "accepted": "La factura fue aceptada y es válida.",
+      "rejected": "La factura fue rechazada y no es válida. Se emitirá una nueva.",
+      "contingent": "La factura se emitió en contingencia y está en cola para enviarse; todavía no tiene respuesta."
+    },
+    "tellSimulated": "Con el proveedor de prueba, ninguna respuesta viene de la DGII: no se lo digas al cliente como un hecho.",
+    "check": "Consultar estado",
+    "checking": "Consultando…",
+    "answers": {
+      "accepted": "El proveedor respondió: aceptada.",
+      "rejected": "El proveedor respondió: rechazada.",
+      "pending": "Todavía no hay respuesta. Vuelve a consultar más tarde.",
+      "unreachable": "No se pudo hablar con el proveedor. No se anotó nada; vuelve a intentar."
+    },
+    "rejectionTitle": "Motivo del rechazo",
+    "rejectionVerbatim": "Mensaje del proveedor, tal como llegó: «{message}»",
+    "rejectionUnknown": "UFE no reconoce el código {code} y no le pone un significado inventado. Quedó marcado para revisión.",
+    "escalated": "En revisión",
+    "details": "Datos del comprobante"
   }
 }

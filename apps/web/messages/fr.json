@@ -6338,9 +6338,36 @@
       "tax_profile_unconfirmed": "Il faut un profil fiscal confirmé à la date de la vente : l’émetteur est le RNC que vous avez confirmé.",
       "tax_indeterminate": "Votre catégorie fiscale n’a pas pu être déterminée.",
       "sale_cancelled": "La vente est annulée.",
-      "generic": "L’e-CF n’a pas pu être émis."
+      "generic": "L’e-CF n’a pas pu être émis.",
+      "ecf_not_waiting": "Ce document n’attend pas de réponse.",
+      "ecf_document_not_found": "Ce document n’existe pas."
     },
     "profileLink": "Aller au profil fiscal",
-    "salesLink": "Factures électroniques (e-CF) →"
+    "salesLink": "Factures électroniques (e-CF) →",
+    "open": "Voir le document",
+    "detailBack": "← Factures électroniques",
+    "tellTitle": "Ce que vous pouvez dire au client",
+    "tell": {
+      "draft": "La facture est en préparation : elle n’a pas encore été envoyée.",
+      "signed": "La facture est signée mais n’a pas encore été envoyée.",
+      "submitted": "La facture a été envoyée et la DGII n’a pas encore répondu. Elle n’est encore ni valide ni invalide.",
+      "accepted": "La facture a été acceptée et elle est valide.",
+      "rejected": "La facture a été rejetée et n’est pas valide. Une nouvelle sera émise.",
+      "contingent": "La facture a été émise en contingence et attend d’être envoyée ; elle n’a pas encore de réponse."
+    },
+    "tellSimulated": "Avec le prestataire de test, aucune réponse ne vient de la DGII : ne le présentez pas au client comme un fait.",
+    "check": "Vérifier l’état",
+    "checking": "Vérification…",
+    "answers": {
+      "accepted": "Le prestataire a répondu : acceptée.",
+      "rejected": "Le prestataire a répondu : rejetée.",
+      "pending": "Pas encore de réponse. Vérifiez plus tard.",
+      "unreachable": "Le prestataire n’a pas pu être joint. Rien n’a été enregistré ; réessayez."
+    },
+    "rejectionTitle": "Motif du rejet",
+    "rejectionVerbatim": "Message du prestataire, tel qu’il est arrivé : « {message} »",
+    "rejectionUnknown": "UFE ne reconnaît pas le code {code} et ne lui donne pas de sens inventé. Il est signalé pour examen.",
+    "escalated": "En examen",
+    "details": "Détails du document"
   }
 }

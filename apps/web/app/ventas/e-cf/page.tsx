@@ -31,7 +31,6 @@ export default async function EcfPage() {
   const { documents, issuable, simulated } = res.data;
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
-  const when = (iso: string) => new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeStyle: 'short', timeZone: space.timezone }).format(new Date(iso));
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
   const stateTag = (s: string) => (s === 'accepted' ? 'tag-green' : s === 'draft' || s === 'signed' ? 'tag-blue' : 'tag-orange');
 
@@ -70,34 +69,23 @@ export default async function EcfPage() {
             {t.documentsTitle}
           </h2>
           {documents.length === 0 && <p className="hint-text">{t.documentsNone}</p>}
-          {documents.map((d) => (
-            <article key={d.id} className="stack" aria-labelledby={`ecf-${d.id}`}>
-              <div className="card-head">
-                <h3 id={`ecf-${d.id}`} className="subhead">
-                  {format(t.docTitle, { encf: d.encf, amount: money(d.totalMinor) })}
-                </h3>
-                <span className={`tag ${stateTag(d.state)}`}>{t.states[d.state]}</span>
-              </div>
-              <p className="hint-text">
-                {[format(t.type, { type: d.ecfType }), day(d.issuedOn), d.buyerTaxId ? format(t.buyer, { taxId: d.buyerTaxId }) : t.noBuyer, format(t.itbis, { amount: money(d.itbisMinor) }), d.generation > 1 ? format(t.generation, { n: String(d.generation) }) : null]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-              <ol className="tax-steps">
-                {d.transitions.map((x) => (
-                  <li key={x.seq} className="stack">
-                    <span>
-                      {format(t.move, { state: t.states[x.to], when: when(x.at) })} <span className="hint-text">{x.actor === 'user' ? t.byUser : t.byPartner}</span>
-                    </span>
-                    {x.attempt !== null && <span className="hint-text">{format(t.attempt, { n: String(x.attempt) })}</span>}
-                    {x.partnerReference && <span className="hint-text">{format(t.reference, { ref: x.partnerReference })}</span>}
-                    {x.code && <span>{format(t.code, { code: x.code, message: x.message ?? '' })}</span>}
-                  </li>
-                ))}
-              </ol>
-              {d.state === 'rejected' && <p className="notice notice-info">{t.rejectedNote}</p>}
-            </article>
-          ))}
+          <ul className="stack">
+            {documents.map((d) => (
+              <li key={d.id} className="stack">
+                <div className="card-head">
+                  <Link href={`/ventas/e-cf/${d.id}`}>{format(t.docTitle, { encf: d.encf, amount: money(d.totalMinor) })}</Link>
+                  <span>
+                    <span className={`tag ${stateTag(d.state)}`}>{t.states[d.state]}</span> {d.escalated && <span className="tag tag-orange">{t.escalated}</span>}
+                  </span>
+                </div>
+                <span className="hint-text">
+                  {[format(t.type, { type: d.ecfType }), day(d.issuedOn), d.buyerTaxId ? format(t.buyer, { taxId: d.buyerTaxId }) : t.noBuyer, d.generation > 1 ? format(t.generation, { n: String(d.generation) }) : null]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       </div>
     </div>

@@ -27,6 +27,8 @@ export interface EcfDocumentView {
   totalMinor: string;
   itbisMinor: string;
   transitions: EcfTransitionView[];
+  rejection: { code: string; message: string | null; known: boolean } | null;
+  escalated: boolean;
   simulated: boolean;
   createdAt: string;
 }

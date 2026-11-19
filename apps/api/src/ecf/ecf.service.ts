@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { canTransition, ECF_NEXT, ECF_SALE_TYPES, ECF_TYPES_NEEDING_BUYER, type EcfSaleType, type EcfState, parseNcf, submissionKey } from '@ufe/shared';
+import { canTransition, ECF_NEXT, ECF_SALE_TYPES, ECF_TYPES_NEEDING_BUYER, type EcfSaleType, type EcfState, isKnownRejection, parseNcf, submissionKey } from '@ufe/shared';
 import { and, asc, desc, eq, inArray, like, ne } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
@@ -8,7 +8,7 @@ import { customers, ecfDocuments, ecfTransitions, saleLines, sales, type User } 
 import { isUniqueViolation } from '../ledger/ledger.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { TaxProfileService } from '../tax-profile/tax-profile.service';
-import { EcfPartner, type EcfForPartner } from './partner';
+import { EcfPartner, type EcfForPartner, type PartnerAnswer } from './partner';
 
 type DocumentRow = typeof ecfDocuments.$inferSelect;
 type TransitionRow = typeof ecfTransitions.$inferSelect;
@@ -40,6 +40,10 @@ export interface EcfDocumentView {
   totalMinor: string;
   itbisMinor: string;
   transitions: EcfTransitionView[];
+  /** The partner's rejection as it came, and whether UFE can explain its code (FR-208). */
+  rejection: { code: string; message: string | null; known: boolean } | null;
+  /** FR-203: a code UFE cannot explain is flagged for review — never mapped to a guess. */
+  escalated: boolean;
   /** True while the partner is a stand-in: nothing here reached the DGII. */
   simulated: boolean;
   createdAt: string;
@@ -162,10 +166,38 @@ export class EcfService {
     await this.move(this.db, doc, 'draft', 'signed', { actorKind: 'user', actorUserId: actor.id });
     const key = submissionKey(doc.id, 1);
     await this.move(this.db, doc, 'signed', 'submitted', { actorKind: 'user', actorUserId: actor.id, attempt: 1, submissionKey: key });
-    const answer = await this.partner.submit(key, content);
-    if (answer.outcome === 'accepted') await this.move(this.db, doc, 'submitted', 'accepted', { actorKind: 'partner', partnerReference: answer.reference });
-    if (answer.outcome === 'rejected') await this.move(this.db, doc, 'submitted', 'rejected', { actorKind: 'partner', partnerReference: answer.reference, code: answer.code, message: answer.message });
+    await this.land(doc, await this.partner.submit(key, content));
     return this.one(spaceId, doc.id);
+  }
+
+  async get(userId: string, spaceId: string, id: string): Promise<EcfDocumentView> {
+    await this.business(userId, spaceId, 'ledger.read');
+    return this.one(spaceId, id);
+  }
+
+  /**
+   * US-094: ask the partner what became of a submission still waiting for its answer. An answer moves the
+   * document, attributed to the partner; no answer leaves it as it is, and says so — nothing is assumed.
+   */
+  async check(actor: User, spaceId: string, id: string): Promise<{ document: EcfDocumentView; answer: 'accepted' | 'rejected' | 'pending' | 'unreachable' }> {
+    await this.business(actor.id, spaceId, 'ledger.post');
+    const doc = await this.row(spaceId, id);
+    const moves = await this.db.select().from(ecfTransitions).where(eq(ecfTransitions.documentId, doc.id)).orderBy(desc(ecfTransitions.seq));
+    const state = moves[0]!.toState;
+    if (state !== 'submitted' && state !== 'contingent') {
+      throw new AppError(HttpStatus.CONFLICT, 'ecf_not_waiting', 'This document is not waiting for an answer.', { state });
+    }
+    const key = moves.find((m) => m.toState === 'submitted')?.submissionKey;
+    if (!key) throw new AppError(HttpStatus.CONFLICT, 'ecf_not_waiting', 'This document was not submitted yet.', { state });
+    const answer = await this.partner.status(key);
+    await this.land(doc, answer, state);
+    return { document: await this.one(spaceId, doc.id), answer: answer.outcome };
+  }
+
+  /** The partner's answer, when it is one, becomes the document's next move. */
+  private async land(doc: DocumentRow, answer: PartnerAnswer, from: EcfState = 'submitted'): Promise<void> {
+    if (answer.outcome === 'accepted') await this.move(this.db, doc, from, 'accepted', { actorKind: 'partner', partnerReference: answer.reference });
+    if (answer.outcome === 'rejected') await this.move(this.db, doc, from, 'rejected', { actorKind: 'partner', partnerReference: answer.reference, code: answer.code, message: answer.message });
   }
 
   /** AC-19.1: a move the machine does not allow is refused and nothing is recorded. */
@@ -193,10 +225,14 @@ export class EcfService {
     return rows[0];
   }
 
-  private async one(spaceId: string, id: string): Promise<EcfDocumentView> {
+  private async row(spaceId: string, id: string): Promise<DocumentRow> {
     const rows = await this.db.select().from(ecfDocuments).where(and(eq(ecfDocuments.spaceId, spaceId), eq(ecfDocuments.id, id)));
     if (!rows[0]) throw new AppError(HttpStatus.NOT_FOUND, 'ecf_document_not_found', 'No such document.');
-    return (await this.views(rows))[0]!;
+    return rows[0];
+  }
+
+  private async one(spaceId: string, id: string): Promise<EcfDocumentView> {
+    return (await this.views([await this.row(spaceId, id)]))[0]!;
   }
 
   private async views(rows: DocumentRow[]): Promise<EcfDocumentView[]> {
@@ -205,6 +241,8 @@ export class EcfService {
     return rows.map((r) => {
       const mine = moves.filter((m) => m.documentId === r.id);
       const content = r.payload as unknown as EcfForPartner;
+      const rejected = mine.find((m) => m.toState === 'rejected');
+      const rejection = rejected ? { code: rejected.code ?? '', message: rejected.message, known: rejected.code !== null && isKnownRejection(rejected.code) } : null;
       return {
         id: r.id,
         saleId: r.saleId,
@@ -217,6 +255,8 @@ export class EcfService {
         totalMinor: content.totalMinor,
         itbisMinor: content.itbisMinor,
         transitions: mine.map(transitionView),
+        rejection,
+        escalated: rejection !== null && !rejection.known,
         simulated: !this.partner.live,
         createdAt: r.createdAt.toISOString(),
       };

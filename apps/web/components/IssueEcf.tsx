@@ -49,3 +49,38 @@ export function IssueEcf({ spaceId, saleId, m }: { spaceId: string; saleId: stri
     </div>
   );
 }
+
+/** E19 / US-094: ask the partner about a submission still waiting; the answer, or its absence, is said plainly. */
+export function CheckEcfStatus({ spaceId, documentId, m }: { spaceId: string; documentId: string; m: M }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function onClick() {
+    setMessage(null);
+    setBusy(true);
+    const res = await fetch(`/v1/spaces/${spaceId}/ecf-documents/${documentId}/status`, { method: 'POST', credentials: 'same-origin' }).catch(() => null);
+    setBusy(false);
+    if (res?.status === 401) return router.replace('/entrar');
+    const body = (await res?.json().catch(() => null)) as { answer?: keyof M['answers']; error?: { code?: string } } | null;
+    if (res?.ok && body?.answer) {
+      setMessage({ ok: body.answer === 'accepted' || body.answer === 'rejected', text: m.answers[body.answer] });
+      return router.refresh();
+    }
+    const code = body?.error?.code;
+    setMessage({ ok: false, text: (code && m.errors[code as keyof M['errors']]) || m.errors.generic });
+  }
+
+  return (
+    <div className="stack">
+      <button type="button" className="btn btn-primary btn-small" onClick={onClick} disabled={busy}>
+        {busy ? m.checking : m.check}
+      </button>
+      {message && (
+        <p className={message.ok ? 'notice notice-success' : 'notice notice-info'} role="status">
+          {message.text}
+        </p>
+      )}
+    </div>
+  );
+}

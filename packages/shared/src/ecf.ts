@@ -33,3 +33,14 @@ export const ECF_TYPES_NEEDING_BUYER: readonly EcfSaleType[] = ['31', '44', '45'
 export function submissionKey(documentId: string, attempt: number): string {
   return `${documentId}:${attempt}`;
 }
+
+/**
+ * FR-203: the rejection codes UFE can explain. A code not listed here is never mapped to a guess: the
+ * document is flagged for review and the partner's own words are shown as they came. The list stays
+ * empty until the contracted partner's published codes are read (B-02) — nothing is filled from memory.
+ */
+export const ECF_KNOWN_REJECTION_CODES: readonly string[] = [];
+
+export function isKnownRejection(code: string): boolean {
+  return ECF_KNOWN_REJECTION_CODES.includes(code);
+}

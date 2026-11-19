@@ -1,0 +1,110 @@
+import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
+import { CheckEcfStatus } from '@/components/IssueEcf';
+import type { EcfDocumentView } from '@/lib/ecf';
+import { format, MESSAGES } from '@/lib/i18n';
+import { getLocale } from '@/lib/locale.server';
+import { formatMinor } from '@/lib/money';
+import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+
+interface SpaceDetail {
+  space: Omit<SpaceSummary, 'isActive'>;
+  permissions: { canPost: boolean };
+}
+
+/**
+ * E19 / US-094: one invoice's state, in words the business can repeat to its customer, with every move
+ * and who made it (FR-198). A rejection code UFE cannot explain is shown as it came and flagged (FR-203).
+ */
+export default async function EcfDocumentPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const session = await getCurrentSession();
+  if (!session?.activeSpaceId) redirect('/entrar');
+  const spaceId = session.activeSpaceId;
+  const locale = await getLocale();
+  const t = MESSAGES[locale].ecf;
+  const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
+  if (!detail.ok) redirect('/inicio');
+  const { space, permissions } = detail.data;
+  if (space.kind !== 'business') redirect('/inicio');
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const res = await apiGet<{ document: EcfDocumentView }>(`/v1/spaces/${spaceId}/ecf-documents/${id}`);
+  if (!res.ok) notFound();
+  const d = res.data.document;
+  const tag = locale === 'es' ? 'es-DO' : locale;
+  const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+  const when = (iso: string) => new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeStyle: 'short', timeZone: space.timezone }).format(new Date(iso));
+  const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
+  const waiting = d.state === 'submitted' || d.state === 'contingent';
+
+  return (
+    <div className="dash">
+      <div className="page-head">
+        <Link href="/ventas/e-cf" className="back-link">
+          {t.detailBack}
+        </Link>
+        <h1>{format(t.docTitle, { encf: d.encf, amount: money(d.totalMinor) })}</h1>
+        <p>
+          <span className={`tag ${d.state === 'accepted' ? 'tag-green' : d.state === 'draft' || d.state === 'signed' ? 'tag-blue' : 'tag-orange'}`}>{t.states[d.state]}</span>{' '}
+          {d.escalated && <span className="tag tag-orange">{t.escalated}</span>}
+        </p>
+      </div>
+      {d.simulated && (
+        <p className="notice notice-info" role="note">
+          {t.simulated}
+        </p>
+      )}
+      <div className="dash-grid">
+        <div className="stack-lg">
+          <section className="card wide-card stack" aria-labelledby="ecf-tell">
+            <h2 id="ecf-tell" className="subhead">
+              {t.tellTitle}
+            </h2>
+            <p>{t.tell[d.state]}</p>
+            {d.simulated && <p className="hint-text">{t.tellSimulated}</p>}
+            {waiting && permissions.canPost && <CheckEcfStatus spaceId={spaceId} documentId={d.id} m={t} />}
+          </section>
+          {d.rejection && (
+            <section className="card wide-card stack" aria-labelledby="ecf-rejection">
+              <h2 id="ecf-rejection" className="subhead">
+                {t.rejectionTitle}
+              </h2>
+              {d.rejection.message && <p>{format(t.rejectionVerbatim, { message: d.rejection.message })}</p>}
+              {!d.rejection.known && <p className="notice notice-info">{format(t.rejectionUnknown, { code: d.rejection.code })}</p>}
+              <p className="hint-text">{t.rejectedNote}</p>
+            </section>
+          )}
+          <section className="card wide-card stack" aria-labelledby="ecf-moves">
+            <h2 id="ecf-moves" className="subhead">
+              {t.states[d.state]}
+            </h2>
+            <ol className="tax-steps">
+              {d.transitions.map((x) => (
+                <li key={x.seq} className="stack">
+                  <span>
+                    {format(t.move, { state: t.states[x.to], when: when(x.at) })} <span className="hint-text">{x.actor === 'user' ? t.byUser : t.byPartner}</span>
+                  </span>
+                  {x.attempt !== null && <span className="hint-text">{format(t.attempt, { n: String(x.attempt) })}</span>}
+                  {x.partnerReference && <span className="hint-text">{format(t.reference, { ref: x.partnerReference })}</span>}
+                  {x.code && <span>{format(t.code, { code: x.code, message: x.message ?? '' })}</span>}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+        <div className="stack-lg side-stack">
+          <section className="card stack" aria-labelledby="ecf-details">
+            <h2 id="ecf-details" className="subhead">
+              {t.details}
+            </h2>
+            <p className="hint-text">{format(t.type, { type: d.ecfType })}</p>
+            <p className="hint-text">{day(d.issuedOn)}</p>
+            <p className="hint-text">{d.buyerTaxId ? format(t.buyer, { taxId: d.buyerTaxId }) : t.noBuyer}</p>
+            <p className="hint-text">{format(t.itbis, { amount: money(d.itbisMinor) })}</p>
+            {d.generation > 1 && <p className="hint-text">{format(t.generation, { n: String(d.generation) })}</p>}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
