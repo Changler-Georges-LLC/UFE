@@ -5481,6 +5481,9 @@ export const ecfDocuments = pgTable(
     generation: integer('generation').notNull(),
     encf: text('encf').notNull(),
     ecfType: text('ecf_type').notNull(),
+    /** US-096 / FR-207: a corrective document (credit note) names the accepted one it corrects, and why. */
+    correctsId: uuid('corrects_id').references((): AnyPgColumn => ecfDocuments.id),
+    reason: text('reason'),
     /** The document's content as it went for signing: issuer, buyer, lines and totals. */
     payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
     idempotencyKey: text('idempotency_key').notNull(),
@@ -5491,9 +5494,12 @@ export const ecfDocuments = pgTable(
   },
   (t) => [
     uniqueIndex('ecf_documents_idempotency').on(t.spaceId, t.idempotencyKey),
-    uniqueIndex('ecf_documents_sale_generation').on(t.saleId, t.generation),
+    uniqueIndex('ecf_documents_sale_generation').on(t.saleId, t.generation).where(sql`${t.correctsId} is null`),
+    uniqueIndex('ecf_documents_correction_generation').on(t.correctsId, t.generation).where(sql`${t.correctsId} is not null`),
     check('ecf_documents_generation', sql`${t.generation} >= 1`),
-    check('ecf_documents_encf', sql`${t.encf} ~ '^E(31|32|44|45|46)[0-9]{10}$' and substr(${t.encf}, 2, 2) = ${t.ecfType}`),
+    check('ecf_documents_encf', sql`${t.encf} ~ '^E(31|32|34|44|45|46)[0-9]{10}$' and substr(${t.encf}, 2, 2) = ${t.ecfType}`),
+    // A credit note corrects an accepted document and says why; an invoice corrects nothing.
+    check('ecf_documents_correction', sql`(${t.correctsId} is not null) = (${t.ecfType} = '34') and (${t.correctsId} is not null) = (${t.reason} is not null) and (${t.reason} is null or length(btrim(${t.reason})) between 1 and 300)`),
   ],
 );
 

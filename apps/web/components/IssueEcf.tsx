@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { type FormEvent, useId, useRef, useState } from 'react';
 import type { Messages } from '@/lib/i18n';
 
 type M = Messages['ecf'];
@@ -124,5 +124,61 @@ export function ContinueEcf({ spaceId, documentId, m }: { spaceId: string; docum
         </p>
       )}
     </div>
+  );
+}
+
+/** E19 / US-096: correct an accepted invoice with a credit note for the whole sale; the original stays as it is. */
+export function CorrectEcf({ spaceId, documentId, m }: { spaceId: string; documentId: string; m: M }) {
+  const router = useRouter();
+  const ids = { encf: useId(), reason: useId() };
+  const [encf, setEncf] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const key = useRef<string | null>(null);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage(null);
+    if (!reason.trim()) return setMessage({ ok: false, text: m.errors.reason });
+    setBusy(true);
+    key.current ??= crypto.randomUUID();
+    const res = await fetch(`/v1/spaces/${spaceId}/ecf-documents/${documentId}/corrections`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'idempotency-key': key.current },
+      credentials: 'same-origin',
+      body: JSON.stringify({ encf: encf.trim().toUpperCase(), reason: reason.trim() }),
+    }).catch(() => null);
+    setBusy(false);
+    if (res?.status === 401) return router.replace('/entrar');
+    if (res?.ok) {
+      key.current = null;
+      setMessage({ ok: true, text: m.corrected });
+      return router.refresh();
+    }
+    if (res) key.current = null;
+    setMessage({ ok: false, text: failureText((await res?.json().catch(() => null)) as Failure, m) });
+    if (res) router.refresh();
+  }
+
+  return (
+    <form className="stack" noValidate onSubmit={onSubmit} aria-label={m.correctTitle}>
+      <div className="field">
+        <label htmlFor={ids.encf}>{m.correctEncf}</label>
+        <input id={ids.encf} value={encf} onChange={(e) => setEncf(e.target.value)} maxLength={13} autoComplete="off" spellCheck={false} inputMode="text" />
+      </div>
+      <div className="field">
+        <label htmlFor={ids.reason}>{m.correctReason}</label>
+        <input id={ids.reason} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
+      </div>
+      <button type="submit" className="btn btn-primary btn-small" disabled={busy}>
+        {busy ? m.correcting : m.correctSubmit}
+      </button>
+      {message && (
+        <p className={message.ok ? 'notice notice-success' : 'notice notice-error'} role={message.ok ? 'status' : 'alert'}>
+          {message.text}
+        </p>
+      )}
+    </form>
   );
 }

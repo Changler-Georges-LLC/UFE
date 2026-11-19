@@ -80,7 +80,8 @@ export default async function EcfPage() {
                 <div className="card-head">
                   <Link href={`/ventas/e-cf/${d.id}`}>{format(t.docTitle, { encf: d.encf, amount: money(d.totalMinor) })}</Link>
                   <span>
-                    <span className={`tag ${stateTag(d.state)}`}>{t.states[d.state]}</span> {d.escalated && <span className="tag tag-orange">{t.escalated}</span>} {d.contingency && <span className="tag tag-orange">{t.contingencyTag}</span>}
+                    <span className={`tag ${stateTag(d.state)}`}>{t.states[d.state]}</span> {d.escalated && <span className="tag tag-orange">{t.escalated}</span>} {d.contingency && <span className="tag tag-orange">{t.contingencyTag}</span>} {d.correctsId && <span className="tag tag-blue">{t.creditNoteTag}</span>}{' '}
+                    {d.reconciliation && !d.reconciliation.matched && <span className="tag tag-orange">{t.reconTag}</span>}
                   </span>
                 </div>
                 <span className="hint-text">

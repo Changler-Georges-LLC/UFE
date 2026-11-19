@@ -30,6 +30,10 @@ export interface EcfDocumentView {
   rejection: { code: string; message: string | null; known: boolean } | null;
   escalated: boolean;
   contingency: { ruleSetId: string; at: string } | null;
+  correctsId: string | null;
+  reason: string | null;
+  corrections: string[];
+  reconciliation: { documentMinor: string; postedMinor: string; varianceMinor: string; matched: boolean } | null;
   simulated: boolean;
   createdAt: string;
 }

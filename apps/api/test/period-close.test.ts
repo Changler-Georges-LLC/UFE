@@ -83,6 +83,7 @@ describe('US-054 closing a month', () => {
       ['reconciled', false],
       ['variances', true],
       ['controls', true],
+      ['ecf', true],
       ['statements', true],
     ]);
     expect(first.checks[1].blockers).toEqual([

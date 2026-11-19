@@ -2555,11 +2555,13 @@
       "reconciled": "Accounts reconciled",
       "variances": "Differences resolved",
       "controls": "Control accounts agree",
+      "ecf": "Electronic invoices agree with revenue",
       "statements": "Financial statements"
     },
     "checkHelp": {
       "drafts": "Nothing in UFE is left half-done: every record goes in whole or not at all.",
-      "statements": "Produced and kept when you close."
+      "statements": "Produced and kept when you close.",
+      "ecf": "Every accepted e-CF matches the revenue its sale recorded."
     },
     "blockers": {
       "month_not_ended": "{month} has not ended yet.",
@@ -2569,14 +2571,16 @@
       "cash_not_counted": "{account}: cash not yet counted in the month.",
       "variance_unresolved": "Reconciliation to {date}: a difference of {amount} is unresolved.",
       "control_mismatch": "{control}: the books do not match the open items.",
-      "control_incident": "{control}: a control alert is open."
+      "control_incident": "{control}: a control alert is open.",
+      "ecf_unreconciled": "{encf}: the accepted document does not match the recorded revenue (a difference of {amount})."
     },
     "fix": {
       "account_not_reconciled": "Reconcile",
       "cash_not_counted": "Count",
       "variance_unresolved": "Resolve",
       "control_mismatch": "Review",
-      "control_incident": "Review"
+      "control_incident": "Review",
+      "ecf_unreconciled": "Review"
     },
     "controlNames": {
       "receivables": "Receivables",
@@ -2661,7 +2665,12 @@
       "change": "Change",
       "verifyTitle": "Verification",
       "verifyHelp": "This is the exact text of the statements kept at the close. Its SHA-256 fingerprint must equal the one stated above: any change, however small, would alter it."
-    }
+    },
+    "noticesTitle": "To review (does not stop the close)",
+    "notices": {
+      "sale_without_ecf": "{reference} · {date} · {amount}: the sale carries an e-NCF and has no accepted e-CF."
+    },
+    "noticeState": "e-CF state: {state}"
   },
   "yearReview": {
     "link": "The year so far",
@@ -6344,7 +6353,14 @@
       "ecf_document_not_found": "No such document.",
       "ecf_partner_unreachable": "The DGII could not be reached. The draft was kept.",
       "ecf_certificate_expired": "The signing certificate has expired: renew it, then continue. The draft was kept.",
-      "ecf_not_draft": "This document is no longer a draft."
+      "ecf_not_draft": "This document is no longer a draft.",
+      "ecf_not_accepted": "Only an accepted invoice is corrected.",
+      "ecf_credit_note_encf": "A credit note carries a type 34 e-NCF (E34 and 10 digits).",
+      "ecf_already_corrected": "This invoice already has its credit note.",
+      "ecf_correction_needs_unpaid": "A credit invoice is corrected here only while nothing has been collected on it.",
+      "ecf_correction_with_stock": "Goods returned to stock are not corrected here yet.",
+      "ecf_not_correctable": "A credit note is not corrected by another.",
+      "reason": "Write the reason."
     },
     "profileLink": "Go to tax profile",
     "salesLink": "Electronic invoices (e-CF) →",
@@ -6388,6 +6404,21 @@
       "rule_set_not_current": "The contingency rule is not in force right now (it is under review or contained).",
       "not_permitted": "The rule in force does not allow contingency.",
       "type_not_permitted": "The rule in force does not allow contingency for this e-CF type."
-    }
+    },
+    "reconTitle": "Agreement with revenue",
+    "reconMatched": "It agrees: the document says {document} and the books hold {posted} for this sale.",
+    "reconVariance": "It does not agree: the document says {document} and the books hold {posted} (a difference of {variance}). The month’s close is stopped until it is resolved.",
+    "creditNoteTag": "Credit note",
+    "corrects": "Corrects {encf}",
+    "correctedBy": "Corrected by: {list}",
+    "reasonLine": "Reason: {reason}",
+    "correctTitle": "Issue a credit note",
+    "correctLead": "If this accepted invoice must be corrected, a credit note (e-CF type 34) is issued for the whole amount: the sale’s revenue is reversed in the same step and the sale is cancelled. The original invoice does not change.",
+    "correctEncf": "Credit note e-NCF (E34…)",
+    "correctReason": "Reason",
+    "correctSubmit": "Issue credit note",
+    "correcting": "Issuing…",
+    "corrected": "Credit note issued.",
+    "reconTag": "Does not match revenue"
   }
 }

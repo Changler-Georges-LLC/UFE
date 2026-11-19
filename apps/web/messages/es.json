@@ -2555,11 +2555,13 @@
       "reconciled": "Cuentas conciliadas",
       "variances": "Diferencias resueltas",
       "controls": "Cuentas de control al día",
+      "ecf": "Facturas electrónicas cuadradas con los ingresos",
       "statements": "Estados financieros"
     },
     "checkHelp": {
       "drafts": "En UFE nada queda a medias: cada registro entra completo o no entra.",
-      "statements": "Se generan y guardan al cerrar."
+      "statements": "Se generan y guardan al cerrar.",
+      "ecf": "Cada e-CF aceptado coincide con el ingreso que registró su venta."
     },
     "blockers": {
       "month_not_ended": "{month} todavía no ha terminado.",
@@ -2569,14 +2571,16 @@
       "cash_not_counted": "{account}: falta contar el efectivo en el mes.",
       "variance_unresolved": "Conciliación al {date}: diferencia de {amount} sin resolver.",
       "control_mismatch": "{control}: el libro no coincide con las partidas abiertas.",
-      "control_incident": "{control}: hay una alerta de control abierta."
+      "control_incident": "{control}: hay una alerta de control abierta.",
+      "ecf_unreconciled": "{encf}: el comprobante aceptado no coincide con el ingreso registrado (diferencia de {amount})."
     },
     "fix": {
       "account_not_reconciled": "Conciliar",
       "cash_not_counted": "Contar",
       "variance_unresolved": "Resolver",
       "control_mismatch": "Revisar",
-      "control_incident": "Revisar"
+      "control_incident": "Revisar",
+      "ecf_unreconciled": "Revisar"
     },
     "controlNames": {
       "receivables": "Cuentas por cobrar",
@@ -2661,7 +2665,12 @@
       "change": "Cambio",
       "verifyTitle": "Comprobación",
       "verifyHelp": "Este es el texto exacto de los estados guardados al cerrar. Su huella SHA-256 debe ser igual a la indicada arriba: cualquier cambio, por pequeño que sea, la cambiaría."
-    }
+    },
+    "noticesTitle": "Para revisar (no impide el cierre)",
+    "notices": {
+      "sale_without_ecf": "{reference} · {date} · {amount}: la venta lleva un e-NCF y no tiene un e-CF aceptado."
+    },
+    "noticeState": "Estado del e-CF: {state}"
   },
   "yearReview": {
     "link": "El año hasta hoy",
@@ -6344,7 +6353,14 @@
       "ecf_document_not_found": "No existe ese comprobante.",
       "ecf_partner_unreachable": "No se pudo llegar a la DGII. El borrador quedó guardado.",
       "ecf_certificate_expired": "El certificado de firma venció: renuévalo y luego continúa. El borrador quedó guardado.",
-      "ecf_not_draft": "Este comprobante ya no es un borrador."
+      "ecf_not_draft": "Este comprobante ya no es un borrador.",
+      "ecf_not_accepted": "Solo se corrige una factura aceptada.",
+      "ecf_credit_note_encf": "La nota de crédito lleva un e-NCF tipo 34 (E34 y 10 dígitos).",
+      "ecf_already_corrected": "Esta factura ya tiene su nota de crédito.",
+      "ecf_correction_needs_unpaid": "Una factura a crédito se corrige aquí solo mientras no tenga cobros.",
+      "ecf_correction_with_stock": "Las devoluciones de mercancía al inventario todavía no se corrigen aquí.",
+      "ecf_not_correctable": "Una nota de crédito no se corrige con otra.",
+      "reason": "Escribe el motivo."
     },
     "profileLink": "Ir al perfil fiscal",
     "salesLink": "Facturas electrónicas (e-CF) →",
@@ -6388,6 +6404,21 @@
       "rule_set_not_current": "La regla de contingencia no está vigente ahora (está en revisión o retenida).",
       "not_permitted": "La regla vigente no permite la contingencia.",
       "type_not_permitted": "La regla vigente no permite la contingencia para este tipo de e-CF."
-    }
+    },
+    "reconTitle": "Cuadre con el ingreso",
+    "reconMatched": "Cuadra: el comprobante dice {document} y los libros tienen {posted} para esta venta.",
+    "reconVariance": "No cuadra: el comprobante dice {document} y los libros tienen {posted} (diferencia de {variance}). El cierre del mes queda detenido hasta resolverlo.",
+    "creditNoteTag": "Nota de crédito",
+    "corrects": "Corrige {encf}",
+    "correctedBy": "Corregida por: {list}",
+    "reasonLine": "Motivo: {reason}",
+    "correctTitle": "Emitir nota de crédito",
+    "correctLead": "Si hay que corregir esta factura aceptada, se emite una nota de crédito (e-CF tipo 34) por el total: el ingreso de la venta se reversa en el mismo paso y la venta queda anulada. La factura original no cambia.",
+    "correctEncf": "e-NCF de la nota de crédito (E34…)",
+    "correctReason": "Motivo",
+    "correctSubmit": "Emitir nota de crédito",
+    "correcting": "Emitiendo…",
+    "corrected": "Nota de crédito emitida.",
+    "reconTag": "No cuadra con el ingreso"
   }
 }

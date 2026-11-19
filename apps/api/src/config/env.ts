@@ -41,6 +41,8 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ? v : undefined)),
+  /** US-096 / FR-205: how far an accepted e-CF may differ from its sale's posted revenue and still match, in minor units. */
+  ECF_RECONCILIATION_TOLERANCE_MINOR: z.coerce.number().int().min(0).max(10_000).default(0),
   REMINDER_DAYS_AHEAD: z.coerce.number().int().min(0).max(30).default(3),
 });
 

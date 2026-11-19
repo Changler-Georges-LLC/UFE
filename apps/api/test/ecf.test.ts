@@ -339,3 +339,117 @@ describe('US-095 the rules applied when the authority cannot be reached', () => 
     await expect(t.db.execute(sql`insert into ecf_transitions (space_id, document_id, seq, from_state, to_state, actor_kind, created_at) values (${b.space}, ${doc.id}, 4, 'submitted', 'contingent', 'partner', now())`)).rejects.toThrow();
   });
 });
+
+async function octoberSales() {
+  const b = await business();
+  await b.profile();
+  const juan = (await b.post('/customers', { name: 'Ferretería Juan', taxId: '131234569' })).customer;
+  const credit = (await b.post('/sales', { kind: 'credit', customerId: juan.id, reference: 'E310000000001', soldOn: '2026-10-10', lines: [line] })).sale;
+  const cash = (await b.post('/sales', { kind: 'cash', moneyAccountId: b.ids.cash_register, reference: 'E320000000001', soldOn: '2026-10-12', lines: [line] })).sale;
+  const issue = async (saleId: string) => (await request('POST', `/v1/spaces/${b.space}/ecf-documents`, { saleId }, b.cookie, freshKey())).json().document;
+  const correct = (documentId: string, encf: string, key = freshKey()) => request('POST', `/v1/spaces/${b.space}/ecf-documents/${documentId}/corrections`, { encf, reason: 'Devolución de la mercancía' }, b.cookie, key);
+  const doc = async (id: string) => (await b.get(`/ecf-documents/${id}`)).json().document;
+  const checklist = async () => (await b.get('/periods/close?month=2026-10')).json().checklist;
+  return { ...b, juan, credit, cash, issue, correct, doc, checklist };
+}
+
+const ecfCheck = (c: { checks: { key: string; ok: boolean; blockers: unknown[] }[] }) => c.checks.find((x) => x.key === 'ecf')!;
+
+describe('US-096 every accepted invoice reconciled to revenue', () => {
+  it('FR-205: an accepted e-CF matches the revenue its sale posted, and the close check passes', async () => {
+    const b = await octoberSales();
+    const doc = await b.issue(b.credit.id);
+    expect(doc.reconciliation).toEqual({ documentMinor: b.credit.totalMinor, postedMinor: b.credit.totalMinor, varianceMinor: '0', matched: true });
+    expect(ecfCheck(await b.checklist())).toEqual({ key: 'ecf', ok: true, blockers: [] });
+  });
+
+  it('FR-207, AC-19.2: a credit note is a new document naming the one it corrects; the original is unchanged and revenue is reversed with it, never silently', async () => {
+    const b = await octoberSales();
+    const original = await b.issue(b.credit.id);
+    const res = await b.correct(original.id, 'E340000000001', 'note-once-0001');
+    expect(res.statusCode).toBe(201);
+    const note = res.json().document;
+    expect(note).toMatchObject({ ecfType: '34', encf: 'E340000000001', correctsId: original.id, reason: 'Devolución de la mercancía', state: 'accepted', reconciliation: null, issuedOn: '2026-11-14' });
+    expect((await b.correct(original.id, 'E340000000001', 'note-once-0001')).json().document.id).toBe(note.id);
+
+    const after = await b.doc(original.id);
+    expect(after.transitions).toEqual(original.transitions);
+    expect(after).toMatchObject({ state: 'accepted', encf: original.encf, totalMinor: original.totalMinor, corrections: [note.id] });
+    expect(after.reconciliation).toEqual({ documentMinor: '0', postedMinor: '0', varianceMinor: '0', matched: true });
+    const [sale] = (await t.db.execute(sql`select s.state, (select count(*)::int from journal_entries e where e.reverses_entry_id = s.entry_id) as reversals from sales s where s.id = ${b.credit.id}`)).rows as { state: string; reversals: number }[];
+    expect(sale).toEqual({ state: 'cancelled', reversals: 1 });
+    const [payload] = (await t.db.execute(sql`select payload->>'modifiedEncf' as modified from ecf_documents where id = ${note.id}`)).rows as { modified: string }[];
+    expect(payload!.modified).toBe('E310000000001');
+
+    const again = await b.correct(original.id, 'E340000000002');
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error.code).toBe('ecf_already_corrected');
+    // The sale is no longer offered for a new invoice: it is cancelled.
+    expect((await b.get('/ecf-documents')).json().issuable.map((s: { saleId: string }) => s.saleId)).not.toContain(b.credit.id);
+  });
+
+  it('FR-207: revenue behind an e-CF is not reversed by hand — the reversal is refused and points to a credit note', async () => {
+    const b = await octoberSales();
+    const doc = await b.issue(b.cash.id);
+    const [sale] = (await t.db.execute(sql`select entry_id from sales where id = ${b.cash.id}`)).rows as { entry_id: string }[];
+    const res = await request('POST', `/v1/spaces/${b.space}/entries/${sale!.entry_id}/reversal`, { reason: 'wrong_amount' }, b.cookie, freshKey());
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toMatchObject({ code: 'ecf_correction_required', details: { documentId: doc.id } });
+  });
+
+  it('AC-19.7, INV-23: an accepted invoice with no matching revenue reports the variance and blocks the close; a credit note issued again settles it, without reversing twice', async () => {
+    const b = await octoberSales();
+    const original = await b.issue(b.credit.id);
+    const partner = t.app.get(EcfPartner);
+    const submit = partner.submit.bind(partner);
+    partner.submit = async () => ({ outcome: 'rejected', reference: 'TRK-7', code: '5', message: 'e-NCF no autorizado' });
+    const rejected = (await b.correct(original.id, 'E340000000001')).json().document;
+    expect(rejected.state).toBe('rejected');
+
+    // The revenue was reversed with the credit note; the authority holds the invoice — they disagree.
+    expect((await b.doc(original.id)).reconciliation).toEqual({ documentMinor: original.totalMinor, postedMinor: '0', varianceMinor: original.totalMinor, matched: false });
+    const check = ecfCheck(await b.checklist());
+    expect(check).toEqual({ key: 'ecf', ok: false, blockers: [{ kind: 'ecf_unreconciled', documentId: original.id, encf: 'E310000000001', documentMinor: original.totalMinor, postedMinor: '0', varianceMinor: original.totalMinor }] });
+    const close = await request('POST', `/v1/spaces/${b.space}/periods/closes`, { month: '2026-10' }, b.cookie, freshKey());
+    expect(close.statusCode).toBe(409);
+    expect(close.json().error.details.blockers).toContainEqual(expect.objectContaining({ kind: 'ecf_unreconciled', documentId: original.id }));
+
+    partner.submit = submit;
+    const second = (await b.correct(original.id, 'E340000000002')).json().document;
+    expect(second).toMatchObject({ state: 'accepted', generation: 2 });
+    expect(ecfCheck(await b.checklist()).ok).toBe(true);
+    const reversals = (await t.db.execute(sql`select count(*)::int as n from journal_entries e join sales s on e.reverses_entry_id = s.entry_id where s.id = ${b.credit.id}`)).rows;
+    expect(reversals).toEqual([{ n: 1 }]);
+  });
+
+  it('FR-206: a sale carrying an e-NCF with no accepted e-CF is named at close without blocking it', async () => {
+    const b = await octoberSales();
+    const before = await b.checklist();
+    expect(before.notices).toEqual([
+      { kind: 'sale_without_ecf', saleId: b.credit.id, reference: 'E310000000001', soldOn: '2026-10-10', totalMinor: b.credit.totalMinor, ecfState: null },
+      { kind: 'sale_without_ecf', saleId: b.cash.id, reference: 'E320000000001', soldOn: '2026-10-12', totalMinor: b.cash.totalMinor, ecfState: null },
+    ]);
+    expect(ecfCheck(before).ok).toBe(true);
+    await b.issue(b.credit.id);
+    expect((await b.checklist()).notices.map((n: { saleId: string }) => n.saleId)).toEqual([b.cash.id]);
+  });
+
+  it('refuses a credit note it cannot make honestly: not accepted yet, a wrong e-NCF, a credit sale already paid in part', async () => {
+    const b = await octoberSales();
+    const partner = t.app.get(EcfPartner);
+    partner.submit = async () => ({ outcome: 'pending', reference: 'TRK-1' });
+    const waiting = await b.issue(b.cash.id);
+    const r1 = await b.correct(waiting.id, 'E340000000001');
+    expect(r1.json().error.code).toBe('ecf_not_accepted');
+    partner.submit = async (key) => ({ outcome: 'accepted', reference: key });
+    const accepted = await b.issue(b.credit.id);
+    const r2 = await b.correct(accepted.id, 'B0400000001');
+    expect(r2.statusCode).toBe(422);
+    expect(r2.json().error.code).toBe('ecf_credit_note_encf');
+    await b.post(`/sales/${b.credit.id}/payments`, { paidOn: '2026-10-20', amountMinor: '10000', moneyAccountId: b.ids.bank });
+    const r3 = await b.correct(accepted.id, 'E340000000001');
+    expect(r3.statusCode).toBe(409);
+    expect(r3.json().error.code).toBe('ecf_correction_needs_unpaid');
+    expect((await t.db.execute(sql`select count(*)::int as n from ecf_documents where corrects_id is not null`)).rows).toEqual([{ n: 0 }]);
+  });
+});

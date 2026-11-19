@@ -11,6 +11,8 @@ import { EcfDocumentView, EcfList, EcfService } from './ecf.service';
 
 const IssueSchema = z.object({ saleId: z.uuid() });
 class IssueDto extends createZodDto(IssueSchema) {}
+const CorrectSchema = z.object({ encf: z.string().trim().min(1).max(20), reason: z.string().trim().min(1).max(300) });
+class CorrectDto extends createZodDto(CorrectSchema) {}
 const Id = new ParseUUIDPipe({ version: '4' });
 
 /** E19: electronic invoices, issued from sales through the partner's adapter. */
@@ -33,6 +35,18 @@ export class EcfController {
   @Get(':documentId')
   async get(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('documentId', Id) documentId: string): Promise<{ document: EcfDocumentView }> {
     return { document: await this.ecf.get(auth.user.id, spaceId, documentId) };
+  }
+
+  /** US-096 / FR-207: a credit note correcting an accepted document; the original is never changed. */
+  @Post(':documentId/corrections')
+  async correct(
+    @CurrentSession() auth: ActiveSession,
+    @Param('id', Id) spaceId: string,
+    @Param('documentId', Id) documentId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: CorrectDto,
+  ): Promise<{ document: EcfDocumentView }> {
+    return { document: await this.ecf.correct(auth.user, spaceId, documentId, requireIdempotencyKey(key), body) };
   }
 
   /** US-095: carry on a draft stopped by an expired certificate or an unreachable authority. */
