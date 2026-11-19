@@ -5436,7 +5436,8 @@
       "christmas_salary": "Salario de Navidad (regalía pascual)",
       "itbis": "ITBIS",
       "tax_applicability": "Categorías del contribuyente",
-      "tax_deadlines": "Fechas límite de la DGII"
+      "tax_deadlines": "Fechas límite de la DGII",
+      "ecf_contingency": "Contingencia de la facturación electrónica"
     },
     "standing": {
       "current": "En vigor",
@@ -6340,7 +6341,10 @@
       "sale_cancelled": "La venta está anulada.",
       "generic": "No se pudo emitir el e-CF.",
       "ecf_not_waiting": "Este comprobante no está esperando respuesta.",
-      "ecf_document_not_found": "No existe ese comprobante."
+      "ecf_document_not_found": "No existe ese comprobante.",
+      "ecf_partner_unreachable": "No se pudo llegar a la DGII. El borrador quedó guardado.",
+      "ecf_certificate_expired": "El certificado de firma venció: renuévalo y luego continúa. El borrador quedó guardado.",
+      "ecf_not_draft": "Este comprobante ya no es un borrador."
     },
     "profileLink": "Ir al perfil fiscal",
     "salesLink": "Facturas electrónicas (e-CF) →",
@@ -6368,6 +6372,22 @@
     "rejectionVerbatim": "Mensaje del proveedor, tal como llegó: «{message}»",
     "rejectionUnknown": "UFE no reconoce el código {code} y no le pone un significado inventado. Quedó marcado para revisión.",
     "escalated": "En revisión",
-    "details": "Datos del comprobante"
+    "details": "Datos del comprobante",
+    "continue": "Continuar",
+    "continuing": "Continuando…",
+    "continued": "Listo.",
+    "resend": "Reenviar ahora",
+    "contingencyTag": "Emitida en contingencia",
+    "contingencyNote": "Se emitió en contingencia porque la DGII no estaba disponible y la regla de contingencia en vigor lo permite para este tipo. Está en cola: se reenvía cada día, y puedes reenviarla ahora.",
+    "contingencyRule": "Ver la regla que lo permitió",
+    "draftNote": "Este borrador no se ha firmado ni enviado. Continúa cuando se resuelva lo que lo detuvo.",
+    "certificateExpired": "Tu certificado de firma venció el {date}. Renuévalo con tu proveedor: mientras tanto no se firma ningún comprobante.",
+    "certificateSoon": "Tu certificado de firma vence el {date}. Renuévalo antes para no detener la emisión.",
+    "refusals": {
+      "no_rule_set": "UFE no tiene publicada una regla de contingencia, así que no emite en contingencia.",
+      "rule_set_not_current": "La regla de contingencia no está vigente ahora (está en revisión o retenida).",
+      "not_permitted": "La regla vigente no permite la contingencia.",
+      "type_not_permitted": "La regla vigente no permite la contingencia para este tipo de e-CF."
+    }
   }
 }

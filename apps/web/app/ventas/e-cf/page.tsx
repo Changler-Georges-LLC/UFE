@@ -28,7 +28,7 @@ export default async function EcfPage() {
   if (space.kind !== 'business') redirect('/inicio');
   const res = await apiGet<EcfList>(`/v1/spaces/${spaceId}/ecf-documents`);
   if (!res.ok) redirect('/ventas');
-  const { documents, issuable, simulated } = res.data;
+  const { documents, issuable, simulated, certificate } = res.data;
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
@@ -46,6 +46,11 @@ export default async function EcfPage() {
       {simulated && (
         <p className="notice notice-info" role="note">
           {t.simulated}
+        </p>
+      )}
+      {certificate && (certificate.expired || certificate.expiresSoon) && (
+        <p className={`notice ${certificate.expired ? 'notice-error' : 'notice-info'}`} role={certificate.expired ? 'alert' : 'note'}>
+          {format(certificate.expired ? t.certificateExpired : t.certificateSoon, { date: day(certificate.expiresOn) })}
         </p>
       )}
       <div className="dash-grid">
@@ -75,7 +80,7 @@ export default async function EcfPage() {
                 <div className="card-head">
                   <Link href={`/ventas/e-cf/${d.id}`}>{format(t.docTitle, { encf: d.encf, amount: money(d.totalMinor) })}</Link>
                   <span>
-                    <span className={`tag ${stateTag(d.state)}`}>{t.states[d.state]}</span> {d.escalated && <span className="tag tag-orange">{t.escalated}</span>}
+                    <span className={`tag ${stateTag(d.state)}`}>{t.states[d.state]}</span> {d.escalated && <span className="tag tag-orange">{t.escalated}</span>} {d.contingency && <span className="tag tag-orange">{t.contingencyTag}</span>}
                   </span>
                 </div>
                 <span className="hint-text">

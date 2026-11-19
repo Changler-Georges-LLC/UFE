@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runConnectionSync, runDeletions, runReminders } from '../src/reminders';
+import { runConnectionSync, runDeletions, runEcfResend, runReminders } from '../src/reminders';
 
 describe('the daily reminder run (US-027)', () => {
   it('asks the API with the internal token and returns what it sent', async () => {
@@ -46,5 +46,19 @@ describe('the daily connection sync (US-105)', () => {
     expect(calls).toEqual(['http://api:4000/v1/internal/connections/sync secret-token-123456']);
     const refused = (async () => new Response('no', { status: 401 })) as unknown as typeof fetch;
     await expect(runConnectionSync('http://api:4000', 'x', refused)).rejects.toThrow('connection sync failed: HTTP 401');
+  });
+});
+
+describe('the e-CF contingency resend (US-095)', () => {
+  it('asks the API with the internal token, and fails loudly when refused', async () => {
+    const calls: string[] = [];
+    const ok = (async (url: URL, init: RequestInit) => {
+      calls.push(`${url.toString()} ${(init.headers as Record<string, string>)['x-internal-token']}`);
+      return new Response(JSON.stringify({ resent: 2, answered: 1, waiting: 1 }), { status: 200 });
+    }) as unknown as typeof fetch;
+    expect(await runEcfResend('http://api:4000', 'secret-token-123456', ok)).toEqual({ resent: 2, answered: 1, waiting: 1 });
+    expect(calls).toEqual(['http://api:4000/v1/internal/ecf/resend secret-token-123456']);
+    const refused = (async () => new Response('no', { status: 401 })) as unknown as typeof fetch;
+    await expect(runEcfResend('http://api:4000', 'x', refused)).rejects.toThrow('e-CF resend failed: HTTP 401');
   });
 });

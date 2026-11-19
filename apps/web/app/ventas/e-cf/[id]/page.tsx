@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { CheckEcfStatus } from '@/components/IssueEcf';
+import { CheckEcfStatus, ContinueEcf } from '@/components/IssueEcf';
 import type { EcfDocumentView } from '@/lib/ecf';
 import { format, MESSAGES } from '@/lib/i18n';
 import { getLocale } from '@/lib/locale.server';
@@ -46,7 +46,7 @@ export default async function EcfDocumentPage({ params }: { params: Promise<{ id
         <h1>{format(t.docTitle, { encf: d.encf, amount: money(d.totalMinor) })}</h1>
         <p>
           <span className={`tag ${d.state === 'accepted' ? 'tag-green' : d.state === 'draft' || d.state === 'signed' ? 'tag-blue' : 'tag-orange'}`}>{t.states[d.state]}</span>{' '}
-          {d.escalated && <span className="tag tag-orange">{t.escalated}</span>}
+          {d.escalated && <span className="tag tag-orange">{t.escalated}</span>} {d.contingency && <span className="tag tag-orange">{t.contingencyTag}</span>}
         </p>
       </div>
       {d.simulated && (
@@ -62,7 +62,18 @@ export default async function EcfDocumentPage({ params }: { params: Promise<{ id
             </h2>
             <p>{t.tell[d.state]}</p>
             {d.simulated && <p className="hint-text">{t.tellSimulated}</p>}
-            {waiting && permissions.canPost && <CheckEcfStatus spaceId={spaceId} documentId={d.id} m={t} />}
+            {d.contingency && (
+              <p className="notice notice-info">
+                {t.contingencyNote} <Link href="/reglas">{t.contingencyRule}</Link>
+              </p>
+            )}
+            {waiting && permissions.canPost && <CheckEcfStatus spaceId={spaceId} documentId={d.id} label={d.state === 'contingent' ? t.resend : t.check} m={t} />}
+            {(d.state === 'draft' || d.state === 'signed') && (
+              <>
+                <p className="hint-text">{t.draftNote}</p>
+                {permissions.canPost && <ContinueEcf spaceId={spaceId} documentId={d.id} m={t} />}
+              </>
+            )}
           </section>
           {d.rejection && (
             <section className="card wide-card stack" aria-labelledby="ecf-rejection">

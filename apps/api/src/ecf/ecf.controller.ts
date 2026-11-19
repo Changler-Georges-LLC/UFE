@@ -1,11 +1,13 @@
-import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Inject, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { CurrentSession } from '../auth/session.guard';
+import { CurrentSession, Public } from '../auth/session.guard';
+import { assertInternalToken } from '../common/internal-token';
+import { ENV, Env } from '../config/env';
 import type { ActiveSession } from '../auth/session.service';
 import { Requires } from '../commercial/requires';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
-import { EcfDocumentView, EcfService, IssuableSale } from './ecf.service';
+import { EcfDocumentView, EcfList, EcfService } from './ecf.service';
 
 const IssueSchema = z.object({ saleId: z.uuid() });
 class IssueDto extends createZodDto(IssueSchema) {}
@@ -18,7 +20,7 @@ export class EcfController {
   constructor(private readonly ecf: EcfService) {}
 
   @Get()
-  async list(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string): Promise<{ documents: EcfDocumentView[]; issuable: IssuableSale[]; simulated: boolean }> {
+  async list(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string): Promise<EcfList> {
     return this.ecf.list(auth.user.id, spaceId);
   }
 
@@ -33,10 +35,34 @@ export class EcfController {
     return { document: await this.ecf.get(auth.user.id, spaceId, documentId) };
   }
 
+  /** US-095: carry on a draft stopped by an expired certificate or an unreachable authority. */
+  @Post(':documentId/continue')
+  @HttpCode(HttpStatus.OK)
+  async continue(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('documentId', Id) documentId: string): Promise<{ document: EcfDocumentView }> {
+    return { document: await this.ecf.continue(auth.user, spaceId, documentId) };
+  }
+
   /** US-094: ask the partner about a submission still waiting for its answer. */
   @Post(':documentId/status')
   @HttpCode(HttpStatus.OK)
   async check(@CurrentSession() auth: ActiveSession, @Param('id', Id) spaceId: string, @Param('documentId', Id) documentId: string): Promise<{ document: EcfDocumentView; answer: string }> {
     return this.ecf.check(auth.user, spaceId, documentId);
+  }
+}
+
+/** The worker's route: contingent documents sent again (AC-19.4: queued). Never the browser. */
+@Controller('internal/ecf')
+export class InternalEcfController {
+  constructor(
+    private readonly ecf: EcfService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  @Public()
+  @Post('resend')
+  @HttpCode(HttpStatus.OK)
+  async resend(@Headers('x-internal-token') token: string | undefined): Promise<{ resent: number; answered: number; waiting: number }> {
+    assertInternalToken(this.env.INTERNAL_TOKEN, token);
+    return this.ecf.resendContingent();
   }
 }

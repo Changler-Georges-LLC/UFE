@@ -1,0 +1,5 @@
+ALTER TABLE "rule_sets" DROP CONSTRAINT "rule_sets_domain_known";--> statement-breakpoint
+ALTER TABLE "ecf_transitions" ADD COLUMN "rule_set_id" uuid;--> statement-breakpoint
+ALTER TABLE "ecf_transitions" ADD CONSTRAINT "ecf_transitions_rule_set_id_rule_sets_id_fk" FOREIGN KEY ("rule_set_id") REFERENCES "public"."rule_sets"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ecf_transitions" ADD CONSTRAINT "ecf_transitions_contingency_rule" CHECK (("ecf_transitions"."to_state" = 'contingent') = ("ecf_transitions"."rule_set_id" is not null));--> statement-breakpoint
+ALTER TABLE "rule_sets" ADD CONSTRAINT "rule_sets_domain_known" CHECK ("rule_sets"."domain" in ('isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability', 'tax_deadlines', 'ecf_contingency'));

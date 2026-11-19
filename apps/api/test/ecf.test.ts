@@ -5,10 +5,12 @@ import { createTestApp, TestApp } from './test-app';
 import { EcfPartner } from '../src/ecf/partner';
 
 const PASSWORD = 'clave-segura-2026';
+const TOKEN = 'token-interno-de-prueba-0123456789abcdef';
+const internal = { 'x-internal-token': TOKEN };
 let t: TestApp;
 
 beforeEach(async () => {
-  t = await createTestApp();
+  t = await createTestApp({ INTERNAL_TOKEN: TOKEN });
 });
 afterEach(async () => {
   await t.close();
@@ -208,5 +210,132 @@ describe('US-094 the state an invoice is in, as the partner last said it', () =>
     const space: string = (await request('POST', '/v1/spaces', { kind: 'business', name: 'Otro negocio' }, other)).json().space.id;
     const res = await request('GET', `/v1/spaces/${space}/ecf-documents/${doc.id}`, undefined, other);
     expect(res.statusCode).toBe(404);
+  });
+});
+
+/** A contingency rule set put in force for the test — UFE publishes none until it is read from its source. */
+async function contingencyRule(values: { permitted: boolean; types: string[] }): Promise<string> {
+  const draft = await t.app.inject({
+    method: 'POST',
+    url: '/v1/internal/rule-sets',
+    headers: internal,
+    payload: { domain: 'ecf_contingency', title: 'Contingencia de prueba', effectiveFrom: '2026-01-01', effectiveTo: null, values, limitations: 'Prueba.', reviewDueOn: '2027-05-01' },
+  });
+  if (draft.statusCode !== 201) throw new Error(draft.body);
+  const id = draft.json().ruleSet.id as string;
+  for (const k of Object.keys(values)) {
+    await t.app.inject({ method: 'POST', url: `/v1/internal/rule-sets/${id}/sources`, headers: internal, payload: { factKey: k, fact: `Fuente de ${k}.`, authority: 'DGII', documentRef: 'Norma de prueba', url: null, retrievedOn: '2026-11-14', confidence: 'official' } });
+  }
+  const res = await t.app.inject({ method: 'POST', url: `/v1/internal/rule-sets/${id}/activate`, headers: internal });
+  if (res.statusCode >= 300) throw new Error(res.body);
+  return id;
+}
+
+describe('US-095 the rules applied when the authority cannot be reached', () => {
+  it('AC-19.5: no rule allows contingency — issuance refused with the reason, the draft kept, carried on once the authority is back', async () => {
+    const b = await withSales();
+    const partner = t.app.get(EcfPartner);
+    partner.reachable = async () => false;
+    const res = await b.issue(b.credit.id, 'ecf-outage-0001');
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error).toMatchObject({ code: 'ecf_partner_unreachable', details: { contingency: 'no_rule_set' } });
+    const id = res.json().error.details.documentId as string;
+    const listed = await b.list();
+    expect(listed.documents).toMatchObject([{ id, state: 'draft', contingency: null }]);
+    expect(listed.documents[0].transitions).toHaveLength(1);
+    expect(listed.issuable).toEqual([]);
+
+    partner.reachable = async () => true;
+    const go = await request('POST', `/v1/spaces/${b.space}/ecf-documents/${id}/continue`, undefined, b.cookie);
+    expect(go.statusCode).toBe(200);
+    expect(go.json().document).toMatchObject({ id, state: 'accepted' });
+    const again = await request('POST', `/v1/spaces/${b.space}/ecf-documents/${id}/continue`, undefined, b.cookie);
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error.code).toBe('ecf_not_draft');
+  });
+
+  it('refuses contingency the rule set does not allow: not permitted at all, or not for this type', async () => {
+    const b = await withSales();
+    t.app.get(EcfPartner).reachable = async () => false;
+    await contingencyRule({ permitted: true, types: ['32'] });
+    const r1 = await b.issue(b.credit.id);
+    expect(r1.json().error.details.contingency).toBe('type_not_permitted');
+    await contingencyRule({ permitted: false, types: ['31'] });
+    const r2 = await b.issue(b.credit.id, 'ecf-again-0002');
+    // The same sale has its draft; a new request for it is refused as already issued — the draft is carried on instead.
+    expect(r2.statusCode).toBe(409);
+    const id = r1.json().error.details.documentId as string;
+    const r3 = await request('POST', `/v1/spaces/${b.space}/ecf-documents/${id}/continue`, undefined, b.cookie);
+    expect(r3.statusCode).toBe(503);
+    expect(r3.json().error.details.contingency).toBe('not_permitted');
+  });
+
+  it('AC-19.4, FR-202: contingency allowed — issued, labelled contingent with the rule set that allowed it, queued and sent again under the same key', async () => {
+    const b = await withSales();
+    const partner = t.app.get(EcfPartner);
+    const ruleSetId = await contingencyRule({ permitted: true, types: ['31', '32'] });
+    partner.reachable = async () => false;
+    const keys: string[] = [];
+    const submit = partner.submit.bind(partner);
+    partner.submit = async (key, doc) => (keys.push(key), submit(key, doc));
+    const res = await b.issue(b.credit.id);
+    expect(res.statusCode).toBe(201);
+    const doc = res.json().document;
+    expect(doc).toMatchObject({ state: 'contingent', contingency: { ruleSetId } });
+    expect(doc.transitions.map((x: { to: string }) => x.to)).toEqual(['draft', 'signed', 'submitted', 'contingent']);
+    expect(keys).toEqual([]);
+
+    const resend = () => t.app.inject({ method: 'POST', url: '/v1/internal/ecf/resend', headers: internal });
+    expect((await resend()).json()).toEqual({ resent: 1, answered: 0, waiting: 1 });
+    expect((await t.app.inject({ method: 'POST', url: '/v1/internal/ecf/resend' })).statusCode).toBe(401);
+
+    partner.reachable = async () => true;
+    expect((await resend()).json()).toEqual({ resent: 1, answered: 1, waiting: 0 });
+    expect(keys).toEqual([`${doc.id}:1`]);
+    const after = (await b.list()).documents[0];
+    expect(after).toMatchObject({ state: 'accepted', contingency: { ruleSetId } });
+    expect(after.transitions.at(-1)).toMatchObject({ from: 'contingent', to: 'accepted', actor: 'partner' });
+    expect((await resend()).json()).toEqual({ resent: 0, answered: 0, waiting: 0 });
+  });
+
+  it('a contingent document can be sent again from its page', async () => {
+    const b = await withSales();
+    const partner = t.app.get(EcfPartner);
+    await contingencyRule({ permitted: true, types: ['31'] });
+    partner.reachable = async () => false;
+    const doc = (await b.issue(b.credit.id)).json().document;
+    const ask = () => request('POST', `/v1/spaces/${b.space}/ecf-documents/${doc.id}/status`, undefined, b.cookie);
+    expect((await ask()).json()).toMatchObject({ answer: 'unreachable', document: { state: 'contingent' } });
+    partner.reachable = async () => true;
+    expect((await ask()).json()).toMatchObject({ answer: 'accepted', document: { state: 'accepted' } });
+  });
+
+  it('FR-204: an expired certificate stops signing and keeps the draft; renewal is surfaced, and the draft carries on once renewed', async () => {
+    const b = await withSales();
+    const partner = t.app.get(EcfPartner);
+    let signed = 0;
+    const sign = partner.sign.bind(partner);
+    partner.sign = async (doc) => (signed++, sign(doc));
+    partner.certificate = async () => ({ expiresOn: '2026-11-01' });
+    expect((await b.list()).certificate).toEqual({ expiresOn: '2026-11-01', expired: true, expiresSoon: false });
+    const res = await b.issue(b.credit.id);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toMatchObject({ code: 'ecf_certificate_expired', details: { expiredOn: '2026-11-01' } });
+    expect(signed).toBe(0);
+    const id = res.json().error.details.documentId as string;
+    expect((await b.list()).documents[0]).toMatchObject({ id, state: 'draft' });
+
+    partner.certificate = async () => ({ expiresOn: '2026-12-01' });
+    expect((await b.list()).certificate).toEqual({ expiresOn: '2026-12-01', expired: false, expiresSoon: true });
+    const go = await request('POST', `/v1/spaces/${b.space}/ecf-documents/${id}/continue`, undefined, b.cookie);
+    expect(go.json().document.state).toBe('accepted');
+    expect(signed).toBe(1);
+  });
+
+  it('the database refuses a contingent move with no rule set behind it', async () => {
+    const b = await withSales();
+    t.app.get(EcfPartner).submit = async () => ({ outcome: 'pending', reference: 'TRK-1' });
+    const doc = (await b.issue(b.credit.id)).json().document;
+    await expect(t.db.execute(sql`insert into ecf_transitions (space_id, document_id, seq, from_state, to_state, actor_kind, created_at) values (${b.space}, ${doc.id}, 4, 'submitted', 'contingent', 'partner', now())`)).rejects.toThrow();
   });
 });

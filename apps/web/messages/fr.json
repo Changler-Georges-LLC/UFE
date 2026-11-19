@@ -5436,7 +5436,8 @@
       "christmas_salary": "Salaire de Noël (regalía pascual)",
       "itbis": "ITBIS (taxe sur les ventes)",
       "tax_applicability": "Catégories du contribuable",
-      "tax_deadlines": "Échéances de la DGII"
+      "tax_deadlines": "Échéances de la DGII",
+      "ecf_contingency": "Contingence de la facturation électronique"
     },
     "standing": {
       "current": "En vigueur",
@@ -6340,7 +6341,10 @@
       "sale_cancelled": "La vente est annulée.",
       "generic": "L’e-CF n’a pas pu être émis.",
       "ecf_not_waiting": "Ce document n’attend pas de réponse.",
-      "ecf_document_not_found": "Ce document n’existe pas."
+      "ecf_document_not_found": "Ce document n’existe pas.",
+      "ecf_partner_unreachable": "La DGII n’a pas pu être jointe. Le brouillon a été conservé.",
+      "ecf_certificate_expired": "Le certificat de signature a expiré : renouvelez-le, puis continuez. Le brouillon a été conservé.",
+      "ecf_not_draft": "Ce document n’est plus un brouillon."
     },
     "profileLink": "Aller au profil fiscal",
     "salesLink": "Factures électroniques (e-CF) →",
@@ -6368,6 +6372,22 @@
     "rejectionVerbatim": "Message du prestataire, tel qu’il est arrivé : « {message} »",
     "rejectionUnknown": "UFE ne reconnaît pas le code {code} et ne lui donne pas de sens inventé. Il est signalé pour examen.",
     "escalated": "En examen",
-    "details": "Détails du document"
+    "details": "Détails du document",
+    "continue": "Continuer",
+    "continuing": "Reprise…",
+    "continued": "Terminé.",
+    "resend": "Renvoyer maintenant",
+    "contingencyTag": "Émise en contingence",
+    "contingencyNote": "Elle a été émise en contingence parce que la DGII était indisponible et que la règle de contingence en vigueur le permet pour ce type. Elle est en file : elle est renvoyée chaque jour, et vous pouvez la renvoyer maintenant.",
+    "contingencyRule": "Voir la règle qui l’a permis",
+    "draftNote": "Ce brouillon n’a été ni signé ni envoyé. Continuez une fois réglé ce qui l’a arrêté.",
+    "certificateExpired": "Votre certificat de signature a expiré le {date}. Renouvelez-le auprès de votre prestataire : en attendant, aucun document n’est signé.",
+    "certificateSoon": "Votre certificat de signature expire le {date}. Renouvelez-le avant pour ne pas arrêter l’émission.",
+    "refusals": {
+      "no_rule_set": "UFE n’a publié aucune règle de contingence, donc n’émet pas en contingence.",
+      "rule_set_not_current": "La règle de contingence n’est pas en vigueur pour le moment (en révision ou retenue).",
+      "not_permitted": "La règle en vigueur ne permet pas la contingence.",
+      "type_not_permitted": "La règle en vigueur ne permet pas la contingence pour ce type d’e-CF."
+    }
   }
 }

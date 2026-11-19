@@ -116,6 +116,7 @@ const UNREACHED: Record<string, string> = {
   'POST /v1/internal/reminders/run': 'called by the worker',
   'POST /v1/internal/deletions/run': 'called by the worker',
   'POST /v1/internal/connections/sync': 'called by the worker, once a day',
+  'POST /v1/internal/ecf/resend': 'called by the worker, once a day: e-CF issued in contingency, sent again',
   'POST /v1/internal/connections/:p/revoke': 'for a provider or the platform ending a connection, with the internal token',
   'POST /v1/me/notifications/:p/open': 'built:/v1/me/notifications/${id}/open',
   'GET /v1/spaces/:p/declaration-drafts/:p/export.pdf': 'built:${base}/export.pdf',

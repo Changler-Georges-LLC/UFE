@@ -1,11 +1,12 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { canTransition, ECF_NEXT, ECF_SALE_TYPES, ECF_TYPES_NEEDING_BUYER, type EcfSaleType, type EcfState, isKnownRejection, parseNcf, submissionKey } from '@ufe/shared';
-import { and, asc, desc, eq, inArray, like, ne } from 'drizzle-orm';
+import { addDays, canTransition, type ContingencyRefusal, ECF_NEXT, ECF_SALE_TYPES, ECF_TYPES_NEEDING_BUYER, type EcfContingencyValues, type EcfSaleType, type EcfState, isKnownRejection, parseNcf, submissionKey } from '@ufe/shared';
+import { and, asc, desc, eq, inArray, like, ne, sql } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { customers, ecfDocuments, ecfTransitions, saleLines, sales, type User } from '../db/schema';
 import { isUniqueViolation } from '../ledger/ledger.service';
+import { RulesService } from '../rules/rules.service';
 import { SpacesService } from '../spaces/spaces.service';
 import { TaxProfileService } from '../tax-profile/tax-profile.service';
 import { EcfPartner, type EcfForPartner, type PartnerAnswer } from './partner';
@@ -44,9 +45,19 @@ export interface EcfDocumentView {
   rejection: { code: string; message: string | null; known: boolean } | null;
   /** FR-203: a code UFE cannot explain is flagged for review — never mapped to a guess. */
   escalated: boolean;
+  /** FR-202: issued in contingency, and the rule set that allowed it — shown for good, even once answered. */
+  contingency: { ruleSetId: string; at: string } | null;
   /** True while the partner is a stand-in: nothing here reached the DGII. */
   simulated: boolean;
   createdAt: string;
+}
+
+export interface EcfList {
+  documents: EcfDocumentView[];
+  issuable: IssuableSale[];
+  simulated: boolean;
+  /** The signing certificate the partner holds, if any: when it expires, and whether that is past or near. */
+  certificate: { expiresOn: string; expired: boolean; expiresSoon: boolean } | null;
 }
 
 /** A sale that carries an e-NCF and has no live document yet: one it may be issued from. */
@@ -68,10 +79,11 @@ export class EcfService {
     private readonly spaces: SpacesService,
     private readonly taxProfiles: TaxProfileService,
     private readonly partner: EcfPartner,
+    private readonly rules: RulesService,
   ) {}
 
-  async list(userId: string, spaceId: string): Promise<{ documents: EcfDocumentView[]; issuable: IssuableSale[]; simulated: boolean }> {
-    await this.business(userId, spaceId, 'ledger.read');
+  async list(userId: string, spaceId: string): Promise<EcfList> {
+    const space = await this.business(userId, spaceId, 'ledger.read');
     const rows = await this.db.select().from(ecfDocuments).where(eq(ecfDocuments.spaceId, spaceId)).orderBy(desc(ecfDocuments.createdAt));
     const documents = await this.views(rows);
     const candidates = await this.db
@@ -96,7 +108,15 @@ export class EcfService {
         blocker: ECF_TYPES_NEEDING_BUYER.includes(type) && !s.taxId ? 'buyer_tax_id_required' : null,
       });
     }
-    return { documents, issuable, simulated: !this.partner.live };
+    // FR-204: renewal is surfaced before it stops anything, and plainly once it has.
+    const certificate = await this.partner.certificate();
+    const today = this.today(space.timezone);
+    return {
+      documents,
+      issuable,
+      simulated: !this.partner.live,
+      certificate: certificate ? { expiresOn: certificate.expiresOn, expired: certificate.expiresOn < today, expiresSoon: certificate.expiresOn >= today && certificate.expiresOn <= addDays(today, 30) } : null,
+    };
   }
 
   /**
@@ -105,9 +125,13 @@ export class EcfService {
    * The same key returns the same document (AC-19.3).
    */
   async issue(actor: User, spaceId: string, idempotencyKey: string, input: { saleId: string }): Promise<EcfDocumentView> {
-    await this.business(actor.id, spaceId, 'ledger.post');
+    const space = await this.business(actor.id, spaceId, 'ledger.post');
     const replay = await this.byKey(spaceId, idempotencyKey);
-    if (replay) return (await this.views([replay]))[0]!;
+    if (replay) {
+      // The same request again carries on from where the document stopped; one finished is returned as it is.
+      await this.advance(actor, replay, space.timezone);
+      return this.one(spaceId, replay.id);
+    }
 
     const [sale] = await this.db
       .select({ id: sales.id, reference: sales.reference, soldOn: sales.soldOn, state: sales.state, total: sales.totalMinor, itbis: sales.itbisMinor, taxId: customers.taxId })
@@ -157,17 +181,97 @@ export class EcfService {
     } catch (err) {
       if (!isUniqueViolation(err)) throw err;
       const winner = await this.byKey(spaceId, idempotencyKey);
-      if (winner) return (await this.views([winner]))[0]!;
+      if (winner) return this.one(spaceId, winner.id);
       throw new AppError(HttpStatus.CONFLICT, 'ecf_already_issued', 'This sale already has its e-CF.');
     }
 
-    const signing = await this.partner.sign(content);
-    if (!signing.signed) return this.one(spaceId, doc.id);
-    await this.move(this.db, doc, 'draft', 'signed', { actorKind: 'user', actorUserId: actor.id });
+    await this.advance(actor, doc, space.timezone);
+    return this.one(spaceId, doc.id);
+  }
+
+  /** US-095: carry on a document that stopped as a draft (or signed) — after a renewal, or once the authority is back. */
+  async continue(actor: User, spaceId: string, id: string): Promise<EcfDocumentView> {
+    const space = await this.business(actor.id, spaceId, 'ledger.post');
+    const doc = await this.row(spaceId, id);
+    const state = await this.state(doc.id);
+    if (state !== 'draft' && state !== 'signed') throw new AppError(HttpStatus.CONFLICT, 'ecf_not_draft', 'Only a draft carries on.', { state });
+    await this.advance(actor, doc, space.timezone);
+    return this.one(spaceId, doc.id);
+  }
+
+  /**
+   * US-095: as far as the document can go now. FR-204: an expired certificate stops it before signing, and
+   * the draft is kept. AC-19.4/19.5: when the authority cannot be reached, it is issued in contingency only
+   * if a rule set in force allows it for the type — labelled, queued, and resent later; otherwise it is
+   * refused with the reason and the draft is kept.
+   */
+  private async advance(actor: User, doc: DocumentRow, timezone: string): Promise<void> {
+    const content = doc.payload as unknown as EcfForPartner;
+    const today = this.today(timezone);
+    let state = await this.state(doc.id);
+    let unreachable = false;
+    if (state === 'draft') {
+      const certificate = await this.partner.certificate();
+      if (certificate && certificate.expiresOn < today) throw certificateExpired(doc.id, certificate.expiresOn);
+      if (!(await this.partner.reachable())) {
+        const contingency = await this.contingency(doc.ecfType, today);
+        if ('refusal' in contingency) {
+          throw new AppError(HttpStatus.SERVICE_UNAVAILABLE, 'ecf_partner_unreachable', 'The authority cannot be reached and contingency is not allowed for this document; the draft is kept.', {
+            documentId: doc.id,
+            contingency: contingency.refusal,
+          });
+        }
+        unreachable = true;
+      }
+      const signing = await this.partner.sign(content);
+      if (!signing.signed) throw certificateExpired(doc.id, signing.expiredOn);
+      await this.move(this.db, doc, 'draft', 'signed', { actorKind: 'user', actorUserId: actor.id });
+      state = 'signed';
+    }
+    if (state !== 'signed') return;
     const key = submissionKey(doc.id, 1);
     await this.move(this.db, doc, 'signed', 'submitted', { actorKind: 'user', actorUserId: actor.id, attempt: 1, submissionKey: key });
-    await this.land(doc, await this.partner.submit(key, content));
-    return this.one(spaceId, doc.id);
+    const answer: PartnerAnswer = unreachable ? { outcome: 'unreachable' } : await this.partner.submit(key, content);
+    if (answer.outcome !== 'unreachable') return this.land(doc, answer);
+    // Not reached: contingent if the rules allow it; otherwise it stays submitted, to be asked about again.
+    const contingency = await this.contingency(doc.ecfType, today);
+    if ('ruleSetId' in contingency) await this.move(this.db, doc, 'submitted', 'contingent', { actorKind: 'user', actorUserId: actor.id, ruleSetId: contingency.ruleSetId });
+  }
+
+  /** FR-202: the rule set in force that allows contingency for this type, or why none does. */
+  private async contingency(ecfType: string, day: string): Promise<{ ruleSetId: string } | { refusal: ContingencyRefusal }> {
+    let set: Awaited<ReturnType<RulesService['forCalculation']>>;
+    try {
+      set = await this.rules.forCalculation('ecf_contingency', day);
+    } catch (err) {
+      if (!(err instanceof AppError)) throw err;
+      return { refusal: errorCode(err) === 'rule_set_missing' ? 'no_rule_set' : 'rule_set_not_current' };
+    }
+    const values = set.values as unknown as EcfContingencyValues;
+    if (values.permitted !== true) return { refusal: 'not_permitted' };
+    if (!Array.isArray(values.types) || !values.types.includes(ecfType)) return { refusal: 'type_not_permitted' };
+    return { ruleSetId: set.id };
+  }
+
+  /** The worker's run: every contingent document is sent again under its own key; answers land, the rest wait. */
+  async resendContingent(): Promise<{ resent: number; answered: number; waiting: number }> {
+    const latest = await this.db.execute<{ document_id: string }>(
+      sql`select document_id from (select distinct on (document_id) document_id, to_state from ecf_transitions order by document_id, seq desc) t where to_state = 'contingent'`,
+    );
+    let answered = 0;
+    for (const { document_id } of latest.rows) {
+      const [doc] = await this.db.select().from(ecfDocuments).where(eq(ecfDocuments.id, document_id));
+      if (await this.resend(doc!)) answered++;
+    }
+    return { resent: latest.rows.length, answered, waiting: latest.rows.length - answered };
+  }
+
+  /** A contingent document sent again with the key it was first given (FR-200): the partner sees it once. */
+  private async resend(doc: DocumentRow): Promise<boolean> {
+    if (!(await this.partner.reachable())) return false;
+    const answer = await this.partner.submit(submissionKey(doc.id, 1), doc.payload as unknown as EcfForPartner);
+    await this.land(doc, answer, 'contingent');
+    return answer.outcome === 'accepted' || answer.outcome === 'rejected';
   }
 
   async get(userId: string, spaceId: string, id: string): Promise<EcfDocumentView> {
@@ -189,7 +293,9 @@ export class EcfService {
     }
     const key = moves.find((m) => m.toState === 'submitted')?.submissionKey;
     if (!key) throw new AppError(HttpStatus.CONFLICT, 'ecf_not_waiting', 'This document was not submitted yet.', { state });
-    const answer = await this.partner.status(key);
+    // A contingent document never reached the partner: it is sent again. A submitted one is asked about.
+    const answer: PartnerAnswer =
+      state === 'contingent' ? ((await this.partner.reachable()) ? await this.partner.submit(key, doc.payload as unknown as EcfForPartner) : { outcome: 'unreachable' }) : await this.partner.status(key);
     await this.land(doc, answer, state);
     return { document: await this.one(spaceId, doc.id), answer: answer.outcome };
   }
@@ -242,6 +348,7 @@ export class EcfService {
       const mine = moves.filter((m) => m.documentId === r.id);
       const content = r.payload as unknown as EcfForPartner;
       const rejected = mine.find((m) => m.toState === 'rejected');
+      const contingentMove = mine.find((m) => m.toState === 'contingent');
       const rejection = rejected ? { code: rejected.code ?? '', message: rejected.message, known: rejected.code !== null && isKnownRejection(rejected.code) } : null;
       return {
         id: r.id,
@@ -257,10 +364,15 @@ export class EcfService {
         transitions: mine.map(transitionView),
         rejection,
         escalated: rejection !== null && !rejection.known,
+        contingency: contingentMove ? { ruleSetId: contingentMove.ruleSetId!, at: contingentMove.createdAt.toISOString() } : null,
         simulated: !this.partner.live,
         createdAt: r.createdAt.toISOString(),
       };
     });
+  }
+
+  private today(timezone: string): string {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(this.clock.now());
   }
 
   private async business(userId: string, spaceId: string, action: 'ledger.post' | 'ledger.read') {
@@ -275,6 +387,14 @@ function ecfTypeOf(reference: string): EcfSaleType | null {
   const parsed = parseNcf(reference);
   if (!parsed || !('ncf' in parsed) || parsed.ncf.series !== 'E') return null;
   return (ECF_SALE_TYPES as readonly string[]).includes(parsed.ncf.type) ? (parsed.ncf.type as EcfSaleType) : null;
+}
+
+function certificateExpired(documentId: string, expiredOn: string): AppError {
+  return new AppError(HttpStatus.CONFLICT, 'ecf_certificate_expired', 'The signing certificate has expired: renew it, then carry on. The draft is kept.', { documentId, expiredOn });
+}
+
+function errorCode(err: AppError): string | undefined {
+  return (err.getResponse() as { error?: { code?: string } }).error?.code;
 }
 
 function transitionView(t: TransitionRow): EcfTransitionView {

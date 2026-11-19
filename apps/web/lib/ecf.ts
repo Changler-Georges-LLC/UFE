@@ -29,6 +29,7 @@ export interface EcfDocumentView {
   transitions: EcfTransitionView[];
   rejection: { code: string; message: string | null; known: boolean } | null;
   escalated: boolean;
+  contingency: { ruleSetId: string; at: string } | null;
   simulated: boolean;
   createdAt: string;
 }
@@ -46,4 +47,5 @@ export interface EcfList {
   documents: EcfDocumentView[];
   issuable: IssuableSale[];
   simulated: boolean;
+  certificate: { expiresOn: string; expired: boolean; expiresSoon: boolean } | null;
 }

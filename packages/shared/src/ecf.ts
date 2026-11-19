@@ -44,3 +44,12 @@ export const ECF_KNOWN_REJECTION_CODES: readonly string[] = [];
 export function isKnownRejection(code: string): boolean {
   return ECF_KNOWN_REJECTION_CODES.includes(code);
 }
+
+/** FR-202: the contingency rule set's values — whether it is allowed, and for which e-CF types. */
+export interface EcfContingencyValues {
+  permitted: boolean;
+  types: string[];
+}
+
+/** Why a document may not be issued in contingency right now. */
+export type ContingencyRefusal = 'no_rule_set' | 'rule_set_not_current' | 'not_permitted' | 'type_not_permitted';
