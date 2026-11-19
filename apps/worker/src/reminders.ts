@@ -56,3 +56,22 @@ export async function runConnectionSync(apiUrl: string, token: string, fetchFn: 
   if (!res.ok) throw new Error(`connection sync failed: HTTP ${res.status}`);
   return (await res.json()) as ConnectionSyncResult;
 }
+
+export interface EcfResendResult {
+  resent: number;
+  answered: number;
+  waiting: number;
+}
+
+/**
+ * E19 / US-095: every e-CF issued in contingency is sent again, under the key it was first given. The API
+ * decides; documents the authority still cannot take stay contingent for the next run.
+ */
+export async function runEcfResend(apiUrl: string, token: string, fetchFn: typeof fetch = fetch): Promise<EcfResendResult> {
+  const res = await fetchFn(new URL('/v1/internal/ecf/resend', apiUrl), {
+    method: 'POST',
+    headers: { 'x-internal-token': token },
+  });
+  if (!res.ok) throw new Error(`e-CF resend failed: HTTP ${res.status}`);
+  return (await res.json()) as EcfResendResult;
+}

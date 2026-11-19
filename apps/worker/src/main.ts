@@ -3,7 +3,7 @@ import { EmailJob, QUEUES } from '@ufe/shared';
 import { Queue, Worker } from 'bullmq';
 import { loadEnv } from './env';
 import { createMailer } from './mailer';
-import { REMINDER_JOB, runConnectionSync, runDeletions, runReminders } from './reminders';
+import { REMINDER_JOB, runConnectionSync, runDeletions, runEcfResend, runReminders } from './reminders';
 import { renderEmail } from './templates/render';
 
 const env = loadEnv();
@@ -46,6 +46,9 @@ const reminders =
             // US-105: each live connection is read once a day — never one that was revoked or awaits consent.
             const sync = await runConnectionSync(apiUrl, token);
             console.log(`connections: ${sync.read} read, ${sync.facts} facts, ${sync.refused} refused`);
+            // US-095: e-CF issued in contingency, sent again; those still not taken wait for the next run.
+            const ecf = await runEcfResend(apiUrl, token);
+            console.log(`e-CF: ${ecf.resent} resent, ${ecf.answered} answered, ${ecf.waiting} waiting`);
           },
           { connection, concurrency: 1 },
         );

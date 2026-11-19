@@ -5436,7 +5436,8 @@
       "christmas_salary": "Christmas salary (regalía pascual)",
       "itbis": "ITBIS (sales tax)",
       "tax_applicability": "Taxpayer categories",
-      "tax_deadlines": "DGII deadlines"
+      "tax_deadlines": "DGII deadlines",
+      "ecf_contingency": "Electronic invoicing contingency"
     },
     "standing": {
       "current": "In force",
@@ -6340,7 +6341,10 @@
       "sale_cancelled": "The sale is cancelled.",
       "generic": "The e-CF could not be issued.",
       "ecf_not_waiting": "This document is not waiting for an answer.",
-      "ecf_document_not_found": "No such document."
+      "ecf_document_not_found": "No such document.",
+      "ecf_partner_unreachable": "The DGII could not be reached. The draft was kept.",
+      "ecf_certificate_expired": "The signing certificate has expired: renew it, then continue. The draft was kept.",
+      "ecf_not_draft": "This document is no longer a draft."
     },
     "profileLink": "Go to tax profile",
     "salesLink": "Electronic invoices (e-CF) →",
@@ -6368,6 +6372,22 @@
     "rejectionVerbatim": "The provider’s message, as it came: “{message}”",
     "rejectionUnknown": "UFE does not recognise code {code} and does not give it a made-up meaning. It is flagged for review.",
     "escalated": "Under review",
-    "details": "Document details"
+    "details": "Document details",
+    "continue": "Continue",
+    "continuing": "Continuing…",
+    "continued": "Done.",
+    "resend": "Resend now",
+    "contingencyTag": "Issued in contingency",
+    "contingencyNote": "It was issued in contingency because the DGII was unavailable and the contingency rule in force allows it for this type. It is queued: it is resent every day, and you can resend it now.",
+    "contingencyRule": "See the rule that allowed it",
+    "draftNote": "This draft has not been signed or sent. Continue once what stopped it is resolved.",
+    "certificateExpired": "Your signing certificate expired on {date}. Renew it with your provider: until then no document is signed.",
+    "certificateSoon": "Your signing certificate expires on {date}. Renew it beforehand so issuing does not stop.",
+    "refusals": {
+      "no_rule_set": "UFE has no contingency rule published, so it does not issue in contingency.",
+      "rule_set_not_current": "The contingency rule is not in force right now (it is under review or contained).",
+      "not_permitted": "The rule in force does not allow contingency.",
+      "type_not_permitted": "The rule in force does not allow contingency for this e-CF type."
+    }
   }
 }

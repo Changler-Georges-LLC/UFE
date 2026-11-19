@@ -29,6 +29,10 @@ export type PartnerAnswer =
 export abstract class EcfPartner {
   /** False for a stand-in: nothing it answers came from the DGII, and every surface says so. */
   abstract readonly live: boolean;
+  /** US-095: whether the authority can be reached through the partner right now. */
+  abstract reachable(): Promise<boolean>;
+  /** FR-204: the signing certificate's expiry, when the partner holds one. */
+  abstract certificate(): Promise<{ expiresOn: string } | null>;
   abstract sign(doc: EcfForPartner): Promise<SigningAnswer>;
   /** FR-200: the same key returns the same answer; the partner never sees a submission twice. */
   abstract submit(key: string, doc: EcfForPartner): Promise<PartnerAnswer>;
@@ -44,6 +48,15 @@ export abstract class EcfPartner {
 export class FakeEcfPartner extends EcfPartner {
   readonly live = false;
   private readonly answers = new Map<string, PartnerAnswer>();
+
+  async reachable(): Promise<boolean> {
+    return true;
+  }
+
+  /** The stand-in signs nothing, so it holds no certificate. */
+  async certificate(): Promise<{ expiresOn: string } | null> {
+    return null;
+  }
 
   async sign(): Promise<SigningAnswer> {
     return { signed: true };

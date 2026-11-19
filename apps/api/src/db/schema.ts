@@ -4792,7 +4792,7 @@ export const ruleSets = pgTable(
   },
   (t) => [
     uniqueIndex('rule_sets_domain_version').on(t.domain, t.version),
-    check('rule_sets_domain_known', sql`${t.domain} in ('isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability', 'tax_deadlines')`),
+    check('rule_sets_domain_known', sql`${t.domain} in ('isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability', 'tax_deadlines', 'ecf_contingency')`),
     check('rule_sets_status_known', sql`${t.status} in ('draft', 'active', 'superseded', 'withdrawn')`),
     check('rule_sets_span', sql`${t.effectiveTo} is null or ${t.effectiveTo} >= ${t.effectiveFrom}`),
     check('rule_sets_activated', sql`(${t.status} = 'draft') = (${t.activatedAt} is null)`),
@@ -5524,9 +5524,12 @@ export const ecfTransitions = pgTable(
     partnerReference: text('partner_reference'),
     code: text('code'),
     message: text('message'),
+    /** FR-202: the contingency rule set that allowed a contingent issue — on that move, and only there. */
+    ruleSetId: uuid('rule_set_id').references(() => ruleSets.id),
     createdAt: timestamptz('created_at').notNull(),
   },
   (t) => [
+    check('ecf_transitions_contingency_rule', sql`(${t.toState} = 'contingent') = (${t.ruleSetId} is not null)`),
     uniqueIndex('ecf_transitions_seq').on(t.documentId, t.seq),
     check('ecf_transitions_seq_from', sql`(${t.seq} = 1) = (${t.fromState} is null)`),
     check(
