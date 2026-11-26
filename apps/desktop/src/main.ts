@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, type IpcMainInvokeEvent, session, shell } from 'electron';
+import { readFileSync } from 'node:fs';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { appOrigin, CHANNELS, extensionsFor, mayOpenExternally, pickLimit, safeFileName, staysInApp, typeOf } from './policy';
@@ -8,7 +9,20 @@ import { appOrigin, CHANNELS, extensionsFor, mayOpenExternally, pickLimit, safeF
  * own window, unmodified. It holds no business logic and no database (FR-143); what only a desktop can
  * do is reached through the adapter in preload.ts, and each of those has a web behaviour too (FR-142).
  */
-const ORIGIN = appOrigin(process.env.UFE_URL, app.isPackaged);
+const ORIGIN = appOrigin(process.env.UFE_URL ?? bundledUrl(), app.isPackaged);
+
+/**
+ * A packaged shell opened from the Finder has no environment to read: the address it shows is written
+ * into the bundle, as `ufe-url.txt` beside its code, when it is packaged. The same rule applies to it —
+ * https, or localhost for a build that tests the local app.
+ */
+function bundledUrl(): string | undefined {
+  try {
+    return readFileSync(join(app.getAppPath(), 'ufe-url.txt'), 'utf8').trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Only the app's own pages may use the adapter. */
 function fromApp(event: IpcMainInvokeEvent): boolean {

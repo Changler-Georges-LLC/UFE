@@ -10,3 +10,6 @@ coverage/
 !.env.example
 next-env.d.ts
 .claude/launch.json
+
+# Desktop packages (apps/desktop/scripts/package-mac.sh)
+apps/desktop/release/
