@@ -1,4 +1,5 @@
 import type { NotificationCategory } from './notifications';
+import type { FeedbackCategory } from './feedback';
 import type { Locale } from './locale';
 
 /** BullMQ queue names shared by the API (producer) and the worker (consumer). */
@@ -122,6 +123,22 @@ export type EmailJob =
       deletedAt: string;
       retained: RetainedItem[];
       retentionYears: number;
+    }
+  | {
+      /**
+       * A person's feedback, to the team's inbox. Their address is shown, but replies go to them only when they
+       * said they may be contacted.
+       */
+      kind: 'feedback-received';
+      to: string;
+      locale: Locale;
+      fromEmail: string;
+      contactAllowed: boolean;
+      category: FeedbackCategory;
+      message: string;
+      page: string | null;
+      senderLocale: Locale;
+      sentAt: string;
     }
   | {
       /** US-084 / FR-171: the week's held notices, in one email — counted per space and per category. */

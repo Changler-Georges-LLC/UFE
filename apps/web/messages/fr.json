@@ -3400,7 +3400,8 @@
       "taxClaims": "Soldes en votre faveur",
       "dgiiFormats": "Formats 606 et 607",
       "help": "Guide d’utilisation",
-      "glossary": "Glossaire"
+      "glossary": "Glossaire",
+      "feedback": "Envoyer un avis"
     }
   },
   "settings": {
@@ -5419,7 +5420,8 @@
   },
   "shell": {
     "home": "Accueil",
-    "space": "Espace"
+    "space": "Espace",
+    "feedback": "Envoyer un avis"
   },
   "authSplit": {
     "exampleLabel": "Disponible réel · Ce mois-ci",
@@ -7061,6 +7063,36 @@
         "group": "ufe",
         "definition": "L’accès limité dans le temps que vous donnez à votre comptable pour travailler dans votre entreprise."
       }
+    }
+  },
+  "feedback": {
+    "title": "Envoyer un avis",
+    "back": "← Accueil",
+    "lead": "Quelque chose ne marche pas, une idée d’amélioration ou une question ? Écrivez-nous : chaque message arrive directement à l’équipe UFE et nous aide à progresser.",
+    "category": "Que voulez-vous nous dire ?",
+    "categories": {
+      "problem": "Quelque chose ne marche pas",
+      "idea": "Une idée ou une amélioration",
+      "question": "Une question",
+      "praise": "Quelque chose qui me plaît"
+    },
+    "message": "Votre message",
+    "messageHint": "Dites-nous ce qui s’est passé ou ce que vous souhaitez. N’incluez ni mot de passe ni numéro de carte.",
+    "counter": "{n} sur {max} caractères",
+    "page": "Nous l’envoyons avec la page où vous étiez : {page}",
+    "contact": "Vous pouvez m’écrire au sujet de ce message",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "sent": "Merci ! Votre message est arrivé à l’équipe.",
+    "historyTitle": "Ce que vous avez envoyé",
+    "none": "Vous n’avez encore envoyé aucun avis.",
+    "contactYes": "Contact accepté",
+    "contactNo": "Sans contact",
+    "from": "Depuis {page}",
+    "errors": {
+      "empty": "Écrivez votre message.",
+      "feedback_limit": "Vous avez envoyé beaucoup de messages aujourd’hui. Réessayez demain.",
+      "generic": "L’envoi a échoué. Réessayez."
     }
   }
 }

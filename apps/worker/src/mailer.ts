@@ -23,6 +23,7 @@ class PostmarkMailer implements Mailer {
       TextBody: email.text,
       HtmlBody: email.html,
       MessageStream: this.stream,
+      ...(email.replyTo ? { ReplyTo: email.replyTo } : {}),
     });
   }
 }
@@ -42,6 +43,7 @@ class SmtpMailer implements Mailer {
       subject: email.subject,
       text: email.text,
       html: email.html,
+      ...(email.replyTo ? { replyTo: email.replyTo } : {}),
     });
   }
 }

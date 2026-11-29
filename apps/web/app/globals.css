@@ -430,6 +430,22 @@ h2 {
   margin: 0;
 }
 
+/* ---------- Feedback ---------- */
+
+.feedback-kinds {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.feedback-kinds legend {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.feedback-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Auth card ---------- */
 
 .stack {

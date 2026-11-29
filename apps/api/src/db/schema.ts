@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { TaxCategory, TaxObligation, TaxQuestion, PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind, EcfState } from '@ufe/shared';
+import type { TaxCategory, TaxObligation, TaxQuestion, PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind, EcfState, FeedbackCategory, Locale } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -5615,5 +5615,35 @@ export const ecfTransitions = pgTable(
     ),
     check('ecf_transitions_actor', sql`(${t.actorKind} = 'user') = (${t.actorUserId} is not null) and ${t.actorKind} in ('user', 'partner')`),
     check('ecf_transitions_submission', sql`(${t.toState} = 'submitted') = (${t.attempt} is not null and ${t.submissionKey} is not null) and (${t.attempt} is null or ${t.attempt} >= 1)`),
+  ],
+);
+
+/**
+ * What a person told the team about UFE: a problem, an idea, a question or praise, with the page they were on.
+ * It belongs to the person, not to a space, and goes with their account when it is deleted.
+ */
+export const feedback = pgTable(
+  'feedback',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    category: text('category').$type<FeedbackCategory>().notNull(),
+    message: text('message').notNull(),
+    /** The page they were on, as a path only (no query, no host). */
+    page: text('page'),
+    locale: text('locale').$type<Locale>().notNull(),
+    /** Whether the team may write back to them about it. */
+    contactAllowed: boolean('contact_allowed').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('feedback_user_idx').on(t.userId, t.createdAt),
+    index('feedback_created_idx').on(t.createdAt),
+    check('feedback_category', sql`${t.category} in ('problem', 'idea', 'question', 'praise')`),
+    check('feedback_message', sql`length(btrim(${t.message})) between 1 and 2000`),
+    check('feedback_page', sql`${t.page} is null or (${t.page} ~ '^/[^?#]*$' and length(${t.page}) <= 200)`),
+    check('feedback_locale', sql`${t.locale} in ('es', 'en', 'fr')`),
   ],
 );

@@ -24,6 +24,8 @@ const EnvSchema = z.object({
   SENTRY_DSN: z.string().optional(),
   /** US-027: the shared secret the worker sends to internal routes. Without it, those routes do not exist. */
   INTERNAL_TOKEN: z.string().min(16).optional(),
+  /** Where people's feedback is emailed: the team's inbox. Without it, feedback is kept and read through the internal route. */
+  FEEDBACK_EMAIL: z.email().optional(),
   /** US-068 / FR-137: days between asking for an account deletion and carrying it out. */
   DELETION_DELAY_DAYS: z.coerce.number().int().min(1).max(90).default(14),
   /**

@@ -126,6 +126,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { key: 'exportData', href: '/exportar' },
       { key: 'plans', href: '/planes' },
       { key: 'settings', href: '/ajustes' },
+      { key: 'feedback', href: '/comentarios' },
     ],
   },
 ];

@@ -174,6 +174,7 @@ describe('punctuation', () => {
     { kind: 'account-deletion-scheduled' as const, to: 'a@b.do', scheduledFor: evening, cancelUrl: 'https://x.test/c' },
     { kind: 'trial-ending' as const, to: 'a@b.do', plan: 'negocio' as const, spaceLabel: 'Colmado', endsAt: evening, url: 'https://x.test/p' },
     { kind: 'account-deleted' as const, to: 'a@b.do', deletedAt: evening, retained: [...RETAINED_AFTER_DELETION], retentionYears: 10 },
+    { kind: 'feedback-received' as const, to: 'equipo@b.do', fromEmail: 'rosa@b.do', contactAllowed: true, category: 'idea' as const, message: 'Una idea', page: '/inicio', senderLocale: 'es' as const, sentAt: evening },
   ];
 
   it.each(LOCALES.flatMap((locale) => jobs.map((job) => [locale, job.kind, job] as const)))(
@@ -293,5 +294,22 @@ describe('notifications-digest (US-084)', () => {
     expect(email.subject).toBe('Tu resumen semanal: 4 avisos');
     expect(email.text).toContain('• Personal: 2 pagos por vencer, 1 documento por vencer');
     expect(email.text).toContain('Lo que guardamos para tu resumen desde antes del 16 de noviembre:');
+  });
+});
+
+describe('feedback to the team', () => {
+  const job = { kind: 'feedback-received' as const, to: 'equipo@b.do', locale: 'es' as const, fromEmail: 'rosa@b.do', category: 'problem' as const, message: 'No veo <el> botón & no sé por qué', page: '/ventas', senderLocale: 'en' as const, sentAt: '2026-11-29T14:00:00.000Z' };
+  it('shows the message as written, escaped in HTML, with who sent it and from where', () => {
+    const email = renderEmail({ ...job, contactAllowed: true });
+    expect(email).toMatchObject({ to: 'equipo@b.do', subject: 'Comentario en UFE: Un problema', replyTo: 'rosa@b.do' });
+    expect(email.text).toContain('No veo <el> botón & no sé por qué');
+    expect(email.text).toContain('De: rosa@b.do');
+    expect(email.text).toContain('Estaba en: /ventas');
+    expect(email.html).toContain('No veo &lt;el&gt; botón &amp; no sé por qué');
+  });
+  it('sets no reply address when the person asked not to be contacted', () => {
+    const email = renderEmail({ ...job, contactAllowed: false });
+    expect(email.replyTo).toBeUndefined();
+    expect(email.text).toContain('Pidió que no le escribas sobre esto.');
   });
 });
