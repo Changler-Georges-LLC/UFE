@@ -140,13 +140,14 @@ go in hand-written SQL migrations.
 ## App download links
 
 The introduction page (`/`) offers each app. A link shows only once it is set on the web app;
-until then that app says "Próximamente". Only https addresses (or site paths such as
+until then Mac and Windows say "Próximamente". The phone cards explain installing from the browser
+and show a store button only if a store link is set (nothing otherwise). Only https addresses (or site paths such as
 `/descargas/UFE.dmg`) are accepted.
 
 | Variable | What it points to |
 |---|---|
 | `UFE_DOWNLOAD_MAC` | The Mac `.dmg` (see `apps/desktop/README.md` to build it) |
-| `UFE_DOWNLOAD_WINDOWS` | The Windows installer |
+| `UFE_DOWNLOAD_WINDOWS` | The Windows `.zip` (see `apps/desktop/README.md` to build it) |
 | `UFE_APP_STORE_URL` | The App Store listing |
 | `UFE_GOOGLE_PLAY_URL` | The Google Play listing |
 

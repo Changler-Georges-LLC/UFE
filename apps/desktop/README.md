@@ -25,4 +25,16 @@ apps/desktop/scripts/package-mac.sh https://app.example   # or http://localhost:
 The address is written into the bundle as `ufe-url.txt`, which a packaged app reads when `UFE_URL` is
 not set; it must be https, or localhost. The result lands in `apps/desktop/release/` (not committed)
 and is ad-hoc signed only: without an Apple Developer ID, another Mac asks before opening it.
+
+For Windows (64-bit), also from a Mac:
+
+```bash
+apps/desktop/scripts/package-windows.sh https://app.example
+```
+
+It downloads Electron's Windows runtime for the installed version from Electron's GitHub release once
+(kept in `release/cache/`), refuses it unless it matches the release's SHA-256 list, and writes
+`release/UFE-<version>-windows-x64.zip`: a `UFE` folder whose `UFE.exe` starts the app. It is not an
+installer and is not code-signed, so SmartScreen asks first ("More info" → "Run anyway"), and the .exe
+keeps Electron's icon. A localhost build only works on the computer running the local app.
 Signing out clears the shell's cookies, storage and cache (AC-13.6).
