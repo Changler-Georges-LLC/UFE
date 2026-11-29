@@ -3398,7 +3398,10 @@
       "taxProfile": "Profil fiscal",
       "taxCalendar": "Calendrier fiscal",
       "taxClaims": "Soldes en votre faveur",
-      "dgiiFormats": "Formats 606 et 607"
+      "dgiiFormats": "Formats 606 et 607",
+      "help": "Guide d’utilisation",
+      "glossary": "Glossaire",
+      "feedback": "Envoyer un avis"
     }
   },
   "settings": {
@@ -5417,7 +5420,8 @@
   },
   "shell": {
     "home": "Accueil",
-    "space": "Espace"
+    "space": "Espace",
+    "feedback": "Envoyer un avis"
   },
   "authSplit": {
     "exampleLabel": "Disponible réel · Ce mois-ci",
@@ -6436,5 +6440,659 @@
     "correcting": "Émission…",
     "corrected": "Note de crédit émise.",
     "reconTag": "Ne concorde pas avec le revenu"
+  },
+  "intro": {
+    "how": "Voir comment ça marche",
+    "forWhoTitle": "Un seul endroit pour trois vies financières",
+    "forWhoLead": "Chaque espace a ses propres comptes et ses propres personnes. Vous passez de l’un à l’autre d’un geste, sans rien mélanger.",
+    "spaces": {
+      "personal": {
+        "title": "Personnel",
+        "text": "Votre salaire, vos dépenses, vos dettes et vos objectifs. Vous savez ce dont vous disposez vraiment, après ce qui est déjà engagé."
+      },
+      "household": {
+        "title": "Foyer",
+        "text": "Les dépenses de la maison, partagées avec votre famille. Chacun voit sa part et ce qu’il a apporté, sans tableur."
+      },
+      "business": {
+        "title": "Entreprise",
+        "text": "Ventes, achats, stock, paie, caisse et banque dans un seul livre, avec la clôture du mois et ce qu’il faut pour vos impôts."
+      }
+    },
+    "featuresTitle": "Ce que vous pouvez faire",
+    "features": {
+      "ledger": {
+        "title": "Un livre qui s’explique",
+        "text": "Chaque chiffre s’ouvre pour montrer les mouvements qui le composent. Rien n’apparaît sans raison."
+      },
+      "available": {
+        "title": "Votre argent vraiment disponible",
+        "text": "UFE retire ce que vous devez déjà payer ce mois-ci, pour ne jamais dépenser deux fois le même peso."
+      },
+      "obligations": {
+        "title": "Engagements et rappels",
+        "text": "Électricité, téléphone, prêts, abonnements : vous êtes prévenu avant l’échéance."
+      },
+      "business": {
+        "title": "Votre entreprise à jour",
+        "text": "Factures avec NCF, encaissements, fournisseurs, stock, petite caisse, comptage de caisse et paie."
+      },
+      "bank": {
+        "title": "Rapprochement bancaire",
+        "text": "Importez votre relevé et confirmez chaque mouvement. Les connexions directes avec votre banque arrivent bientôt."
+      },
+      "taxes": {
+        "title": "Des impôts sans surprise",
+        "text": "Profil fiscal, calendrier de la DGII, estimation de l’IT-1 et formats 606 et 607 en brouillon à vérifier. La facture électronique (e-CF) avec un prestataire agréé arrive bientôt."
+      },
+      "close": {
+        "title": "Clôture du mois",
+        "text": "Clôturez chaque mois avec ses états financiers conservés, et donnez à votre comptable ce dont il a besoin."
+      },
+      "accountant": {
+        "title": "Travaillez avec votre comptable",
+        "text": "Invitez-le avec un accès limité dans le temps : il vérifie, pose ses questions et prépare la clôture avec vous."
+      }
+    },
+    "principlesTitle": "Ce que UFE ne fait jamais",
+    "principles": {
+      "confirm": "Il n’enregistre jamais rien sans votre confirmation.",
+      "erase": "Il n’efface jamais un enregistrement : une erreur se corrige par une contre-passation qui reste visible.",
+      "export": "Il ne vous fait jamais payer pour récupérer vos données : tout exporter est gratuit, toujours.",
+      "advice": "Il ne présente jamais un chiffre d’impôt comme définitif : il montre d’où il vient et vous renvoie à la DGII."
+    },
+    "downloadTitle": "Utilisez-le où que vous soyez",
+    "downloadLead": "Le même compte sur le web, sur votre ordinateur et sur votre téléphone.",
+    "soon": "Bientôt",
+    "downloads": {
+      "web": {
+        "title": "Web",
+        "text": "Depuis n’importe quel navigateur, sans rien installer.",
+        "action": "Ouvrir UFE"
+      },
+      "mac": {
+        "title": "Mac",
+        "text": "L’application de bureau pour macOS.",
+        "action": "Télécharger pour Mac"
+      },
+      "windows": {
+        "title": "Windows",
+        "text": "L’application de bureau pour Windows.",
+        "action": "Télécharger pour Windows"
+      },
+      "iphone": {
+        "title": "iPhone et iPad",
+        "text": "Ouvrez UFE dans Safari, touchez Partager puis « Sur l’écran d’accueil ».",
+        "action": "Voir sur l’App Store"
+      },
+      "android": {
+        "title": "Android",
+        "text": "Ouvrez UFE dans Chrome, touchez le menu ⋮ puis « Installer l’application ».",
+        "action": "Voir sur Google Play"
+      }
+    },
+    "learnTitle": "Nouveau en finances ou en comptabilité ?",
+    "learnText": "Le guide d’utilisation vous accompagne pas à pas, et le glossaire explique chaque terme — écriture, rapprochement, ITBIS, NCF — avec des mots simples.",
+    "guide": "Guide d’utilisation",
+    "glossary": "Glossaire",
+    "trial": "Essayez UFE gratuitement pendant 14 jours. Aucune carte nécessaire pour commencer.",
+    "finalTitle": "Commencez aujourd’hui avec ce que vous avez déjà",
+    "finalText": "Enregistrez votre premier revenu ou votre première vente en moins d’une minute."
+  },
+  "help": {
+    "back": "← Accueil",
+    "title": "Guide d’utilisation",
+    "lead": "Comment utiliser UFE pas à pas, de votre premier enregistrement à la clôture du mois. Si un terme ne vous dit rien, cherchez-le dans le glossaire.",
+    "contents": "Dans ce guide",
+    "open": "Aller à cette partie de UFE",
+    "glossaryLink": "Ouvrir le glossaire",
+    "top": "Revenir en haut",
+    "note": "Ce guide explique le fonctionnement de UFE. Ce n’est pas un conseil comptable ni fiscal : pour vos impôts, consultez un professionnel ou la DGII.",
+    "sections": {
+      "start": {
+        "title": "Premiers pas",
+        "text": "Créez votre compte avec votre e-mail et un mot de passe. UFE vous envoie un e-mail pour confirmer qu’il est à vous.",
+        "steps": [
+          "Choisissez « Créer mon compte » et saisissez votre e-mail et un mot de passe.",
+          "Ouvrez l’e-mail de UFE et touchez le lien pour confirmer.",
+          "Connectez-vous : vous commencez dans votre espace personnel, avec un plan de comptes déjà prêt.",
+          "La première fois, l’accueil vous pose quelques questions pour l’adapter à vous."
+        ]
+      },
+      "spaces": {
+        "title": "Espaces et personnes",
+        "text": "Un espace est un ensemble de comptes qui ne se mélange jamais aux autres : personnel, foyer ou entreprise. Vous pouvez en avoir plusieurs.",
+        "steps": [
+          "Créez un foyer ou une entreprise depuis le sélecteur d’espace, en haut.",
+          "Changez d’espace en touchant son nom dans ce même sélecteur.",
+          "Invitez d’autres personnes depuis Réglages et données → Membres, avec le rôle qui convient : administrateur, contributeur ou lecture seule.",
+          "Votre espace personnel n’est qu’à vous : personne d’autre ne peut le voir."
+        ]
+      },
+      "capture": {
+        "title": "Enregistrer le quotidien",
+        "text": "Chaque revenu, dépense ou virement est une écriture dans le livre. L’enregistrer prend quelques secondes.",
+        "steps": [
+          "Touchez « + Gasto » pour enregistrer une dépense : le montant, le moyen de paiement et la catégorie.",
+          "Si une dépense couvre plusieurs catégories (des courses avec nourriture et ménage, par exemple), répartissez-la en lignes.",
+          "Enregistrez vos revenus dans Revenus, et l’argent que vous déplacez entre vos comptes comme un virement, pour qu’il ne compte pas comme une dépense.",
+          "Joignez la photo du reçu dans Documents : elle reste liée à l’écriture."
+        ]
+      },
+      "correct": {
+        "title": "Corriger une erreur",
+        "text": "Rien ne s’efface dans UFE. En cas d’erreur, l’enregistrement est contre-passé : une écriture inverse l’annule, et les deux restent visibles.",
+        "steps": [
+          "Ouvrez le Livre et trouvez l’enregistrement erroné.",
+          "Touchez « Reversar » et choisissez le motif (par exemple « Je l’ai enregistré deux fois »).",
+          "S’il fallait un enregistrement correct, créez-le de nouveau avec les bonnes données.",
+          "Pour repartir de zéro, vous pouvez supprimer tout l’espace depuis Réglages → « Supprimer cet espace »."
+        ]
+      },
+      "available": {
+        "title": "Disponible réel et Ma situation",
+        "text": "Le disponible réel est l’argent que vous pouvez vraiment utiliser : ce que vous avez, moins ce qui est déjà engagé ce mois-ci.",
+        "steps": [
+          "L’Accueil montre votre disponible réel ; touchez-le pour voir d’où vient chaque peso.",
+          "Ma situation montre ce que vous possédez et ce que vous devez, et son évolution sur l’année.",
+          "Chaque chiffre s’ouvre jusqu’aux écritures qui le composent."
+        ]
+      },
+      "commitments": {
+        "title": "Engagements, dettes et rappels",
+        "text": "Les paiements qui se répètent (électricité, téléphone, prêts, abonnements) sont des engagements. UFE vous prévient avant l’échéance.",
+        "steps": [
+          "Créez un engagement dans Engagements : à qui vous payez, combien et à quelle fréquence.",
+          "Quand vous payez, marquez-le comme payé : UFE enregistre la dépense pour vous.",
+          "Enregistrez vos prêts et cartes dans Dettes pour voir ce qu’il reste et combien d’intérêts vous payez."
+        ]
+      },
+      "goals": {
+        "title": "Objectifs et budget",
+        "text": "Un objectif est de l’argent que vous mettez de côté pour quelque chose ; le budget est ce que vous voulez dépenser par catégorie chaque mois.",
+        "steps": [
+          "Créez un objectif avec son montant et sa date : UFE vous dit combien mettre de côté chaque mois.",
+          "Dans Budget, fixez une limite par catégorie et suivez ce que vous avez dépensé.",
+          "S’il vous reste de l’argent un mois, vous pouvez reporter ce que vous n’avez pas utilisé au mois suivant."
+        ]
+      },
+      "household": {
+        "title": "Le foyer partagé",
+        "text": "Dans un espace foyer, la famille enregistre les dépenses de la maison au même endroit.",
+        "steps": [
+          "Créez le foyer et invitez chaque personne.",
+          "Enregistrez les dépenses communes et ce que chacun apporte.",
+          "Chacun voit sa part ; votre espace personnel reste privé."
+        ]
+      },
+      "sales": {
+        "title": "Ventes et encaissements (entreprise)",
+        "text": "Enregistrez chaque vente au comptant ou à crédit. Les ventes à crédit restent dans Encaissements jusqu’au paiement.",
+        "steps": [
+          "Créez vos clients dans Clients, avec leur RNC ou leur cédula s’ils demandent une facture à crédit fiscal.",
+          "Dans Ventes, enregistrez la vente avec ses lignes et son NCF (ou e-NCF).",
+          "Quand le client paie, enregistrez l’encaissement dans Encaissements.",
+          "Dans Ventes → Factures électroniques, vous pouvez émettre l’e-CF d’une vente (avec le prestataire de test tant qu’aucun prestataire certifié n’est en place)."
+        ]
+      },
+      "purchases": {
+        "title": "Achats et fournisseurs (entreprise)",
+        "text": "Enregistrez les factures de vos fournisseurs pour savoir ce que vous devez et quand chacune arrive à échéance.",
+        "steps": [
+          "Créez vos fournisseurs avec leur RNC.",
+          "Dans Achats, enregistrez chaque facture avec son NCF et ses lignes.",
+          "Quand vous payez, enregistrez le paiement sur la facture."
+        ]
+      },
+      "inventory": {
+        "title": "Stock, petite caisse et caisse du jour (entreprise)",
+        "text": "Suivez vos marchandises, l’argent des petites dépenses et la caisse du jour.",
+        "steps": [
+          "Dans Stock, créez vos articles : chaque vente et chaque achat font bouger les quantités et leur coût.",
+          "Dans Petite caisse, enregistrez les petites dépenses et réapprovisionnez le fonds au besoin.",
+          "Dans Caisse, comptez les espèces en fin de journée : UFE indique s’il y a un excédent ou un manque."
+        ]
+      },
+      "payroll": {
+        "title": "Paie (entreprise)",
+        "text": "Enregistrez vos employés et préparez la paie de chaque période.",
+        "steps": [
+          "Dans Paie, créez chaque employé avec son salaire et sa fréquence de paiement.",
+          "Préparez la paie de la période : UFE montre les retenues légales comme une estimation, avec la règle dont elles viennent.",
+          "Vérifiez, finalisez et enregistrez les cotisations à la TSS quand vous les payez."
+        ]
+      },
+      "bank": {
+        "title": "Rapprochement bancaire",
+        "text": "Rapprocher, c’est vérifier que ce que dit votre banque correspond à vos enregistrements, mouvement par mouvement.",
+        "steps": [
+          "Dans Rapprochement, importez le relevé de la banque (un fichier CSV).",
+          "Pour chaque mouvement, confirmez la correspondance que UFE propose, ou enregistrez-le comme nouveau.",
+          "Si la proposition est fausse, touchez « No es este » : UFE ne la proposera plus.",
+          "En fin de mois, rapprochez la période avec le solde final donné par la banque."
+        ]
+      },
+      "taxes": {
+        "title": "Impôts (entreprise)",
+        "text": "UFE vous aide à préparer, il ne dépose jamais rien à votre place. Tout chiffre d’impôt est une estimation à vérifier.",
+        "steps": [
+          "Dans Profil fiscal, répondez aux questions sur votre entreprise et confirmez votre RNC.",
+          "Le Calendrier fiscal montre chaque obligation avec sa date et une estimation de l’IT-1.",
+          "Préparez un brouillon de déclaration ou les formats 606 et 607 à vérifier avec l’outil de la DGII.",
+          "Déposez vous-même dans l’Oficina Virtual de la DGII et marquez l’obligation comme faite."
+        ]
+      },
+      "close": {
+        "title": "Clôture du mois",
+        "text": "Clôturer un mois conserve ses états financiers et verrouille ses enregistrements, pour que personne ne les modifie ensuite.",
+        "steps": [
+          "Dans Clôture, parcourez la liste : comptes rapprochés, écarts résolus, factures électroniques concordantes.",
+          "Réglez ce qui manque : chaque point mène à l’endroit où le corriger.",
+          "Clôturez le mois. Au besoin, le propriétaire peut le rouvrir en indiquant le motif."
+        ]
+      },
+      "accountant": {
+        "title": "Travailler avec votre comptable",
+        "text": "Votre comptable peut entrer dans votre entreprise avec un accès professionnel limité dans le temps.",
+        "steps": [
+          "Invitez-le depuis Membres avec le rôle professionnel et la durée de l’accès.",
+          "Votre comptable peut signaler des points à vérifier, demander des documents et préparer la clôture.",
+          "Vous voyez tout ce qu’il a ouvert dans le journal des accès, et pouvez retirer son accès quand vous voulez."
+        ]
+      },
+      "export": {
+        "title": "Exporter et supprimer vos données",
+        "text": "Vos données vous appartiennent. Les exporter est toujours gratuit, quelle que soit la formule.",
+        "steps": [
+          "Dans Exporter, téléchargez tout votre espace en un seul fichier.",
+          "Pour supprimer un espace, allez dans Réglages → « Supprimer cet espace » (propriétaire seulement, avec son mot de passe).",
+          "Pour supprimer votre compte, allez dans Réglages → Compte ; cela se fait après quelques jours, au cas où vous changeriez d’avis."
+        ]
+      },
+      "privacy": {
+        "title": "Sécurité et confidentialité",
+        "text": "Chaque espace n’est vu que par les personnes que vous invitez, dans la limite de leur rôle.",
+        "steps": [
+          "Utilisez un mot de passe que vous n’utilisez nulle part ailleurs.",
+          "Consultez dans le journal d’audit qui a modifié quoi et quand.",
+          "Si vous connectez une banque, vous décidez ce qu’elle peut lire et pour combien de temps, et vous pouvez retirer l’autorisation à tout moment."
+        ]
+      }
+    }
+  },
+  "glossary": {
+    "back": "← Guide d’utilisation",
+    "title": "Glossaire",
+    "lead": "Les termes de comptabilité et de fiscalité dominicaine que vous rencontrerez dans UFE, expliqués avec des mots simples.",
+    "search": "Chercher un terme",
+    "none": "Aucun terme ne correspond à votre recherche.",
+    "inUfe": "Dans UFE",
+    "count": "{n} termes",
+    "note": "Les définitions sont éducatives et générales. Pour des cas fiscaux précis, consultez la DGII ou un professionnel.",
+    "groups": {
+      "accounting": "Comptabilité et finances",
+      "dominican": "Impôts et démarches dominicains",
+      "ufe": "Termes propres à UFE"
+    },
+    "terms": {
+      "asset": {
+        "term": "Actif",
+        "group": "accounting",
+        "definition": "Ce que vous possédez ou ce qu’on vous doit et qui a une valeur en argent : espèces, comptes bancaires, stock, équipements, ce que vos clients vous doivent.",
+        "inUfe": "Vos comptes d’argent, le stock et les immobilisations apparaissent comme actifs dans Ma situation."
+      },
+      "liability": {
+        "term": "Passif",
+        "group": "accounting",
+        "definition": "Ce que vous devez à d’autres : prêts, cartes, factures fournisseurs impayées, impôts à payer.",
+        "inUfe": "Vos dettes et les factures fournisseurs impayées."
+      },
+      "equity": {
+        "term": "Capitaux propres",
+        "group": "accounting",
+        "definition": "Ce qui est vraiment à vous : vos actifs moins vos passifs.",
+        "inUfe": "Ma situation montre vos capitaux propres et leur évolution."
+      },
+      "income": {
+        "term": "Revenu",
+        "group": "accounting",
+        "definition": "L’argent que vous gagnez : salaire, ventes, honoraires, intérêts.",
+        "inUfe": "Enregistré dans Revenus (personnel) ou dans Ventes (entreprise)."
+      },
+      "expense": {
+        "term": "Dépense",
+        "group": "accounting",
+        "definition": "L’argent utilisé pour payer quelque chose qui se consomme : nourriture, électricité, loyer, salaires.",
+        "inUfe": "Enregistrée avec « + Gasto », toujours avec une catégorie."
+      },
+      "entry": {
+        "term": "Écriture",
+        "group": "accounting",
+        "definition": "Chaque enregistrement dans le livre comptable. Elle dit ce qui s’est passé, quand, pour combien et quels comptes ont changé.",
+        "inUfe": "Tout ce que vous enregistrez devient une écriture visible dans le Livre."
+      },
+      "double_entry": {
+        "term": "Partie double",
+        "group": "accounting",
+        "definition": "La méthode comptable où chaque mouvement touche au moins deux comptes du même montant : ce qui entre dans l’un sort de l’autre. Ainsi les totaux s’équilibrent toujours.",
+        "inUfe": "UFE le fait pour vous : pas besoin de connaître débit et crédit pour l’utiliser."
+      },
+      "debit_credit": {
+        "term": "Débit et crédit",
+        "group": "accounting",
+        "definition": "Les deux côtés de chaque écriture. Par convention, un débit augmente un actif ou une dépense, et un crédit augmente un passif, les capitaux propres ou un revenu. Ils ne veulent pas dire « bon » ou « mauvais »."
+      },
+      "account": {
+        "term": "Compte",
+        "group": "accounting",
+        "definition": "Un endroit où s’additionnent les mouvements d’un même type : « Banque », « Ventes », « Loyer ».",
+        "inUfe": "Les comptes d’argent sont ceux de l’Accueil ; les autres sont des catégories."
+      },
+      "chart_of_accounts": {
+        "term": "Plan de comptes",
+        "group": "accounting",
+        "definition": "La liste ordonnée de tous les comptes qu’utilise une personne ou une entreprise.",
+        "inUfe": "Chaque espace commence avec un plan prêt ; ajoutez des catégories dans Livre → Catégories."
+      },
+      "ledger": {
+        "term": "Livre (grand livre)",
+        "group": "accounting",
+        "definition": "Le registre de toutes les écritures, dans l’ordre. Tous les soldes et rapports en sortent.",
+        "inUfe": "La section Livre."
+      },
+      "balance": {
+        "term": "Solde",
+        "group": "accounting",
+        "definition": "Ce qu’il y a dans un compte à un moment donné, après avoir ajouté et retiré tous ses mouvements."
+      },
+      "transfer": {
+        "term": "Virement",
+        "group": "accounting",
+        "definition": "Déplacer de l’argent entre deux de vos comptes. Ce n’est ni un revenu ni une dépense : l’argent est toujours à vous."
+      },
+      "reversal": {
+        "term": "Contre-passation",
+        "group": "accounting",
+        "definition": "Une écriture qui en annule une autre avec les montants inversés. C’est la bonne façon de corriger une erreur sans rien effacer.",
+        "inUfe": "Le bouton « Reversar » du Livre ; l’original est barré et marqué « Reversado »."
+      },
+      "reconciliation": {
+        "term": "Rapprochement bancaire",
+        "group": "accounting",
+        "definition": "Comparer les mouvements et le solde annoncés par la banque avec vos propres enregistrements, et expliquer tout écart.",
+        "inUfe": "La section Rapprochement."
+      },
+      "statement": {
+        "term": "Relevé bancaire",
+        "group": "accounting",
+        "definition": "Le document de la banque avec les mouvements et le solde de votre compte sur une période."
+      },
+      "receivable": {
+        "term": "Créances clients",
+        "group": "accounting",
+        "definition": "Ce que vos clients vous doivent pour des ventes à crédit.",
+        "inUfe": "La section Encaissements, avec l’ancienneté de chaque facture."
+      },
+      "payable": {
+        "term": "Dettes fournisseurs",
+        "group": "accounting",
+        "definition": "Ce que vous devez à vos fournisseurs pour des achats à crédit.",
+        "inUfe": "Les factures en attente dans Achats."
+      },
+      "cash_credit_sale": {
+        "term": "Vente au comptant et à crédit",
+        "group": "accounting",
+        "definition": "Au comptant, vous êtes payé tout de suite ; à crédit, vous êtes payé plus tard et la vente devient une créance."
+      },
+      "cost_of_sales": {
+        "term": "Coût des ventes",
+        "group": "accounting",
+        "definition": "Ce que vous ont coûté les marchandises vendues. La marge brute est la vente moins ce coût."
+      },
+      "inventory": {
+        "term": "Stock",
+        "group": "accounting",
+        "definition": "Les marchandises que vous détenez pour les vendre, avec leur quantité et leur coût."
+      },
+      "fixed_asset": {
+        "term": "Immobilisation",
+        "group": "accounting",
+        "definition": "Un bien que l’entreprise utilise plusieurs années : un réfrigérateur, un véhicule, un ordinateur."
+      },
+      "depreciation": {
+        "term": "Amortissement",
+        "group": "accounting",
+        "definition": "Répartir le coût d’une immobilisation sur les années où vous l’utilisez, comme une charge de chaque période."
+      },
+      "accrual": {
+        "term": "Comptabilité d’engagement",
+        "group": "accounting",
+        "definition": "Enregistrer un revenu ou une dépense le mois où il a lieu, même si l’argent est reçu ou payé à un autre moment."
+      },
+      "prepaid": {
+        "term": "Charge constatée d’avance",
+        "group": "accounting",
+        "definition": "Quelque chose que vous payez aujourd’hui mais utilisez sur plusieurs mois, comme une assurance annuelle. Elle devient une charge mois après mois."
+      },
+      "cash_flow": {
+        "term": "Flux de trésorerie",
+        "group": "accounting",
+        "definition": "L’argent qui entre et sort sur une période. Une entreprise peut faire du bénéfice et manquer de liquidités si elle encaisse tard."
+      },
+      "budget": {
+        "term": "Budget",
+        "group": "accounting",
+        "definition": "Un plan de ce que vous voulez dépenser dans chaque catégorie sur une période."
+      },
+      "petty_cash": {
+        "term": "Petite caisse",
+        "group": "accounting",
+        "definition": "Un petit fonds d’espèces pour les menues dépenses de l’entreprise, réapprovisionné au fur et à mesure."
+      },
+      "till_count": {
+        "term": "Comptage de caisse",
+        "group": "accounting",
+        "definition": "Compter les espèces de la caisse en fin de journée et les comparer à ce qu’indiquent les ventes."
+      },
+      "bank_fee": {
+        "term": "Frais bancaires",
+        "group": "accounting",
+        "definition": "Ce que la banque ou le prestataire de cartes facture pour un service. Ils sont enregistrés comme une dépense distincte."
+      },
+      "hold": {
+        "term": "Retenue (autorisation en attente)",
+        "group": "accounting",
+        "definition": "Un montant que la banque bloque sur votre compte pour un achat par carte pas encore entièrement débité.",
+        "inUfe": "Dans Rapprochement, elles apparaissent à part, sous « Retenciones pendientes », jusqu’au débit par la banque."
+      },
+      "exchange_rate": {
+        "term": "Taux de change",
+        "group": "accounting",
+        "definition": "Combien de pesos vaut une unité d’une autre monnaie à une date."
+      },
+      "balance_sheet": {
+        "term": "Bilan",
+        "group": "accounting",
+        "definition": "Le rapport de ce que vous possédez (actifs), de ce que vous devez (passifs) et de ce qui est à vous (capitaux propres) à une date."
+      },
+      "income_statement": {
+        "term": "Compte de résultat",
+        "group": "accounting",
+        "definition": "Le rapport de vos revenus moins vos dépenses sur une période : si vous avez gagné ou perdu de l’argent."
+      },
+      "close": {
+        "term": "Clôture de période",
+        "group": "accounting",
+        "definition": "Vérifier et terminer un mois ou une année : à partir de là, ses enregistrements ne changent plus.",
+        "inUfe": "La section Clôture."
+      },
+      "rnc": {
+        "term": "RNC",
+        "group": "dominican",
+        "definition": "Registro Nacional de Contribuyentes : le numéro par lequel la DGII identifie une entreprise ou une personne contribuable."
+      },
+      "cedula": {
+        "term": "Cédula",
+        "group": "dominican",
+        "definition": "Le document d’identité des Dominicains. Les particuliers l’utilisent aussi comme identifiant auprès de la DGII."
+      },
+      "dgii": {
+        "term": "DGII",
+        "group": "dominican",
+        "definition": "Dirección General de Impuestos Internos : l’organisme qui administre les impôts intérieurs en République dominicaine."
+      },
+      "ofv": {
+        "term": "Oficina Virtual (OFV)",
+        "group": "dominican",
+        "definition": "Le portail de la DGII où se déposent déclarations, formats et demandes.",
+        "inUfe": "UFE prépare des brouillons ; c’est vous qui déposez dans l’OFV."
+      },
+      "ncf": {
+        "term": "NCF",
+        "group": "dominican",
+        "definition": "Número de Comprobante Fiscal : le numéro autorisé par la DGII pour chaque facture valable fiscalement. Son type indique le genre de document (crédit fiscal, consommation, note de crédit…)."
+      },
+      "ecf": {
+        "term": "e-CF et e-NCF",
+        "group": "dominican",
+        "definition": "Le document fiscal électronique et son numéro. Il est signé et envoyé à la DGII par un prestataire agréé.",
+        "inUfe": "Ventes → Factures électroniques. Pour l’instant via un prestataire de test qui n’envoie rien à la DGII."
+      },
+      "credit_note": {
+        "term": "Note de crédit",
+        "group": "dominican",
+        "definition": "Le document qui corrige ou annule, en tout ou en partie, une facture déjà émise."
+      },
+      "itbis": {
+        "term": "ITBIS",
+        "group": "dominican",
+        "definition": "Impuesto sobre la Transferencia de Bienes Industrializados y Servicios : la taxe perçue sur la plupart des ventes de biens et de services."
+      },
+      "it1": {
+        "term": "IT-1",
+        "group": "dominican",
+        "definition": "La déclaration mensuelle de l’ITBIS déposée par ceux qui sont inscrits à cette taxe.",
+        "inUfe": "Le Calendrier fiscal montre une estimation de l’IT-1 avec les ventes et achats qui la composent."
+      },
+      "isr": {
+        "term": "ISR",
+        "group": "dominican",
+        "definition": "Impuesto Sobre la Renta : l’impôt sur les gains des personnes et des entreprises."
+      },
+      "ir3": {
+        "term": "IR-3",
+        "group": "dominican",
+        "definition": "La déclaration mensuelle de l’impôt sur le revenu que l’employeur retient sur ses salariés."
+      },
+      "f606_607": {
+        "term": "Formats 606 et 607",
+        "group": "dominican",
+        "definition": "Les envois de données à la DGII détaillant les achats (606) et les ventes (607) de chaque mois.",
+        "inUfe": "Calendrier fiscal → Formats : UFE les prépare en brouillon à vérifier."
+      },
+      "tss": {
+        "term": "TSS",
+        "group": "dominican",
+        "definition": "Tesorería de la Seguridad Social : elle perçoit les cotisations des salariés et des employeurs au système de sécurité sociale."
+      },
+      "sfs_afp": {
+        "term": "SFS et AFP",
+        "group": "dominican",
+        "definition": "Le SFS est l’assurance santé familiale (Seguro Familiar de Salud) ; l’AFP, le gestionnaire de fonds de pension. Les deux sont payés par des cotisations du salarié et de l’employeur."
+      },
+      "regalia": {
+        "term": "Regalía pascual",
+        "group": "dominican",
+        "definition": "Le salaire de Noël que l’employeur verse en décembre, égal au douzième du salaire ordinaire de l’année."
+      },
+      "rst": {
+        "term": "Régime ordinaire et RST",
+        "group": "dominican",
+        "definition": "Deux façons de payer l’impôt : le régime ordinaire, avec des déclarations complètes, et le Régimen Simplificado de Tributación (RST), pour les petits contribuables remplissant certaines conditions.",
+        "inUfe": "Votre Profil fiscal indique lequel est le vôtre."
+      },
+      "balance_in_favour": {
+        "term": "Crédit d’impôt en votre faveur",
+        "group": "dominican",
+        "definition": "Quand vous avez payé ou subi une retenue supérieure à l’impôt dû. Il peut être imputé ou réclamé à la DGII.",
+        "inUfe": "Calendrier fiscal → Soldes en votre faveur, où vous suivez l’état que la DGII vous communique."
+      },
+      "contingency": {
+        "term": "Contingence (e-CF)",
+        "group": "dominican",
+        "definition": "Émettre une facture électronique quand la DGII est injoignable, seulement dans les cas que les règles permettent, pour l’envoyer plus tard."
+      },
+      "space": {
+        "term": "Espace",
+        "group": "ufe",
+        "definition": "Un ensemble de comptes séparé des autres : personnel, foyer ou entreprise, chacun avec ses propres personnes."
+      },
+      "available_money": {
+        "term": "Disponible réel",
+        "group": "ufe",
+        "definition": "L’argent que vous pouvez vraiment utiliser : ce qu’il y a sur vos comptes, moins ce qui est déjà engagé."
+      },
+      "commitment": {
+        "term": "Engagement",
+        "group": "ufe",
+        "definition": "Un paiement qui se répète, ou que vous savez déjà devoir faire, avec sa date et son montant."
+      },
+      "proposal": {
+        "term": "Proposition de correspondance",
+        "group": "ufe",
+        "definition": "Quand UFE pense qu’un mouvement bancaire correspond à une écriture déjà dans vos livres. Rien n’est enregistré avant votre confirmation."
+      },
+      "estimate": {
+        "term": "Estimation",
+        "group": "ufe",
+        "definition": "Un chiffre calculé à partir de règles publiées et de vos enregistrements, à vérifier. Ce n’est ni une déclaration ni un chiffre officiel."
+      },
+      "rule_set": {
+        "term": "Jeu de règles",
+        "group": "ufe",
+        "definition": "Les taux, plafonds et dates que UFE utilise pour un calcul, chacun avec sa source et la date de lecture.",
+        "inUfe": "Vous les trouvez dans Apprendre → Règles et sources."
+      },
+      "audit_trail": {
+        "term": "Journal d’audit",
+        "group": "ufe",
+        "definition": "La liste de qui a créé ou modifié quelque chose dans l’espace, et quand. Elle ne peut pas être modifiée."
+      },
+      "professional_seat": {
+        "term": "Accès professionnel",
+        "group": "ufe",
+        "definition": "L’accès limité dans le temps que vous donnez à votre comptable pour travailler dans votre entreprise."
+      }
+    }
+  },
+  "feedback": {
+    "title": "Envoyer un avis",
+    "back": "← Accueil",
+    "lead": "Quelque chose ne marche pas, une idée d’amélioration ou une question ? Écrivez-nous : chaque message arrive directement à l’équipe UFE et nous aide à progresser.",
+    "category": "Que voulez-vous nous dire ?",
+    "categories": {
+      "problem": "Quelque chose ne marche pas",
+      "idea": "Une idée ou une amélioration",
+      "question": "Une question",
+      "praise": "Quelque chose qui me plaît"
+    },
+    "message": "Votre message",
+    "messageHint": "Dites-nous ce qui s’est passé ou ce que vous souhaitez. N’incluez ni mot de passe ni numéro de carte.",
+    "counter": "{n} sur {max} caractères",
+    "page": "Nous l’envoyons avec la page où vous étiez : {page}",
+    "contact": "Vous pouvez m’écrire au sujet de ce message",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "sent": "Merci ! Votre message est arrivé à l’équipe.",
+    "historyTitle": "Ce que vous avez envoyé",
+    "none": "Vous n’avez encore envoyé aucun avis.",
+    "contactYes": "Contact accepté",
+    "contactNo": "Sans contact",
+    "from": "Depuis {page}",
+    "errors": {
+      "empty": "Écrivez votre message.",
+      "feedback_limit": "Vous avez envoyé beaucoup de messages aujourd’hui. Réessayez demain.",
+      "generic": "L’envoi a échoué. Réessayez."
+    }
   }
 }

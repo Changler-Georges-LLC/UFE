@@ -104,6 +104,7 @@ Environment variables:
 | `MAIL_FROM` | e.g. `UFE <no-reply@your-domain>` |
 | `CRON_SECRET` | a random string of 16+ characters; Vercel Cron sends it, and it guards every `/v1/internal` route |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1`, so Vercel uses the pnpm version in `package.json` |
+| `FEEDBACK_EMAIL` | the inbox that receives what people send from **Enviar comentarios**; without it, feedback is only kept in the database |
 | `ANTHROPIC_API_KEY`, `SENTRY_DSN` | optional |
 
 ### 4. Vercel: the web project
@@ -135,3 +136,20 @@ pnpm db:migrate
 
 Rules the spec puts in the database (balanced entries, immutable postings, locked periods)
 go in hand-written SQL migrations.
+
+## App download links
+
+The introduction page (`/`) offers each app. A link shows only once it is set on the web app;
+until then Mac and Windows say "Próximamente". The phone cards explain installing from the browser
+and show a store button only if a store link is set (nothing otherwise). Only https addresses (or site paths such as
+`/descargas/UFE.dmg`) are accepted.
+
+| Variable | What it points to |
+|---|---|
+| `UFE_DOWNLOAD_MAC` | The Mac `.dmg` (see `apps/desktop/README.md` to build it) |
+| `UFE_DOWNLOAD_WINDOWS` | The Windows `.zip` (see `apps/desktop/README.md` to build it) |
+| `UFE_APP_STORE_URL` | The App Store listing |
+| `UFE_GOOGLE_PLAY_URL` | The Google Play listing |
+
+Phones can always install the web app from the browser (Add to Home Screen / Install app), which
+needs the site served over https.

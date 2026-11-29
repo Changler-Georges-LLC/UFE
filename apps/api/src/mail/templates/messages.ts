@@ -1,4 +1,4 @@
-import type { Locale, NotificationCategory, RetainedItem } from '@ufe/shared';
+import type { FeedbackCategory, Locale, NotificationCategory, RetainedItem } from '@ufe/shared';
 
 /** Ends a sentence with one period, even when it already ends in an abbreviation such as "p. m.". */
 export function sentence(text: string): string {
@@ -34,6 +34,20 @@ export interface EmailMessages {
     body: (when: string) => string;
     notYou: string;
     button: string;
+  };
+  /** A person's feedback, to the team's inbox. */
+  feedbackReceived: {
+    subject: (category: string) => string;
+    intro: string;
+    categories: Record<FeedbackCategory, string>;
+    from: (email: string) => string;
+    category: (category: string) => string;
+    page: (path: string) => string;
+    noPage: string;
+    language: (locale: string) => string;
+    sent: (when: string) => string;
+    contact: string;
+    noContact: string;
   };
   /** US-074: the trial's one reminder. */
   trialEnding: {
@@ -122,6 +136,19 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       button: 'Elegir una contraseña nueva',
       expires: (when) => sentence(`El enlace sirve una sola vez y vence el ${when}`),
       ignore: 'Si no lo pediste, ignora este mensaje. Tu contraseña no cambia.',
+    },
+    feedbackReceived: {
+      subject: (category) => `Comentario en UFE: ${category}`,
+      intro: 'Alguien te escribió desde UFE:',
+      categories: { problem: 'Un problema', idea: 'Una idea', question: 'Una pregunta', praise: 'Algo que le gusta' },
+      from: (email) => `De: ${email}`,
+      category: (category) => `Tipo: ${category}`,
+      page: (path) => `Estaba en: ${path}`,
+      noPage: 'Página: no indicada',
+      language: (locale) => `Idioma: ${locale}`,
+      sent: (when) => `Enviado: ${when}`,
+      contact: 'Acepta que le escribas: responde a este correo y le llega a esa persona.',
+      noContact: 'Pidió que no le escribas sobre esto.',
     },
     passwordChanged: {
       subject: 'Tu contraseña de UFE cambió',
@@ -223,6 +250,19 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       expires: (when) => sentence(`The link works once and expires on ${when}`),
       ignore: 'If you did not ask for this, ignore this message. Your password stays the same.',
     },
+    feedbackReceived: {
+      subject: (category) => `UFE feedback: ${category}`,
+      intro: 'Someone wrote to you from UFE:',
+      categories: { problem: 'A problem', idea: 'An idea', question: 'A question', praise: 'Something they like' },
+      from: (email) => `From: ${email}`,
+      category: (category) => `Type: ${category}`,
+      page: (path) => `They were on: ${path}`,
+      noPage: 'Page: not given',
+      language: (locale) => `Language: ${locale}`,
+      sent: (when) => `Sent: ${when}`,
+      contact: 'They agreed to be contacted: reply to this email and it reaches them.',
+      noContact: 'They asked not to be contacted about this.',
+    },
     passwordChanged: {
       subject: 'Your UFE password changed',
       body: (when) => `${sentence(`Your account password changed on ${when}`)} We signed you out on every device.`,
@@ -321,6 +361,19 @@ export const MESSAGES: Record<Locale, EmailMessages> = {
       button: 'Choisir un nouveau mot de passe',
       expires: (when) => sentence(`Le lien ne fonctionne qu'une fois et expire le ${when}`),
       ignore: "Si vous ne l'avez pas demandé, ignorez ce message. Votre mot de passe ne change pas.",
+    },
+    feedbackReceived: {
+      subject: (category) => `Avis sur UFE : ${category}`,
+      intro: 'Quelqu’un vous a écrit depuis UFE :',
+      categories: { problem: 'Un problème', idea: 'Une idée', question: 'Une question', praise: 'Quelque chose qui lui plaît' },
+      from: (email) => `De : ${email}`,
+      category: (category) => `Type : ${category}`,
+      page: (path) => `Page consultée : ${path}`,
+      noPage: 'Page : non indiquée',
+      language: (locale) => `Langue : ${locale}`,
+      sent: (when) => `Envoyé : ${when}`,
+      contact: 'Accepte d’être contacté : répondez à cet e-mail et il lui parviendra.',
+      noContact: 'A demandé à ne pas être contacté à ce sujet.',
     },
     passwordChanged: {
       subject: 'Votre mot de passe UFE a changé',

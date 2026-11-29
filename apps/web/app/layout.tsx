@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LogoMark } from '@/components/Logo';
 import { SideNav } from '@/components/SideNav';
+import { FeedbackLink } from '@/components/FeedbackLink';
 import { SpaceIcon } from '@/components/SpaceIcon';
 import { format } from '@/lib/i18n';
 import { getMessages } from '@/lib/locale.server';
@@ -106,6 +107,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <footer className="footer">
                 {/* FR-133: the promise is a link to the thing itself — once signed in, one click from anywhere. */}
                 <Link href="/exportar">{m.home.promise}</Link>
+                <FeedbackLink label={m.shell.feedback} />
+                <Link href="/ayuda">{m.nav.items.help}</Link>
                 <LanguageSwitcher current={locale} label={m.language.label} />
               </footer>
             </div>
@@ -121,6 +124,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <main className="main">{children}</main>
             <footer className="footer">
               <span>{m.home.promise}</span>
+              <Link href="/ayuda">{m.nav.items.help}</Link>
+              <Link href="/ayuda/glosario">{m.nav.items.glossary}</Link>
               <LanguageSwitcher current={locale} label={m.language.label} />
             </footer>
           </div>

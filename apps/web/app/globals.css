@@ -288,6 +288,164 @@ h2 {
   padding: 0 24px;
 }
 
+/* ---------- Introduction page ---------- */
+
+.landing {
+  display: grid;
+  gap: clamp(28px, 5vw, 56px);
+}
+.hero-note {
+  margin: 0;
+  color: var(--on-deep-muted);
+  font-size: 14px;
+}
+.hero-note a {
+  color: var(--blue-on-dark);
+  font-weight: 600;
+}
+.landing-section {
+  display: grid;
+  gap: 16px;
+}
+.landing-section h2 {
+  font-size: clamp(24px, 3.4vw, 34px);
+  font-weight: 800;
+  margin: 0;
+  max-width: 24ch;
+}
+.landing-lead {
+  margin: 0;
+  max-width: 640px;
+  color: var(--muted);
+  font-size: 16px;
+}
+.landing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 14px;
+}
+.landing-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  box-shadow: var(--shadow-card);
+}
+.landing-card h3 {
+  margin: 0;
+  font-size: 17px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.landing-card p {
+  margin: 0;
+  color: var(--muted);
+}
+.download-card .btn {
+  justify-self: start;
+}
+.landing-deep {
+  background: var(--brand-deep);
+  color: var(--on-deep);
+  border-radius: var(--radius-lg);
+  padding: clamp(24px, 5vw, 44px);
+}
+.landing-principles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.landing-principles li {
+  border-left: 3px solid var(--mango);
+  padding-left: 12px;
+  color: var(--on-deep-muted);
+}
+.landing-final {
+  justify-items: start;
+}
+
+/* ---------- Guide and glossary ---------- */
+
+.help-contents {
+  margin: 0;
+  padding-left: 22px;
+  columns: 2 220px;
+  column-gap: 28px;
+}
+.help-contents li {
+  padding: 3px 0;
+  break-inside: avoid;
+}
+.help-section {
+  scroll-margin-top: 90px;
+}
+.help-steps {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+}
+.help-actions {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.glossary-search input {
+  max-width: 420px;
+}
+.glossary {
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+.glossary-item {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  scroll-margin-top: 90px;
+}
+.glossary-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.glossary-item dt {
+  font-weight: 700;
+  font-size: 16px;
+}
+.glossary-item dd {
+  margin: 4px 0 0;
+  display: grid;
+  gap: 4px;
+}
+.glossary-item dd p {
+  margin: 0;
+}
+
+/* ---------- Feedback ---------- */
+
+.feedback-kinds {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.feedback-kinds legend {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.feedback-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Auth card ---------- */
 
 .stack {
