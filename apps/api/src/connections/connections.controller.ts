@@ -157,7 +157,7 @@ export class ProvenanceController {
   }
 }
 
-/** Routes the worker, a provider's notice, or an operator calls — never the browser. */
+/** Routes the daily cron, a provider's notice, or an operator calls — never the browser. */
 @Controller('internal/connections')
 export class InternalConnectionsController {
   constructor(

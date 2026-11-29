@@ -2,8 +2,8 @@
 export const DOCUMENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
-/** A phone photo of a receipt fits comfortably; anything bigger is not a receipt. */
-export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
+/** A phone photo of a receipt fits comfortably; and Vercel refuses request bodies over 4.5 MB. */
+export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024;
 
 /** FR-130: what a space may keep in documents, all of them together; stated before any upload. */
 export const SPACE_STORAGE_BYTES = 200 * 1024 * 1024;

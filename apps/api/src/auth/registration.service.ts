@@ -6,7 +6,7 @@ import { AppError } from '../common/errors';
 import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
 import { emailVerificationTokens, User, users } from '../db/schema';
-import { MailQueue } from '../mail/mail-queue';
+import { Mailer } from '../mail/mailer';
 import { SpacesService } from '../spaces/spaces.service';
 import { generateToken, hashPassword, hashToken, normalizeEmail } from './credentials';
 
@@ -23,7 +23,7 @@ export class RegistrationService {
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
-    private readonly mail: MailQueue,
+    private readonly mail: Mailer,
     private readonly spaces: SpacesService,
   ) {}
 
@@ -58,7 +58,7 @@ export class RegistrationService {
     const existing = await this.findByEmail(email);
     if (!existing) return;
     if (existing.emailVerifiedAt) {
-      await this.mail.enqueue({
+      await this.mail.send({
         kind: 'already-registered',
         to: existing.email,
         locale: this.localeOf(existing),
@@ -160,7 +160,7 @@ export class RegistrationService {
   }
 
   private async sendVerification(user: User, token: { raw: string; expiresAt: Date }): Promise<void> {
-    await this.mail.enqueue({
+    await this.mail.send({
       kind: 'verify-email',
       to: user.email,
       locale: this.localeOf(user),

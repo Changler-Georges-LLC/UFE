@@ -13,3 +13,6 @@ next-env.d.ts
 
 # Desktop packages (apps/desktop/scripts/package-mac.sh)
 apps/desktop/release/
+
+.vercel/
+apps/api/public/
