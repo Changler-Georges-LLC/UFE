@@ -15,4 +15,3 @@ next-env.d.ts
 apps/desktop/release/
 
 .vercel/
-apps/api/public/
