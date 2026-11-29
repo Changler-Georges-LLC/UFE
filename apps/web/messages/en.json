@@ -3400,7 +3400,8 @@
       "taxClaims": "Balances in favour",
       "dgiiFormats": "Formats 606 and 607",
       "help": "User guide",
-      "glossary": "Glossary"
+      "glossary": "Glossary",
+      "feedback": "Send feedback"
     }
   },
   "settings": {
@@ -5419,7 +5420,8 @@
   },
   "shell": {
     "home": "Home",
-    "space": "Space"
+    "space": "Space",
+    "feedback": "Send feedback"
   },
   "authSplit": {
     "exampleLabel": "Available money · This month",
@@ -7061,6 +7063,36 @@
         "group": "ufe",
         "definition": "The time-limited access you give your accountant to work in your business."
       }
+    }
+  },
+  "feedback": {
+    "title": "Send feedback",
+    "back": "← Home",
+    "lead": "Something not working, an idea for an improvement, or a question? Write to us: every message goes straight to the UFE team and helps us improve.",
+    "category": "What would you like to tell us?",
+    "categories": {
+      "problem": "Something isn’t working",
+      "idea": "An idea or improvement",
+      "question": "A question",
+      "praise": "Something I like"
+    },
+    "message": "Your message",
+    "messageHint": "Tell us what happened or what you would like. Do not include passwords or card numbers.",
+    "counter": "{n} of {max} characters",
+    "page": "We send it with the page you were on: {page}",
+    "contact": "You may email me about this message",
+    "send": "Send",
+    "sending": "Sending…",
+    "sent": "Thank you! Your message reached the team.",
+    "historyTitle": "What you have sent",
+    "none": "You have not sent any feedback yet.",
+    "contactYes": "You may write back",
+    "contactNo": "No contact",
+    "from": "From {page}",
+    "errors": {
+      "empty": "Write your message.",
+      "feedback_limit": "You have sent a lot of messages today. Please try again tomorrow.",
+      "generic": "It could not be sent. Please try again."
     }
   }
 }

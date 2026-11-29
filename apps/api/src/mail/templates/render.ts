@@ -6,6 +6,8 @@ export interface RenderedEmail {
   subject: string;
   text: string;
   html: string;
+  /** Where a reply goes, when not to the sender address (feedback, when the person said they may be contacted). */
+  replyTo?: string;
 }
 
 /** Dates in emails are shown in Dominican time, whatever the reader's language. */
@@ -148,6 +150,24 @@ export function renderEmail(job: EmailJob): RenderedEmail {
         subject: d.subject(total),
         text: [d.intro(week), '', ...lines, '', `${d.button}: ${job.url}`, '', d.why, `${d.stop} ${job.preferencesUrl}`, '', m.signature].join('\n'),
         html: layout([d.intro(week), ...lines], { label: d.button, url: job.url }, [d.why, `${d.stop} ${job.preferencesUrl}`, m.signature]),
+      };
+    }
+    case 'feedback-received': {
+      const f = m.feedbackReceived;
+      const lines = [
+        f.from(job.fromEmail),
+        f.category(f.categories[job.category]),
+        job.page ? f.page(job.page) : f.noPage,
+        f.language(job.senderLocale),
+        f.sent(formatWhen(m.intlLocale, job.sentAt)),
+        job.contactAllowed ? f.contact : f.noContact,
+      ];
+      return {
+        to: job.to,
+        subject: f.subject(f.categories[job.category]),
+        text: [f.intro, '', job.message, '', ...lines].join('\n'),
+        html: layout([f.intro, job.message], null, lines),
+        ...(job.contactAllowed ? { replyTo: job.fromEmail } : {}),
       };
     }
     case 'password-changed': {

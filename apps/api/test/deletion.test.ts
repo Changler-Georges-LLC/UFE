@@ -124,6 +124,8 @@ describe('US-068 deleting the account', () => {
     expect(preview).toMatchObject({ state: null, delayDays: 14, retentionYears: 10, retained: [...RETAINED_AFTER_DELETION], blockers: [], leaves: [] });
     expect(preview.deletes.map((s: { id: string }) => s.id).sort()).toEqual([a.personal, a.business].sort());
 
+    // Something they told the team, which goes with them.
+    expect((await request('POST', '/v1/me/feedback', { category: 'idea', message: 'Una idea', locale: 'es', contactAllowed: true }, a.cookie)).statusCode).toBe(201);
     const asked = await request('POST', '/v1/me/deletion', { password: PASSWORD, offerId: preview.offerId }, a.cookie);
     expect(asked.statusCode, asked.body).toBe(201);
     expect(asked.json().state).toMatchObject({ status: 'scheduled', scheduledFor: '2026-11-28T15:00:00.000Z' });
@@ -147,6 +149,7 @@ describe('US-068 deleting the account', () => {
     expect(left.password_hash).toBe('!');
     expect(left.deleted_at).not.toBeNull();
     expect(await count(sql`select count(*) as n from sessions where user_id = ${a.userId}`)).toBe(0);
+    expect(await count(sql`select count(*) as n from feedback where user_id = ${a.userId}`)).toBe(0);
     // The note: exactly what remains, and for how long.
     expect(t.mail.jobs.at(-1)).toEqual({ kind: 'account-deleted', to: a.email, locale: 'es', deletedAt: '2026-11-28T15:00:00.000Z', retained: [...RETAINED_AFTER_DELETION], retentionYears: 10 });
     expect((await t.db.execute(sql`select status from account_deletions where user_id = ${a.userId}`)).rows).toEqual([{ status: 'completed' }]);

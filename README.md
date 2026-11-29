@@ -104,6 +104,7 @@ Environment variables:
 | `MAIL_FROM` | e.g. `UFE <no-reply@your-domain>` |
 | `CRON_SECRET` | a random string of 16+ characters; Vercel Cron sends it, and it guards every `/v1/internal` route |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1`, so Vercel uses the pnpm version in `package.json` |
+| `FEEDBACK_EMAIL` | the inbox that receives what people send from **Enviar comentarios**; without it, feedback is only kept in the database |
 | `ANTHROPIC_API_KEY`, `SENTRY_DSN` | optional |
 
 ### 4. Vercel: the web project

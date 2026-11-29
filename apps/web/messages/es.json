@@ -3400,7 +3400,8 @@
       "taxClaims": "Saldos a favor",
       "dgiiFormats": "Formatos 606 y 607",
       "help": "Guía de uso",
-      "glossary": "Glosario"
+      "glossary": "Glosario",
+      "feedback": "Enviar comentarios"
     }
   },
   "settings": {
@@ -5419,7 +5420,8 @@
   },
   "shell": {
     "home": "Inicio",
-    "space": "Espacio"
+    "space": "Espacio",
+    "feedback": "Enviar comentarios"
   },
   "authSplit": {
     "exampleLabel": "Disponible real · Este mes",
@@ -7061,6 +7063,36 @@
         "group": "ufe",
         "definition": "El acceso por tiempo limitado que das a tu contador para que trabaje en tu negocio."
       }
+    }
+  },
+  "feedback": {
+    "title": "Enviar comentarios",
+    "back": "← Inicio",
+    "lead": "¿Algo no funciona, se te ocurre una mejora o tienes una pregunta? Escríbenos: cada mensaje llega directamente al equipo de UFE y nos ayuda a mejorar.",
+    "category": "¿Qué nos quieres contar?",
+    "categories": {
+      "problem": "Algo no funciona",
+      "idea": "Una idea o mejora",
+      "question": "Una pregunta",
+      "praise": "Algo que me gusta"
+    },
+    "message": "Tu mensaje",
+    "messageHint": "Cuéntanos qué pasó o qué te gustaría. No incluyas contraseñas ni números de tarjeta.",
+    "counter": "{n} de {max} caracteres",
+    "page": "Lo enviamos con la página en la que estabas: {page}",
+    "contact": "Pueden escribirme a mi correo sobre este mensaje",
+    "send": "Enviar",
+    "sending": "Enviando…",
+    "sent": "¡Gracias! Tu mensaje llegó al equipo.",
+    "historyTitle": "Lo que has enviado",
+    "none": "Todavía no has enviado comentarios.",
+    "contactYes": "Pueden escribirte",
+    "contactNo": "Sin contacto",
+    "from": "Desde {page}",
+    "errors": {
+      "empty": "Escribe tu mensaje.",
+      "feedback_limit": "Has enviado muchos mensajes hoy. Inténtalo de nuevo mañana.",
+      "generic": "No se pudo enviar. Inténtalo de nuevo."
     }
   }
 }

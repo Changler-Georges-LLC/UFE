@@ -26,7 +26,7 @@ export class ResendMailer extends Mailer {
       const res = await fetch(RESEND_URL, {
         method: 'POST',
         headers: { authorization: `Bearer ${this.apiKey}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ from: this.from, to: [email.to], subject: email.subject, text: email.text, html: email.html }),
+        body: JSON.stringify({ from: this.from, to: [email.to], subject: email.subject, text: email.text, html: email.html, ...(email.replyTo ? { reply_to: email.replyTo } : {}) }),
       });
       if (res.ok) return;
       const retryable = res.status === 429 || res.status >= 500;
@@ -45,7 +45,7 @@ export class LogMailer extends Mailer {
 
   async send(job: EmailJob): Promise<void> {
     const email: RenderedEmail = renderEmail(job);
-    this.logger.log(`to ${email.to}: ${email.subject}\n${email.text}`);
+    this.logger.log(`to ${email.to}${email.replyTo ? ` (reply to ${email.replyTo})` : ''}: ${email.subject}\n${email.text}`);
   }
 }
 
