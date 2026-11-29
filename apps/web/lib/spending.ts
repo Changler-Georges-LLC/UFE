@@ -31,7 +31,7 @@ export interface CategoryMonth {
 }
 
 export const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'application/pdf'];
-export const MAX_RECEIPT_BYTES = 5 * 1024 * 1024;
+export const MAX_RECEIPT_BYTES = 4 * 1024 * 1024;
 
 /** What a receipt upload would be refused for, before it is sent; null if it can go. */
 export function receiptProblem(file: { type: string; size: number }): 'type' | 'size' | null {

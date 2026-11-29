@@ -1,6 +1,6 @@
 import { type EmailJob, type Locale, LOCALES, RETAINED_AFTER_DELETION } from '@ufe/shared';
 import { describe, expect, it } from 'vitest';
-import { renderEmail } from '../src/templates/render';
+import { renderEmail } from '../src/mail/templates/render';
 
 const verifyUrl = 'https://app.ufe.test/verificar?token=abc_DEF-123';
 

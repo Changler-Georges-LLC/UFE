@@ -37,7 +37,7 @@ export function checkUpload(upload: Upload, fallbackName: string): CheckedUpload
   }
   const bytes = upload.body;
   if (bytes.length > MAX_DOCUMENT_BYTES) {
-    throw new AppError(HttpStatus.PAYLOAD_TOO_LARGE, 'too_large', 'A document can be up to 5 MB.');
+    throw new AppError(HttpStatus.PAYLOAD_TOO_LARGE, 'too_large', 'A document can be up to 4 MB.');
   }
   const type = sniffType(bytes);
   const claimed = upload.contentType?.split(';')[0]?.trim();

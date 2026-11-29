@@ -13,7 +13,8 @@ import { ENV, Env, loadEnv } from '../src/config/env';
 import { Database } from '../src/db/database';
 import { DbConnector, SingleConnectionConnector } from '../src/db/request-db';
 import * as schema from '../src/db/schema';
-import { MailQueue } from '../src/mail/mail-queue';
+import { Mailer } from '../src/mail/mailer';
+import { renderEmail } from '../src/mail/templates/render';
 
 export class FakeClock extends Clock {
   constructor(private current = new Date('2026-11-14T15:00:00Z')) {
@@ -27,9 +28,11 @@ export class FakeClock extends Clock {
   }
 }
 
-export class FakeMailQueue extends MailQueue {
+/** Keeps every email instead of sending it, after rendering it, so a job no template can render fails the test. */
+export class FakeMailer extends Mailer {
   readonly jobs: EmailJob[] = [];
-  async enqueue(job: EmailJob): Promise<void> {
+  async send(job: EmailJob): Promise<void> {
+    renderEmail(job);
     this.jobs.push(job);
   }
 }
@@ -39,7 +42,6 @@ export const TEST_ENV: Env = loadEnv({
   NODE_ENV: 'test',
   PORT: '4000',
   DATABASE_URL: 'postgres://unused',
-  REDIS_URL: 'redis://unused',
   WEB_URL: 'https://app.ufe.test',
 });
 
@@ -48,7 +50,7 @@ export interface TestApp {
   db: Database;
   pg: PGlite;
   clock: FakeClock;
-  mail: FakeMailQueue;
+  mail: FakeMailer;
   close(): Promise<void>;
 }
 
@@ -64,7 +66,7 @@ export async function createTestApp(env: Partial<Env> = {}): Promise<TestApp> {
   const db = drizzle(pg, { schema }) as unknown as Database;
 
   const clock = new FakeClock();
-  const mail = new FakeMailQueue();
+  const mail = new FakeMailer();
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ENV)
@@ -73,7 +75,7 @@ export async function createTestApp(env: Partial<Env> = {}): Promise<TestApp> {
     .useValue(new SingleConnectionConnector(db))
     .overrideProvider(Clock)
     .useValue(clock)
-    .overrideProvider(MailQueue)
+    .overrideProvider(Mailer)
     .useValue(mail)
     .compile();
 

@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { MailModule } from '../mail/mail-queue';
+import { MailModule } from '../mail/mailer';
 import { NotificationsController } from './notifications.controller';
 import { NotificationsService } from './notifications.service';
 
