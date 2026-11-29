@@ -135,3 +135,19 @@ pnpm db:migrate
 
 Rules the spec puts in the database (balanced entries, immutable postings, locked periods)
 go in hand-written SQL migrations.
+
+## App download links
+
+The introduction page (`/`) offers each app. A link shows only once it is set on the web app;
+until then that app says "Próximamente". Only https addresses (or site paths such as
+`/descargas/UFE.dmg`) are accepted.
+
+| Variable | What it points to |
+|---|---|
+| `UFE_DOWNLOAD_MAC` | The Mac `.dmg` (see `apps/desktop/README.md` to build it) |
+| `UFE_DOWNLOAD_WINDOWS` | The Windows installer |
+| `UFE_APP_STORE_URL` | The App Store listing |
+| `UFE_GOOGLE_PLAY_URL` | The Google Play listing |
+
+Phones can always install the web app from the browser (Add to Home Screen / Install app), which
+needs the site served over https.

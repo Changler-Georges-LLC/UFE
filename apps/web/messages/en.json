@@ -3398,7 +3398,9 @@
       "taxProfile": "Tax profile",
       "taxCalendar": "Tax calendar",
       "taxClaims": "Balances in favour",
-      "dgiiFormats": "Formats 606 and 607"
+      "dgiiFormats": "Formats 606 and 607",
+      "help": "User guide",
+      "glossary": "Glossary"
     }
   },
   "settings": {
@@ -6436,5 +6438,629 @@
     "correcting": "Issuing…",
     "corrected": "Credit note issued.",
     "reconTag": "Does not match revenue"
+  },
+  "intro": {
+    "how": "See how it works",
+    "forWhoTitle": "One place for three financial lives",
+    "forWhoLead": "Each space has its own accounts and its own people. You switch between them in one tap, and nothing gets mixed up.",
+    "spaces": {
+      "personal": {
+        "title": "Personal",
+        "text": "Your salary, spending, debts and goals. You know what you really have available, after what is already committed."
+      },
+      "household": {
+        "title": "Household",
+        "text": "Home expenses, shared with your family. Everyone sees their share and what they put in, without spreadsheets."
+      },
+      "business": {
+        "title": "Business",
+        "text": "Sales, purchases, inventory, payroll, cash and bank in one ledger, with the month-end close and what you need for your taxes."
+      }
+    },
+    "featuresTitle": "What you can do",
+    "features": {
+      "ledger": {
+        "title": "A ledger that explains itself",
+        "text": "Every figure opens to show the movements behind it. Nothing appears without a reason."
+      },
+      "available": {
+        "title": "Your real available money",
+        "text": "UFE takes out what you already have to pay this month, so you never spend the same peso twice."
+      },
+      "obligations": {
+        "title": "Commitments and reminders",
+        "text": "Electricity, phone, loans, subscriptions: you are reminded before they fall due."
+      },
+      "business": {
+        "title": "Your business up to date",
+        "text": "Invoices with NCF, collections, suppliers, inventory, petty cash, till counts and payroll."
+      },
+      "bank": {
+        "title": "Bank reconciliation",
+        "text": "Import your statement and confirm each movement. Direct connections with your bank are coming soon."
+      },
+      "taxes": {
+        "title": "Taxes without surprises",
+        "text": "Tax profile, DGII calendar, IT-1 estimate and 606/607 formats as drafts to review. Electronic invoicing (e-CF) through an authorised provider is coming soon."
+      },
+      "close": {
+        "title": "Month-end close",
+        "text": "Close each month with its financial statements kept, and hand your accountant what they need."
+      },
+      "accountant": {
+        "title": "Work with your accountant",
+        "text": "Invite them with time-limited access: they review, ask and prepare the close with you."
+      }
+    },
+    "principlesTitle": "What UFE never does",
+    "principles": {
+      "confirm": "It never records anything without your confirmation.",
+      "erase": "It never erases a record: a mistake is corrected with a reversal that stays in view.",
+      "export": "It never charges you to take your data out: exporting everything is free, always.",
+      "advice": "It never presents a tax figure as final: it shows where it comes from and points you to the DGII."
+    },
+    "downloadTitle": "Use it wherever you are",
+    "downloadLead": "The same account on the web, on your computer and on your phone.",
+    "soon": "Coming soon",
+    "downloads": {
+      "web": {
+        "title": "Web",
+        "text": "From any browser, nothing to install.",
+        "action": "Open UFE"
+      },
+      "mac": {
+        "title": "Mac",
+        "text": "The desktop app for macOS.",
+        "action": "Download for Mac"
+      },
+      "windows": {
+        "title": "Windows",
+        "text": "The desktop app for Windows.",
+        "action": "Download for Windows"
+      },
+      "iphone": {
+        "title": "iPhone and iPad",
+        "text": "Open UFE in Safari, tap Share, then “Add to Home Screen”.",
+        "action": "See on the App Store"
+      },
+      "android": {
+        "title": "Android",
+        "text": "Open UFE in Chrome, tap the ⋮ menu, then “Install app”.",
+        "action": "See on Google Play"
+      }
+    },
+    "learnTitle": "New to finance or accounting?",
+    "learnText": "The user guide takes you step by step, and the glossary explains every term — entry, reconciliation, ITBIS, NCF — in plain words.",
+    "guide": "User guide",
+    "glossary": "Glossary",
+    "trial": "Try UFE free for 14 days. No card needed to start.",
+    "finalTitle": "Start today with what you already have",
+    "finalText": "Record your first income or your first sale in under a minute."
+  },
+  "help": {
+    "back": "← Home",
+    "title": "User guide",
+    "lead": "How to use UFE step by step, from your first record to the month-end close. If a term is unfamiliar, look it up in the glossary.",
+    "contents": "In this guide",
+    "open": "Go to this part of UFE",
+    "glossaryLink": "Open the glossary",
+    "top": "Back to top",
+    "note": "This guide explains how UFE works. It is not accounting or tax advice: for decisions about your taxes, ask a professional or the DGII.",
+    "sections": {
+      "start": {
+        "title": "Getting started",
+        "text": "Create your account with your email and a password. UFE sends you an email to confirm it is yours.",
+        "steps": [
+          "Choose “Create my account” and enter your email and a password.",
+          "Open the email from UFE and tap the link to confirm.",
+          "Sign in: you start in your personal space, with a chart of accounts already set up.",
+          "The first time, the welcome asks a few basics to fit it to you."
+        ]
+      },
+      "spaces": {
+        "title": "Spaces and people",
+        "text": "A space is a set of accounts that never mixes with the others: personal, household or business. You can have several.",
+        "steps": [
+          "Create a household or a business from the space picker at the top.",
+          "Switch spaces by tapping its name in that same picker.",
+          "Invite other people from Settings and data → Members, with the role that fits: administrator, contributor or view only.",
+          "Your personal space is yours alone: nobody else can see it."
+        ]
+      },
+      "capture": {
+        "title": "Recording day to day",
+        "text": "Every income, expense or transfer is an entry in the ledger. Recording one takes seconds.",
+        "steps": [
+          "Tap “+ Gasto” to record an expense: the amount, what you paid with, and its category.",
+          "If an expense covers several categories (groceries with food and cleaning, say), split it into lines.",
+          "Record your income in Income, and money you move between your own accounts as a transfer, so it does not count as spending.",
+          "Attach the photo of the receipt in Documents: it stays linked to the entry."
+        ]
+      },
+      "correct": {
+        "title": "Correcting a mistake",
+        "text": "Nothing is erased in UFE. If you made a mistake, the record is reversed: an opposite entry cancels it, and both stay in view.",
+        "steps": [
+          "Open the Ledger and find the wrong record.",
+          "Tap “Reversar” and choose the reason (for example, “I recorded it twice”).",
+          "If a correct record was needed, create it again with the right details.",
+          "To start from scratch, you can delete the whole space from Settings → “Delete this space”."
+        ]
+      },
+      "available": {
+        "title": "Real available money and My position",
+        "text": "Real available money is what you can actually use: what you have, minus what is already committed this month.",
+        "steps": [
+          "Home shows your real available money; tap it to see where each peso comes from.",
+          "My position shows what you own and what you owe, and how it changed over the year.",
+          "Every figure opens down to the entries behind it."
+        ]
+      },
+      "commitments": {
+        "title": "Commitments, debts and reminders",
+        "text": "Payments that repeat (electricity, phone, loans, subscriptions) are commitments. UFE reminds you before they fall due.",
+        "steps": [
+          "Create a commitment in Commitments: who you pay, how much and how often.",
+          "When you pay, mark it paid: UFE records the expense for you.",
+          "Record your loans and cards in Debts to see what is left and how much interest you pay."
+        ]
+      },
+      "goals": {
+        "title": "Goals and budget",
+        "text": "A goal is money you set aside for something; a budget is how much you want to spend per category each month.",
+        "steps": [
+          "Create a goal with its amount and date: UFE tells you how much to set aside each month.",
+          "In Budget, set a limit per category and watch how much you have spent.",
+          "If you have money left in a month, you can carry what you did not use into the next."
+        ]
+      },
+      "household": {
+        "title": "The shared household",
+        "text": "In a household space, the family records the home’s expenses in one place.",
+        "steps": [
+          "Create the household and invite each person.",
+          "Record shared expenses and what each person puts in.",
+          "Each person sees their share; your personal space stays private."
+        ]
+      },
+      "sales": {
+        "title": "Sales and collections (business)",
+        "text": "Record every cash or credit sale. Credit sales stay in Collections until you are paid.",
+        "steps": [
+          "Create your customers in Customers, with their RNC or cédula if they ask for a tax-credit invoice.",
+          "In Sales, record the sale with its lines and its NCF (or e-NCF).",
+          "When the customer pays, record the payment in Collections.",
+          "In Sales → Electronic invoices you can issue a sale’s e-CF (through the test provider until a certified one is in place)."
+        ]
+      },
+      "purchases": {
+        "title": "Purchases and suppliers (business)",
+        "text": "Record your suppliers’ bills to know how much you owe and when each one is due.",
+        "steps": [
+          "Create your suppliers with their RNC.",
+          "In Purchases, record each bill with its NCF and its lines.",
+          "When you pay, record the payment against the bill."
+        ]
+      },
+      "inventory": {
+        "title": "Inventory, petty cash and till (business)",
+        "text": "Keep track of your goods, the cash for small expenses and the day’s till.",
+        "steps": [
+          "In Inventory, create your items: every sale and purchase moves the stock and its cost.",
+          "In Petty cash, record small expenses and top the fund up when needed.",
+          "In Till, count the cash at the end of the day: UFE shows whether anything is over or short."
+        ]
+      },
+      "payroll": {
+        "title": "Payroll (business)",
+        "text": "Record your employees and prepare each period’s payroll.",
+        "steps": [
+          "In Payroll, create each employee with their salary and pay frequency.",
+          "Prepare the period’s payroll: UFE shows the statutory deductions as an estimate, with the rule they come from.",
+          "Review, finalise, and record the TSS contributions when you pay them."
+        ]
+      },
+      "bank": {
+        "title": "Bank reconciliation",
+        "text": "Reconciling means checking that what your bank says matches your records, movement by movement.",
+        "steps": [
+          "In Reconciliation, import the bank statement (a CSV file).",
+          "For each movement, confirm the match UFE proposes, or record it as new.",
+          "If the proposal is wrong, tap “No es este”: UFE will not propose it again.",
+          "At month end, reconcile the period against the closing balance the bank gives."
+        ]
+      },
+      "taxes": {
+        "title": "Taxes (business)",
+        "text": "UFE helps you prepare; it never files anything for you. Every tax figure is an estimate to review.",
+        "steps": [
+          "In Tax profile, answer the questions about your business and confirm your RNC.",
+          "The Tax calendar shows each obligation with its date and an IT-1 estimate.",
+          "Prepare a draft return or the 606 and 607 formats to check with the DGII’s tool.",
+          "File yourself in the DGII’s Oficina Virtual and mark the obligation as done."
+        ]
+      },
+      "close": {
+        "title": "Month-end close",
+        "text": "Closing a month keeps its financial statements and locks its records, so nobody changes them afterwards.",
+        "steps": [
+          "In Close, go through the list: accounts reconciled, differences resolved, electronic invoices matched.",
+          "Resolve what is missing: each item links to where it is fixed.",
+          "Close the month. If needed, the owner can reopen it, giving the reason."
+        ]
+      },
+      "accountant": {
+        "title": "Working with your accountant",
+        "text": "Your accountant can enter your business with time-limited professional access.",
+        "steps": [
+          "Invite them from Members with the professional role and how long the access lasts.",
+          "Your accountant can flag items to review, request documents and prepare the close.",
+          "You can see everything they opened in the access log, and remove their access whenever you want."
+        ]
+      },
+      "export": {
+        "title": "Exporting and deleting your data",
+        "text": "Your data is yours. Exporting it is always free, on every plan.",
+        "steps": [
+          "In Export, download your whole space in one file.",
+          "To delete a space, go to Settings → “Delete this space” (owner only, with their password).",
+          "To delete your account, go to Settings → Account; it happens after a few days, in case you change your mind."
+        ]
+      },
+      "privacy": {
+        "title": "Security and privacy",
+        "text": "Each space is seen only by the people you invite, within what their role allows.",
+        "steps": [
+          "Use a password you do not use anywhere else.",
+          "Check in the audit trail who changed what and when.",
+          "If you connect a bank, you decide what it may read and for how long, and you can withdraw permission at any time."
+        ]
+      }
+    }
+  },
+  "glossary": {
+    "back": "← User guide",
+    "title": "Glossary",
+    "lead": "The accounting and Dominican tax terms you will meet in UFE, explained in plain words.",
+    "search": "Search for a term",
+    "none": "No term matches your search.",
+    "inUfe": "In UFE",
+    "count": "{n} terms",
+    "note": "The definitions are educational and general. For specific tax cases, ask the DGII or a professional.",
+    "groups": {
+      "accounting": "Accounting and finance",
+      "dominican": "Dominican taxes and procedures",
+      "ufe": "UFE’s own terms"
+    },
+    "terms": {
+      "asset": {
+        "term": "Asset",
+        "group": "accounting",
+        "definition": "What you own or are owed that has a money value: cash, bank accounts, inventory, equipment, what your customers owe you.",
+        "inUfe": "Your money accounts, inventory and fixed assets appear as assets in My position."
+      },
+      "liability": {
+        "term": "Liability",
+        "group": "accounting",
+        "definition": "What you owe others: loans, cards, unpaid supplier bills, taxes payable.",
+        "inUfe": "Your debts and unpaid supplier bills."
+      },
+      "equity": {
+        "term": "Equity",
+        "group": "accounting",
+        "definition": "What is truly yours: your assets minus your liabilities.",
+        "inUfe": "My position shows your equity and how it changed."
+      },
+      "income": {
+        "term": "Income",
+        "group": "accounting",
+        "definition": "Money you earn: salary, sales, fees for services, interest.",
+        "inUfe": "Recorded in Income (personal) or in Sales (business)."
+      },
+      "expense": {
+        "term": "Expense",
+        "group": "accounting",
+        "definition": "Money used to pay for something that is used up: food, electricity, rent, wages.",
+        "inUfe": "Recorded with “+ Gasto”, always with a category."
+      },
+      "entry": {
+        "term": "Entry",
+        "group": "accounting",
+        "definition": "Each record in the accounting ledger. It says what happened, when, for how much, and which accounts changed.",
+        "inUfe": "Everything you record becomes an entry you see in the Ledger."
+      },
+      "double_entry": {
+        "term": "Double-entry",
+        "group": "accounting",
+        "definition": "The accounting method where every movement touches at least two accounts by the same amount: what goes into one comes out of another. That way the totals always balance.",
+        "inUfe": "UFE does it for you: you do not need to know debits and credits to use it."
+      },
+      "debit_credit": {
+        "term": "Debit and credit",
+        "group": "accounting",
+        "definition": "The two sides of every entry. By convention, a debit increases an asset or an expense, and a credit increases a liability, equity or income. They do not mean “good” or “bad”."
+      },
+      "account": {
+        "term": "Account",
+        "group": "accounting",
+        "definition": "A place where movements of one kind add up: “Bank”, “Sales”, “Rent”.",
+        "inUfe": "Money accounts are the ones on Home; the rest are categories."
+      },
+      "chart_of_accounts": {
+        "term": "Chart of accounts",
+        "group": "accounting",
+        "definition": "The ordered list of every account a person or a company uses.",
+        "inUfe": "Each space starts with a ready chart; add categories in Ledger → Categories."
+      },
+      "ledger": {
+        "term": "Ledger (general ledger)",
+        "group": "accounting",
+        "definition": "The record of every entry, in order. Every balance and report comes from it.",
+        "inUfe": "The Ledger section."
+      },
+      "balance": {
+        "term": "Balance",
+        "group": "accounting",
+        "definition": "How much is in an account at a given moment, after adding and subtracting all its movements."
+      },
+      "transfer": {
+        "term": "Transfer",
+        "group": "accounting",
+        "definition": "Moving money between two of your own accounts. It is neither income nor expense: the money is still yours."
+      },
+      "reversal": {
+        "term": "Reversal",
+        "group": "accounting",
+        "definition": "An entry that cancels another with the amounts the other way round. It is the right way to correct a mistake without erasing anything.",
+        "inUfe": "The Ledger’s “Reversar” button; the original is crossed out and marked “Reversado”."
+      },
+      "reconciliation": {
+        "term": "Bank reconciliation",
+        "group": "accounting",
+        "definition": "Comparing the movements and balance your bank reports with your own records, and explaining any difference.",
+        "inUfe": "The Reconciliation section."
+      },
+      "statement": {
+        "term": "Bank statement",
+        "group": "accounting",
+        "definition": "The bank’s document with your account’s movements and balance for a period."
+      },
+      "receivable": {
+        "term": "Accounts receivable",
+        "group": "accounting",
+        "definition": "What your customers owe you for credit sales.",
+        "inUfe": "The Collections section, with each invoice’s age."
+      },
+      "payable": {
+        "term": "Accounts payable",
+        "group": "accounting",
+        "definition": "What you owe your suppliers for purchases on credit.",
+        "inUfe": "The pending bills in Purchases."
+      },
+      "cash_credit_sale": {
+        "term": "Cash sale and credit sale",
+        "group": "accounting",
+        "definition": "In a cash sale you are paid at once; in a credit sale you are paid later, and the sale becomes an account receivable."
+      },
+      "cost_of_sales": {
+        "term": "Cost of sales",
+        "group": "accounting",
+        "definition": "What the goods you sold cost you. Gross profit is the sale minus this cost."
+      },
+      "inventory": {
+        "term": "Inventory",
+        "group": "accounting",
+        "definition": "The goods you hold to sell, with their quantity and cost."
+      },
+      "fixed_asset": {
+        "term": "Fixed asset",
+        "group": "accounting",
+        "definition": "Something the business uses for several years: a fridge, a vehicle, a computer."
+      },
+      "depreciation": {
+        "term": "Depreciation",
+        "group": "accounting",
+        "definition": "Spreading the cost of a fixed asset over the years you use it, as an expense of each period."
+      },
+      "accrual": {
+        "term": "Accrual",
+        "group": "accounting",
+        "definition": "Recording income or an expense in the month it happens, even if the money is received or paid at another time."
+      },
+      "prepaid": {
+        "term": "Prepaid expense",
+        "group": "accounting",
+        "definition": "Something you pay today but use over several months, like a yearly insurance policy. It becomes an expense month by month."
+      },
+      "cash_flow": {
+        "term": "Cash flow",
+        "group": "accounting",
+        "definition": "The money that comes in and goes out in a period. A business can make a profit and still run out of cash if it collects late."
+      },
+      "budget": {
+        "term": "Budget",
+        "group": "accounting",
+        "definition": "A plan of how much you want to spend on each category in a period."
+      },
+      "petty_cash": {
+        "term": "Petty cash",
+        "group": "accounting",
+        "definition": "A small cash fund for the business’s minor expenses, topped up as it is spent."
+      },
+      "till_count": {
+        "term": "Till count",
+        "group": "accounting",
+        "definition": "Counting the cash in the till at the end of the day and comparing it with what the sales say."
+      },
+      "bank_fee": {
+        "term": "Bank fee",
+        "group": "accounting",
+        "definition": "What the bank or card processor charges for a service. It is recorded as its own expense."
+      },
+      "hold": {
+        "term": "Hold (pending authorisation)",
+        "group": "accounting",
+        "definition": "An amount the bank sets aside in your account for a card purchase that has not been fully charged yet.",
+        "inUfe": "In Reconciliation they appear apart, under “Retenciones pendientes”, until the bank charges them."
+      },
+      "exchange_rate": {
+        "term": "Exchange rate",
+        "group": "accounting",
+        "definition": "How many pesos one unit of another currency is worth on a date."
+      },
+      "balance_sheet": {
+        "term": "Balance sheet",
+        "group": "accounting",
+        "definition": "The report of what you own (assets), what you owe (liabilities) and what is yours (equity) on a date."
+      },
+      "income_statement": {
+        "term": "Income statement",
+        "group": "accounting",
+        "definition": "The report of your income minus your expenses for a period: whether you made or lost money."
+      },
+      "close": {
+        "term": "Period close",
+        "group": "accounting",
+        "definition": "Reviewing and finishing a month or a year: from then on its records no longer change.",
+        "inUfe": "The Close section."
+      },
+      "rnc": {
+        "term": "RNC",
+        "group": "dominican",
+        "definition": "Registro Nacional de Contribuyentes: the number the DGII uses to identify a company or a person who pays taxes."
+      },
+      "cedula": {
+        "term": "Cédula",
+        "group": "dominican",
+        "definition": "The identity document of Dominican people. Individuals also use it as their identification with the DGII."
+      },
+      "dgii": {
+        "term": "DGII",
+        "group": "dominican",
+        "definition": "Dirección General de Impuestos Internos: the body that administers internal taxes in the Dominican Republic."
+      },
+      "ofv": {
+        "term": "Oficina Virtual (OFV)",
+        "group": "dominican",
+        "definition": "The DGII’s portal where returns, formats and requests are filed.",
+        "inUfe": "UFE prepares drafts; you file them yourself in the OFV."
+      },
+      "ncf": {
+        "term": "NCF",
+        "group": "dominican",
+        "definition": "Número de Comprobante Fiscal: the number the DGII authorises for each invoice valid for tax purposes. Its type says which kind of document it is (tax credit, consumer, credit note…)."
+      },
+      "ecf": {
+        "term": "e-CF and e-NCF",
+        "group": "dominican",
+        "definition": "The electronic tax document and its number. It is signed and sent to the DGII through an authorised provider.",
+        "inUfe": "Sales → Electronic invoices. For now through a test provider that sends nothing to the DGII."
+      },
+      "credit_note": {
+        "term": "Credit note",
+        "group": "dominican",
+        "definition": "The document that corrects or cancels, in whole or in part, an invoice already issued."
+      },
+      "itbis": {
+        "term": "ITBIS",
+        "group": "dominican",
+        "definition": "Impuesto sobre la Transferencia de Bienes Industrializados y Servicios: the tax charged on most sales of goods and services."
+      },
+      "it1": {
+        "term": "IT-1",
+        "group": "dominican",
+        "definition": "The monthly ITBIS return filed by those registered for that tax.",
+        "inUfe": "The Tax calendar shows an IT-1 estimate with the sales and purchases behind it."
+      },
+      "isr": {
+        "term": "ISR",
+        "group": "dominican",
+        "definition": "Impuesto Sobre la Renta: the tax on the earnings of people and companies."
+      },
+      "ir3": {
+        "term": "IR-3",
+        "group": "dominican",
+        "definition": "The monthly return of the income tax an employer withholds from its salaried employees."
+      },
+      "f606_607": {
+        "term": "606 and 607 formats",
+        "group": "dominican",
+        "definition": "The data sent to the DGII detailing each month’s purchases (606) and sales (607).",
+        "inUfe": "Tax calendar → Formats: UFE builds them as drafts to review."
+      },
+      "tss": {
+        "term": "TSS",
+        "group": "dominican",
+        "definition": "Tesorería de la Seguridad Social: it collects employee and employer contributions to the social security system."
+      },
+      "sfs_afp": {
+        "term": "SFS and AFP",
+        "group": "dominican",
+        "definition": "SFS is the family health insurance (Seguro Familiar de Salud); AFP, the pension fund administrator. Both are paid with contributions from employee and employer."
+      },
+      "regalia": {
+        "term": "Regalía pascual",
+        "group": "dominican",
+        "definition": "The Christmas salary the employer pays in December, equal to one twelfth of the year’s ordinary salary."
+      },
+      "rst": {
+        "term": "Ordinary regime and RST",
+        "group": "dominican",
+        "definition": "Two ways to pay taxes: the ordinary regime, with full returns, and the Régimen Simplificado de Tributación (RST), for small taxpayers who meet certain conditions.",
+        "inUfe": "Your Tax profile records which one is yours."
+      },
+      "balance_in_favour": {
+        "term": "Balance in your favour",
+        "group": "dominican",
+        "definition": "When you paid or had withheld more tax than you owed. It can be offset or claimed back from the DGII.",
+        "inUfe": "Tax calendar → Balances in favour, where you follow the status the DGII reports to you."
+      },
+      "contingency": {
+        "term": "Contingency (e-CF)",
+        "group": "dominican",
+        "definition": "Issuing an electronic invoice when the DGII cannot be reached, only in the cases the rules allow, to send it later."
+      },
+      "space": {
+        "term": "Space",
+        "group": "ufe",
+        "definition": "A set of accounts kept apart from the others: personal, household or business, each with its own people."
+      },
+      "available_money": {
+        "term": "Real available money",
+        "group": "ufe",
+        "definition": "The money you can actually use: what is in your accounts, minus what is already committed."
+      },
+      "commitment": {
+        "term": "Commitment",
+        "group": "ufe",
+        "definition": "A payment that repeats, or one you already know you will make, with its date and amount."
+      },
+      "proposal": {
+        "term": "Match proposal",
+        "group": "ufe",
+        "definition": "When UFE thinks a bank movement corresponds to an entry already in your books. It is never recorded until you confirm it."
+      },
+      "estimate": {
+        "term": "Estimate",
+        "group": "ufe",
+        "definition": "A figure calculated from published rules and your records, for you to review. It is not a return or an official figure."
+      },
+      "rule_set": {
+        "term": "Rule set",
+        "group": "ufe",
+        "definition": "The rates, caps and dates UFE uses for a calculation, each with its source and the date it was read.",
+        "inUfe": "See them in Learn → Rules and sources."
+      },
+      "audit_trail": {
+        "term": "Audit trail",
+        "group": "ufe",
+        "definition": "The list of who created or changed something in the space, and when. It cannot be edited."
+      },
+      "professional_seat": {
+        "term": "Professional access",
+        "group": "ufe",
+        "definition": "The time-limited access you give your accountant to work in your business."
+      }
+    }
   }
 }
