@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind } from '@ufe/shared';
+import type { TaxCategory, TaxObligation, TaxQuestion, PayFrequency, HolidayKey, ItbisTreatment, CalculableDomain, RuleFigureInputs, RuleDomain, RuleSetStatus, SourceConfidence, AccountHolder, CountResolution, TransferState, LandedCostBasis, ValuationMethod, CommitmentState, DimensionKind, AccrualKind, DepreciationMethod, ParseConfidence, GapAnswer, RetirementSource, ClaimStatus, ClaimStatusSource, ConflictDecision, CoverageSource, PolicyKind, PremiumCadence, CreditBureau, CreditItemKind, CreditItemStatus, DisputeClaim, DisputeEventKind, DisputeOutcome, DisputeParty, ConnectionActor, ConnectionEventKind, ConnectionScope, DeliveryMode, NotificationCategory, NotificationKind, EcfState } from '@ufe/shared';
 import {
   AnyPgColumn,
   customType,
@@ -560,6 +560,8 @@ export const payslips = pgTable(
     /** Who paid: the employer as the person writes it. */
     employer: text('employer').notNull(),
     payDate: date('pay_date', { mode: 'string' }).notNull(),
+    /** Quick win: a salary, or the Regalía pascual (Christmas salary) — kept apart from the year's taxable pay. */
+    kind: text('kind').$type<'salary' | 'christmas_salary'>().notNull().default('salary'),
     reliability: text('reliability').$type<IncomeReliability>().notNull().default('received'),
     /** The income account credited with gross; "Sueldo" unless the person picks another. */
     categoryAccountId: uuid('category_account_id')
@@ -586,6 +588,7 @@ export const payslips = pgTable(
     uniqueIndex('payslips_idempotency_key').on(t.spaceId, t.idempotencyKey),
     uniqueIndex('payslips_entry').on(t.entryId),
     index('payslips_space_date_idx').on(t.spaceId, t.payDate),
+    check('payslips_kind_known', sql`${t.kind} in ('salary', 'christmas_salary')`),
     check('payslips_employer_present', sql`length(btrim(${t.employer})) > 0`),
     check('payslips_reliability_known', sql`${t.reliability} in ('received', 'expected', 'non_recurring')`),
     check('payslips_gross_positive', sql`${t.grossMinor} > 0`),
@@ -1022,7 +1025,8 @@ export const obligations = pgTable(
     ),
     check('obligations_payee_present', sql`length(btrim(${t.payee})) > 0`),
     check('obligations_amount_positive', sql`${t.amountMinor} > 0`),
-    check('obligations_ends_after_start', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn}`),
+    // The day before it starts means cancelled before its first date: it never falls due.
+    check('obligations_ends_after_start', sql`${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn} - 1`),
     check('obligations_instalment_iff_debt', sql`(${t.kind} = 'instalment_plan') = (${t.debtId} is not null)`),
   ],
 );
@@ -1962,6 +1966,12 @@ export const sales = pgTable(
     /** How many times the promise date was set or moved — a moved promise stays visible. */
     promiseChanges: integer('promise_changes').notNull().default(0),
     totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    /** Quick win: the ITBIS within the total — the total is what the customer owes, tax included. */
+    itbisMinor: bigint('itbis_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    /** The ITBIS rule set the rates were drawn from; null when no line carried a rate. */
+    itbisRuleSetId: uuid('itbis_rule_set_id').references(() => ruleSets.id),
+    /** E16 / FR-178: the tax profile in force when ITBIS was charged — its category and identifier, as they were. */
+    taxProfileId: uuid('tax_profile_id').references((): AnyPgColumn => taxProfiles.id),
     state: text('state').$type<SaleState>().notNull(),
     note: text('note'),
     entryId: uuid('entry_id')
@@ -1977,6 +1987,7 @@ export const sales = pgTable(
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
+    check('sales_itbis', sql`${t.itbisMinor} >= 0 and ${t.itbisMinor} < ${t.totalMinor} and (${t.itbisMinor} = 0 or ${t.itbisRuleSetId} is not null)`),
     uniqueIndex('sales_idempotency_key').on(t.spaceId, t.idempotencyKey),
     uniqueIndex('sales_reference_key').on(t.spaceId, t.reference),
     index('sales_customer_idx').on(t.spaceId, t.customerId),
@@ -2008,6 +2019,10 @@ export const saleLines = pgTable(
     quantityMilli: bigint('quantity_milli', { mode: 'bigint' }).notNull(),
     unitPriceMinor: bigint('unit_price_minor', { mode: 'bigint' }).notNull(),
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    /** Quick win: the line's ITBIS treatment, the rate it took (basis points) and the tax on `amountMinor`, which is net. Null treatment: none was given. */
+    itbisTreatment: text('itbis_treatment').$type<ItbisTreatment>(),
+    itbisBp: integer('itbis_bp'),
+    itbisMinor: bigint('itbis_minor', { mode: 'bigint' }).notNull().default(sql`0`),
     revenueAccountId: uuid('revenue_account_id')
       .notNull()
       .references(() => accounts.id),
@@ -2015,6 +2030,7 @@ export const saleLines = pgTable(
     itemId: uuid('item_id').references(() => items.id),
   },
   (t) => [
+    check('sale_lines_itbis', sql`(${t.itbisTreatment} is null or ${t.itbisTreatment} in ('general', 'reduced', 'exempt', 'zero')) and coalesce(${t.itbisTreatment} in ('general', 'reduced'), false) = (${t.itbisBp} is not null) and (${t.itbisBp} is not null or ${t.itbisMinor} = 0) and ${t.itbisMinor} >= 0`),
     primaryKey({ columns: [t.saleId, t.lineNo] }),
     check('sale_lines_quantity_positive', sql`${t.quantityMilli} > 0`),
     check('sale_lines_price_not_negative', sql`${t.unitPriceMinor} >= 0`),
@@ -2123,6 +2139,9 @@ export const supplierBills = pgTable(
     billedOn: date('billed_on', { mode: 'string' }).notNull(),
     dueOn: date('due_on', { mode: 'string' }).notNull(),
     totalMinor: bigint('total_minor', { mode: 'bigint' }).notNull(),
+    /** Quick win: the ITBIS within the total — ITBIS paid on purchases (adelantado), tax included in what is owed. */
+    itbisMinor: bigint('itbis_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    itbisRuleSetId: uuid('itbis_rule_set_id').references(() => ruleSets.id),
     state: text('state').$type<BillState>().notNull().default('open'),
     note: text('note'),
     entryId: uuid('entry_id')
@@ -2136,6 +2155,7 @@ export const supplierBills = pgTable(
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   (t) => [
+    check('supplier_bills_itbis', sql`${t.itbisMinor} >= 0 and ${t.itbisMinor} < ${t.totalMinor} and (${t.itbisMinor} = 0 or ${t.itbisRuleSetId} is not null)`),
     uniqueIndex('supplier_bills_idempotency_key').on(t.spaceId, t.idempotencyKey),
     uniqueIndex('supplier_bills_reference_key').on(t.supplierId, t.reference).where(sql`${t.reference} is not null`),
     index('supplier_bills_space_due_idx').on(t.spaceId, t.dueOn),
@@ -2155,6 +2175,9 @@ export const supplierBillLines = pgTable(
     lineNo: integer('line_no').notNull(),
     description: text('description').notNull(),
     amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    itbisTreatment: text('itbis_treatment').$type<ItbisTreatment>(),
+    itbisBp: integer('itbis_bp'),
+    itbisMinor: bigint('itbis_minor', { mode: 'bigint' }).notNull().default(sql`0`),
     expenseAccountId: uuid('expense_account_id')
       .notNull()
       .references(() => accounts.id),
@@ -2163,6 +2186,7 @@ export const supplierBillLines = pgTable(
     quantityMilli: bigint('quantity_milli', { mode: 'bigint' }),
   },
   (t) => [
+    check('supplier_bill_lines_itbis', sql`(${t.itbisTreatment} is null or ${t.itbisTreatment} in ('general', 'reduced', 'exempt', 'zero')) and coalesce(${t.itbisTreatment} in ('general', 'reduced'), false) = (${t.itbisBp} is not null) and (${t.itbisBp} is not null or ${t.itbisMinor} = 0) and ${t.itbisMinor} >= 0`),
     primaryKey({ columns: [t.billId, t.lineNo] }),
     check('supplier_bill_lines_item_quantity', sql`(${t.itemId} is null) = (${t.quantityMilli} is null) and (${t.quantityMilli} is null or ${t.quantityMilli} > 0)`),
     check('supplier_bill_lines_amount_positive', sql`${t.amountMinor} > 0`),
@@ -2488,6 +2512,12 @@ export const statementLines = pgTable(
     entryId: uuid('entry_id').references(() => journalEntries.id),
     confirmedByUserId: uuid('confirmed_by_user_id').references(() => users.id),
     confirmedAt: timestamptz('confirmed_at'),
+    /**
+     * E24 / US-109: brought by a bank connection — the provider transaction it is, and which part of it: the
+     * movement, or the fee the provider netted from it (FR-250), each its own line.
+     */
+    factId: uuid('fact_id').references((): AnyPgColumn => connectionFacts.id),
+    providerPart: text('provider_part').$type<'movement' | 'fee'>(),
     actorUserId: uuid('actor_user_id')
       .notNull()
       .references(() => users.id),
@@ -2495,6 +2525,9 @@ export const statementLines = pgTable(
   },
   (t) => [
     uniqueIndex('statement_lines_row_key').on(t.accountId, t.rowKey),
+    // FR-245, AC-24.3: one proposal per provider transaction (and one for its fee), however often it is read.
+    uniqueIndex('statement_lines_one_per_fact').on(t.factId, t.providerPart).where(sql`${t.factId} is not null`),
+    check('statement_lines_provider_part', sql`(${t.factId} is null) = (${t.providerPart} is null) and (${t.providerPart} is null or ${t.providerPart} in ('movement', 'fee'))`),
     // One bank movement per entry: an entry is never matched twice.
     uniqueIndex('statement_lines_one_per_entry').on(t.entryId).where(sql`${t.entryId} is not null`),
     index('statement_lines_account_idx').on(t.accountId, t.postedOn),
@@ -2504,6 +2537,43 @@ export const statementLines = pgTable(
   ],
 );
 export type StatementLine = typeof statementLines.$inferSelect;
+
+/**
+ * E24 / US-110, FR-248: "this entry is not that counterparty's" — remembered on the account, so the same wrong
+ * proposal is not made again for a movement from the same counterparty. Made when the owner rejects a
+ * proposal, or undoes a match that proved wrong (FR-251). Kept as it was said.
+ */
+export const statementMatchRejections = pgTable(
+  'statement_match_rejections',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    /** The movement's counterparty as UFE reads it from the description: letters only, in capitals. */
+    counterparty: text('counterparty').notNull(),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    /** The line it was said about, and how: a proposal turned down, or a match undone. */
+    lineId: uuid('line_id')
+      .notNull()
+      .references(() => statementLines.id),
+    kind: text('kind').$type<'rejected' | 'undone'>().notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('statement_match_rejections_once').on(t.accountId, t.counterparty, t.entryId),
+    check('statement_match_rejections_kind', sql`${t.kind} in ('rejected', 'undone')`),
+    check('statement_match_rejections_counterparty', sql`length(${t.counterparty}) between 1 and 200`),
+  ],
+);
 
 export const RECONCILIATION_STATES = ['balanced', 'unresolved', 'carried'] as const;
 export type ReconciliationState = (typeof RECONCILIATION_STATES)[number];
@@ -3130,7 +3200,7 @@ export const notifications = pgTable(
   (t) => [
     uniqueIndex('notifications_once').on(t.userId, t.eventKey),
     index('notifications_user_idx').on(t.userId, t.createdAt),
-    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'policy_renewing', 'review_raised', 'digest')`),
+    check('notifications_kind_known', sql`${t.kind} in ('obligation_due', 'promise_due', 'document_expiring', 'trial_ending', 'charge_failed', 'member_joined', 'policy_renewing', 'review_raised', 'rule_defect', 'rule_corrected', 'digest')`),
     check('notifications_delivery_known', sql`${t.delivery} in ('instant', 'digest')`),
   ],
 );
@@ -3153,10 +3223,10 @@ export const notificationPreferences = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.userId, t.subjectSpaceId, t.category] }),
-    check('notification_preferences_category_known', sql`${t.category} in ('due', 'documents', 'plan', 'members')`),
+    check('notification_preferences_category_known', sql`${t.category} in ('due', 'documents', 'plan', 'members', 'rules')`),
     check('notification_preferences_mode_known', sql`${t.mode} in ('instant', 'digest', 'off')`),
     // A plan or a charge is always heard of — at worst, in the digest.
-    check('notification_preferences_plan_on', sql`not (${t.category} = 'plan' and ${t.mode} = 'off')`),
+    check('notification_preferences_plan_on', sql`not (${t.category} in ('plan', 'rules') and ${t.mode} = 'off')`),
   ],
 );
 
@@ -3188,6 +3258,8 @@ export const connections = pgTable(
     revokedAt: timestamptz('revoked_at'),
     /** US-106 / FR-233: whose accounts it may read — fixed by its space's kind, checked by the database. */
     holder: text('holder').$type<AccountHolder>().notNull(),
+    /** E24 / FR-249: up to when the last successful read went; the next starts seven days before it. */
+    syncedThrough: timestamptz('synced_through'),
   },
   (t) => [
     index('connections_space_idx').on(t.spaceId, t.createdAt),
@@ -3273,6 +3345,29 @@ export const connectionFacts = pgTable(
     check('connection_facts_holder_known', sql`${t.holder} in ('personal', 'business')`),
     check('connection_facts_window_after_fetch', sql`${t.freshUntil} > ${t.fetchedAt}`),
     index('connection_facts_fingerprint_idx').on(t.spaceId, t.fingerprint),
+  ],
+);
+
+/**
+ * E24 / US-111, FR-252: how each account fared in each read — read, or not available and why — so an outage
+ * is reported for the account it hit, not for the whole connection. Kept as it happened.
+ */
+export const connectionAccountReads = pgTable(
+  'connection_account_reads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id').notNull(),
+    connectionId: uuid('connection_id')
+      .notNull()
+      .references(() => connections.id),
+    accountRef: text('account_ref').notNull(),
+    outcome: text('outcome').$type<'read' | 'unavailable'>().notNull(),
+    reason: text('reason'),
+    at: timestamptz('at').notNull(),
+  },
+  (t) => [
+    index('connection_account_reads_idx').on(t.connectionId, t.accountRef, t.at),
+    check('connection_account_reads_outcome', sql`${t.outcome} in ('read', 'unavailable') and (${t.outcome} = 'unavailable') = (${t.reason} is not null)`),
   ],
 );
 
@@ -4732,5 +4827,793 @@ export const assistantDrafts = pgTable(
     // FR-312: a draft stops being one only when the person turns it into a record of their own.
     check('assistant_drafts_converted', sql`(${t.status} = 'converted') = (not ${t.isDraft}) and (${t.status} = 'converted') = (${t.spendId} is not null)`),
     check('assistant_drafts_decided', sql`(${t.status} = 'pending') = (${t.decidedAt} is null)`),
+  ],
+);
+
+/**
+ * E21 / FR-219: one domain's published figures for a span of dates. Platform data, not any space's:
+ * every space calculates from the same rule sets. A set is written as a draft, activated once every
+ * figure is cited (AC-21.5), and from then on never edited — a correction is a new version that
+ * supersedes it (FR-225); withdrawal is final (FR-226).
+ */
+export const ruleSets = pgTable(
+  'rule_sets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    domain: text('domain').$type<RuleDomain>().notNull(),
+    version: integer('version').notNull(),
+    title: text('title').notNull(),
+    effectiveFrom: date('effective_from').notNull(),
+    effectiveTo: date('effective_to'),
+    values: jsonb('values').$type<Record<string, unknown>>().notNull(),
+    /** What the set does not cover, said plainly. */
+    limitations: text('limitations').notNull(),
+    status: text('status').$type<RuleSetStatus>().notNull().default('draft'),
+    /** FR-219: the professional who checked it; empty until one signs (US-102). */
+    reviewerName: text('reviewer_name'),
+    reviewedOn: date('reviewed_on'),
+    /** FR-220: past this day the set refuses new calculations and its figures show stale. */
+    reviewDueOn: date('review_due_on').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+    activatedAt: timestamptz('activated_at'),
+    supersededAt: timestamptz('superseded_at'),
+    supersededBy: uuid('superseded_by'),
+    withdrawnAt: timestamptz('withdrawn_at'),
+    withdrawnReason: text('withdrawn_reason'),
+  },
+  (t) => [
+    uniqueIndex('rule_sets_domain_version').on(t.domain, t.version),
+    check('rule_sets_domain_known', sql`${t.domain} in ('isr_salaried', 'tss_contributions', 'christmas_salary', 'itbis', 'tax_applicability', 'tax_deadlines', 'ecf_contingency')`),
+    check('rule_sets_status_known', sql`${t.status} in ('draft', 'active', 'superseded', 'withdrawn')`),
+    check('rule_sets_span', sql`${t.effectiveTo} is null or ${t.effectiveTo} >= ${t.effectiveFrom}`),
+    check('rule_sets_activated', sql`(${t.status} = 'draft') = (${t.activatedAt} is null)`),
+    check('rule_sets_superseded', sql`(${t.supersededAt} is null) = (${t.supersededBy} is null)`),
+    check('rule_sets_withdrawn', sql`(${t.status} = 'withdrawn') = (${t.withdrawnAt} is not null and ${t.withdrawnReason} is not null)`),
+    check('rule_sets_reviewed', sql`(${t.reviewerName} is null) = (${t.reviewedOn} is null)`),
+  ],
+);
+
+/**
+ * FR-221: one cited fact — one figure of a rule set, one authority, one document, the day it was read,
+ * and how sure it is. A figure may have several rows (an official text and the notices that apply it).
+ */
+export const ruleSources = pgTable(
+  'rule_sources',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    /** Which of the set's figures this row cites. */
+    factKey: text('fact_key').notNull(),
+    fact: text('fact').notNull(),
+    authority: text('authority').notNull(),
+    documentRef: text('document_ref').notNull(),
+    url: text('url'),
+    retrievedOn: date('retrieved_on').notNull(),
+    confidence: text('confidence').$type<SourceConfidence>().notNull(),
+    reviewerName: text('reviewer_name'),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [index('rule_sources_set_idx').on(t.ruleSetId, t.factKey), check('rule_sources_confidence_known', sql`${t.confidence} in ('official', 'secondary', 'unverified')`)],
+);
+
+/**
+ * E21 / US-102: a professional's signature on a rule set — their name and credential, what they checked
+ * in their own words, which figures it covers, when they checked it and when it must be checked again.
+ * A signature is never edited; a re-review is a new row. Only a review covering every figure signs the
+ * whole set and moves its review date (FR-219, FR-220).
+ */
+export const ruleReviews = pgTable(
+  'rule_reviews',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    reviewerName: text('reviewer_name').notNull(),
+    /** Their profession and licence, as they give it. */
+    reviewerCredential: text('reviewer_credential').notNull(),
+    /** What they checked, in their own words — never a template. */
+    scope: text('scope').notNull(),
+    factKeys: text('fact_keys').array().notNull(),
+    reviewedOn: date('reviewed_on').notNull(),
+    reviewDueOn: date('review_due_on').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('rule_reviews_set_idx').on(t.ruleSetId, t.reviewedOn),
+    check('rule_reviews_named', sql`btrim(${t.reviewerName}) <> '' and btrim(${t.reviewerCredential}) <> ''`),
+    check('rule_reviews_scope', sql`char_length(btrim(${t.scope})) >= 20`),
+    check('rule_reviews_facts', sql`cardinality(${t.factKeys}) > 0`),
+    check('rule_reviews_due', sql`${t.reviewDueOn} > ${t.reviewedOn}`),
+  ],
+);
+
+/**
+ * E21 / US-103 / FR-222: a figure drawn from a rule set — an ITBIS, TSS or ISR amount a person asked
+ * for. Posted once and never changed: a correction is a new row that `corrects` it, recomputed from
+ * the same inputs under the corrected rule set, and the difference is read from the two.
+ */
+export const ruleFigures = pgTable(
+  'rule_figures',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    domain: text('domain').$type<CalculableDomain>().notNull(),
+    /** The day the figure is for; it picks the rule set in force. */
+    day: date('day').notNull(),
+    inputs: jsonb('inputs').$type<RuleFigureInputs>().notNull(),
+    result: jsonb('result').$type<Record<string, string>>().notNull(),
+    /** Who asked for it; null for a recomputation made by a correction. */
+    createdBy: uuid('created_by').references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+    idempotencyKey: text('idempotency_key'),
+    /** The figure this one replaces, when it is a correction. */
+    correctsId: uuid('corrects_id').references((): AnyPgColumn => ruleFigures.id),
+    /** The incident whose correction produced it. */
+    incidentId: uuid('incident_id').references((): AnyPgColumn => ruleIncidents.id),
+  },
+  (t) => [
+    index('rule_figures_space_idx').on(t.spaceId, t.createdAt),
+    index('rule_figures_set_idx').on(t.ruleSetId),
+    uniqueIndex('rule_figures_idempotency').on(t.spaceId, t.idempotencyKey),
+    // A figure is corrected once; a later fix corrects the correction.
+    uniqueIndex('rule_figures_corrected_once').on(t.correctsId),
+    check('rule_figures_domain_known', sql`${t.domain} in ('itbis', 'tss_contributions', 'isr_salaried')`),
+    check('rule_figures_origin', sql`(${t.correctsId} is null and ${t.incidentId} is null and ${t.createdBy} is not null and ${t.idempotencyKey} is not null) or (${t.correctsId} is not null and ${t.incidentId} is not null and ${t.createdBy} is null and ${t.idempotencyKey} is null)`),
+  ],
+);
+
+/**
+ * E21 / US-103 / FR-223, FR-224, AC-21.2: a defect in a rule set, handled by the remediation protocol.
+ * Opening it contains the set at once — no new figure from it, and its figures read-only and labelled —
+ * without a release. Then: assessed within 24 hours, the affected told within 48, their figures
+ * recomputed within 5 days, and the whole of it recorded and reviewed before it closes.
+ */
+export const ruleIncidents = pgTable(
+  'rule_incidents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    /** What is wrong, as reported. */
+    defect: text('defect').notNull(),
+    openedAt: timestamptz('opened_at').notNull(),
+    assessedAt: timestamptz('assessed_at'),
+    assessment: text('assessment'),
+    /** The assessment's verdict: false means no defect after all, and the incident closes without a correction. */
+    confirmed: boolean('confirmed'),
+    affectedFigures: integer('affected_figures'),
+    affectedSpaces: integer('affected_spaces'),
+    notifiedAt: timestamptz('notified_at'),
+    notifiedPeople: integer('notified_people'),
+    correctedAt: timestamptz('corrected_at'),
+    /** The rule set the figures were recomputed under. */
+    correctionSetId: uuid('correction_set_id').references(() => ruleSets.id),
+    correctedFigures: integer('corrected_figures'),
+    reviewedAt: timestamptz('reviewed_at'),
+    /** The record: what happened, why, and what changes so it does not happen again. */
+    review: text('review'),
+  },
+  (t) => [
+    index('rule_incidents_set_idx').on(t.ruleSetId, t.openedAt),
+    // One incident at a time per rule set.
+    uniqueIndex('rule_incidents_one_open').on(t.ruleSetId).where(sql`${t.reviewedAt} is null`),
+    check('rule_incidents_defect', sql`char_length(btrim(${t.defect})) >= 20`),
+    check('rule_incidents_assessed', sql`(${t.assessedAt} is null) = (${t.assessment} is null) and (${t.assessedAt} is null) = (${t.confirmed} is null)`),
+    check('rule_incidents_notified', sql`${t.notifiedAt} is null or (${t.confirmed} and ${t.assessedAt} <= ${t.notifiedAt})`),
+    check('rule_incidents_corrected', sql`(${t.correctedAt} is null) = (${t.correctionSetId} is null) and (${t.correctedAt} is null or (${t.notifiedAt} is not null and ${t.notifiedAt} <= ${t.correctedAt}))`),
+    check('rule_incidents_reviewed', sql`(${t.reviewedAt} is null) = (${t.review} is null) and (${t.reviewedAt} is null or ${t.correctedAt} is not null or ${t.confirmed} = false)`),
+  ],
+);
+
+/**
+ * Quick win / Ley 139-97: the Dominican public holidays as the Ministerio de Trabajo published them,
+ * one row per observed day, each with where it was read. A platform table, maintained each November
+ * when the next year's calendar comes out; obligations and reminders read it to say when a due date
+ * falls on a day nobody works.
+ */
+export const holidays = pgTable(
+  'holidays',
+  {
+    observedOn: date('observed_on').primaryKey(),
+    key: text('key').$type<HolidayKey>().notNull(),
+    originalOn: date('original_on').notNull(),
+    sourceUrl: text('source_url').notNull(),
+    sourceTitle: text('source_title').notNull(),
+    retrievedOn: date('retrieved_on').notNull(),
+    confidence: text('confidence').$type<SourceConfidence>().notNull(),
+  },
+  (t) => [
+    uniqueIndex('holidays_once_a_year').on(t.key, t.originalOn),
+    check('holidays_key_known', sql`${t.key} in ('new_year', 'epiphany', 'altagracia', 'duarte', 'independence', 'good_friday', 'labour_day', 'corpus_christi', 'restoration', 'mercedes', 'constitution', 'christmas')`),
+    check('holidays_confidence_known', sql`${t.confidence} in ('official', 'secondary', 'unverified')`),
+    // Ley 139-97 moves a holiday at most to a nearby Monday.
+    check('holidays_moved_near', sql`abs(${t.observedOn} - ${t.originalOn}) <= 3`),
+  ],
+);
+
+/**
+ * E20 / FR-217: a business's employee. Who they are; what they are paid lives in `employeeTerms`, dated, so a
+ * raise is a new row from its date and never an overwrite.
+ */
+export const employees = pgTable(
+  'employees',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    name: text('name').notNull(),
+    /** The cédula, digits only; null when not given. */
+    taxId: text('tax_id'),
+    startedOn: date('started_on').notNull(),
+    endedOn: date('ended_on'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('employees_idempotency').on(t.spaceId, t.idempotencyKey),
+    check('employees_name', sql`length(btrim(${t.name})) > 0`),
+    check('employees_tax_id', sql`${t.taxId} is null or ${t.taxId} ~ '^[0-9]{11}$'`),
+    check('employees_dates', sql`${t.endedOn} is null or ${t.endedOn} >= ${t.startedOn}`),
+  ],
+);
+
+/** E20 / FR-217: what an employee is paid from a date — a change is a new row, never an edit. */
+export const employeeTerms = pgTable(
+  'employee_terms',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    employeeId: uuid('employee_id')
+      .notNull()
+      .references(() => employees.id),
+    effectiveFrom: date('effective_from').notNull(),
+    monthlySalaryMinor: bigint('monthly_salary_minor', { mode: 'bigint' }).notNull(),
+    /** Paid once a month, or by quincena. */
+    frequency: text('frequency').$type<PayFrequency>().notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('employee_terms_once_a_day').on(t.employeeId, t.effectiveFrom),
+    check('employee_terms_salary', sql`${t.monthlySalaryMinor} > 0`),
+    check('employee_terms_frequency', sql`${t.frequency} in ('monthly', 'twice_monthly')`),
+  ],
+);
+
+/**
+ * E20 / US-097 / FR-209, FR-216: one payroll for a period — a month, or one of its two quincenas. Drawn from
+ * exactly one TSS and one ISR rule set in force on the pay date; a draft can be discarded, a finalised run is
+ * posted and never changes. Its totals must equal the sum of its payslips and its postings to be finalised.
+ */
+export const payrollRuns = pgTable(
+  'payroll_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    /** YYYY-MM. */
+    period: text('period').notNull(),
+    frequency: text('frequency').$type<PayFrequency>().notNull(),
+    /** 0 for a monthly run; 1 or 2 for the first or second quincena. */
+    part: integer('part').notNull(),
+    payDate: date('pay_date').notNull(),
+    status: text('status').$type<'draft' | 'finalised'>().notNull(),
+    tssRuleSetId: uuid('tss_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    isrRuleSetId: uuid('isr_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    grossMinor: bigint('gross_minor', { mode: 'bigint' }).notNull(),
+    employeeDeductionsMinor: bigint('employee_deductions_minor', { mode: 'bigint' }).notNull(),
+    netMinor: bigint('net_minor', { mode: 'bigint' }).notNull(),
+    employerContributionsMinor: bigint('employer_contributions_minor', { mode: 'bigint' }).notNull(),
+    entryId: uuid('entry_id').references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    createdAt: timestamptz('created_at').notNull(),
+    finalisedAt: timestamptz('finalised_at'),
+  },
+  (t) => [
+    uniqueIndex('payroll_runs_idempotency').on(t.spaceId, t.idempotencyKey),
+    // One run per period and part.
+    uniqueIndex('payroll_runs_once').on(t.spaceId, t.period, t.part),
+    check('payroll_runs_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('payroll_runs_part', sql`(${t.frequency} = 'monthly' and ${t.part} = 0) or (${t.frequency} = 'twice_monthly' and ${t.part} in (1, 2))`),
+    check('payroll_runs_status', sql`${t.status} in ('draft', 'finalised')`),
+    check('payroll_runs_net', sql`${t.netMinor} = ${t.grossMinor} - ${t.employeeDeductionsMinor}`),
+    check('payroll_runs_posted', sql`(${t.status} = 'finalised') = (${t.entryId} is not null and ${t.finalisedAt} is not null)`),
+  ],
+);
+
+/**
+ * E20 / US-097 / FR-209: one employee's payslip in a run — every figure, and the two rule sets that produced
+ * them. Kept as computed; a finalised run's payslips never change.
+ */
+export const payrollPayslips = pgTable(
+  'payroll_payslips',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => payrollRuns.id),
+    employeeId: uuid('employee_id')
+      .notNull()
+      .references(() => employees.id),
+    /** The terms the pay was drawn from. */
+    termsId: uuid('terms_id')
+      .notNull()
+      .references(() => employeeTerms.id),
+    grossMinor: bigint('gross_minor', { mode: 'bigint' }).notNull(),
+    sfsEmployeeMinor: bigint('sfs_employee_minor', { mode: 'bigint' }).notNull(),
+    afpEmployeeMinor: bigint('afp_employee_minor', { mode: 'bigint' }).notNull(),
+    isrMinor: bigint('isr_minor', { mode: 'bigint' }).notNull(),
+    netMinor: bigint('net_minor', { mode: 'bigint' }).notNull(),
+    sfsEmployerMinor: bigint('sfs_employer_minor', { mode: 'bigint' }).notNull(),
+    afpEmployerMinor: bigint('afp_employer_minor', { mode: 'bigint' }).notNull(),
+    tssRuleSetId: uuid('tss_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    isrRuleSetId: uuid('isr_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('payroll_payslips_once').on(t.runId, t.employeeId),
+    index('payroll_payslips_employee_idx').on(t.employeeId),
+    check('payroll_payslips_net', sql`${t.netMinor} = ${t.grossMinor} - ${t.sfsEmployeeMinor} - ${t.afpEmployeeMinor} - ${t.isrMinor}`),
+    check('payroll_payslips_positive', sql`${t.grossMinor} > 0 and ${t.sfsEmployeeMinor} >= 0 and ${t.afpEmployeeMinor} >= 0 and ${t.isrMinor} >= 0 and ${t.sfsEmployerMinor} >= 0 and ${t.afpEmployerMinor} >= 0`),
+  ],
+);
+
+/**
+ * E20 / US-098 / FR-210, AC-20.1: a payslip worked out again under the rule sets that now apply to its pay
+ * date — a new record linked to the original, which never changes. The difference is read from the two.
+ */
+export const payrollRecomputations = pgTable(
+  'payroll_recomputations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    payslipId: uuid('payslip_id')
+      .notNull()
+      .references(() => payrollPayslips.id),
+    tssRuleSetId: uuid('tss_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    isrRuleSetId: uuid('isr_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    grossMinor: bigint('gross_minor', { mode: 'bigint' }).notNull(),
+    sfsEmployeeMinor: bigint('sfs_employee_minor', { mode: 'bigint' }).notNull(),
+    afpEmployeeMinor: bigint('afp_employee_minor', { mode: 'bigint' }).notNull(),
+    isrMinor: bigint('isr_minor', { mode: 'bigint' }).notNull(),
+    netMinor: bigint('net_minor', { mode: 'bigint' }).notNull(),
+    sfsEmployerMinor: bigint('sfs_employer_minor', { mode: 'bigint' }).notNull(),
+    afpEmployerMinor: bigint('afp_employer_minor', { mode: 'bigint' }).notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    // Once per payslip per pair of rule sets: asking again is the same answer.
+    uniqueIndex('payroll_recomputations_once').on(t.payslipId, t.tssRuleSetId, t.isrRuleSetId),
+    check('payroll_recomputations_net', sql`${t.netMinor} = ${t.grossMinor} - ${t.sfsEmployeeMinor} - ${t.afpEmployeeMinor} - ${t.isrMinor}`),
+  ],
+);
+
+/**
+ * E20 / US-100: a month's TSS contributions as paid — what the posted runs owed, and the one payment that
+ * moved the payable (Dr TSS por pagar, Cr the account it left from). Paid is not confirmed (FR-213).
+ */
+export const payrollContributions = pgTable(
+  'payroll_contributions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    period: text('period').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    paidOn: date('paid_on').notNull(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id),
+    entryId: uuid('entry_id')
+      .notNull()
+      .references(() => journalEntries.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    // The payable moves once for a month (AC-20.5).
+    uniqueIndex('payroll_contributions_once').on(t.spaceId, t.period),
+    check('payroll_contributions_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('payroll_contributions_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/**
+ * E20 / US-100 / FR-218, INV-24: what the TSS confirmed for a month's payment, as the employer read it. A
+ * contribution is confirmed at most once; any further confirmation is kept as a conflict, never applied.
+ */
+export const contributionConfirmations = pgTable(
+  'contribution_confirmations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    contributionId: uuid('contribution_id')
+      .notNull()
+      .references(() => payrollContributions.id),
+    reference: text('reference').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    confirmedOn: date('confirmed_on').notNull(),
+    outcome: text('outcome').$type<'confirmed' | 'conflict'>().notNull(),
+    // A request sent twice is one confirmation, not a conflict.
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('contribution_confirmations_once').on(t.contributionId).where(sql`${t.outcome} = 'confirmed'`),
+    uniqueIndex('contribution_confirmations_idempotency').on(t.spaceId, t.idempotencyKey),
+    check('contribution_confirmations_outcome', sql`${t.outcome} in ('confirmed', 'conflict')`),
+    check('contribution_confirmations_amount', sql`${t.amountMinor} >= 0`),
+    check('contribution_confirmations_reference', sql`length(btrim(${t.reference})) between 1 and 80`),
+  ],
+);
+
+/**
+ * E16 / US-085: one run of the tax questionnaire — the rule set version it was read against and what it
+ * came to: a category, or indeterminate with the question it stopped on (FR-175, FR-176).
+ */
+export const taxDeterminations = pgTable(
+  'tax_determinations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    ruleSetId: uuid('rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    outcome: text('outcome').$type<'determined' | 'indeterminate'>().notNull(),
+    category: text('category').$type<TaxCategory>(),
+    itbisRegistered: boolean('itbis_registered'),
+    unresolvedQuestion: text('unresolved_question').$type<TaxQuestion>(),
+    unresolvedReason: text('unresolved_reason').$type<'unsure' | 'not_covered'>(),
+    /** US-087: the determination this one revises, and the one question whose answer changed. */
+    revisesId: uuid('revises_id').references((): AnyPgColumn => taxDeterminations.id),
+    revisedQuestion: text('revised_question').$type<TaxQuestion>(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('tax_determinations_idempotency').on(t.spaceId, t.idempotencyKey),
+    index('tax_determinations_space_idx').on(t.spaceId, t.createdAt),
+    check('tax_determinations_outcome', sql`${t.outcome} in ('determined', 'indeterminate')`),
+    check('tax_determinations_category', sql`${t.category} is null or ${t.category} in ('individual_ordinary', 'company_ordinary', 'individual_rst', 'company_rst')`),
+    check(
+      'tax_determinations_shape',
+      sql`(${t.outcome} = 'determined') = (${t.category} is not null and ${t.itbisRegistered} is not null and ${t.unresolvedQuestion} is null and ${t.unresolvedReason} is null)`,
+    ),
+    check('tax_determinations_revision', sql`(${t.revisesId} is null) = (${t.revisedQuestion} is null)`),
+    check('tax_determinations_unresolved', sql`(${t.outcome} = 'indeterminate') = (${t.unresolvedQuestion} is not null and ${t.unresolvedReason} is not null)`),
+  ],
+);
+
+/** FR-175: each question of a determination — the answer given and the rule row it was matched to. */
+export const taxDeterminationSteps = pgTable(
+  'tax_determination_steps',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    determinationId: uuid('determination_id')
+      .notNull()
+      .references(() => taxDeterminations.id),
+    position: integer('position').notNull(),
+    question: text('question').$type<TaxQuestion>().notNull(),
+    answer: text('answer').notNull(),
+    ruleRow: text('rule_row'),
+  },
+  (t) => [
+    uniqueIndex('tax_determination_steps_question').on(t.determinationId, t.question),
+    check('tax_determination_steps_question_known', sql`${t.question} in ('legal_form', 'regime', 'itbis')`),
+  ],
+);
+
+/**
+ * E16 / FR-173, FR-174, FR-177: the tax profile as the taxpayer confirmed it, from a date. A change is a
+ * new row from its own date; the earlier one stays, so past figures keep the values then in force (FR-178).
+ */
+export const taxProfiles = pgTable(
+  'tax_profiles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    determinationId: uuid('determination_id')
+      .notNull()
+      .references(() => taxDeterminations.id),
+    taxId: text('tax_id').notNull(),
+    category: text('category').$type<TaxCategory>().notNull(),
+    itbisRegistered: boolean('itbis_registered').notNull(),
+    /** What the business does, in the taxpayer's words; never used to infer anything (FR-174). */
+    activity: text('activity'),
+    effectiveFrom: date('effective_from').notNull(),
+    /** FR-174: for each field, whether the taxpayer stated it or confirmed it. */
+    fieldSources: jsonb('field_sources').$type<Record<string, 'stated' | 'confirmed'>>().notNull(),
+    confirmedAt: timestamptz('confirmed_at').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('tax_profiles_from').on(t.spaceId, t.effectiveFrom),
+    check('tax_profiles_tax_id', sql`${t.taxId} ~ '^([0-9]{9}|[0-9]{11})$'`),
+    check('tax_profiles_category', sql`${t.category} in ('individual_ordinary', 'company_ordinary', 'individual_rst', 'company_rst')`),
+    check('tax_profiles_activity', sql`${t.activity} is null or length(btrim(${t.activity})) between 1 and 200`),
+  ],
+);
+
+/**
+ * E17 / FR-188: an obligation the taxpayer says they completed outside UFE — filed at the DGII's Oficina
+ * Virtual, say. The record is theirs: it says who reported it and when, and UFE never claims it was filed.
+ */
+export const obligationCompletions = pgTable(
+  'obligation_completions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    obligation: text('obligation').$type<TaxObligation>().notNull(),
+    /** The calendar period it covers: `YYYY-MM`, `YYYY`, or a fiscal year `from/to`. */
+    period: text('period').notNull(),
+    completedOn: date('completed_on').notNull(),
+    note: text('note'),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('obligation_completions_once').on(t.spaceId, t.obligation, t.period),
+    check('obligation_completions_obligation', sql`${t.obligation} in ('ir3', 'f606', 'f607', 'it1', 'ir1', 'ir2')`),
+    check('obligation_completions_note', sql`${t.note} is null or length(btrim(${t.note})) between 1 and 200`),
+  ],
+);
+
+/**
+ * E18 / US-091: a declaration draft — a snapshot of an estimate with its evidence, for the taxpayer to
+ * file themself or hand to a professional. Never a filing: nothing here is ever submitted (FR-189,
+ * AC-18.4). It keeps the rule set versions and the profile used, so a reviewer can reproduce every
+ * figure (FR-190), and is kept as made; generating again makes a new one.
+ */
+export const declarationDrafts = pgTable(
+  'declaration_drafts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    obligation: text('obligation').$type<TaxObligation>().notNull(),
+    period: text('period').notNull(),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => taxProfiles.id),
+    itbisRuleSetId: uuid('itbis_rule_set_id')
+      .notNull()
+      .references(() => ruleSets.id),
+    deadlinesRuleSetId: uuid('deadlines_rule_set_id').references(() => ruleSets.id),
+    /** The estimate and the evidence list as they stood when the draft was made. */
+    snapshot: jsonb('snapshot').$type<Record<string, unknown>>().notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('declaration_drafts_idempotency').on(t.spaceId, t.idempotencyKey),
+    index('declaration_drafts_space_idx').on(t.spaceId, t.createdAt),
+    check('declaration_drafts_obligation', sql`${t.obligation} in ('it1')`),
+    check('declaration_drafts_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+  ],
+);
+
+/** E18 / FR-193: the states a balance-in-favour claim moves through, as the taxpayer reports them. */
+export const TAX_CLAIM_STATES = ['preparing', 'submitted', 'in_review', 'resolved', 'rejected'] as const;
+export type TaxClaimState = (typeof TAX_CLAIM_STATES)[number];
+
+/**
+ * E18 / US-092: a balance in favour the taxpayer is claiming back, tracked as a process they report. It
+ * has no ledger effect and is never an asset (FR-195): UFE only keeps what the taxpayer said.
+ */
+export const taxClaims = pgTable(
+  'tax_claims',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    obligation: text('obligation').$type<TaxObligation>().notNull(),
+    period: text('period').notNull(),
+    /** The amount the taxpayer says they are claiming. */
+    amountMinor: bigint('amount_minor', { mode: 'bigint' }).notNull(),
+    draftId: uuid('draft_id').references(() => declarationDrafts.id),
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('tax_claims_idempotency').on(t.spaceId, t.idempotencyKey),
+    check('tax_claims_obligation', sql`${t.obligation} in ('it1')`),
+    check('tax_claims_period', sql`${t.period} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check('tax_claims_amount', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/**
+ * FR-194, FR-196: each thing the taxpayer reported about a claim — a state, or a document they attached.
+ * A rejection carries the reason they were given and the route they may follow; UFE gives no opinion.
+ */
+export const taxClaimEvents = pgTable(
+  'tax_claim_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    claimId: uuid('claim_id')
+      .notNull()
+      .references(() => taxClaims.id),
+    kind: text('kind').$type<'state' | 'document'>().notNull(),
+    /** The state reported; for a document, the state it was attached in. */
+    state: text('state').$type<TaxClaimState>().notNull(),
+    reportedOn: date('reported_on').notNull(),
+    note: text('note'),
+    reason: text('reason'),
+    disputeRoute: text('dispute_route'),
+    documentId: uuid('document_id').references(() => documents.id),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    index('tax_claim_events_claim_idx').on(t.claimId, t.createdAt),
+    check('tax_claim_events_kind', sql`${t.kind} in ('state', 'document')`),
+    check('tax_claim_events_state', sql`${t.state} in ('preparing', 'submitted', 'in_review', 'resolved', 'rejected')`),
+    check('tax_claim_events_document', sql`(${t.kind} = 'document') = (${t.documentId} is not null)`),
+    // A rejection says why, in the taxpayer's words; nothing else carries a reason or a route.
+    check('tax_claim_events_rejection', sql`(${t.kind} = 'state' and ${t.state} = 'rejected') = (${t.reason} is not null) and (${t.disputeRoute} is null or ${t.reason} is not null)`),
+    check('tax_claim_events_texts', sql`(${t.note} is null or length(btrim(${t.note})) between 1 and 500) and (${t.reason} is null or length(btrim(${t.reason})) between 1 and 500) and (${t.disputeRoute} is null or length(btrim(${t.disputeRoute})) between 1 and 300)`),
+  ],
+);
+
+/**
+ * E19 / US-093: an electronic fiscal document issued from a sale. The row is what was put up for signing —
+ * the sale as it stood, with its e-NCF — and never changes (INV-22); its state is the last transition.
+ * A sale may have a second document only after a rejection, as a new draft (FR-208): `generation` counts them.
+ */
+export const ecfDocuments = pgTable(
+  'ecf_documents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    saleId: uuid('sale_id')
+      .notNull()
+      .references(() => sales.id),
+    generation: integer('generation').notNull(),
+    encf: text('encf').notNull(),
+    ecfType: text('ecf_type').notNull(),
+    /** US-096 / FR-207: a corrective document (credit note) names the accepted one it corrects, and why. */
+    correctsId: uuid('corrects_id').references((): AnyPgColumn => ecfDocuments.id),
+    reason: text('reason'),
+    /** The document's content as it went for signing: issuer, buyer, lines and totals. */
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    actorUserId: uuid('actor_user_id')
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('ecf_documents_idempotency').on(t.spaceId, t.idempotencyKey),
+    uniqueIndex('ecf_documents_sale_generation').on(t.saleId, t.generation).where(sql`${t.correctsId} is null`),
+    uniqueIndex('ecf_documents_correction_generation').on(t.correctsId, t.generation).where(sql`${t.correctsId} is not null`),
+    check('ecf_documents_generation', sql`${t.generation} >= 1`),
+    check('ecf_documents_encf', sql`${t.encf} ~ '^E(31|32|34|44|45|46)[0-9]{10}$' and substr(${t.encf}, 2, 2) = ${t.ecfType}`),
+    // A credit note corrects an accepted document and says why; an invoice corrects nothing.
+    check('ecf_documents_correction', sql`(${t.correctsId} is not null) = (${t.ecfType} = '34') and (${t.correctsId} is not null) = (${t.reason} is not null) and (${t.reason} is null or length(btrim(${t.reason})) between 1 and 300)`),
+  ],
+);
+
+/**
+ * FR-198: every move of a document — who made it (the user, or the partner's answer), when, and from where
+ * to where. A move the state machine does not allow cannot be stored (AC-19.1); `seq` keeps two writers
+ * from both moving the same state.
+ */
+export const ecfTransitions = pgTable(
+  'ecf_transitions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    spaceId: uuid('space_id')
+      .notNull()
+      .references(() => spaces.id),
+    documentId: uuid('document_id')
+      .notNull()
+      .references(() => ecfDocuments.id),
+    seq: integer('seq').notNull(),
+    fromState: text('from_state').$type<EcfState>(),
+    toState: text('to_state').$type<EcfState>().notNull(),
+    actorKind: text('actor_kind').$type<'user' | 'partner'>().notNull(),
+    actorUserId: uuid('actor_user_id').references(() => users.id),
+    /** FR-200: the submission attempt and its key (document id and attempt). */
+    attempt: integer('attempt'),
+    submissionKey: text('submission_key'),
+    /** The partner's tracking number for the submission, and any code and message it answered with. */
+    partnerReference: text('partner_reference'),
+    code: text('code'),
+    message: text('message'),
+    /** FR-202: the contingency rule set that allowed a contingent issue — on that move, and only there. */
+    ruleSetId: uuid('rule_set_id').references(() => ruleSets.id),
+    createdAt: timestamptz('created_at').notNull(),
+  },
+  (t) => [
+    check('ecf_transitions_contingency_rule', sql`(${t.toState} = 'contingent') = (${t.ruleSetId} is not null)`),
+    uniqueIndex('ecf_transitions_seq').on(t.documentId, t.seq),
+    check('ecf_transitions_seq_from', sql`(${t.seq} = 1) = (${t.fromState} is null)`),
+    check(
+      'ecf_transitions_legal',
+      sql`(${t.fromState} is null and ${t.toState} = 'draft') or (${t.fromState} = 'draft' and ${t.toState} = 'signed') or (${t.fromState} = 'signed' and ${t.toState} = 'submitted') or (${t.fromState} in ('submitted', 'contingent') and ${t.toState} in ('accepted', 'rejected')) or (${t.fromState} = 'submitted' and ${t.toState} = 'contingent')`,
+    ),
+    check('ecf_transitions_actor', sql`(${t.actorKind} = 'user') = (${t.actorUserId} is not null) and ${t.actorKind} in ('user', 'partner')`),
+    check('ecf_transitions_submission', sql`(${t.toState} = 'submitted') = (${t.attempt} is not null and ${t.submissionKey} is not null) and (${t.attempt} is null or ${t.attempt} >= 1)`),
   ],
 );

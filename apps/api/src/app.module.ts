@@ -4,6 +4,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { AuthModule } from './auth/auth.module';
 import { BudgetsModule } from './budgets/budgets.module';
 import { CoreModule } from './common/core.module';
+import { CronModule } from './cron/cron.module';
 import { AppExceptionFilter } from './common/errors';
 import { DatabaseModule } from './db/database';
 import { HealthController } from './health/health.controller';
@@ -26,6 +27,11 @@ import { AuditModule } from './audit/audit.module';
 import { DeletionModule } from './deletion/deletion.module';
 import { CommercialModule } from './commercial/commercial.module';
 import { GuidanceModule } from './guidance/guidance.module';
+import { RulesModule } from './rules/rules.module';
+import { CalendarModule } from './calendar/calendar.module';
+import { PayrollModule } from './payroll/payroll.module';
+import { TaxProfileModule } from './tax-profile/tax-profile.module';
+import { EcfModule } from './ecf/ecf.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ConnectionsModule } from './connections/connections.module';
 import { CreditModule } from './credit/credit.module';
@@ -44,7 +50,7 @@ import { SpacesModule } from './spaces/spaces.module';
 import { SpendingModule } from './spending/spending.module';
 
 @Module({
-  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, RetirementModule, FixedAssetsModule, AccrualsModule, FxModule, DimensionsModule, ConsolidationModule, ForecastModule, CombinedModule, PositionModule, ReviewModule, AssistantModule, CommercialModule],
+  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, RulesModule, CalendarModule, PayrollModule, TaxProfileModule, EcfModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, RetirementModule, FixedAssetsModule, AccrualsModule, FxModule, DimensionsModule, ConsolidationModule, ForecastModule, CombinedModule, PositionModule, ReviewModule, AssistantModule, CommercialModule, CronModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

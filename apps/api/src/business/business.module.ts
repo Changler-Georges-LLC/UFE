@@ -1,4 +1,8 @@
+import { DgiiFormatsController } from './dgii-formats.controller';
+import { DgiiFormatsService } from './dgii-formats.service';
+import { TaxProfileModule } from '../tax-profile/tax-profile.module';
 import { Module } from '@nestjs/common';
+import { RulesModule } from '../rules/rules.module';
 import { SpacesModule } from '../spaces/spaces.module';
 import { ControlsController } from './controls.controller';
 import { ControlsService } from './controls.service';
@@ -20,9 +24,9 @@ import { SalesController } from './sales.controller';
 import { SalesService } from './sales.service';
 
 @Module({
-  imports: [SpacesModule],
-  controllers: [SalesController, PurchasesController, ControlsController, InventoryController, ReconciliationController, TillController, ValuationController, LandedCostController, LocationsController],
-  providers: [SalesService, PurchasesService, ControlsService, InventoryService, ReconciliationService, TillService, ValuationService, LandedCostService, LocationsService],
+  imports: [SpacesModule, RulesModule, TaxProfileModule],
+  controllers: [DgiiFormatsController, SalesController, PurchasesController, ControlsController, InventoryController, ReconciliationController, TillController, ValuationController, LandedCostController, LocationsController],
+  providers: [DgiiFormatsService, SalesService, PurchasesService, ControlsService, InventoryService, ReconciliationService, TillService, ValuationService, LandedCostService, LocationsService],
   exports: [SalesService, PurchasesService, ReconciliationService],
 })
 export class BusinessModule {}

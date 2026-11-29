@@ -30,6 +30,10 @@ export interface StatementLineView {
   state: 'unmatched' | 'matched' | 'recorded';
   entryId: string | null;
   proposal: { entryId: string; entryDate: string; description: string } | null;
+  /** E24 / FR-247: days it has waited, while unmatched. */
+  ageDays: number | null;
+  /** E24: brought by a bank connection — the provider transaction, and which part of it. */
+  provider: { factId: string; provider: string; providerRef: string; part: 'movement' | 'fee' } | null;
 }
 
 export interface ReconciliationView {
@@ -45,4 +49,11 @@ export interface ReconciliationView {
   note: string | null;
   checkedAt: string;
   unmatchedInPeriod: number;
+}
+
+/** E24 / US-111: what a connected bank says about the account beyond its movements. */
+export interface BankFeedView {
+  holds: { factId: string; provider: string; date: string; amountMinor: string; description: string; ageDays: number }[];
+  queue: { count: number; oldestDays: number | null };
+  sources: { connectionId: string; accountRef: string; provider: string; lastReadAt: string | null; unavailable: { since: string; reason: string } | null }[];
 }

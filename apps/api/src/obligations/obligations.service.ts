@@ -1,5 +1,7 @@
+import type { NonWorkingDay } from '@ufe/shared';
+import { HolidaysService } from '../calendar/holidays.service';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { Clock } from '../common/clock';
 import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
@@ -61,6 +63,11 @@ export interface ObligationsOutlook {
   settled: DueInstance[];
   obligations: ObligationView[];
   totals: { dueSoonMinor: string; lapsedMinor: string };
+  /**
+   * Quick win / Ley 139-97: the due dates above that fall on a weekend or a public holiday, keyed by
+   * date — why, and the next working day. A bank or an office may only take the payment then.
+   */
+  nonWorkingDays: Record<string, NonWorkingDay>;
 }
 
 const LAPSED_LOOKBACK_DAYS = 180;
@@ -80,6 +87,7 @@ export class ObligationsService {
     private readonly spending: SpendingService,
     private readonly debts: DebtsService,
     private readonly shares: SharesService,
+    private readonly holidays: HolidaysService,
   ) {}
 
   async create(actor: User, spaceId: string, idempotencyKey: string, input: ObligationInput): Promise<ObligationView> {
@@ -160,6 +168,7 @@ export class ObligationsService {
       settled,
       obligations: await Promise.all(rows.map((o) => this.view(o, today))),
       totals: { dueSoonMinor: sum(dueSoon), lapsedMinor: sum(lapsed) },
+      nonWorkingDays: await this.holidays.nonWorking([...dueSoon, ...lapsed].map((i) => i.dueOn)),
     };
   }
 
@@ -344,8 +353,18 @@ export class ObligationsService {
     const space = await this.spaces.requirePermission(actor.id, spaceId, 'ledger.post');
     const today = this.today(space);
     const o = await this.obligation(spaceId, obligationId);
-    const end = endsOn ?? today;
-    if (end < o.startsOn) throw new AppError(HttpStatus.BAD_REQUEST, 'ends_before_start', 'It cannot end before it starts.');
+    let end = endsOn ?? today;
+    if (end < o.startsOn) {
+      // Cancelled before its first date: it ends the day before it starts, so it never falls due — unless
+      // something on it was already paid or skipped, which a cancellation must not erase.
+      const [settled] = await this.db
+        .select({ id: obligationInstances.id })
+        .from(obligationInstances)
+        .where(and(eq(obligationInstances.obligationId, o.id), inArray(obligationInstances.state, ['paid', 'skipped'])))
+        .limit(1);
+      if (settled) throw new AppError(HttpStatus.BAD_REQUEST, 'ends_before_start', 'It cannot end before it starts: something on it was already settled.');
+      end = addDays(o.startsOn, -1);
+    }
     if (o.endsOn && o.endsOn <= end) return this.view(o, today);
     const [row] = await this.db.update(obligations).set({ endsOn: end }).where(eq(obligations.id, o.id)).returning();
     return this.view(row!, today);

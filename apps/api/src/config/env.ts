@@ -4,7 +4,16 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.url(),
-  REDIS_URL: z.url(),
+  /**
+   * Connections each API instance may hold. On Vercel every instance has its own pool, so keep it small:
+   * Supabase's session pooler allows only a few dozen clients on the free plan.
+   */
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+  /** Supabase's CA certificate (PEM). When set, the connection is TLS and the server's certificate is verified. */
+  DATABASE_CA_CERT: z.string().optional(),
+  /** Without a key, emails are printed to the log instead of sent (development). */
+  RESEND_API_KEY: z.string().optional(),
+  MAIL_FROM: z.string().min(3).default('UFE <no-reply@ufe.do>'),
   /** Public origin of the web app; links in emails point here. */
   WEB_URL: z.url(),
   EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().int().positive().default(24),
@@ -22,7 +31,10 @@ const EnvSchema = z.object({
   /** FR-007: how long an invitation can be accepted. */
   INVITATION_TTL_DAYS: z.coerce.number().int().positive().default(7),
   SENTRY_DSN: z.string().optional(),
-  /** US-027: the shared secret the worker sends to internal routes. Without it, those routes do not exist. */
+  /**
+   * US-027: the shared secret internal routes expect, from the daily cron or an operator. Without it, those
+   * routes do not exist. On Vercel it is CRON_SECRET, the value Vercel Cron sends as a bearer token.
+   */
   INTERNAL_TOKEN: z.string().min(16).optional(),
   /** US-068 / FR-137: days between asking for an account deletion and carrying it out. */
   DELETION_DELAY_DAYS: z.coerce.number().int().min(1).max(90).default(14),
@@ -41,7 +53,14 @@ const EnvSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v ? v : undefined)),
+  /** US-096 / FR-205: how far an accepted e-CF may differ from its sale's posted revenue and still match, in minor units. */
+  ECF_RECONCILIATION_TOLERANCE_MINOR: z.coerce.number().int().min(0).max(10_000).default(0),
   REMINDER_DAYS_AHEAD: z.coerce.number().int().min(0).max(30).default(3),
+});
+
+const ProductionReady = EnvSchema.refine((env) => env.NODE_ENV !== 'production' || env.RESEND_API_KEY, {
+  message: 'RESEND_API_KEY is required in production',
+  path: ['RESEND_API_KEY'],
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -50,7 +69,7 @@ export type Env = z.infer<typeof EnvSchema>;
 export const ENV = Symbol('ENV');
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
-  const parsed = EnvSchema.safeParse(source);
+  const parsed = ProductionReady.safeParse({ ...source, INTERNAL_TOKEN: source.INTERNAL_TOKEN || source.CRON_SECRET || undefined });
   if (!parsed.success) {
     const problems = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n');
     throw new Error(`Invalid environment:\n${problems}`);

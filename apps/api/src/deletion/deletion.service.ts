@@ -9,7 +9,7 @@ import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
 import { RequestDb } from '../db/request-db';
 import { accountDeletions, AccountDeletionStatus, deletionOffers, User, users } from '../db/schema';
-import { MailQueue } from '../mail/mail-queue';
+import { Mailer } from '../mail/mailer';
 import { InvitationsService } from '../spaces/invitations.service';
 import { SpacesService } from '../spaces/spaces.service';
 
@@ -79,7 +79,7 @@ export class DeletionService {
     private readonly spaces: SpacesService,
     private readonly invitations: InvitationsService,
     private readonly limits: RateLimitService,
-    private readonly mail: MailQueue,
+    private readonly mail: Mailer,
     private readonly requestDb: RequestDb,
   ) {}
 
@@ -117,7 +117,7 @@ export class DeletionService {
     // A blocked request from before is replaced by this one.
     await this.db.update(accountDeletions).set({ status: 'cancelled', cancelledAt: now }).where(and(eq(accountDeletions.userId, user.id), eq(accountDeletions.status, 'blocked')));
     await this.db.insert(accountDeletions).values({ userId: user.id, status: 'scheduled', requestedAt: now, scheduledFor });
-    await this.mail.enqueue({
+    await this.mail.send({
       kind: 'account-deletion-scheduled',
       to: user.email,
       locale: user.locale as Locale,
@@ -189,7 +189,7 @@ export class DeletionService {
         .set({ status: 'completed', completedAt: now, spaces: owned.map((s) => ({ id: s.id, kind: s.kind })) })
         .where(eq(accountDeletions.id, deletionId));
     });
-    await this.mail.enqueue({
+    await this.mail.send({
       kind: 'account-deleted',
       to: user.email,
       locale: user.locale as Locale,

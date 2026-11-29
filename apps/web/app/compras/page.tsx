@@ -8,7 +8,9 @@ import type { LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
 import type { PurchasesMonth, SupplierView } from '@/lib/purchases';
-import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+import { currentItbisRates } from '@/lib/itbis';
+import type { RuleSet } from '@/lib/rules';
+import { apiGet, apiGetPublic, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
@@ -23,7 +25,9 @@ export default async function PurchasesPage() {
   const locale = await getLocale();
   const m = MESSAGES[locale];
   const t = m.purchases;
-  const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
+  const [detail, itbisRes] = await Promise.all([apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`), apiGetPublic<{ ruleSets: RuleSet[] }>('/v1/rule-sets?domain=itbis')]);
+  // Quick win: today's ITBIS rates, for the form's preview; the server draws its own.
+  const itbisRates = itbisRes.ok ? currentItbisRates(itbisRes.data.ruleSets) : null;
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
   const { space, permissions } = detail.data;
   const [monthRes, suppliersRes, accountsRes, stockRes] = await Promise.all([
@@ -91,12 +95,14 @@ export default async function PurchasesPage() {
                       <span className="hint-text">
                         {day(b.billedOn)}
                         {b.reference && ` · ${b.reference}`}
+                        {b.ncf && ` (${m.ncf.kinds[b.ncf.kind]})`}
                         {` · ${format(t.due, { date: day(b.dueOn) })}`}
                         {` · ${b.lines.map((l) => l.description).join(', ')}`}
                       </span>
                     </span>
                     <span className="num entry-amount">
                       {money(b.totalMinor)}
+                      {b.itbisMinor !== '0' && <span className="hint-text block">{format(m.itbis.within, { amount: money(b.itbisMinor) })}</span>}
                       {b.outstandingMinor !== '0' && b.outstandingMinor !== b.totalMinor && <span className="hint-text block">{format(t.left, { amount: money(b.outstandingMinor) })}</span>}
                     </span>
                     {permissions.canPost && b.outstandingMinor !== '0' && (
@@ -135,6 +141,8 @@ export default async function PurchasesPage() {
               m={t}
               names={m.accountNames}
               items={stockRes.data.items}
+              itbisRates={itbisRates}
+              mi={m.itbis}
             />
           </div>
         )}

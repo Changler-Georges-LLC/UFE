@@ -8,6 +8,7 @@ import { Privacy } from '../db/privacy';
 import {
   Account,
   accounts,
+  connectionFacts,
   journalEntries,
   journalLines,
   Reconciliation,
@@ -18,6 +19,8 @@ import {
   StatementLine,
   StatementLineState,
   statementLines,
+  statementMatchRejections,
+  spaces,
   User,
   VarianceReason,
 } from '../db/schema';
@@ -68,6 +71,17 @@ export interface StatementLineView {
   entryId: string | null;
   /** FR-100: an entry already in the books that looks like this movement — proposed, never posted. */
   proposal: { entryId: string; entryDate: string; description: string } | null;
+  /** E24 / US-111, FR-247: days since the bank dated it, while it waits — it never drops off the queue. */
+  ageDays: number | null;
+  /** E24 / US-109: brought by a bank connection — which provider transaction, and which part of it (FR-250). */
+  provider: { factId: string; provider: string; providerRef: string; part: 'movement' | 'fee' } | null;
+}
+
+/** E24 / US-111: the connected bank's view of an account, beside its movements. */
+export interface BankFeedView {
+  holds: { factId: string; provider: string; date: string; amountMinor: string; description: string; ageDays: number }[];
+  queue: { count: number; oldestDays: number | null };
+  sources: { connectionId: string; accountRef: string; provider: string; lastReadAt: string | null; unavailable: { since: string; reason: string } | null }[];
 }
 
 export interface ManualLineInput {
@@ -226,7 +240,8 @@ export class ReconciliationService {
   }
 
   async lines(userId: string, spaceId: string, accountId: string, state?: StatementLineState): Promise<StatementLineView[]> {
-    await this.business(userId, spaceId, 'ledger.read');
+    const space = await this.business(userId, spaceId, 'ledger.read');
+    const today = this.today(space.timezone);
     const rows = await this.db
       .select()
       .from(statementLines)
@@ -234,6 +249,7 @@ export class ReconciliationService {
       .orderBy(asc(statementLines.postedOn), asc(statementLines.lineNo), asc(statementLines.createdAt))
       .limit(500);
     const proposals = await this.propose(accountId, rows.filter((r) => r.state === 'unmatched'));
+    const sources = await this.sources(rows);
     return rows.map((r) => ({
       id: r.id,
       accountId: r.accountId,
@@ -244,7 +260,68 @@ export class ReconciliationService {
       state: r.state,
       entryId: r.entryId,
       proposal: proposals.get(r.id) ?? null,
+      ageDays: r.state === 'unmatched' ? dayGap(r.postedOn, today) : null,
+      provider: sources.get(r.id) ?? null,
     }));
+  }
+
+  /**
+   * E24 / US-111: what the connected bank says about this account beyond its movements — authorisations still
+   * pending (FR-246: holds, never entries), how long the oldest movement has waited (FR-247), and, per linked
+   * bank account, when it was last read or since when the bank could not read it (FR-252).
+   */
+  async feed(userId: string, spaceId: string, accountId: string): Promise<BankFeedView> {
+    const space = await this.business(userId, spaceId, 'ledger.read');
+    const today = this.today(space.timezone);
+    const holds = await this.db.execute(sql`
+      select f.id, f.provider, f.payload->>'date' as date, f.payload->>'amountMinor' as amount, f.payload->>'description' as description
+        from provider_account_links k
+        join connection_facts f on f.connection_id = k.connection_id and f.account_ref = k.account_ref
+       where k.account_id = ${accountId} and k.space_id = ${spaceId} and f.scope = 'transactions' and f.payload->>'status' = 'pending'
+         and not exists (select 1 from connection_facts p where p.connection_id = f.connection_id and p.payload->>'pendingRef' = f.provider_ref)
+       order by f.payload->>'date', f.provider_ref
+    `);
+    const reads = await this.db.execute(sql`
+      select k.connection_id, k.account_ref, c.provider,
+             (select max(r.at) from connection_account_reads r where r.connection_id = k.connection_id and r.account_ref = k.account_ref and r.outcome = 'read') as last_read,
+             (select r.reason from connection_account_reads r where r.connection_id = k.connection_id and r.account_ref = k.account_ref order by r.at desc limit 1) as last_reason,
+             (select min(r.at) from connection_account_reads r where r.connection_id = k.connection_id and r.account_ref = k.account_ref and r.outcome = 'unavailable'
+                and r.at > coalesce((select max(x.at) from connection_account_reads x where x.connection_id = k.connection_id and x.account_ref = k.account_ref and x.outcome = 'read'), '-infinity')) as down_since
+        from provider_account_links k join connections c on c.id = k.connection_id
+       where k.account_id = ${accountId} and k.space_id = ${spaceId}
+    `);
+    const waiting = await this.db
+      .select({ n: sql<number>`count(*)::int`, oldest: sql<string | null>`min(${statementLines.postedOn})::text` })
+      .from(statementLines)
+      .where(and(eq(statementLines.accountId, accountId), eq(statementLines.spaceId, spaceId), eq(statementLines.state, 'unmatched')));
+    const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
+    return {
+      holds: (holds.rows as { id: string; provider: string; date: string; amount: string; description: string }[]).map((h) => ({ factId: h.id, provider: h.provider, date: h.date, amountMinor: h.amount, description: h.description, ageDays: dayGap(h.date, today) })),
+      queue: { count: waiting[0]?.n ?? 0, oldestDays: waiting[0]?.oldest ? dayGap(waiting[0].oldest, today) : null },
+      sources: (reads.rows as { connection_id: string; account_ref: string; provider: string; last_read: unknown; last_reason: string | null; down_since: unknown }[]).map((r) => ({
+        connectionId: r.connection_id,
+        accountRef: r.account_ref,
+        provider: r.provider,
+        lastReadAt: iso(r.last_read),
+        unavailable: r.down_since ? { since: iso(r.down_since)!, reason: r.last_reason ?? 'unknown' } : null,
+      })),
+    };
+  }
+
+  /** E24: the provider transaction behind each line that a bank connection brought. */
+  private async sources(rows: StatementLine[]): Promise<Map<string, NonNullable<StatementLineView['provider']>>> {
+    const fed = rows.filter((r) => r.factId !== null);
+    const out = new Map<string, NonNullable<StatementLineView['provider']>>();
+    if (fed.length === 0) return out;
+    const facts = await this.db
+      .select({ id: connectionFacts.id, provider: connectionFacts.provider, ref: connectionFacts.providerRef })
+      .from(connectionFacts)
+      .where(inArray(connectionFacts.id, fed.map((r) => r.factId!)));
+    for (const r of fed) {
+      const f = facts.find((x) => x.id === r.factId)!;
+      out.set(r.id, { factId: f.id, provider: f.provider, providerRef: f.ref, part: r.providerPart! });
+    }
+    return out;
   }
 
   /** FR-104: an unreadable row, entered by hand; it then waits for confirmation like any other. */
@@ -295,7 +372,8 @@ export class ReconciliationService {
     const into = line.amountMinor > 0n;
 
     try {
-      return await this.db.transaction(async (tx) => {
+      // The view is built once the transaction is done: it reads with its own queries.
+      const saved = await this.db.transaction(async (tx) => {
         const [locked] = await tx.select().from(statementLines).where(eq(statementLines.id, line.id)).for('update');
         if (locked!.state !== 'unmatched') throw new AppError(HttpStatus.CONFLICT, 'statement_line_confirmed', 'This bank movement is already confirmed.');
         const [entry] = await tx
@@ -323,8 +401,9 @@ export class ReconciliationService {
           .set({ state: 'recorded', entryId: entry!.id, confirmedByUserId: actor.id, confirmedAt: this.clock.now() })
           .where(eq(statementLines.id, line.id))
           .returning();
-        return this.lineView(saved!);
+        return saved!;
       });
+      return await this.lineView(saved);
     } catch (err) {
       if (err instanceof AppError) throw err;
       throw dbRefusal(err) ?? err;
@@ -338,12 +417,37 @@ export class ReconciliationService {
     if (line.state !== 'matched') {
       throw new AppError(HttpStatus.CONFLICT, 'statement_line_not_matched', 'Only a match can be undone; a recorded entry is reversed instead.');
     }
-    const [saved] = await this.db
-      .update(statementLines)
-      .set({ state: 'unmatched', entryId: null, confirmedByUserId: null, confirmedAt: null })
-      .where(eq(statementLines.id, line.id))
-      .returning();
-    return this.lineView(saved!);
+    // FR-251, FR-248: undone as a link — and remembered, so it is not proposed again for this counterparty.
+    const saved = await this.db.transaction(async (tx) => {
+      await tx
+        .insert(statementMatchRejections)
+        .values({ spaceId, accountId: line.accountId, counterparty: counterpartyOf(line.description), entryId: line.entryId!, lineId: line.id, kind: 'undone', actorUserId: actor.id, createdAt: this.clock.now() })
+        .onConflictDoNothing();
+      const [row] = await tx
+        .update(statementLines)
+        .set({ state: 'unmatched', entryId: null, confirmedByUserId: null, confirmedAt: null })
+        .where(eq(statementLines.id, line.id))
+        .returning();
+      return row!;
+    });
+    return this.lineView(saved);
+  }
+
+  /**
+   * US-110 / FR-248, AC-24.4: "that is not it". The proposal is set aside for this movement and for every
+   * later one from the same counterparty on this account; the next likely entry, if any, is proposed instead.
+   */
+  async reject(actor: User, spaceId: string, lineId: string, entryId: string): Promise<StatementLineView> {
+    await this.business(actor.id, spaceId, 'ledger.post');
+    const line = await this.findLine(spaceId, lineId);
+    if (line.state !== 'unmatched') throw new AppError(HttpStatus.CONFLICT, 'statement_line_confirmed', 'This bank movement is already confirmed.');
+    const [entry] = await this.db.select({ id: journalEntries.id }).from(journalEntries).where(and(eq(journalEntries.id, entryId), eq(journalEntries.spaceId, spaceId)));
+    if (!entry) throw new AppError(HttpStatus.NOT_FOUND, 'entry_not_found', 'No entry with this id in the space.');
+    await this.db
+      .insert(statementMatchRejections)
+      .values({ spaceId, accountId: line.accountId, counterparty: counterpartyOf(line.description), entryId: entry.id, lineId: line.id, kind: 'rejected', actorUserId: actor.id, createdAt: this.clock.now() })
+      .onConflictDoNothing();
+    return this.lineView(line);
   }
 
   async reconciliationsFor(userId: string, spaceId: string, accountId: string): Promise<ReconciliationView[]> {
@@ -467,10 +571,17 @@ export class ReconciliationService {
         ),
       )
       .groupBy(journalEntries.id, journalEntries.entryDate, journalEntries.description);
+    // FR-248: an entry the owner said is not a counterparty's is never proposed for it again.
+    const rejected = await this.db
+      .select({ counterparty: statementMatchRejections.counterparty, entryId: statementMatchRejections.entryId })
+      .from(statementMatchRejections)
+      .where(eq(statementMatchRejections.accountId, accountId));
+    const turnedDown = new Set(rejected.map((r) => `${r.counterparty}|${r.entryId}`));
     const used = new Set<string>();
     for (const line of [...lines].sort((a, b) => a.postedOn.localeCompare(b.postedOn))) {
+      const who = counterpartyOf(line.description);
       const best = candidates
-        .filter((c) => !used.has(c.entryId) && BigInt(c.net) === line.amountMinor && dayGap(c.entryDate, line.postedOn) <= MATCH_WINDOW_DAYS)
+        .filter((c) => !used.has(c.entryId) && !turnedDown.has(`${who}|${c.entryId}`) && BigInt(c.net) === line.amountMinor && dayGap(c.entryDate, line.postedOn) <= MATCH_WINDOW_DAYS)
         .sort((a, b) => dayGap(a.entryDate, line.postedOn) - dayGap(b.entryDate, line.postedOn))[0];
       if (best) {
         used.add(best.entryId);
@@ -552,6 +663,8 @@ export class ReconciliationService {
       state: line.state,
       entryId: line.entryId,
       proposal,
+      ageDays: line.state === 'unmatched' ? dayGap(line.postedOn, await this.todayOf(line.spaceId)) : null,
+      provider: (await this.sources([line])).get(line.id) ?? null,
     };
   }
 
@@ -577,6 +690,11 @@ export class ReconciliationService {
     return row;
   }
 
+  private async todayOf(spaceId: string): Promise<string> {
+    const [row] = await this.db.select({ timezone: spaces.timezone }).from(spaces).where(eq(spaces.id, spaceId));
+    return this.today(row!.timezone);
+  }
+
   private async business(userId: string, spaceId: string, action: 'ledger.post' | 'ledger.read') {
     const space = await this.spaces.requirePermission(userId, spaceId, action);
     if (space.kind !== 'business') throw new AppError(HttpStatus.CONFLICT, 'business_only', 'Statement import belongs to a business.');
@@ -586,4 +704,19 @@ export class ReconciliationService {
   private today(timezone: string): string {
     return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(this.clock.now());
   }
+}
+
+/**
+ * US-110: who a movement is with, as far as its description says — accents, digits and punctuation dropped,
+ * capitals, single spaces — so "Depósito cliente 0042" and "DEPOSITO CLIENTE 0043" are one counterparty.
+ */
+export function counterpartyOf(description: string): string {
+  const letters = description
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z]+/g, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+  return (letters || description.trim().toUpperCase()).slice(0, 200);
 }

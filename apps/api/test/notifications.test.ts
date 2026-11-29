@@ -148,10 +148,10 @@ describe('US-084 choosing which notifications come, per space and per category',
   it('FR-171: every space with its own categories, right away by default; a plan cannot be silenced, only held', async () => {
     const a = await ana();
     const p = await prefs(a.cookie);
-    expect(p.categories).toEqual(['due', 'documents', 'plan', 'members']);
-    expect(p.cannotTurnOff).toEqual(['plan']);
-    expect(p.spaces.find((s) => s.space.id === a.personal)!.modes).toEqual({ due: 'instant', documents: 'instant', plan: 'instant' });
-    expect(p.spaces.find((s) => s.space.id === a.business)!.modes).toEqual({ due: 'instant', documents: 'instant', plan: 'instant', members: 'instant' });
+    expect(p.categories).toEqual(['due', 'documents', 'plan', 'members', 'rules']);
+    expect(p.cannotTurnOff).toEqual(['plan', 'rules']);
+    expect(p.spaces.find((s) => s.space.id === a.personal)!.modes).toEqual({ due: 'instant', documents: 'instant', plan: 'instant', rules: 'instant' });
+    expect(p.spaces.find((s) => s.space.id === a.business)!.modes).toEqual({ due: 'instant', documents: 'instant', plan: 'instant', members: 'instant', rules: 'instant' });
 
     expect((await choose(a.cookie, a.business, 'plan', 'off')).json().error.code).toBe('notification_required');
     expect((await choose(a.cookie, a.personal, 'members', 'off')).json().error.code).toBe('category_not_applicable');

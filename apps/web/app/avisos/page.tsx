@@ -48,6 +48,11 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
         return { changed: format(t.kinds.policy_renewing.changed, { label: d.label ?? '', when }), asks: t.kinds.policy_renewing.asks };
       case 'review_raised':
         return { changed: format(t.kinds.review_raised.changed, { email: d.email ?? '', label: d.label ?? '' }), asks: t.kinds.review_raised.asks };
+      case 'rule_defect':
+      case 'rule_corrected': {
+        const domain = m.figures.domains[(d.domain ?? 'itbis') as keyof typeof m.figures.domains] ?? d.domain ?? '';
+        return { changed: format(t.kinds[n.kind].changed, { domain, n: d.count ?? '0' }), asks: t.kinds[n.kind].asks };
+      }
       case 'digest':
         return { changed: format(t.kinds.digest.changed, { n: d.count ?? '0' }), asks: t.kinds.digest.asks };
     }

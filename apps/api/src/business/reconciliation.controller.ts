@@ -5,7 +5,7 @@ import { CurrentSession } from '../auth/session.guard';
 import type { ActiveSession } from '../auth/session.service';
 import { STATEMENT_LINE_STATES, VARIANCE_REASONS } from '../db/schema';
 import { requireIdempotencyKey } from '../ledger/ledger.controller';
-import { ImportResult, ImportView, ReconciliationService, ReconciliationView, StatementLineView } from './reconciliation.service';
+import { ImportResult, ImportView, ReconciliationService, ReconciliationView, StatementLineView, BankFeedView } from './reconciliation.service';
 import { Requires } from '../commercial/requires';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
@@ -33,6 +33,8 @@ export const ConfirmSchema = z
   .object({ entryId: z.uuid().optional(), counterAccountId: z.uuid().optional(), description: Text(200).optional() })
   .refine((v) => (v.entryId === undefined) !== (v.counterAccountId === undefined), { message: 'Give an entry to match, or an account to record against.' });
 export class ConfirmDto extends createZodDto(ConfirmSchema) {}
+const RejectSchema = z.object({ entryId: z.uuid() }).strict();
+class RejectDto extends createZodDto(RejectSchema) {}
 
 export const ReconcileSchema = z.object({
   accountId: z.uuid(),
@@ -72,8 +74,8 @@ export class ReconciliationController {
   }
 
   @Get('statement-lines')
-  async lines(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Query() q: AccountQueryDto): Promise<{ lines: StatementLineView[] }> {
-    return { lines: await this.reconciliation.lines(auth.user.id, spaceId, q.accountId, q.state) };
+  async lines(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Query() q: AccountQueryDto): Promise<{ lines: StatementLineView[]; feed: BankFeedView }> {
+    return { lines: await this.reconciliation.lines(auth.user.id, spaceId, q.accountId, q.state), feed: await this.reconciliation.feed(auth.user.id, spaceId, q.accountId) };
   }
 
   /** FR-104: an unreadable row entered by hand. */
@@ -99,6 +101,13 @@ export class ReconciliationController {
   @HttpCode(HttpStatus.OK)
   async unmatch(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Param('lineId', Uuid) lineId: string): Promise<{ line: StatementLineView }> {
     return { line: await this.reconciliation.unmatch(auth.user, spaceId, lineId) };
+  }
+
+  /** US-110 / FR-248: "that is not it" — the proposal set aside, for this counterparty from now on. */
+  @Post('statement-lines/:lineId/reject')
+  @HttpCode(HttpStatus.OK)
+  async reject(@CurrentSession() auth: ActiveSession, @Param('id', SpaceId) spaceId: string, @Param('lineId', Uuid) lineId: string, @Body() body: RejectDto): Promise<{ line: StatementLineView }> {
+    return { line: await this.reconciliation.reject(auth.user, spaceId, lineId, body.entryId) };
   }
 
   @Get('reconciliations')

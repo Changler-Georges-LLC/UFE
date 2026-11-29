@@ -3,6 +3,7 @@ import { ENV, Env } from '../config/env';
 import { SpacesModule } from '../spaces/spaces.module';
 import { ConnectionProviders, FakeConnectionProviders, NoConnectionProviders } from './connection-provider';
 import { ConnectionsController, InternalConnectionsController, ProvenanceController, ProviderBalancesController, ProvidersController } from './connections.controller';
+import { BankFeedService } from './bank-feed.service';
 import { ProvenanceService } from './provenance.service';
 import { ConnectionsService } from './connections.service';
 
@@ -13,6 +14,7 @@ import { ConnectionsService } from './connections.service';
   providers: [
     ConnectionsService,
     ProvenanceService,
+    BankFeedService,
     {
       provide: ConnectionProviders,
       inject: [ENV],

@@ -7,16 +7,15 @@ import { MonthQueryDto } from '../household/contributions.controller';
 import { AmountMinor, requireIdempotencyKey } from '../ledger/ledger.controller';
 import { BillView, PurchasesMonth, PurchasesService, SupplierView } from './purchases.service';
 import { Requires } from '../commercial/requires';
+import { ItbisField } from './itbis';
+import { checkTaxId, TaxId, TaxIdConfirmed } from './tax-id';
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
-const TaxId = z
-  .string()
-  .transform((v) => v.replace(/[\s-]/g, ''))
-  .pipe(z.string().regex(/^([0-9]{9}|[0-9]{11})$/, 'An RNC has 9 digits; a cédula has 11.'));
 
 export const SupplierSchema = z.object({
   name: Text(120),
   taxId: TaxId.optional(),
+  taxIdConfirmed: TaxIdConfirmed,
   email: z.email().max(200).optional(),
   phone: Text(40).optional(),
   address: Text(200).optional(),
@@ -37,7 +36,7 @@ export const BillSchema = z.object({
   dueOn: z.iso.date().optional(),
   note: Text(200).optional(),
   lines: z
-    .array(z.object({ description: Text(120), amountMinor: AmountMinor, expenseAccountId: z.uuid().optional(), itemId: z.uuid().optional(), quantity: z.string().trim().max(14).optional() }))
+    .array(z.object({ description: Text(120), amountMinor: AmountMinor, expenseAccountId: z.uuid().optional(), itemId: z.uuid().optional(), quantity: z.string().trim().max(14).optional(), itbis: ItbisField }))
     .min(1)
     .max(100),
 });
@@ -73,7 +72,7 @@ export class PurchasesController {
     @Headers('idempotency-key') key: string | undefined,
     @Body() body: SupplierDto,
   ): Promise<{ supplier: SupplierView }> {
-    return { supplier: await this.purchases.createSupplier(auth.user, spaceId, requireIdempotencyKey(key), body) };
+    return { supplier: await this.purchases.createSupplier(auth.user, spaceId, requireIdempotencyKey(key), checkTaxId(body)) };
   }
 
   @Get('suppliers/:supplierId')
@@ -88,7 +87,7 @@ export class PurchasesController {
     @Param('supplierId', Uuid) supplierId: string,
     @Body() body: SupplierEditDto,
   ): Promise<{ supplier: SupplierView }> {
-    return { supplier: await this.purchases.editSupplier(auth.user, spaceId, supplierId, body) };
+    return { supplier: await this.purchases.editSupplier(auth.user, spaceId, supplierId, checkTaxId(body)) };
   }
 
   @Get('bills')

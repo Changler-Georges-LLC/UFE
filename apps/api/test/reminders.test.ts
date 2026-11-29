@@ -162,11 +162,11 @@ describe('US-027 what is coming due, before it is late', () => {
     expect(await t.db.select().from(dueReminders)).toHaveLength(2);
   });
 
-  it('only the worker, with the internal token, can start a run', async () => {
+  it('only the internal token can start a run', async () => {
     await setup();
     expect((await request('POST', '/v1/internal/reminders/run')).statusCode).toBe(401);
     expect((await request('POST', '/v1/internal/reminders/run', undefined, undefined, { 'x-internal-token': 'wrong-token-0123456789' })).statusCode).toBe(401);
-    // A signed-in person is not the worker either.
+    // A signed-in person cannot start it either.
     const cookie = await signedIn('otro@example.com');
     expect((await request('POST', '/v1/internal/reminders/run', undefined, cookie)).statusCode).toBe(401);
   });

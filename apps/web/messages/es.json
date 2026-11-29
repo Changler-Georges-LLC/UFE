@@ -334,7 +334,14 @@
     "accrued_liabilities": "Gastos acumulados por pagar",
     "deferred_income": "Ingresos diferidos",
     "fx_differences": "Diferencia cambiaria",
-    "inventory_method_effect": "Efecto de cambio de método de valuación"
+    "inventory_method_effect": "Efecto de cambio de método de valuación",
+    "itbis_receivable": "ITBIS adelantado",
+    "itbis_payable": "ITBIS por pagar",
+    "christmas_salary": "Regalía pascual",
+    "employer_contributions": "Aportes del empleador (TSS)",
+    "tss_payable": "TSS por pagar",
+    "isr_withheld_payable": "ISR retenido por pagar",
+    "wages_payable": "Sueldos por pagar"
   },
   "ledger": {
     "link": "Abrir el libro",
@@ -686,7 +693,31 @@
         "deductionAmount": "Escribe el monto de este descuento.",
         "exceed": "Los descuentos tienen que dejar algo por recibir.",
         "generic": "No pudimos guardar el sueldo. Inténtalo de nuevo."
-      }
+      },
+      "frequency": "Cada cuánto te pagan",
+      "frequencies": {
+        "monthly": "Una vez al mes",
+        "twice_monthly": "Por quincena"
+      },
+      "suggest": "Calcular SFS, AFP e ISR",
+      "suggesting": "Calculando…",
+      "suggested": "Calculado con las reglas en vigor para un sueldo de {amount} al mes. Es una estimación: compara con tu volante y corrige lo que tu empleador haya descontado distinto.",
+      "isrExempt": "Con ese sueldo no se retiene ISR: queda por debajo del monto exento.",
+      "suggestNeedsGross": "Escribe primero el sueldo bruto.",
+      "suggestErrors": {
+        "rule_set_missing": "No hay reglas en vigor para esa fecha, así que no podemos calcularlo. Escribe los descuentos de tu volante.",
+        "rule_set_review_due": "Las reglas de esa fecha tienen la revisión vencida, así que no calculamos con ellas. Escribe los descuentos de tu volante.",
+        "rule_set_contained": "Encontramos un error en las reglas de esa fecha y lo estamos corrigiendo. Escribe los descuentos de tu volante.",
+        "generic": "No pudimos calcularlo ahora. Escribe los descuentos de tu volante."
+      },
+      "rulesLink": "Ver las reglas",
+      "kindLabel": "Qué es",
+      "kinds": {
+        "salary": "Sueldo",
+        "christmas_salary": "Regalía pascual"
+      },
+      "christmasNote": "La regalía no paga SFS ni AFP, y está exenta de ISR (hasta el tope de las reglas en vigor). Escribe solo lo que tu volante descuente.",
+      "christmasTag": "Regalía"
     },
     "year": {
       "title": "Tu {year}",
@@ -698,7 +729,9 @@
       "net": "Neto",
       "byType": "Lo que se descontó, por tipo",
       "reversed": "Anulado: ya no cuenta",
-      "previous": "Ver {year}"
+      "previous": "Ver {year}",
+      "salaryGross": "Sueldo (gravable)",
+      "christmasGross": "Regalía (fuera del ISR)"
     },
     "tabs": {
       "payslip": "Un sueldo",
@@ -832,6 +865,18 @@
       "amountLabel": "Monto que llegó",
       "receivedOn": "Fecha en que llegó",
       "deposit": "Llegó a"
+    },
+    "christmas": {
+      "title": "Tu regalía {year}",
+      "estimate": "Te corresponde, según los sueldos que registraste",
+      "earned": "Sueldos registrados en el año",
+      "received": "Regalía ya registrada",
+      "payBy": "Tu empleador debe pagarla a más tardar el {date}.",
+      "basis": "Es la doceava parte del salario ordinario del año. Si no registraste todos tus sueldos, la cifra real será mayor.",
+      "exemptCap": "Exenta de ISR hasta {n} salarios mínimos.",
+      "exemptAll": "Toda la regalía está exenta de ISR.",
+      "unsigned": "Calculada con reglas que ningún profesional ha firmado todavía: es una estimación.",
+      "unavailable": "No podemos estimar la regalía de {year}: no hay reglas en vigor para ese año."
     }
   },
   "spending": {
@@ -861,7 +906,7 @@
       "left": "Falta asignar {amount}",
       "over": "Te pasaste por {amount}",
       "receipt": "Recibo (opcional)",
-      "receiptHelp": "Una foto o un PDF, hasta 5 MB.",
+      "receiptHelp": "Una foto o un PDF, hasta 4 MB.",
       "note": "Nota (opcional)",
       "noteHint": "Por ejemplo: compra de la semana",
       "submit": "Guardar gasto",
@@ -877,7 +922,7 @@
         "duplicate": "Cada categoría puede aparecer una sola vez.",
         "generic": "No pudimos guardar el gasto. Inténtalo de nuevo.",
         "receiptType": "El recibo tiene que ser una foto (JPG, PNG, WebP, HEIC) o un PDF.",
-        "receiptSize": "El recibo pasa de 5 MB."
+        "receiptSize": "El recibo pasa de 4 MB."
       }
     },
     "recent": {
@@ -892,7 +937,7 @@
       "paidWith": "con {account}",
       "errors": {
         "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
-        "size": "El archivo pasa de 5 MB.",
+        "size": "El archivo pasa de 4 MB.",
         "generic": "No pudimos subir el recibo.",
         "full": "Este espacio ya no tiene espacio para documentos."
       },
@@ -1198,7 +1243,15 @@
         "already_settled": "Esa factura ya estaba resuelta.",
         "generic": "No se pudo anotar. Intenta de nuevo."
       }
-    }
+    },
+    "nonWorking": {
+      "holiday": "Cae en feriado ({name}): el próximo día laborable es el {date}.",
+      "saturday": "Cae sábado: el próximo día laborable es el {date}.",
+      "sunday": "Cae domingo: el próximo día laborable es el {date}."
+    },
+    "stopFailedSettled": "No se pudo cancelar: ya registraste un pago o un salto en esta factura antes de que empezara.",
+    "stopFailed": "No se pudo cancelar. Intenta de nuevo.",
+    "cancelledBeforeStart": "Cancelada antes de empezar"
   },
   "debts": {
     "link": "Deudas",
@@ -1526,7 +1579,7 @@
       "basis": "En qué se basa",
       "note": "Nota (opcional)",
       "file": "Documento (opcional)",
-      "fileHelp": "Factura, tasación o foto. PDF o imagen, hasta 5 MB.",
+      "fileHelp": "Factura, tasación o foto. PDF o imagen, hasta 4 MB.",
       "submit": "Guardar valoración",
       "working": "Guardando…",
       "cancel": "Cancelar",
@@ -1557,7 +1610,7 @@
       "valuationFuture": "La valoración no puede tener fecha futura.",
       "beforeAcquired": "La valoración no puede ser anterior a la adquisición.",
       "type": "Ese archivo no es una foto ni un PDF.",
-      "size": "El archivo pasa de 5 MB.",
+      "size": "El archivo pasa de 4 MB.",
       "savedNoFile": "La valoración se guardó, pero el documento no se pudo subir.",
       "generic": "No se pudo guardar. Intenta de nuevo.",
       "full": "Guardado, pero el documento no cupo: este espacio ya no tiene espacio para documentos."
@@ -1834,7 +1887,9 @@
         "due_before_sale": "La factura no puede vencer antes de su fecha.",
         "date_in_future": "La fecha no puede ser futura.",
         "generic": "No se pudo guardar. Intenta de nuevo.",
-        "insufficient_stock": "No hay suficiente {name}: quedan {quantity}."
+        "insufficient_stock": "No hay suficiente {name}: quedan {quantity}.",
+        "ncf_invalid": "Ese NCF no tiene el formato correcto: B + tipo + 8 dígitos (B0100000123) o E + tipo + 10 dígitos (E310000000123). Si es tu propio número, escríbelo sin empezar con B o E seguida de un número.",
+        "ncf_wrong_type": "Ese tipo de comprobante no va en una venta: una nota de débito o de crédito corrige otra factura, y los de compras, gastos menores o pagos al exterior los emite quien compra."
       },
       "pickItem": "Del inventario",
       "pickItemNone": "Elegir artículo…",
@@ -1889,9 +1944,15 @@
         "name": "Escribe el nombre.",
         "taxId": "Un RNC tiene 9 dígitos y una cédula 11.",
         "terms": "Entre 0 y 365 días.",
-        "generic": "No se pudo guardar. Intenta de nuevo."
-      }
-    }
+        "generic": "No se pudo guardar. Intenta de nuevo.",
+        "checkDigit": {
+          "rnc": "El último dígito de este RNC no cuadra con los demás: probablemente hay un dígito mal escrito. Revísalo en el documento.",
+          "cedula": "El último dígito de esta cédula no cuadra con los demás: probablemente hay un dígito mal escrito. Revísala en el documento."
+        }
+      },
+      "taxIdConfirm": "Lo copié tal cual del documento; guárdalo así"
+    },
+    "taxIdFlag": "dígito verificador sin cuadrar"
   },
   "ageing": {
     "back": "← Ventas",
@@ -1996,7 +2057,9 @@
         "due_before_bill": "No puede vencer antes de su fecha.",
         "date_in_future": "La fecha no puede ser futura.",
         "generic": "No se pudo guardar. Intenta de nuevo.",
-        "quantity": "Escribe la cantidad de cada artículo."
+        "quantity": "Escribe la cantidad de cada artículo.",
+        "ncf_invalid": "Ese NCF no tiene el formato correcto: B + tipo + 8 dígitos (B0100000123) o E + tipo + 10 dígitos (E310000000123). Si es tu propio número, escríbelo sin empezar con B o E seguida de un número.",
+        "ncf_wrong_type": "Ese tipo de comprobante no va en una factura de proveedor: una nota de débito o de crédito corrige otra factura."
       },
       "pickItem": "Comprar para el inventario",
       "pickItemNone": "Elegir artículo…",
@@ -2027,9 +2090,15 @@
         "name": "Escribe el nombre.",
         "taxId": "Un RNC tiene 9 dígitos y una cédula 11.",
         "terms": "Entre 0 y 365 días.",
-        "generic": "No se pudo guardar. Intenta de nuevo."
-      }
-    }
+        "generic": "No se pudo guardar. Intenta de nuevo.",
+        "checkDigit": {
+          "rnc": "El último dígito de este RNC no cuadra con los demás: probablemente hay un dígito mal escrito. Revísalo en el documento.",
+          "cedula": "El último dígito de esta cédula no cuadra con los demás: probablemente hay un dígito mal escrito. Revísala en el documento."
+        }
+      },
+      "taxIdConfirm": "Lo copié tal cual del documento; guárdalo así"
+    },
+    "taxIdFlag": "dígito verificador sin cuadrar"
   },
   "writeOff": {
     "open": "Dar por incobrable",
@@ -2321,7 +2390,15 @@
         "match_amount_differs": "El asiento no tiene el mismo monto.",
         "control_account": "Las cuentas por cobrar, por pagar e inventario se mueven solo con facturas y stock.",
         "generic": "No se pudo guardar. Intenta de nuevo."
-      }
+      },
+      "fromBank": "Traído por la conexión con {provider}: propuesto, no registrado.",
+      "feeLine": "Comisión que el proveedor descontó del pago: va en su propia línea.",
+      "fedNote": "Los movimientos de un banco conectado aparecen aquí como propuestas. Nada se registra hasta que lo confirmes.",
+      "reject": "No es este",
+      "unmatchNote": "Deshacer una coincidencia deja el asiento como está y no lo vuelve a proponer para este mismo origen.",
+      "rejectNote": "Si descartas una propuesta, UFE no vuelve a sugerir ese asiento para movimientos del mismo origen.",
+      "age": "espera hace {days} días",
+      "ageToday": "llegó hoy"
     },
     "rec": {
       "title": "Conciliaciones",
@@ -2362,6 +2439,14 @@
         "period_invalid": "El periodo empieza antes de terminar.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
+    },
+    "feed": {
+      "lastRead": "{provider} leyó esta cuenta por última vez el {when}.",
+      "notRead": "{provider} todavía no ha leído esta cuenta.",
+      "unavailable": "{provider} no ha podido leer esta cuenta desde el {when}. Las demás cuentas de la conexión siguen leyéndose; lo que falte llegará con la próxima lectura buena.",
+      "holdsTitle": "Retenciones pendientes",
+      "holdsLead": "Autorizaciones que el banco todavía no ha cobrado. No son movimientos ni asientos: cuando el banco las cobre, aparecerán para confirmar.",
+      "queue": "{count} por confirmar; el más antiguo espera hace {days} días. Nada sale de esta lista sin tu confirmación."
     }
   },
   "till": {
@@ -2486,11 +2571,13 @@
       "reconciled": "Cuentas conciliadas",
       "variances": "Diferencias resueltas",
       "controls": "Cuentas de control al día",
+      "ecf": "Facturas electrónicas cuadradas con los ingresos",
       "statements": "Estados financieros"
     },
     "checkHelp": {
       "drafts": "En UFE nada queda a medias: cada registro entra completo o no entra.",
-      "statements": "Se generan y guardan al cerrar."
+      "statements": "Se generan y guardan al cerrar.",
+      "ecf": "Cada e-CF aceptado coincide con el ingreso que registró su venta."
     },
     "blockers": {
       "month_not_ended": "{month} todavía no ha terminado.",
@@ -2500,14 +2587,16 @@
       "cash_not_counted": "{account}: falta contar el efectivo en el mes.",
       "variance_unresolved": "Conciliación al {date}: diferencia de {amount} sin resolver.",
       "control_mismatch": "{control}: el libro no coincide con las partidas abiertas.",
-      "control_incident": "{control}: hay una alerta de control abierta."
+      "control_incident": "{control}: hay una alerta de control abierta.",
+      "ecf_unreconciled": "{encf}: el comprobante aceptado no coincide con el ingreso registrado (diferencia de {amount})."
     },
     "fix": {
       "account_not_reconciled": "Conciliar",
       "cash_not_counted": "Contar",
       "variance_unresolved": "Resolver",
       "control_mismatch": "Revisar",
-      "control_incident": "Revisar"
+      "control_incident": "Revisar",
+      "ecf_unreconciled": "Revisar"
     },
     "controlNames": {
       "receivables": "Cuentas por cobrar",
@@ -2592,7 +2681,12 @@
       "change": "Cambio",
       "verifyTitle": "Comprobación",
       "verifyHelp": "Este es el texto exacto de los estados guardados al cerrar. Su huella SHA-256 debe ser igual a la indicada arriba: cualquier cambio, por pequeño que sea, la cambiaría."
-    }
+    },
+    "noticesTitle": "Para revisar (no impide el cierre)",
+    "notices": {
+      "sale_without_ecf": "{reference} · {date} · {amount}: la venta lleva un e-NCF y no tiene un e-CF aceptado."
+    },
+    "noticeState": "Estado del e-CF: {state}"
   },
   "yearReview": {
     "link": "El año hasta hoy",
@@ -2888,7 +2982,7 @@
     "see": "Ver asiento",
     "errors": {
       "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
-      "size": "El archivo pasa de 5 MB.",
+      "size": "El archivo pasa de 4 MB.",
       "full": "Este espacio ya no tiene espacio para documentos.",
       "same": "Ese archivo ya es la versión actual.",
       "generic": "No se pudo subir. Intenta de nuevo."
@@ -2971,7 +3065,7 @@
     },
     "errors": {
       "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
-      "size": "El archivo pasa de 5 MB.",
+      "size": "El archivo pasa de 4 MB.",
       "full": "Este espacio ya no tiene espacio para documentos.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
@@ -3189,7 +3283,7 @@
       "amount": "Escribe cuánto fue.",
       "category": "Elige en qué fue.",
       "payer": "Elige con qué pagaste.",
-      "photoSize": "La foto pasa de 5 MB.",
+      "photoSize": "La foto pasa de 4 MB.",
       "photoType": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
       "network": "Sin conexión. Toca Guardar otra vez: no se guardará dos veces.",
       "generic": "No se pudo guardar. Intenta de nuevo."
@@ -3258,6 +3352,7 @@
       "household": "Pagos por el hogar",
       "dependents": "Dependientes",
       "sales": "Ventas",
+      "ecf": "Facturas electrónicas",
       "customers": "Clientes",
       "receivables": "Por cobrar",
       "purchases": "Compras",
@@ -3272,6 +3367,7 @@
       "dimensions": "Centros de costo",
       "consolidation": "Consolidado",
       "pettyCash": "Caja chica",
+      "payroll": "Nómina",
       "reconciliation": "Conciliación",
       "till": "Cuadre de caja",
       "myClients": "Mis clientes",
@@ -3295,7 +3391,14 @@
       "connections": "Conexiones",
       "credit": "Crédito",
       "insurance": "Seguros",
-      "retirement": "Pensión"
+      "retirement": "Pensión",
+      "rules": "Reglas y fuentes",
+      "figures": "Cálculos de impuestos",
+      "holidays": "Días feriados",
+      "taxProfile": "Perfil fiscal",
+      "taxCalendar": "Calendario fiscal",
+      "taxClaims": "Saldos a favor",
+      "dgiiFormats": "Formatos 606 y 607"
     }
   },
   "settings": {
@@ -3351,8 +3454,13 @@
     },
     "errors": {
       "invalid": "Revisa los datos: hay uno que no es válido.",
-      "generic": "No se pudo guardar. Intenta de nuevo."
-    }
+      "generic": "No se pudo guardar. Intenta de nuevo.",
+      "checkDigit": {
+        "rnc": "El último dígito de este RNC no cuadra con los demás: probablemente hay un dígito mal escrito. Revísalo en el documento.",
+        "cedula": "El último dígito de esta cédula no cuadra con los demás: probablemente hay un dígito mal escrito. Revísala en el documento."
+      }
+    },
+    "taxIdConfirm": "Lo copié tal cual del documento; guárdalo así"
   },
   "desktop": {
     "tooLarge": "«{name}» es demasiado grande para subirlo."
@@ -3640,6 +3748,14 @@
       "policy_renewing": {
         "changed": "{label}: la póliza {when}",
         "asks": "Renuévala, o anota que la dejas terminar."
+      },
+      "rule_defect": {
+        "changed": "Encontramos un error en una regla de {domain}: afecta {n} de tus cálculos",
+        "asks": "Quedan de solo lectura; te avisaremos cuando estén corregidos."
+      },
+      "rule_corrected": {
+        "changed": "Corregimos {n} de tus cálculos de {domain}",
+        "asks": "Mira qué cambió y por qué."
       }
     },
     "choose": "Elegir qué avisos recibo",
@@ -3656,14 +3772,15 @@
         "due": "Pagos por vencer",
         "documents": "Documentos por vencer",
         "plan": "Tu plan y los cobros",
-        "members": "Personas que se unen"
+        "members": "Personas que se unen",
+        "rules": "Errores en tus cálculos"
       },
       "modes": {
         "instant": "Al momento",
         "digest": "En el resumen del lunes",
         "off": "No avisarme"
       },
-      "planNote": "Los avisos de tu plan y de los cobros no se pueden apagar, solo pasar al resumen: tienen que ver con tu dinero y tu acceso.",
+      "planNote": "Los avisos de tu plan y de los cobros, y los de errores en tus cálculos, no se pueden apagar, solo pasar al resumen: tienen que ver con tu dinero.",
       "saved": "Guardado.",
       "error": "No se pudo guardar. Intenta de nuevo."
     }
@@ -4024,7 +4141,7 @@
         "expected_before_sent": "La respuesta no puede esperarse antes del envío.",
         "dispute_closed": "Esta reclamación ya tiene resultado: solo puedes añadir notas.",
         "unsupported_type": "La prueba debe ser una foto (JPEG, PNG, WebP, HEIC) o un PDF.",
-        "too_large": "El archivo puede pesar hasta 5 MB.",
+        "too_large": "El archivo puede pesar hasta 4 MB.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
     }
@@ -5330,5 +5447,994 @@
     "goalsTitle": "Tus metas",
     "seeGoals": "Ver metas",
     "goalOf": "{saved} de {target}"
+  },
+  "rules": {
+    "back": "← Inicio",
+    "backToList": "← Reglas y fuentes",
+    "title": "Reglas y fuentes",
+    "lead": "Las tasas, topes y escalas dominicanas de las que UFE saca cada cálculo, con la fuente de cada cifra y la fecha en que se leyó.",
+    "unsignedNote": "Ningún profesional ha firmado todavía estas reglas. Hasta que uno las revise, todo lo que UFE calcule con ellas es una estimación: compruébalo con tu volante de pago, la DGII o la TSS.",
+    "none": "Todavía no hay reglas publicadas.",
+    "domains": {
+      "isr_salaried": "Impuesto sobre la renta de asalariados",
+      "tss_contributions": "Aportes a la seguridad social (TSS)",
+      "christmas_salary": "Salario de Navidad (regalía pascual)",
+      "itbis": "ITBIS",
+      "tax_applicability": "Categorías del contribuyente",
+      "tax_deadlines": "Fechas límite de la DGII",
+      "ecf_contingency": "Contingencia de la facturación electrónica"
+    },
+    "standing": {
+      "current": "En vigor",
+      "review_due": "Revisión vencida",
+      "superseded": "Reemplazada",
+      "withdrawn": "Retirada",
+      "draft": "Borrador"
+    },
+    "version": "Versión {n}",
+    "span": "Desde el {from} hasta el {to}",
+    "spanOpen": "Desde el {from}, sin fecha de fin",
+    "unsigned": "Sin firma de revisor",
+    "signed": "Revisada por {name} el {date}",
+    "reviewDue": "Próxima revisión: {date}",
+    "reviewDueLate": "Su revisión venció el {date}: no produce cálculos nuevos hasta que se revise, y lo calculado con ella se muestra desactualizado.",
+    "supersededNote": "Una versión más nueva la reemplazó. Sirve para reproducir cifras pasadas, no para calcular nuevas.",
+    "withdrawnNote": "Retirada el {date}: {reason}",
+    "figures": "Las cifras",
+    "limitations": "Lo que no cubre",
+    "sources": "Fuentes",
+    "sourceRead": "Leída el {date}",
+    "open": "Ver cifras y fuentes",
+    "facts": {
+      "exemptAnnualMinor": "Exento al año",
+      "brackets": "Escala",
+      "monthlyMethod": "Cálculo mensual",
+      "sfsEmployeeBp": "Salud (SFS), empleado",
+      "sfsEmployerBp": "Salud (SFS), empleador",
+      "afpEmployeeBp": "Pensión (AFP), empleado",
+      "afpEmployerBp": "Pensión (AFP), empleador",
+      "contributionMinimumWageMinor": "Salario mínimo para los topes",
+      "sfsCapMultiple": "Tope de salud",
+      "afpCapMultiple": "Tope de pensión",
+      "fractionOfYear": "Monto",
+      "payBy": "Se paga a más tardar el",
+      "isrExemptCapMinimumWages": "Tope exento de ISR",
+      "generalRateBp": "Tasa general",
+      "reducedRateBp": "Tasa reducida",
+      "individualOrdinary": "Persona física, régimen ordinario",
+      "companyOrdinary": "Persona jurídica, régimen ordinario",
+      "individualRst": "Persona física en el RST",
+      "companyRst": "Persona jurídica en el RST",
+      "itbisRegistered": "Inscrito en el ITBIS",
+      "itbisNotRegistered": "No inscrito en el ITBIS",
+      "ir3DueDay": "IR-3 (retenciones de asalariados)",
+      "formats606607DueDay": "Formatos 606 y 607",
+      "it1DueDay": "IT-1 (ITBIS)",
+      "ir1DueOn": "IR-1 (personas físicas)",
+      "ir2DaysAfterClose": "IR-2 (sociedades)",
+      "nonWorkingDay": "Si cae en día no laborable"
+    },
+    "methods": {
+      "annualise_after_tss": "Salario del mes menos SFS y AFP, por 12, por la escala, entre 12"
+    },
+    "bracket": "{rate} sobre {over} (más {base})",
+    "bracketFirst": "{rate} sobre {over}",
+    "timesMinimumWage": "{n} salarios mínimos",
+    "noCap": "Sin tope",
+    "confidence": {
+      "official": "Oficial",
+      "secondary": "Prensa o terceros",
+      "unverified": "Sin verificar"
+    },
+    "partlySignedNote": "Un profesional revisó solo algunas de estas cifras. Lo que se calcule con las demás sigue siendo una estimación.",
+    "partlySigned": "Firmada en parte",
+    "signedBy": "Revisada por {name} ({credential}) el {date}",
+    "figureSigned": "Revisada por {name}",
+    "figureUnsigned": "Sin revisar",
+    "reviews": "Revisiones",
+    "reviewCovers": "Revisó: {list}",
+    "reviewDates": "el {date}; próxima revisión el {due}",
+    "reviewComplete": "Todas las cifras",
+    "reviewPartial": "Algunas cifras",
+    "contained": "Encontramos un error en esta regla y la suspendimos mientras lo corregimos: no produce cálculos nuevos, y lo que se calculó con ella queda de solo lectura hasta que lo recalculemos.",
+    "incidents": "Errores y correcciones",
+    "incidentOpened": "Reportado el {date}",
+    "steps": {
+      "contained": "Suspendida",
+      "assessed": "Evaluada",
+      "notified": "Afectados avisados",
+      "corrected": "Recalculada",
+      "reviewed": "Cerrada"
+    },
+    "assessedNote": "Evaluación del {date}: {text}",
+    "noDefect": "No era un error: la regla volvió a calcular.",
+    "affected": "Cálculos afectados: {n} · espacios: {spaces}.",
+    "notifiedNote": "Personas avisadas: {n}, el {date}.",
+    "correctedNote": "Cálculos recalculados con la versión corregida: {n}, el {date}.",
+    "correctionLink": "Ver la versión corregida",
+    "reviewNote": "Revisión del {date}: {text}",
+    "late": "Fuera de plazo: {steps}",
+    "lateSteps": {
+      "assessed": "evaluación (24 horas)",
+      "notified": "aviso (48 horas)",
+      "corrected": "corrección (5 días)"
+    },
+    "applies": {
+      "ir1": "Declara su impuesto sobre la renta en la declaración jurada anual IR-1",
+      "ir2": "Declara su impuesto sobre la renta en la declaración jurada anual IR-2",
+      "rst": "Sigue las reglas del Régimen Simplificado de Tributación (Decreto 265-19)",
+      "collects": "Cobra ITBIS en sus ventas gravadas y lo declara a la DGII",
+      "does_not_collect": "No cobra ITBIS en sus ventas",
+      "next_working_day": "Pasa al siguiente día laborable"
+    },
+    "dueDay": "Día {n} del mes siguiente",
+    "dueOnNextYear": "{date} del año siguiente",
+    "daysAfterClose": "{n} días después del cierre fiscal"
+  },
+  "figures": {
+    "back": "← Inicio",
+    "title": "Cálculos de impuestos y aportes",
+    "lead": "Calcula el ITBIS, la TSS o el ISR de un monto con las reglas en vigor. Cada cálculo se guarda tal como salió, con la versión de la regla que usó. Si esa regla resulta equivocada, lo verás corregido aquí, con la diferencia y el porqué.",
+    "estimate": "Ningún profesional ha firmado todavía estas reglas: cada resultado es una estimación. Compruébalo con tu volante de pago, la DGII o la TSS.",
+    "rulesLink": "Ver las reglas y sus fuentes",
+    "form": {
+      "title": "Nuevo cálculo",
+      "domain": "Qué calcular",
+      "amount": "Monto",
+      "day": "Fecha",
+      "rate": "Tasa",
+      "submit": "Calcular",
+      "amountHelp": {
+        "itbis": "El monto antes de ITBIS.",
+        "tss_contributions": "Tu salario bruto del mes.",
+        "isr_salaried": "Tu salario del mes después de restar SFS y AFP."
+      },
+      "rates": {
+        "general": "General",
+        "reduced": "Reducida"
+      },
+      "saved": "Listo: el cálculo quedó guardado abajo.",
+      "readOnly": "Puedes ver los cálculos de este espacio, pero no hacer nuevos.",
+      "errors": {
+        "amount": "Escribe un monto válido.",
+        "generic": "No se pudo calcular. Intenta de nuevo.",
+        "rule_set_missing": "No hay una regla en vigor para esa fecha.",
+        "rule_set_review_due": "La regla de esa fecha tiene la revisión vencida: no calcula hasta que se revise.",
+        "rule_set_contained": "Encontramos un error en la regla de esa fecha y lo estamos corrigiendo: no calcula hasta entonces."
+      }
+    },
+    "domains": {
+      "itbis": "ITBIS",
+      "tss_contributions": "Aportes a la TSS",
+      "isr_salaried": "ISR del salario"
+    },
+    "results": {
+      "taxMinor": "ITBIS",
+      "employeeTotalMinor": "Te descuentan en total",
+      "sfsEmployeeMinor": "Salud (SFS), tu parte",
+      "afpEmployeeMinor": "Pensión (AFP), tu parte",
+      "sfsEmployerMinor": "Salud (SFS), parte del empleador",
+      "afpEmployerMinor": "Pensión (AFP), parte del empleador",
+      "monthlyTaxMinor": "ISR del mes",
+      "annualTaxMinor": "ISR del año"
+    },
+    "list": "Tus cálculos",
+    "none": "Todavía no has hecho cálculos.",
+    "on": "{amount} · para el {date}",
+    "rate": "tasa {rate}",
+    "rule": "Regla: {title}, versión {n}",
+    "unsignedTag": "Estimación",
+    "standing": {
+      "current": "Vigente",
+      "stale": "Desactualizado",
+      "contained": "En revisión",
+      "corrected": "Corregido",
+      "historical": "Histórico"
+    },
+    "notes": {
+      "stale": "La regla con que se calculó tiene la revisión vencida; puede no estar al día.",
+      "contained": "Encontramos un error en la regla con que se calculó. Este cálculo queda de solo lectura hasta que lo corrijamos, y te avisaremos.",
+      "historical": "Una versión más nueva de la regla la reemplazó; este cálculo queda como se hizo entonces."
+    },
+    "correctedTo": "Corregido el {date}: ahora es {amount} ({diff}).",
+    "correctionOf": "Corrige un cálculo anterior de {amount} ({diff}).",
+    "why": "Por qué: {defect}"
+  },
+  "holidays": {
+    "back": "← Inicio",
+    "title": "Días feriados {year}",
+    "lead": "Los días que no se trabaja en la República Dominicana, como los publica el Ministerio de Trabajo. La Ley 139-97 pasa algunos al lunes: si caen martes o miércoles, al lunes anterior; si caen jueves o viernes, al lunes siguiente.",
+    "moved": "Se pasó del {original}",
+    "source": "Fuente",
+    "secondaryNote": "Lo tomamos de la prensa porque no pudimos leer la publicación del Ministerio de Trabajo. Si una fecha te importa, confírmala en el calendario oficial.",
+    "notPublished": "UFE no tiene el calendario de {year}: el Ministerio de Trabajo todavía no lo ha publicado, o aún no lo hemos cargado. Para ese año, UFE solo sabe qué días son fin de semana.",
+    "years": "Otros años",
+    "names": {
+      "new_year": "Año Nuevo",
+      "epiphany": "Día de los Santos Reyes",
+      "altagracia": "Día de Nuestra Señora de la Altagracia",
+      "duarte": "Día de Duarte",
+      "independence": "Día de la Independencia",
+      "good_friday": "Viernes Santo",
+      "labour_day": "Día del Trabajo",
+      "corpus_christi": "Corpus Christi",
+      "restoration": "Día de la Restauración",
+      "mercedes": "Día de Nuestra Señora de las Mercedes",
+      "constitution": "Día de la Constitución",
+      "christmas": "Navidad"
+    },
+    "read": "leída el {date}"
+  },
+  "itbis": {
+    "lineLabel": "ITBIS de la línea {n}",
+    "options": {
+      "none": "Sin ITBIS",
+      "general": "ITBIS {rate}",
+      "reduced": "ITBIS reducido {rate}",
+      "exempt": "Exento de ITBIS",
+      "zero": "ITBIS 0 % (exportación)"
+    },
+    "subtotal": "Subtotal",
+    "tax": "ITBIS",
+    "noRates": "No hay tasas de ITBIS en vigor ahora mismo, así que las líneas van sin ITBIS.",
+    "rulesNote": "Las tasas vienen de las reglas en vigor y son una estimación hasta que un profesional las firme.",
+    "rule_set_review_due": "La regla de ITBIS de esa fecha tiene la revisión vencida: guarda la línea sin ITBIS o espera a que se revise.",
+    "rule_set_contained": "Encontramos un error en la regla de ITBIS de esa fecha y lo estamos corrigiendo: guarda la línea sin ITBIS por ahora.",
+    "rule_set_missing": "No hay una regla de ITBIS para esa fecha.",
+    "itbis_account_missing": "Este negocio no tiene las cuentas de ITBIS. Escríbenos.",
+    "within": "ITBIS incluido: {amount}",
+    "tax_profile_unconfirmed": "Para cobrar ITBIS hace falta un perfil fiscal confirmado en vigor en la fecha de la venta. Confírmalo en Perfil fiscal o guarda la línea sin ITBIS.",
+    "tax_indeterminate": "Tu categoría fiscal quedó sin determinar, así que UFE no cobra ITBIS. Consulta tu registro en la DGII y responde de nuevo el cuestionario en Perfil fiscal.",
+    "itbis_not_registered": "Tu perfil fiscal dice que el negocio no está inscrito en el ITBIS, así que no lo cobra. Si eso cambió, actualiza tu perfil fiscal."
+  },
+  "ncf": {
+    "kinds": {
+      "fiscal_credit": "Crédito fiscal",
+      "consumer": "Consumo",
+      "debit_note": "Nota de débito",
+      "credit_note": "Nota de crédito",
+      "purchases": "Comprobante de compras",
+      "single_income": "Registro único de ingresos",
+      "minor_expenses": "Gastos menores",
+      "special_regime": "Régimen especial",
+      "government": "Gubernamental",
+      "export": "Exportación",
+      "foreign_payments": "Pagos al exterior"
+    }
+  },
+  "payroll": {
+    "back": "← Inicio",
+    "title": "Nómina",
+    "lead": "Tus empleados y lo que se les paga. Cada nómina se calcula con las reglas de TSS e ISR en vigor en la fecha de pago, y cada volante dice qué versión usó.",
+    "estimate": "Ningún profesional ha firmado todavía estas reglas: cada cifra de nómina es una estimación. Compárala con la TSS y la DGII antes de pagar.",
+    "employees": "Empleados",
+    "noEmployees": "Todavía no tienes empleados.",
+    "salary": "{amount} al mes",
+    "frequencies": {
+      "monthly": "mensual",
+      "twice_monthly": "por quincena"
+    },
+    "since": "desde el {date}",
+    "left": "Salió el {date}",
+    "termsCount": "Cambios de sueldo: {n}",
+    "employeeForm": {
+      "title": "Agregar empleado",
+      "name": "Nombre",
+      "taxId": "Cédula (opcional)",
+      "startedOn": "Empezó el",
+      "salary": "Sueldo mensual (RD$)",
+      "frequency": "Se le paga",
+      "submit": "Agregar empleado",
+      "saved": "«{name}» agregado.",
+      "errors": {
+        "name": "Escribe el nombre.",
+        "salary": "Escribe un sueldo válido.",
+        "taxId": "Una cédula tiene 11 dígitos.",
+        "tax_id_check_digit": "El último dígito de esta cédula no cuadra: revísala.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "runForm": {
+      "title": "Calcular una nómina",
+      "period": "Mes",
+      "frequency": "Para quienes cobran",
+      "part": "Quincena",
+      "parts": {
+        "1": "Primera",
+        "2": "Segunda"
+      },
+      "payDate": "Fecha de pago",
+      "submit": "Calcular nómina",
+      "errors": {
+        "payroll_no_employees": "Nadie cobra con ese horario en ese mes.",
+        "payroll_run_exists": "Ya hay una nómina para ese período. Descarta el borrador para volver a calcularla.",
+        "rule_set_review_due": "Las reglas de esa fecha tienen la revisión vencida ({title}, versión {version}): no se calcula con ellas.",
+        "rule_set_contained": "Encontramos un error en las reglas de esa fecha y lo estamos corrigiendo: no se calcula con ellas por ahora.",
+        "rule_set_missing": "No hay reglas en vigor para esa fecha.",
+        "generic": "No se pudo calcular. Intenta de nuevo."
+      }
+    },
+    "runs": "Nóminas",
+    "noRuns": "Todavía no has calculado nóminas.",
+    "runTitle": "Nómina de {period}",
+    "runQuincena": "Nómina de {period}, quincena {part}",
+    "status": {
+      "draft": "Borrador",
+      "finalised": "Contabilizada"
+    },
+    "payDay": "Se paga el {date}",
+    "rules": "Calculada con {tss} (versión {tssV}) y {isr} (versión {isrV}).",
+    "totals": {
+      "gross": "Sueldos brutos",
+      "deductions": "Descuentos al empleado",
+      "net": "Neto a pagar",
+      "employer": "Aportes del empleador",
+      "cost": "Costo total para el negocio"
+    },
+    "slip": {
+      "gross": "Bruto",
+      "sfs": "SFS",
+      "afp": "AFP",
+      "isr": "ISR",
+      "net": "Neto",
+      "employer": "Aporte del empleador",
+      "cost": "Le cuesta al negocio"
+    },
+    "finalise": "Contabilizar",
+    "finalising": "Contabilizando…",
+    "discard": "Descartar borrador",
+    "finaliseHelp": "Al contabilizar, los sueldos y los aportes del empleador quedan como gasto, y la TSS, el ISR retenido y el neto quedan por pagar. No se puede deshacer.",
+    "errors": {
+      "payroll_mismatch": "La nómina no cuadra con sus volantes ({figure}): no se puede contabilizar.",
+      "generic": "No se pudo. Intenta de nuevo."
+    },
+    "businessOnly": "La nómina es para un negocio. Cambia a tu negocio para verla.",
+    "slipLink": "Ver volante",
+    "raise": {
+      "open": "Cambiar sueldo",
+      "title": "Nuevo sueldo para {name}",
+      "from": "Desde el",
+      "salary": "Sueldo mensual (RD$)",
+      "frequency": "Se le paga",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "errors": {
+        "salary": "Escribe un sueldo válido.",
+        "terms_exist": "Ya hay un cambio que empieza ese día; elige otra fecha.",
+        "terms_before_start": "El cambio no puede empezar antes de que entrara.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "leave": {
+      "open": "Registrar salida",
+      "title": "Último día de {name}",
+      "date": "Último día",
+      "save": "Registrar salida",
+      "errors": {
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    },
+    "slipPage": {
+      "back": "← Nómina",
+      "title": "Volante de {name}",
+      "period": "{period}",
+      "periodPart": "{period}, quincena {part}",
+      "payDate": "Fecha de pago: {date}",
+      "draft": "Esta nómina todavía es un borrador: no se ha contabilizado.",
+      "salary": "Sueldo mensual: {amount}",
+      "figures": {
+        "gross": "Sueldo bruto",
+        "sfs": "Seguro de salud (SFS)",
+        "afp": "Pensión (AFP)",
+        "isr": "Impuesto sobre la renta (ISR)",
+        "net": "Neto que recibes",
+        "employer": "Lo que aporta el empleador (SFS y AFP)",
+        "cost": "Lo que le cuesta al negocio"
+      },
+      "paidTitle": "Con qué reglas se calculó",
+      "paidWith": "{title}, versión {version}",
+      "unsigned": "Sin firma de revisor: es una estimación.",
+      "superseded": "Esta versión ya fue reemplazada.",
+      "todayTitle": "Las reglas que aplican hoy a esa fecha",
+      "same": "Son las mismas con que se calculó: no ha cambiado nada.",
+      "changed": "Hoy aplica otra versión. Con ella, el volante sería así:",
+      "unavailable": {
+        "rule_set_review_due": "Las reglas de esa fecha tienen la revisión vencida, así que hoy no se calcula con ellas.",
+        "rule_set_contained": "Encontramos un error en las reglas de esa fecha y lo estamos corrigiendo: hoy no se calcula con ellas.",
+        "rule_set_missing": "Hoy no hay reglas en vigor para esa fecha.",
+        "generic": "Hoy no se puede calcular con las reglas de esa fecha."
+      },
+      "diff": "{amount} ({diff})",
+      "recompute": "Recalcular con la versión de hoy",
+      "recomputing": "Recalculando…",
+      "recomputeHelp": "Se guarda como un recálculo unido a este volante; el volante original no cambia. La diferencia todavía no se contabiliza.",
+      "recomputations": "Recálculos",
+      "recomputedWith": "Con {tss} v{tssV} e {isr} v{isrV}, el {date}",
+      "errors": {
+        "generic": "No se pudo recalcular. Intenta de nuevo."
+      }
+    },
+    "cost": {
+      "title": "Lo que costó la nómina en {year}",
+      "lead": "Lo que recibieron tus empleados y, aparte, lo que le costó al negocio. Solo cuentan las nóminas contabilizadas.",
+      "net": "Neto que recibieron",
+      "withheld": "Retenido para la TSS y la DGII",
+      "employer": "Aportes del empleador",
+      "cost": "Costo total para el negocio",
+      "ratio": "Por cada RD$100 que llegan a tus empleados, el negocio gasta {amount}.",
+      "drafts": "Borradores sin contar: {n}.",
+      "byMonth": "Por mes",
+      "byEmployee": "Por empleado",
+      "none": "Todavía no hay nóminas contabilizadas en {year}.",
+      "line": "Neto {net} · Costo {cost}"
+    },
+    "contributions": {
+      "title": "Aportes a la TSS en {year}",
+      "lead": "Pagado y confirmado son dos cosas distintas: un pago queda sin confirmar hasta que anotes la confirmación de la TSS.",
+      "affiliation": "UFE no sabe a qué ARS ni a qué AFP está afiliado cada empleado y no lo afirma; eso lo confirma la TSS.",
+      "none": "Todavía no hay nóminas contabilizadas en {year}, así que no se debe nada a la TSS.",
+      "status": {
+        "owed": "Por pagar",
+        "unconfirmed": "Pagado, sin confirmar",
+        "confirmed": "Confirmado por la TSS"
+      },
+      "owed": "Se debe a la TSS: {amount} ({employee} de los empleados y {employer} del empleador)",
+      "paid": "Pagado el {date} desde {account}: {amount}",
+      "outstanding": "Después del pago se contabilizó más nómina: faltan {amount} por pagar.",
+      "confirmed": "Confirmación {reference} del {date}: {amount}",
+      "difference": "La confirmación difiere de lo pagado en {amount}. Revísalo con la TSS; UFE no lo corrige.",
+      "conflicts": "Confirmaciones que llegaron después de la primera (no se aplicaron):",
+      "conflict": "{reference} del {date}: {amount}",
+      "employeeLine": "Empleado {employee} · Empleador {employer}",
+      "pay": "Anotar el pago",
+      "confirm": "Anotar la confirmación",
+      "account": "Pagado desde",
+      "paidOn": "Fecha de pago",
+      "reference": "Número de la confirmación",
+      "amount": "Monto confirmado",
+      "confirmedOn": "Fecha de la confirmación",
+      "unpaidHint": "Este mes no tiene pago anotado; al confirmarlo se anota el pago desde la cuenta que elijas.",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "conflictSaved": "Este mes ya estaba confirmado: la nueva confirmación quedó anotada como conflicto y no movió nada.",
+      "noAccounts": "Para anotar el pago hace falta una cuenta de caja o de banco.",
+      "errors": {
+        "contribution_nothing_owed": "Ninguna nómina contabilizada debe a la TSS en este mes.",
+        "contribution_not_paid": "Este mes no tiene pago anotado; elige la cuenta desde la que se pagó.",
+        "date_in_future": "La fecha no puede ser posterior a hoy.",
+        "account_not_money": "El pago sale de una cuenta de caja o de banco.",
+        "amount": "Escribe un monto válido."
+      }
+    }
+  },
+  "taxProfile": {
+    "back": "← Inicio",
+    "title": "Perfil fiscal",
+    "lead": "Tu categoría ante la DGII, a partir de lo que tú respondes. UFE no la deduce de tus ventas ni de lo que hace tu negocio.",
+    "businessOnly": "El perfil fiscal es de un negocio. Cambia a tu espacio de negocio para verlo.",
+    "unsigned": "Ningún profesional ha revisado todavía las reglas que explican cada categoría, y sus fuentes no se han abierto. Compruébalo con la DGII antes de apoyarte en ellas.",
+    "current": "Tu perfil",
+    "none": "Todavía no has confirmado un perfil fiscal.",
+    "since": "Desde el {date}",
+    "pending": "Empieza el {date}",
+    "fields": {
+      "taxId": "RNC o cédula",
+      "category": "Categoría",
+      "itbisRegistered": "ITBIS",
+      "activity": "Actividad",
+      "effectiveFrom": "Desde"
+    },
+    "sources": {
+      "stated": "Lo escribiste tú",
+      "confirmed": "Lo confirmaste tú"
+    },
+    "itbis": {
+      "true": "Inscrito: cobra ITBIS",
+      "false": "No inscrito: no cobra ITBIS"
+    },
+    "history": "Cambios anteriores",
+    "historyLine": "{category} · desde el {date}",
+    "categories": {
+      "individual_ordinary": "Persona física en el régimen ordinario",
+      "company_ordinary": "Persona jurídica en el régimen ordinario",
+      "individual_rst": "Persona física en el RST",
+      "company_rst": "Persona jurídica en el RST"
+    },
+    "latest": "Tu último cuestionario",
+    "determined": "Según tus respuestas, tu categoría es: {category}.",
+    "indeterminate": "No se puede determinar tu categoría con estas respuestas.",
+    "unresolved": {
+      "unsure": "Falta saber: «{question}». Respondiste que no lo sabes.",
+      "not_covered": "Las reglas de UFE no cubren lo que respondiste en «{question}»."
+    },
+    "channel": "Para saberlo, consulta tu registro en la Oficina Virtual de la DGII (dgii.gov.do) o en una administración local de la DGII. Mientras tanto, UFE no calcula impuestos con un perfil que no conoce.",
+    "why": "Por qué",
+    "ruleLine": "Regla «{row}»: {meaning}.",
+    "noRule": "Sin regla: esta respuesta no se pudo resolver.",
+    "ruleSet": "Leído con «{title}», versión {version}.",
+    "source": "{authority}: {document}",
+    "confidence": {
+      "official": "Oficial",
+      "secondary": "Secundaria",
+      "unverified": "Sin comprobar"
+    },
+    "questions": {
+      "legal_form": {
+        "label": "¿Tu RNC es de una persona física o de una empresa?",
+        "options": {
+          "individual": "Persona física",
+          "company": "Empresa (persona jurídica)",
+          "unsure": "No lo sé"
+        }
+      },
+      "regime": {
+        "label": "¿La DGII te inscribió en el Régimen Simplificado de Tributación (RST)?",
+        "options": {
+          "ordinary": "No, estoy en el régimen ordinario",
+          "rst": "Sí, estoy en el RST",
+          "unsure": "No lo sé"
+        }
+      },
+      "itbis": {
+        "label": "¿Estás inscrito para cobrar ITBIS?",
+        "options": {
+          "yes": "Sí",
+          "no": "No",
+          "unsure": "No lo sé"
+        }
+      }
+    },
+    "form": {
+      "title": "Responder el cuestionario",
+      "lead": "Responde lo que dice tu registro en la DGII. Si no lo sabes, dilo: es mejor que una respuesta adivinada.",
+      "submit": "Ver mi categoría",
+      "submitting": "Leyendo las reglas…"
+    },
+    "confirm": {
+      "title": "Confirmar este perfil",
+      "lead": "Al confirmarlo, esta categoría aplica desde la fecha que indiques. Lo anterior no cambia.",
+      "taxId": "RNC o cédula",
+      "activity": "Actividad (opcional)",
+      "activityHint": "Con tus palabras. UFE no la usa para deducir nada.",
+      "from": "Desde",
+      "submit": "Confirmar",
+      "submitting": "Confirmando…",
+      "saved": "Perfil confirmado.",
+      "confirmDigit": "El número está copiado exactamente del documento"
+    },
+    "errors": {
+      "generic": "No se pudo. Intenta de nuevo.",
+      "tax_id_check_digit": "El dígito verificador no coincide: probablemente hay un error. Si lo copiaste exacto del documento, márcalo y confirma de nuevo.",
+      "validation_failed": "Revisa el RNC o la cédula: 9 u 11 dígitos.",
+      "tax_profile_backdated": "Un cambio aplica hacia adelante: elige una fecha posterior al perfil que ya tienes.",
+      "tax_indeterminate": "Este cuestionario no determinó una categoría, así que no hay nada que confirmar.",
+      "rule_set_review_due": "Las reglas de categorías tienen la revisión vencida; no se usan hasta que se revisen.",
+      "rule_set_missing": "No hay reglas de categorías en vigor para hoy.",
+      "rule_set_contained": "Se está corrigiendo un defecto en las reglas de categorías; vuelve a intentarlo cuando esté corregido.",
+      "tax_answer_unchanged": "Esa ya es la respuesta de este paso.",
+      "tax_determination_not_found": "Ese cuestionario no existe en este negocio."
+    },
+    "readiness": {
+      "unconfirmed": "Hasta que confirmes un perfil fiscal, UFE no cobra ITBIS ni calcula impuestos que dependan de tu categoría.",
+      "indeterminate": "Tu categoría quedó sin determinar: UFE no calcula impuestos con ella hasta que respondas lo que falta.",
+      "salesNote": "Para cobrar ITBIS en una venta, confirma primero tu perfil fiscal.",
+      "salesLink": "Ir a Perfil fiscal"
+    },
+    "openSteps": "Abrir y revisar cada paso",
+    "detail": {
+      "title": "Cuestionario del {date}",
+      "back": "← Perfil fiscal",
+      "lead": "Cada respuesta y la regla que la respalda. Si no estás de acuerdo con un paso, cambia solo esa respuesta: se crea una determinación nueva enlazada a esta, que no cambia.",
+      "revises": "Revisa un cuestionario anterior: cambió «{question}» (antes: {previous}).",
+      "openPrevious": "Ver el anterior",
+      "revisedBy": "Revisado después:",
+      "revisedLine": "{date}: cambió «{question}»",
+      "stale": "Hay una revisión más nueva de este cuestionario."
+    },
+    "revise": {
+      "open": "Cambiar esta respuesta",
+      "title": "Otra respuesta para este paso",
+      "hint": "Las demás respuestas se mantienen. El resultado es una determinación nueva; esta queda como está.",
+      "save": "Guardar como revisión",
+      "saving": "Guardando…",
+      "cancel": "Cancelar"
+    }
+  },
+  "taxCalendar": {
+    "back": "← Inicio",
+    "title": "Calendario fiscal {year}",
+    "lead": "Lo que te toca presentar a la DGII y cuándo vence, según tu perfil fiscal y las fechas que dicen las reglas. Cada fecha cita su regla.",
+    "businessOnly": "El calendario fiscal es de un negocio. Cambia a tu espacio de negocio para verlo.",
+    "unsigned": "Ningún profesional ha revisado todavía las fechas límite, y la tabla de la DGII no se abrió. Confírmalas en dgii.gov.do; la DGII a veces concede prórrogas.",
+    "noProfile": "Sin un perfil fiscal confirmado no se puede saber qué te toca, así que este calendario está vacío.",
+    "profileLink": "Ir a Perfil fiscal",
+    "withoutProfile": "Sin perfil fiscal confirmado para: {periods}. Para esos períodos no se asume nada.",
+    "notCovered": "Tu perfil está en el RST: este calendario todavía no cubre las obligaciones propias del RST.",
+    "withoutRules": "No hay reglas de fechas límite para: {periods}.",
+    "none": "No hay obligaciones con vencimiento en {year} según tu perfil.",
+    "prev": "← {year}",
+    "next": "{year} →",
+    "upcoming": "Pendiente",
+    "past": "Ya venció",
+    "obligations": {
+      "ir3": "IR-3 · retenciones de asalariados",
+      "f606": "Formato 606 · compras",
+      "f607": "Formato 607 · ventas",
+      "it1": "IT-1 · ITBIS",
+      "ir1": "IR-1 · declaración anual de persona física",
+      "ir2": "IR-2 · declaración anual de la sociedad"
+    },
+    "periodMonth": "Período: {period}",
+    "periodYear": "Año fiscal {year}",
+    "periodFiscal": "Año fiscal del {from} al {to}",
+    "due": "Vence el {date} (fecha legal)",
+    "moved": "La fecha de la regla, el {date}, cae en {reason}: pasa al siguiente día laborable.",
+    "reasons": {
+      "saturday": "sábado",
+      "sunday": "domingo",
+      "holiday": "feriado"
+    },
+    "prepare": "Recomendación de UFE, no de la ley: tenlo listo el {date}.",
+    "rule": "Según «{title}», versión {version}, vigente desde el {from}{to}.",
+    "ruleTo": " hasta el {to}",
+    "ruleOpen": "Ver la regla",
+    "source": "{authority}: {document}",
+    "confidence": {
+      "official": "Oficial",
+      "secondary": "Secundaria",
+      "unverified": "Sin comprobar"
+    },
+    "completion": {
+      "reported": "Lo marcaste como hecho fuera de UFE el {date}. Es un dato tuyo: UFE no lo presentó ni lo comprobó.",
+      "open": "Marcar como hecho fuera de UFE",
+      "title": "Hecho fuera de UFE",
+      "date": "Fecha en que lo hiciste",
+      "note": "Nota (opcional)",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "errors": {
+        "date_in_future": "La fecha no puede ser posterior a hoy.",
+        "generic": "No se pudo guardar. Intenta de nuevo."
+      }
+    }
+  },
+  "taxEstimate": {
+    "open": "Ver la estimación",
+    "title": "Estimación del IT-1 · {period}",
+    "back": "← Calendario fiscal",
+    "lead": "Una estimación de UFE para que la revises por partes. No es un monto a pagar, ni una factura, ni una declaración presentada.",
+    "tag": "Estimación",
+    "unsigned": "Las tasas y fechas que usa no tienen firma de un profesional. Compruébalas antes de apoyarte en esta estimación.",
+    "base": {
+      "title": "1 · La base",
+      "lead": "El ITBIS que cobraste en ventas y el que pagaste en compras del mes, por tasa.",
+      "charged": "Cobrado en ventas",
+      "paid": "Pagado en compras",
+      "line": "{rate}: sobre {net} → {tax} ({n} documentos)",
+      "none": "Nada en este mes.",
+      "counts": "{sales} ventas y {bills} facturas de proveedor con ITBIS.",
+      "items": "Ver los {n} documentos",
+      "itemSale": "Venta {reference} del {date}",
+      "itemBill": "Factura de proveedor {reference} del {date}",
+      "itemNoRef": "sin número",
+      "itemLine": "{net} → {tax}",
+      "openEntry": "Ver asiento"
+    },
+    "rate": {
+      "title": "2 · La tasa",
+      "general": "General: {rate}",
+      "reduced": "Reducida: {rate}",
+      "rule": "De «{title}», versión {version}."
+    },
+    "result": {
+      "title": "3 · El resultado",
+      "charged": "Cobrado",
+      "paid": "Pagado",
+      "difference": "Diferencia",
+      "to_declare": "Según estos registros, el ITBIS cobrado supera al pagado: esta diferencia sería lo que declararías.",
+      "in_favour": "Según estos registros, pagaste más ITBIS del que cobraste: sería un saldo a tu favor.",
+      "nil": "Según estos registros, lo cobrado y lo pagado se igualan.",
+      "incomplete": "Incompleta: faltan registros (mira la confianza). La cifra real puede ser distinta, no necesariamente menor."
+    },
+    "confidence": {
+      "title": "4 · La confianza",
+      "levels": {
+        "high": "Alta",
+        "medium": "Media",
+        "low": "Baja"
+      },
+      "high": "No vemos nada que falte en los registros del mes.",
+      "unreconciled": "Cuentas de banco sin conciliar hasta el fin del mes: {accounts}.",
+      "bills_without_document": "Facturas de proveedor con ITBIS sin documento adjunto: {n}.",
+      "imported_entries": "Asientos importados en el mes, sin revisar uno por uno: {n}."
+    },
+    "next": {
+      "title": "5 · Lo siguiente",
+      "reconcile": "Concilia tus cuentas de banco hasta el fin del mes.",
+      "attach_documents": "Adjunta las facturas de tus proveedores con ITBIS.",
+      "review_imports": "Revisa los asientos importados del mes.",
+      "file": "Con los registros completos, el IT-1 de este mes vence el {date}.",
+      "due": "Fecha límite: {date}.",
+      "reconcileLink": "Ir a Conciliación",
+      "purchasesLink": "Ir a Compras",
+      "ledgerLink": "Ir al Libro"
+    },
+    "basis": {
+      "title": "6 · De dónde sale",
+      "profile": "Perfil fiscal: {category}, RNC {taxId}, desde el {date}.",
+      "itbis": "Tasas: «{title}», versión {version}.",
+      "deadlines": "Fechas: «{title}», versión {version}.",
+      "profileLink": "Ver perfil fiscal"
+    },
+    "errors": {
+      "tax_profile_unconfirmed": "Para estimar el IT-1 hace falta un perfil fiscal confirmado en vigor ese mes.",
+      "tax_indeterminate": "Tu categoría fiscal quedó sin determinar: UFE no estima impuestos hasta que se resuelva.",
+      "itbis_not_registered": "Tu perfil dice que el negocio no está inscrito en el ITBIS, así que no tiene IT-1.",
+      "rule_set_review_due": "Las tasas de ITBIS «{title}» (versión {version}) tienen la revisión vencida: UFE no estima con ellas hasta que se revisen.",
+      "rule_set_contained": "Se está corrigiendo un defecto en las tasas de ITBIS; la estimación vuelve cuando esté corregido.",
+      "rule_set_missing": "No hay tasas de ITBIS en vigor para ese mes.",
+      "generic": "No se pudo preparar la estimación."
+    },
+    "change": {
+      "title": "Cambio desde {period}",
+      "charged": "Base cobrada: {delta}",
+      "paid": "Base pagada: {delta}",
+      "rateSame": "Las tasas no cambiaron (versión {version}).",
+      "rateChanged": "Las tasas cambiaron: antes versión {version} ({general} y {reduced}).",
+      "result": "Diferencia del mes anterior: {previous}; cambio: {delta}.",
+      "cause": {
+        "activity": "El movimiento viene de tu actividad: más o menos ventas y compras.",
+        "rule": "El movimiento viene de un cambio en las reglas, no de tu actividad.",
+        "activity_and_rule": "El movimiento viene de tu actividad y de un cambio en las reglas.",
+        "none": "Nada se movió respecto al mes anterior."
+      },
+      "none": "No hay un mes anterior con reglas con que comparar."
+    }
+  },
+  "declarationDraft": {
+    "prepare": "Preparar borrador de declaración",
+    "preparing": "Preparando…",
+    "prepareHint": "Un borrador con la evidencia, para que lo presentes tú o se lo entregues a un profesional. UFE no lo presenta.",
+    "title": "Borrador del IT-1 · {period}",
+    "back": "← Estimación",
+    "statement": "Esto es un borrador. No es una declaración presentada, no se envió a la DGII y no es asesoría fiscal. Preséntalo tú en la Oficina Virtual de la DGII o entrégaselo a un profesional.",
+    "made": "Preparado el {date}. Si tus registros cambian, prepara uno nuevo: este se queda como estaba.",
+    "figures": "Las cifras",
+    "charged": "ITBIS cobrado",
+    "paid": "ITBIS pagado",
+    "difference": "Diferencia",
+    "confidence": "Confianza: {level}",
+    "rules": "Versiones de las reglas usadas",
+    "ruleLine": "«{title}», versión {version}",
+    "unsigned": "sin firma de revisor",
+    "signed": "firmada",
+    "evidence": "Evidencia",
+    "attached": "Documentos adjuntos",
+    "missing": "Documentos que faltan",
+    "none": "Ninguno.",
+    "billLine": "{supplier} · {reference} · {date} · ITBIS {itbis}",
+    "noRef": "sin número",
+    "files": "Archivos: {files}",
+    "exports": "Descargar",
+    "pdf": "PDF para un profesional",
+    "json": "Archivo estructurado para quien prepara la declaración",
+    "exportNote": "Ambos llevan la marca de borrador.",
+    "errors": {
+      "generic": "No se pudo preparar el borrador.",
+      "tax_profile_unconfirmed": "Para preparar un borrador hace falta un perfil fiscal confirmado.",
+      "rule_set_review_due": "Las reglas tienen la revisión vencida; no se prepara un borrador con ellas."
+    }
+  },
+  "taxClaims": {
+    "link": "Saldos a favor",
+    "title": "Saldos a favor",
+    "back": "← Calendario fiscal",
+    "lead": "Sigue tus solicitudes de saldo a favor por el estado que tú nos cuentas. UFE no sabe si la DGII recibió o decidió algo: solo guarda lo que nos dices. Un saldo a favor no se anota en tus libros ni cuenta como un bien hasta que lo cobres.",
+    "none": "No tienes solicitudes de saldo a favor.",
+    "states": {
+      "preparing": "Preparando",
+      "submitted": "Presentada",
+      "in_review": "En revisión",
+      "resolved": "Resuelta",
+      "rejected": "Rechazada"
+    },
+    "claimTitle": "IT-1 de {period} · {amount}",
+    "current": "Según lo que nos dijiste: {state}",
+    "event": "{date} · {state}",
+    "eventDocument": "{date} · Adjuntaste {file}",
+    "reportedByYou": "(lo informaste tú)",
+    "reason": "Motivo que te dieron: {reason}",
+    "route": "Lo que harás: {route}",
+    "rejectedNote": "Puedes pedir a la DGII que reconsidere la decisión o consultar a un profesional. UFE no opina sobre si te corresponde.",
+    "open": {
+      "title": "Nueva solicitud",
+      "period": "Mes del saldo",
+      "amount": "Monto que solicitas",
+      "startedOn": "Desde cuándo la preparas",
+      "note": "Nota (opcional)",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "saved": "Solicitud guardada."
+    },
+    "report": {
+      "title": "Contar el siguiente estado",
+      "state": "Estado",
+      "reportedOn": "Fecha",
+      "note": "Nota (opcional)",
+      "reason": "Motivo que te dieron",
+      "route": "Lo que harás (opcional)",
+      "save": "Guardar",
+      "saving": "Guardando…",
+      "finished": "Esta solicitud terminó; su historial queda como está."
+    },
+    "attach": {
+      "label": "Adjuntar un documento (acuse, carta)",
+      "reportedOn": "Fecha del documento",
+      "note": "Nota (opcional)",
+      "save": "Adjuntar",
+      "saving": "Adjuntando…"
+    },
+    "errors": {
+      "generic": "No se pudo guardar. Intenta de nuevo.",
+      "amount": "Escribe un monto válido.",
+      "claim_state_not_next": "Ese estado no sigue al último que contaste.",
+      "date_before_last": "La fecha no puede ser anterior al último estado.",
+      "date_in_future": "La fecha no puede ser posterior a hoy.",
+      "reason_required": "Escribe el motivo que te dieron.",
+      "reason_only_when_rejected": "El motivo solo va con un rechazo.",
+      "document_empty": "Elige un archivo.",
+      "too_large": "El archivo pasa de 5 MB.",
+      "unsupported_type": "Ese tipo de archivo no se acepta."
+    }
+  },
+  "dgiiFormats": {
+    "title": "Formatos 606 y 607 · {period}",
+    "back": "← Calendario fiscal",
+    "lead": "Los formatos de envío de compras (606) y ventas (607) del mes, armados desde tus registros con la estructura de la Norma General 07-2018. Es un borrador: revísalo con la herramienta de la DGII antes de enviarlo por la Oficina Virtual. UFE no lo envía.",
+    "month": "Mes",
+    "show": "Ver",
+    "f606": "606 · Compras de bienes y servicios",
+    "f607": "607 · Ventas de bienes y servicios",
+    "count": "{n} comprobantes en el archivo",
+    "download": "Descargar el TXT",
+    "lines": "Líneas del archivo",
+    "excluded": "Fuera del archivo",
+    "none": "Nada.",
+    "suggested": "El tipo de compra y la división entre bienes y servicios los sugiere UFE según la cuenta de cada línea; revísalos en la herramienta de la DGII.",
+    "incomeType": "El tipo de ingreso se pone como 01 (operaciones); cámbialo si no corresponde.",
+    "notRecorded": "UFE no registra retenciones de ITBIS o ISR, percepciones, impuesto selectivo ni propina legal: esos campos quedan vacíos.",
+    "reasons": {
+      "no_ncf": "Sin NCF en la referencia",
+      "no_tax_id": "El proveedor o cliente no tiene RNC ni cédula",
+      "consumer_below_threshold": "Factura de consumo menor de RD$50,000: va en el resumen de la Oficina Virtual, no en el 607",
+      "consumer_without_tax_id": "Factura de consumo de RD$50,000 o más sin la identificación del comprador",
+      "ncf_not_for_607": "Este tipo de NCF no va en el 607"
+    },
+    "refused": {
+      "tax_profile_unconfirmed": "Hace falta un perfil fiscal confirmado: el encabezado lleva tu RNC.",
+      "tax_indeterminate": "Tu categoría fiscal quedó sin determinar.",
+      "generic": "No se pudo armar el formato."
+    },
+    "profileLink": "Ir a Perfil fiscal"
+  },
+  "ecf": {
+    "title": "Facturas electrónicas (e-CF)",
+    "back": "← Ventas",
+    "lead": "Emite el e-CF de una venta ya registrada: el ingreso queda donde está y el comprobante sale de él. Cada paso queda anotado: borrador, firmado, enviado y la respuesta.",
+    "simulated": "Proveedor de prueba: todavía no hay un proveedor certificado contratado, así que nada se firma ni llega a la DGII. Las respuestas son simuladas y los números de seguimiento empiezan con PRUEBA.",
+    "issuableTitle": "Ventas con e-NCF por emitir",
+    "issuableNone": "No hay ventas con un e-NCF pendiente. Registra la venta con el e-NCF que la DGII te autorizó (E31…, E32…).",
+    "issue": "Emitir e-CF",
+    "issuing": "Emitiendo…",
+    "issued": "Emitido.",
+    "sale": "{reference} · {date} · {amount}",
+    "customer": "Cliente: {name}",
+    "documentsTitle": "Comprobantes emitidos",
+    "documentsNone": "Aún no has emitido ningún e-CF.",
+    "docTitle": "{encf} · {amount}",
+    "type": "Tipo {type}",
+    "generation": "Intento {n}",
+    "buyer": "Comprador: {taxId}",
+    "noBuyer": "Sin comprador identificado",
+    "itbis": "ITBIS: {amount}",
+    "states": {
+      "draft": "Borrador",
+      "signed": "Firmado",
+      "submitted": "Enviado",
+      "accepted": "Aceptado",
+      "rejected": "Rechazado",
+      "contingent": "En contingencia"
+    },
+    "byUser": "por ti",
+    "byPartner": "respuesta del proveedor",
+    "move": "{state} · {when}",
+    "attempt": "envío {n}",
+    "reference": "Seguimiento: {ref}",
+    "code": "Código {code}: {message}",
+    "rejectedNote": "Este comprobante quedó rechazado y no cambia. La venta vuelve a la lista para emitirla en un borrador nuevo.",
+    "blockers": {
+      "buyer_tax_id_required": "Este tipo de e-CF lleva el RNC o la cédula del comprador: agrégalo al cliente."
+    },
+    "errors": {
+      "ecf_needs_encf": "La venta no tiene un e-NCF válido para emitir.",
+      "buyer_tax_id_required": "Falta el RNC o la cédula del comprador.",
+      "ecf_already_issued": "Esta venta ya tiene su e-CF.",
+      "tax_profile_unconfirmed": "Hace falta un perfil fiscal confirmado para la fecha de la venta: el emisor es el RNC que confirmaste.",
+      "tax_indeterminate": "Tu categoría fiscal quedó sin determinar.",
+      "sale_cancelled": "La venta está anulada.",
+      "generic": "No se pudo emitir el e-CF.",
+      "ecf_not_waiting": "Este comprobante no está esperando respuesta.",
+      "ecf_document_not_found": "No existe ese comprobante.",
+      "ecf_partner_unreachable": "No se pudo llegar a la DGII. El borrador quedó guardado.",
+      "ecf_certificate_expired": "El certificado de firma venció: renuévalo y luego continúa. El borrador quedó guardado.",
+      "ecf_not_draft": "Este comprobante ya no es un borrador.",
+      "ecf_not_accepted": "Solo se corrige una factura aceptada.",
+      "ecf_credit_note_encf": "La nota de crédito lleva un e-NCF tipo 34 (E34 y 10 dígitos).",
+      "ecf_already_corrected": "Esta factura ya tiene su nota de crédito.",
+      "ecf_correction_needs_unpaid": "Una factura a crédito se corrige aquí solo mientras no tenga cobros.",
+      "ecf_correction_with_stock": "Las devoluciones de mercancía al inventario todavía no se corrigen aquí.",
+      "ecf_not_correctable": "Una nota de crédito no se corrige con otra.",
+      "reason": "Escribe el motivo."
+    },
+    "profileLink": "Ir al perfil fiscal",
+    "salesLink": "Facturas electrónicas (e-CF) →",
+    "open": "Ver comprobante",
+    "detailBack": "← Facturas electrónicas",
+    "tellTitle": "Lo que puedes decirle al cliente",
+    "tell": {
+      "draft": "La factura está en preparación: todavía no se ha enviado.",
+      "signed": "La factura está firmada pero todavía no se ha enviado.",
+      "submitted": "La factura se envió y la DGII todavía no ha respondido. Aún no es válida ni inválida.",
+      "accepted": "La factura fue aceptada y es válida.",
+      "rejected": "La factura fue rechazada y no es válida. Se emitirá una nueva.",
+      "contingent": "La factura se emitió en contingencia y está en cola para enviarse; todavía no tiene respuesta."
+    },
+    "tellSimulated": "Con el proveedor de prueba, ninguna respuesta viene de la DGII: no se lo digas al cliente como un hecho.",
+    "check": "Consultar estado",
+    "checking": "Consultando…",
+    "answers": {
+      "accepted": "El proveedor respondió: aceptada.",
+      "rejected": "El proveedor respondió: rechazada.",
+      "pending": "Todavía no hay respuesta. Vuelve a consultar más tarde.",
+      "unreachable": "No se pudo hablar con el proveedor. No se anotó nada; vuelve a intentar."
+    },
+    "rejectionTitle": "Motivo del rechazo",
+    "rejectionVerbatim": "Mensaje del proveedor, tal como llegó: «{message}»",
+    "rejectionUnknown": "UFE no reconoce el código {code} y no le pone un significado inventado. Quedó marcado para revisión.",
+    "escalated": "En revisión",
+    "details": "Datos del comprobante",
+    "continue": "Continuar",
+    "continuing": "Continuando…",
+    "continued": "Listo.",
+    "resend": "Reenviar ahora",
+    "contingencyTag": "Emitida en contingencia",
+    "contingencyNote": "Se emitió en contingencia porque la DGII no estaba disponible y la regla de contingencia en vigor lo permite para este tipo. Está en cola: se reenvía cada día, y puedes reenviarla ahora.",
+    "contingencyRule": "Ver la regla que lo permitió",
+    "draftNote": "Este borrador no se ha firmado ni enviado. Continúa cuando se resuelva lo que lo detuvo.",
+    "certificateExpired": "Tu certificado de firma venció el {date}. Renuévalo con tu proveedor: mientras tanto no se firma ningún comprobante.",
+    "certificateSoon": "Tu certificado de firma vence el {date}. Renuévalo antes para no detener la emisión.",
+    "refusals": {
+      "no_rule_set": "UFE no tiene publicada una regla de contingencia, así que no emite en contingencia.",
+      "rule_set_not_current": "La regla de contingencia no está vigente ahora (está en revisión o retenida).",
+      "not_permitted": "La regla vigente no permite la contingencia.",
+      "type_not_permitted": "La regla vigente no permite la contingencia para este tipo de e-CF."
+    },
+    "reconTitle": "Cuadre con el ingreso",
+    "reconMatched": "Cuadra: el comprobante dice {document} y los libros tienen {posted} para esta venta.",
+    "reconVariance": "No cuadra: el comprobante dice {document} y los libros tienen {posted} (diferencia de {variance}). El cierre del mes queda detenido hasta resolverlo.",
+    "creditNoteTag": "Nota de crédito",
+    "corrects": "Corrige {encf}",
+    "correctedBy": "Corregida por: {list}",
+    "reasonLine": "Motivo: {reason}",
+    "correctTitle": "Emitir nota de crédito",
+    "correctLead": "Si hay que corregir esta factura aceptada, se emite una nota de crédito (e-CF tipo 34) por el total: el ingreso de la venta se reversa en el mismo paso y la venta queda anulada. La factura original no cambia.",
+    "correctEncf": "e-NCF de la nota de crédito (E34…)",
+    "correctReason": "Motivo",
+    "correctSubmit": "Emitir nota de crédito",
+    "correcting": "Emitiendo…",
+    "corrected": "Nota de crédito emitida.",
+    "reconTag": "No cuadra con el ingreso"
   }
 }

@@ -1,3 +1,4 @@
+import type { NonWorkingDay } from '@ufe/shared';
 export type ObligationKind = 'one_off' | 'recurring_bill' | 'subscription' | 'instalment_plan' | 'informal' | 'family_support';
 export type ObligationCadence = 'once' | 'monthly' | 'twice_monthly' | 'biweekly' | 'yearly';
 
@@ -49,6 +50,8 @@ export interface ObligationsOutlook {
   settled: DueInstance[];
   obligations: ObligationView[];
   totals: { dueSoonMinor: string; lapsedMinor: string };
+  /** Due dates that fall on a weekend or a public holiday, keyed by date. */
+  nonWorkingDays: Record<string, NonWorkingDay>;
 }
 
 /** The kinds US-023 records; instalment plans and informal agreements come with their own stories. */

@@ -1,8 +1,10 @@
+import type { NcfKind } from '@ufe/shared';
 /** US-044: a business's suppliers and their bills, as the API returns them. */
 export interface SupplierView {
   id: string;
   name: string;
   taxId: string | null;
+  taxIdCheckDigitOk: boolean | null;
   email: string | null;
   phone: string | null;
   address: string | null;
@@ -20,9 +22,13 @@ export interface BillView {
   supplierId: string;
   supplierName: string;
   reference: string | null;
+  /** Quick win: when the reference is an NCF, its series and type. */
+  ncf: { series: 'B' | 'E'; type: string; kind: NcfKind } | null;
   billedOn: string;
   dueOn: string;
   totalMinor: string;
+  /** Quick win: the ITBIS within the total. */
+  itbisMinor: string;
   outstandingMinor: string;
   state: BillState;
   note: string | null;

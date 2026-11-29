@@ -6,7 +6,7 @@ import { AppError } from '../common/errors';
 import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
 import { passwordResetTokens, User, users } from '../db/schema';
-import { MailQueue } from '../mail/mail-queue';
+import { Mailer } from '../mail/mailer';
 import { generateToken, hashPassword, hashToken, normalizeEmail, verifyPassword } from './credentials';
 import { RateLimitService } from './rate-limit.service';
 import { SessionService } from './session.service';
@@ -20,7 +20,7 @@ export class PasswordResetService {
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
-    private readonly mail: MailQueue,
+    private readonly mail: Mailer,
     private readonly sessions: SessionService,
     private readonly limits: RateLimitService,
   ) {}
@@ -51,7 +51,7 @@ export class PasswordResetService {
       .insert(passwordResetTokens)
       .values({ userId: user.id, tokenHash: hashToken(token), expiresAt, createdAt: now });
 
-    await this.mail.enqueue({
+    await this.mail.send({
       kind: 'password-reset',
       to: user.email,
       locale: localeOf(user),
@@ -96,7 +96,7 @@ export class PasswordResetService {
     });
 
     await this.limits.clear('sign_in_failure_email', user.email);
-    await this.mail.enqueue({
+    await this.mail.send({
       kind: 'password-changed',
       to: user.email,
       locale: localeOf(user),
@@ -126,7 +126,7 @@ export class PasswordResetService {
       await tx.update(users).set({ passwordHash, updatedAt: now }).where(eq(users.id, user.id));
       await this.sessions.revokeOthers(user.id, sessionId, 'password_reset', tx);
     });
-    await this.mail.enqueue({
+    await this.mail.send({
       kind: 'password-changed',
       to: user.email,
       locale: localeOf(user),

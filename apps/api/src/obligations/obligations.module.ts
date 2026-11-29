@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CalendarModule } from '../calendar/calendar.module';
 import { LedgerModule } from '../ledger/ledger.module';
 import { SpacesModule } from '../spaces/spaces.module';
 import { SpendingModule } from '../spending/spending.module';
@@ -14,7 +15,7 @@ import { SharesController } from './shares.controller';
 import { SharesService } from './shares.service';
 
 @Module({
-  imports: [SpacesModule, SpendingModule, LedgerModule],
+  imports: [SpacesModule, SpendingModule, LedgerModule, CalendarModule],
   controllers: [ObligationsController, DebtsController, InformalController, SharesController, PaymentConfirmationsController],
   providers: [ObligationsService, DebtsService, InformalService, SharesService, PaymentConfirmationsService],
 })

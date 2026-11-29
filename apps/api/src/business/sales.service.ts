@@ -1,3 +1,4 @@
+import { type ItbisTreatment, taxIdCheckDigitOk } from '@ufe/shared';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
@@ -7,6 +8,10 @@ import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
 import { accounts, Customer, customers, Item, items, journalEntries, journalLines, Sale, saleLines, salePayments, sales, SaleState, saleWriteOffs, stockMovements, User, WriteOffReason } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
+import { RulesService } from '../rules/rules.service';
+import { TaxProfileService } from '../tax-profile/tax-profile.service';
+import { applyItbis, itbisAccount } from './itbis';
+import { checkNcf, ncfOf, type NcfView } from './ncf';
 import { SpacesService } from '../spaces/spaces.service';
 import { costOutFor, LocationError, locationStock, lockItems, methodsFor, onHand, resolveLocation } from './stock';
 
@@ -24,6 +29,8 @@ export interface CustomerView {
   id: string;
   name: string;
   taxId: string | null;
+  /** Whether the RNC or cédula check digit agrees; false for a number kept on the person's word. */
+  taxIdCheckDigitOk: boolean | null;
   email: string | null;
   phone: string | null;
   address: string | null;
@@ -44,6 +51,8 @@ export interface SaleLineInput {
   revenueAccountId?: string;
   /** US-047: the item sold; a tracked one leaves stock at its average cost. */
   itemId?: string;
+  /** Quick win: the line's ITBIS treatment. The price is net; the tax is added on top. */
+  itbis?: ItbisTreatment;
 }
 
 export interface SaleInput {
@@ -67,10 +76,17 @@ export interface SaleView {
   customerId: string | null;
   customerName: string | null;
   reference: string;
+  /** Quick win: when the reference is an NCF, its series and type. */
+  ncf: NcfView | null;
   soldOn: string;
   dueOn: string | null;
   moneyAccountId: string | null;
   totalMinor: string;
+  /** Quick win: the ITBIS within the total, and the rule set its rates came from. */
+  itbisMinor: string;
+  itbisRuleSetId: string | null;
+  /** E16 / FR-178: the tax profile in force when ITBIS was charged; null when none was. */
+  taxProfileId: string | null;
   /** What is still owed on it: the whole of a new invoice, nothing on a cash sale. */
   outstandingMinor: string;
   /** US-043: when the customer says they will pay, and how often that promise has moved. */
@@ -82,7 +98,7 @@ export interface SaleView {
   payments: { id: string; paidOn: string; amountMinor: string; discountMinor: string; moneyAccountId: string; note: string | null }[];
   /** US-045 / AC-08.7: when it was written off, for how much, and why — kept in the history. */
   writeOff: { writtenOffOn: string; amountMinor: string; reason: WriteOffReason; note: string | null } | null;
-  lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string; itemId: string | null }[];
+  lines: { lineNo: number; description: string; quantity: string; unitPriceMinor: string; amountMinor: string; revenueAccountId: string; itemId: string | null; itbisTreatment: ItbisTreatment | null; itbisBp: number | null; itbisMinor: string }[];
   /** US-047 / FR-096: what the tracked goods sold cost, posted as its own entry; null when none were. */
   costOfGoodsMinor: string | null;
   createdAt: string;
@@ -182,6 +198,8 @@ export class SalesService {
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
     private readonly privacy: Privacy,
+    private readonly rules: RulesService,
+    private readonly taxProfiles: TaxProfileService,
   ) {}
 
   // -- Customers ----------------------------------------------------------------------------------
@@ -261,6 +279,8 @@ export class SalesService {
       }
       return (await this.views([replay]))[0]!;
     }
+    // Quick win: a reference written as an NCF must be a well-formed one of a type a sale carries.
+    if (input.reference) input = { ...input, reference: checkNcf(input.reference, 'sale') };
     const soldOn = input.soldOn ?? today;
     if (soldOn > today) throw new AppError(HttpStatus.BAD_REQUEST, 'date_in_future', 'A sale is made today or before.');
 
@@ -268,7 +288,7 @@ export class SalesService {
     const byKey = (key: string) => chart.find((a) => a.templateKey === key);
     const itemIds = [...new Set(input.lines.flatMap((l) => (l.itemId ? [l.itemId] : [])))];
     const itemRows = itemIds.length === 0 ? [] : await this.db.select().from(items).where(and(eq(items.spaceId, spaceId), inArray(items.id, itemIds)));
-    const lines = await Promise.all(
+    const netLines = await Promise.all(
       input.lines.map(async (l, i) => {
         const quantityMilli = parseQuantity(l.quantity);
         if (quantityMilli === null) throw new AppError(HttpStatus.BAD_REQUEST, 'quantity_invalid', 'A quantity is positive, with at most three decimals.', { line: i + 1 });
@@ -293,9 +313,20 @@ export class SalesService {
           revenueAccountId: revenue.id,
           itemId: item?.id ?? null,
           tracked: item?.kind === 'tracked',
+          treatment: l.itbis,
         };
       }),
     );
+    // E16 / US-086: charging ITBIS is a calculation from the tax profile — only with one confirmed and in
+    // force on the sale date, and only if it says the business is registered for ITBIS (FR-176, FR-178).
+    const charging = netLines.some((l) => l.treatment === 'general' || l.treatment === 'reduced');
+    const profile = charging ? await this.taxProfiles.forCalculation(spaceId, soldOn) : null;
+    if (profile && !profile.itbisRegistered) {
+      throw new AppError(HttpStatus.CONFLICT, 'itbis_not_registered', 'Your tax profile says the business is not registered for ITBIS, so it does not charge it.', { effectiveFrom: profile.effectiveFrom });
+    }
+    // Quick win: the ITBIS on top of each line's net price, at the rates in force on the sale date.
+    const taxed = await applyItbis(this.rules, soldOn, netLines);
+    const lines = taxed.lines;
     // FR-096: what leaves stock, per tracked item.
     const out = new Map<string, bigint>();
     for (const l of lines) if (l.tracked) out.set(l.itemId!, (out.get(l.itemId!) ?? 0n) + l.quantityMilli);
@@ -304,8 +335,10 @@ export class SalesService {
     if (out.size > 0 && (!costOfSales || !inventory)) {
       throw new AppError(HttpStatus.CONFLICT, 'inventory_missing', 'This business has no inventory or cost-of-sales account.');
     }
-    const total = lines.reduce((s, l) => s + l.amountMinor, 0n);
-    if (total <= 0n) throw new AppError(HttpStatus.BAD_REQUEST, 'total_not_positive', 'A sale is worth something.');
+    const net = lines.reduce((s, l) => s + l.amountMinor, 0n);
+    if (net <= 0n) throw new AppError(HttpStatus.BAD_REQUEST, 'total_not_positive', 'A sale is worth something.');
+    const total = net + taxed.itbisMinor;
+    const itbisPayable = taxed.itbisMinor > 0n ? itbisAccount(chart, 'itbis_payable') : null;
 
     let customer: Customer | null = null;
     if (input.customerId) customer = await this.customer(spaceId, input.customerId);
@@ -334,6 +367,8 @@ export class SalesService {
     // Revenue lines grouped by account, so the entry stays short however many items are sold.
     const credits = new Map<string, bigint>();
     for (const l of lines) credits.set(l.revenueAccountId, (credits.get(l.revenueAccountId) ?? 0n) + l.amountMinor);
+    // The tax is not the business's income: it is owed to the DGII.
+    if (itbisPayable) credits.set(itbisPayable, taxed.itbisMinor);
 
     for (let attempt = 0; ; attempt++) {
       try {
@@ -368,6 +403,9 @@ export class SalesService {
               dueOn,
               moneyAccountId: input.kind === 'cash' ? debitAccountId : null,
               totalMinor: total,
+              itbisMinor: taxed.itbisMinor,
+              itbisRuleSetId: taxed.ruleSetId,
+              taxProfileId: profile?.id ?? null,
               state: input.kind === 'cash' ? 'paid' : 'open',
               note: input.note ?? null,
               entryId: entry!.id,
@@ -892,6 +930,7 @@ export class SalesService {
         id: c.id,
         name: c.name,
         taxId: c.taxId,
+        taxIdCheckDigitOk: c.taxId ? taxIdCheckDigitOk(c.taxId) : null,
         email: c.email,
         phone: c.phone,
         address: c.address,
@@ -931,10 +970,14 @@ export class SalesService {
       customerId: r.customerId,
       customerName: people.find((p) => p.id === r.customerId)?.name ?? null,
       reference: r.reference,
+      ncf: ncfOf(r.reference),
       soldOn: r.soldOn,
       dueOn: r.dueOn,
       moneyAccountId: r.moneyAccountId,
       totalMinor: r.totalMinor.toString(),
+      itbisMinor: r.itbisMinor.toString(),
+      itbisRuleSetId: r.itbisRuleSetId,
+      taxProfileId: r.taxProfileId,
       outstandingMinor: (owed.get(r.id) ?? 0n).toString(),
       promisedOn: r.promisedOn,
       promiseChanges: r.promiseChanges,
@@ -957,6 +1000,9 @@ export class SalesService {
           amountMinor: l.amountMinor.toString(),
           revenueAccountId: l.revenueAccountId,
           itemId: l.itemId,
+          itbisTreatment: l.itbisTreatment,
+          itbisBp: l.itbisBp,
+          itbisMinor: l.itbisMinor.toString(),
         })),
       costOfGoodsMinor: cogs.has(r.id) ? cogs.get(r.id)!.toString() : null,
       createdAt: r.createdAt.toISOString(),

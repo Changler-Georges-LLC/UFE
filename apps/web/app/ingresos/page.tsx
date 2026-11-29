@@ -11,12 +11,13 @@ import {
   type IncomeOutlook,
   type IncomeRecordView,
   includeOneOffFromParam,
+  type ChristmasEstimate,
   type PayslipYear,
   TAB_PARAM,
   tabFromParam,
   yearFromParam,
 } from '@/lib/income';
-import { format, MESSAGES } from '@/lib/i18n';
+import { format, type Messages, MESSAGES } from '@/lib/i18n';
 import { accountName, type LedgerAccount } from '@/lib/ledger';
 import { getLocale } from '@/lib/locale.server';
 import { formatMinor } from '@/lib/money';
@@ -74,12 +75,13 @@ export default async function IncomePage({
   const year = yearFromParam(params.anio, thisYear);
   const tab = tabFromParam(params.tipo);
   const includeOneOff = includeOneOffFromParam(params.unicos);
-  const [yearRes, accountsRes, monthsRes, recentRes, outlookRes] = await Promise.all([
+  const [yearRes, accountsRes, monthsRes, recentRes, outlookRes, christmasRes] = await Promise.all([
     apiGet<PayslipYear>(`/v1/spaces/${spaceId}/payslips?year=${year}`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<IncomeMonths>(`/v1/spaces/${spaceId}/income/months?months=12${includeOneOff ? '&include=non_recurring' : ''}`),
     apiGet<{ income: IncomeRecordView[] }>(`/v1/spaces/${spaceId}/income?limit=10`),
     apiGet<IncomeOutlook>(`/v1/spaces/${spaceId}/expected-income?days=${EXPECTED_DAYS}`),
+    apiGet<{ christmas: ChristmasEstimate }>(`/v1/spaces/${spaceId}/payslips/christmas?year=${year}`),
   ]);
   if (!yearRes.ok || !accountsRes.ok || !monthsRes.ok) redirect('/inicio');
   const recent = recentRes.ok ? recentRes.data.income : [];
@@ -215,6 +217,7 @@ export default async function IncomePage({
                         {dateFmt.format(new Date(`${p.payDate}T00:00:00Z`))}
                         {deposit && ` · ${accountName(deposit, m.accountNames)}`}
                       </span>
+                      {p.kind === 'christmas_salary' && <span className="tag tag-blue">{t.payslip.christmasTag}</span>}
                       {p.reversalEntryId && <span className="tag">{y.reversed}</span>}
                     </div>
                     {/* AC-04.1: gross, deductions and net, all three visible. */}
@@ -295,6 +298,18 @@ export default async function IncomePage({
                     <dt>{y.net}</dt>
                     <dd className="num">{money(totals.netMinor)}</dd>
                   </div>
+                  {totals.christmasGrossMinor !== '0' && (
+                    <>
+                      <div>
+                        <dt>{y.salaryGross}</dt>
+                        <dd className="num">{money(totals.salaryGrossMinor)}</dd>
+                      </div>
+                      <div>
+                        <dt>{y.christmasGross}</dt>
+                        <dd className="num">{money(totals.christmasGrossMinor)}</dd>
+                      </div>
+                    </>
+                  )}
                 </dl>
                 <h3 className="subhead">{y.byType}</h3>
                 <ul className="accounts">
@@ -310,8 +325,63 @@ export default async function IncomePage({
               </>
             )}
           </section>
+
+          {/* Quick win: the Regalía the year's recorded salary earns. */}
+          <ChristmasCard res={christmasRes} year={year} t={t.christmas} money={money} dateFmt={dateFmt} />
         </div>
       </div>
     </div>
+  );
+}
+
+function ChristmasCard({
+  res,
+  year,
+  t,
+  money,
+  dateFmt,
+}: {
+  res: { ok: true; data: { christmas: ChristmasEstimate } } | { ok: false };
+  year: number;
+  t: Messages['income']['christmas'];
+  money: (minor: string) => string;
+  dateFmt: Intl.DateTimeFormat;
+}) {
+  if (!res.ok) {
+    return (
+      <section className="card" aria-labelledby="christmas-title">
+        <h2 id="christmas-title">{format(t.title, { year: String(year) })}</h2>
+        <p className="hint-text">{format(t.unavailable, { year: String(year) })}</p>
+      </section>
+    );
+  }
+  const c = res.data.christmas;
+  return (
+    <section className="card" aria-labelledby="christmas-title">
+      <h2 id="christmas-title">{format(t.title, { year: String(year) })}</h2>
+      <dl className="payslip-sum payslip-totals">
+        <div className="payslip-net">
+          <dt>{t.estimate}</dt>
+          <dd className="num">{money(c.estimateMinor)}</dd>
+        </div>
+        <div>
+          <dt>{t.earned}</dt>
+          <dd className="num">{money(c.earnedMinor)}</dd>
+        </div>
+        <div>
+          <dt>{t.received}</dt>
+          <dd className="num">{money(c.receivedMinor)}</dd>
+        </div>
+      </dl>
+      <p>{format(t.payBy, { date: dateFmt.format(new Date(`${c.payBy}T00:00:00Z`)) })}</p>
+      <p className="hint-text">
+        {t.basis} {c.isrExemptCapMinimumWages === null ? t.exemptAll : format(t.exemptCap, { n: String(c.isrExemptCapMinimumWages) })}
+      </p>
+      {!c.ruleSet.signed && (
+        <p className="hint-text">
+          {t.unsigned} <Link href={`/reglas/${c.ruleSet.id}`}>{c.ruleSet.title}</Link>
+        </p>
+      )}
+    </section>
   );
 }

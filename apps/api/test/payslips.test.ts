@@ -291,6 +291,8 @@ describe('the year of payslips (FR-039: the start of a tax view)', () => {
       deductionsMinor: '1200000',
       netMinor: '15800000',
       byType: { income_tax: '195300', health: '516800', pension: '487900', other: '0' },
+      salaryGrossMinor: '17000000',
+      christmasGrossMinor: '0',
     });
     const last = (await request('GET', `/v1/spaces/${s.space}/payslips?year=2025`, undefined, s.cookie)).json();
     expect(last.payslips).toHaveLength(1);
@@ -347,5 +349,87 @@ describe('the database keeps the three figures linked (FR-038)', () => {
       );
     expect(err).toBe('UF008');
     expect(await t.db.select().from(payslips)).toHaveLength(1);
+  });
+});
+
+// ---- What a payslip usually takes off, from the rule sets ----------------------------------------
+
+describe('suggested deductions', () => {
+  const suggest = (s: { cookie: string; space: string }, q: string) => request('GET', `/v1/spaces/${s.space}/payslips/suggestion?${q}`, undefined, s.cookie);
+
+  it('SFS, AFP and ISR on a monthly salary, from the rule sets in force, labelled unsigned', async () => {
+    const s = await setup();
+    const res = await suggest(s, 'grossMinor=8500000&payDate=2026-11-10');
+    expect(res.statusCode).toBe(200);
+    const g = res.json().suggestion;
+    // RD$85,000: SFS 3.04 % = 2,584.00; AFP 2.87 % = 2,439.50; ISR on (85,000 − 5,023.50) × 12 at 25 % over RD$867,123.
+    expect(g).toMatchObject({ frequency: 'monthly', monthlyGrossMinor: '8500000', isrExempt: false });
+    expect(g.deductions).toEqual([
+      { type: 'health', amountMinor: '258400' },
+      { type: 'pension', amountMinor: '243950' },
+      { type: 'income_tax', amountMinor: '857706' },
+    ]);
+    expect(g.ruleSets.map((r: { domain: string; signed: boolean }) => [r.domain, r.signed])).toEqual([
+      ['tss_contributions', false],
+      ['isr_salaried', false],
+    ]);
+  });
+
+  it('a quincena carries half of the month; below the exempt amount no ISR is withheld', async () => {
+    const s = await setup();
+    const half = (await suggest(s, 'grossMinor=4250000&payDate=2026-11-15&frequency=twice_monthly')).json().suggestion;
+    expect(half.monthlyGrossMinor).toBe('8500000');
+    expect(half.deductions.map((d: { amountMinor: string }) => d.amountMinor)).toEqual(['129200', '121975', '428853']);
+    const low = (await suggest(s, 'grossMinor=3000000&payDate=2026-11-10')).json().suggestion;
+    expect(low.isrExempt).toBe(true);
+    expect(low.deductions.map((d: { type: string }) => d.type)).toEqual(['health', 'pension']);
+    // 2027 uses the 2027 scale (Ley 30-26): the same salary pays less ISR.
+    const next = (await suggest(s, 'grossMinor=8500000&payDate=2027-01-15')).json().suggestion;
+    expect(BigInt(next.deductions.find((d: { type: string }) => d.type === 'income_tax').amountMinor)).toBeLessThan(857706n);
+  });
+
+  it('refuses what it cannot work out, and is the space’s own', async () => {
+    const s = await setup();
+    // TSS rates are on file from February 2026 only.
+    expect((await suggest(s, 'grossMinor=8500000&payDate=2026-01-15')).json().error.code).toBe('rule_set_missing');
+    expect((await suggest(s, 'grossMinor=0&payDate=2026-11-10')).statusCode).toBe(400);
+    expect((await suggest(s, 'grossMinor=8500000&payDate=2026-11-10&frequency=weekly')).statusCode).toBe(400);
+    const other = await setup('luis@example.com');
+    expect((await request('GET', `/v1/spaces/${s.space}/payslips/suggestion?grossMinor=8500000&payDate=2026-11-10`, undefined, other.cookie)).statusCode).toBe(403);
+  });
+});
+
+// ---- Quick win: the Regalía pascual -------------------------------------------------------------
+
+describe('the Regalía', () => {
+  let n = 0;
+  const slip = (s: Setup, body: Record<string, unknown>) =>
+    request('POST', `/v1/spaces/${s.space}/payslips`, { employer: 'Banco Ejemplo', depositAccountId: s.ids.bank, deductions: [], ...body }, s.cookie, `regalia-${++n}-key`);
+
+  it('is a payslip of its own kind, credited to its own account and kept out of the year’s taxable salary', async () => {
+    const s = await setup();
+    for (const month of ['09', '10', '11']) expect((await slip(s, { payDate: `2026-${month}-10`, grossMinor: '6000000' })).statusCode).toBe(201);
+    const reg = await slip(s, { payDate: '2026-11-14', grossMinor: '1500000', kind: 'christmas_salary' });
+    expect(reg.statusCode).toBe(201);
+    expect(reg.json().payslip).toMatchObject({ kind: 'christmas_salary', categoryAccountId: s.ids.christmas_salary, netMinor: '1500000' });
+    const balances = await s.balances();
+    expect(balances.christmas_salary).toBe('1500000');
+    expect(balances.salary).toBe('18000000');
+    const year = (await request('GET', `/v1/spaces/${s.space}/payslips?year=2026`, undefined, s.cookie)).json();
+    expect(year.totals).toMatchObject({ grossMinor: '19500000', salaryGrossMinor: '18000000', christmasGrossMinor: '1500000' });
+    expect((await slip(s, { payDate: '2026-11-14', grossMinor: '100', kind: 'bonus' })).statusCode).toBe(400);
+  });
+
+  it('is estimated at a twelfth of the salary recorded, due by 20 December, with its ISR exemption from the rule set', async () => {
+    const s = await setup();
+    for (const month of ['01', '02', '03']) await slip(s, { payDate: `2026-${month}-25`, grossMinor: '5000001' });
+    await slip(s, { payDate: '2026-11-14', grossMinor: '500000', kind: 'christmas_salary' });
+    const est = (await request('GET', `/v1/spaces/${s.space}/payslips/christmas?year=2026`, undefined, s.cookie)).json().christmas;
+    // 150,000.03 / 12 = 12,500.0025 → 12,500.00
+    expect(est).toMatchObject({ year: 2026, earnedMinor: '15000003', estimateMinor: '1250000', receivedMinor: '500000', payBy: '2026-12-20', isrExemptCapMinimumWages: 5 });
+    expect(est.ruleSet.signed).toBe(false);
+    // From 2027 (Ley 30-26) the whole of it is free of ISR.
+    expect((await request('GET', `/v1/spaces/${s.space}/payslips/christmas?year=2027`, undefined, s.cookie)).json().christmas).toMatchObject({ earnedMinor: '0', isrExemptCapMinimumWages: null });
+    expect((await request('GET', `/v1/spaces/${s.space}/payslips/christmas`, undefined, s.cookie)).statusCode).toBe(400);
   });
 });

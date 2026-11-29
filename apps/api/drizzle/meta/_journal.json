@@ -610,6 +610,174 @@
       "when": 1794375895505,
       "tag": "0086_assistant_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1794898918752,
+      "tag": "0087_rule_sets",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1794899808428,
+      "tag": "0088_rule_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1794921917488,
+      "tag": "0089_rule_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1794925053237,
+      "tag": "0090_holidays",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1794926055759,
+      "tag": "0091_cancel_before_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1794926652981,
+      "tag": "0092_itbis_lines",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1794929173926,
+      "tag": "0093_regalia",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1794930009304,
+      "tag": "0094_payroll_runs",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1794930640337,
+      "tag": "0095_payroll_recomputations",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1794980517694,
+      "tag": "0096_contribution_confirmations",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1794981670063,
+      "tag": "0097_tax_determinations",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1794987381490,
+      "tag": "0098_sale_tax_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1794987848312,
+      "tag": "0099_tax_revisions",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1794988689635,
+      "tag": "0100_tax_deadlines",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1794993671002,
+      "tag": "0101_obligation_completions",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1794995059204,
+      "tag": "0102_declaration_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1794996136664,
+      "tag": "0103_tax_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1795020584567,
+      "tag": "0104_ecf_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1795066427896,
+      "tag": "0105_ecf_contingency",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1795070517135,
+      "tag": "0106_ecf_corrections",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1795071384525,
+      "tag": "0107_bank_feed",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1795072202397,
+      "tag": "0108_match_rejections",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1795073066718,
+      "tag": "0109_feed_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1795074066718,
+      "tag": "0110_supabase_lockdown",
+      "breakpoints": true
     }
   ]
 }

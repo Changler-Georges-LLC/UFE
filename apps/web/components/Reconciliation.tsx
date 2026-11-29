@@ -248,9 +248,15 @@ export function StatementLineActions({
         </div>
       )}
       {line.proposal && !open && (
-        <button type="button" className="btn btn-primary btn-small" disabled={busy} onClick={() => act('confirm', { entryId: line.proposal!.entryId })}>
-          {m.match}
-        </button>
+        <>
+          <button type="button" className="btn btn-primary btn-small" disabled={busy} onClick={() => act('confirm', { entryId: line.proposal!.entryId })}>
+            {m.match}
+          </button>
+          {/* US-110: "that is not it" — not proposed again for this counterparty. */}
+          <button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={() => act('reject', { entryId: line.proposal!.entryId })}>
+            {m.reject}
+          </button>
+        </>
       )}
       {!open ? (
         <button type="button" className="btn btn-ghost btn-small" onClick={() => setOpen(true)}>

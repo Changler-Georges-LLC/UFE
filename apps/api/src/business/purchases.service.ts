@@ -1,3 +1,4 @@
+import { type ItbisTreatment, taxIdCheckDigitOk } from '@ufe/shared';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
@@ -7,6 +8,9 @@ import { Database, DB } from '../db/database';
 import { Privacy } from '../db/privacy';
 import { accounts, billPayments, BillState, items, journalEntries, journalLines, stockMovements, Supplier, SupplierBill, supplierBillLines, supplierBills, suppliers, User } from '../db/schema';
 import { dbRefusal, isUniqueViolation } from '../ledger/ledger.service';
+import { RulesService } from '../rules/rules.service';
+import { applyItbis, itbisAccount } from './itbis';
+import { checkNcf, ncfOf, type NcfView } from './ncf';
 import { SpacesService } from '../spaces/spaces.service';
 import { formatQuantity, parseQuantity } from './sales.service';
 import { lockItems } from './stock';
@@ -25,6 +29,8 @@ export interface SupplierView {
   id: string;
   name: string;
   taxId: string | null;
+  /** Whether the RNC or cédula check digit agrees; false for a number kept on the person's word. */
+  taxIdCheckDigitOk: boolean | null;
   email: string | null;
   phone: string | null;
   address: string | null;
@@ -44,7 +50,8 @@ export interface BillInput {
   dueOn?: string;
   note?: string;
   /** US-047 / RCP-21: a line with an item and a quantity is stock bought, capitalised to inventory. */
-  lines: { description: string; amountMinor: string; expenseAccountId?: string; itemId?: string; quantity?: string }[];
+  /** Quick win: each line's amount is net; its ITBIS treatment adds the tax on top. */
+  lines: { description: string; amountMinor: string; expenseAccountId?: string; itemId?: string; quantity?: string; itbis?: ItbisTreatment }[];
 }
 
 export interface BillView {
@@ -52,14 +59,19 @@ export interface BillView {
   supplierId: string;
   supplierName: string;
   reference: string | null;
+  /** Quick win: when the reference is an NCF, its series and type. */
+  ncf: NcfView | null;
   billedOn: string;
   dueOn: string;
   totalMinor: string;
+  /** Quick win: the ITBIS within the total (adelantado, set against what sales collect), and the rule set its rates came from. */
+  itbisMinor: string;
+  itbisRuleSetId: string | null;
   /** What is still owed on it: the total less what was paid. */
   outstandingMinor: string;
   state: BillState;
   note: string | null;
-  lines: { lineNo: number; description: string; amountMinor: string; expenseAccountId: string; itemId: string | null; quantity: string | null }[];
+  lines: { lineNo: number; description: string; amountMinor: string; expenseAccountId: string; itemId: string | null; quantity: string | null; itbisTreatment: ItbisTreatment | null; itbisBp: number | null; itbisMinor: string }[];
   payments: { id: string; paidOn: string; amountMinor: string; moneyAccountId: string; note: string | null }[];
   createdAt: string;
 }
@@ -95,6 +107,7 @@ export class PurchasesService {
     private readonly clock: Clock,
     private readonly spaces: SpacesService,
     private readonly privacy: Privacy,
+    private readonly rules: RulesService,
   ) {}
 
   // -- Suppliers ----------------------------------------------------------------------------------
@@ -171,6 +184,8 @@ export class PurchasesService {
       }
       return (await this.views([replay]))[0]!;
     }
+    // Quick win: a reference written as an NCF must be a well-formed one of a type a bill carries.
+    if (input.reference) input = { ...input, reference: checkNcf(input.reference, 'bill') };
     const supplier = await this.supplier(spaceId, input.supplierId);
     if (supplier.archivedAt) throw new AppError(HttpStatus.BAD_REQUEST, 'supplier_archived', 'This supplier is no longer in use.');
     const billedOn = input.billedOn ?? today;
@@ -185,7 +200,7 @@ export class PurchasesService {
     const inventory = chart.find((a) => a.templateKey === 'inventory');
     const itemIds = [...new Set(input.lines.flatMap((l) => (l.itemId ? [l.itemId] : [])))];
     const itemRows = itemIds.length === 0 ? [] : await this.db.select().from(items).where(and(eq(items.spaceId, spaceId), inArray(items.id, itemIds)));
-    const lines = await Promise.all(
+    const netLines = await Promise.all(
       input.lines.map(async (l, i) => {
         if (l.itemId) {
           const item = itemRows.find((x) => x.id === l.itemId);
@@ -196,7 +211,7 @@ export class PurchasesService {
           const quantityMilli = l.quantity === undefined ? null : parseQuantity(l.quantity);
           if (quantityMilli === null) throw new AppError(HttpStatus.BAD_REQUEST, 'quantity_invalid', 'Stock bought has a quantity.', { line: i + 1 });
           if (!inventory) throw new AppError(HttpStatus.CONFLICT, 'inventory_missing', 'This business has no inventory account.');
-          return { lineNo: i + 1, description: l.description, amountMinor: BigInt(l.amountMinor), expenseAccountId: inventory.id, itemId: item.id, quantityMilli };
+          return { lineNo: i + 1, description: l.description, amountMinor: BigInt(l.amountMinor), expenseAccountId: inventory.id, itemId: item.id, quantityMilli, treatment: l.itbis };
         }
         if (l.quantity !== undefined) throw new AppError(HttpStatus.BAD_REQUEST, 'quantity_without_item', 'Only stock bought has a quantity.', { line: i + 1 });
         const account = l.expenseAccountId ? chart.find((a) => a.id === l.expenseAccountId) : fallback;
@@ -204,12 +219,17 @@ export class PurchasesService {
         if (account.type !== 'expense' || account.isGroup || account.archivedAt) {
           throw new AppError(HttpStatus.BAD_REQUEST, 'not_expense_account', 'A bill line goes to an expense category.', { line: i + 1 });
         }
-        return { lineNo: i + 1, description: l.description, amountMinor: BigInt(l.amountMinor), expenseAccountId: account.id, itemId: null, quantityMilli: null };
+        return { lineNo: i + 1, description: l.description, amountMinor: BigInt(l.amountMinor), expenseAccountId: account.id, itemId: null, quantityMilli: null, treatment: l.itbis };
       }),
     );
-    const total = lines.reduce((s, l) => s + l.amountMinor, 0n);
+    // Quick win: the ITBIS on top of each line's net amount, at the rates in force on the bill date.
+    const taxed = await applyItbis(this.rules, billedOn, netLines);
+    const lines = taxed.lines;
+    const total = lines.reduce((s, l) => s + l.amountMinor, 0n) + taxed.itbisMinor;
     const debits = new Map<string, bigint>();
     for (const l of lines) debits.set(l.expenseAccountId, (debits.get(l.expenseAccountId) ?? 0n) + l.amountMinor);
+    // ITBIS paid to a supplier is not a cost: it is set against the ITBIS the business collects.
+    if (taxed.itbisMinor > 0n) debits.set(itbisAccount(chart, 'itbis_receivable'), taxed.itbisMinor);
 
     try {
       const id = await this.db.transaction(async (tx) => {
@@ -240,6 +260,8 @@ export class PurchasesService {
             billedOn,
             dueOn,
             totalMinor: total,
+            itbisMinor: taxed.itbisMinor,
+            itbisRuleSetId: taxed.ruleSetId,
             state: 'open',
             note: input.note ?? null,
             entryId: entry!.id,
@@ -455,6 +477,7 @@ export class PurchasesService {
         id: s.id,
         name: s.name,
         taxId: s.taxId,
+        taxIdCheckDigitOk: s.taxId ? taxIdCheckDigitOk(s.taxId) : null,
         email: s.email,
         phone: s.phone,
         address: s.address,
@@ -484,9 +507,12 @@ export class PurchasesService {
       supplierId: r.supplierId,
       supplierName: people.find((p) => p.id === r.supplierId)?.name ?? '',
       reference: r.reference,
+      ncf: ncfOf(r.reference),
       billedOn: r.billedOn,
       dueOn: r.dueOn,
       totalMinor: r.totalMinor.toString(),
+      itbisMinor: r.itbisMinor.toString(),
+      itbisRuleSetId: r.itbisRuleSetId,
       outstandingMinor: (owed.get(r.id) ?? 0n).toString(),
       state: r.state,
       note: r.note,
@@ -499,6 +525,9 @@ export class PurchasesService {
           expenseAccountId: l.expenseAccountId,
           itemId: l.itemId,
           quantity: l.quantityMilli === null ? null : formatQuantity(l.quantityMilli),
+          itbisTreatment: l.itbisTreatment,
+          itbisBp: l.itbisBp,
+          itbisMinor: l.itbisMinor.toString(),
         })),
       payments: payments
         .filter((p) => p.billId === r.id)

@@ -10,7 +10,10 @@ import { formatMinor } from '@/lib/money';
 import type { StockView } from '@/lib/inventory';
 import type { TillDayView } from '@/lib/till';
 import type { ControlsView, CustomerView, SalesMonth } from '@/lib/sales';
-import { apiGet, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
+import { currentItbisRates } from '@/lib/itbis';
+import type { RuleSet } from '@/lib/rules';
+import type { TaxProfileSummary } from '@/lib/tax-profile';
+import { apiGet, apiGetPublic, getCurrentSession, type SpaceSummary } from '@/lib/session.server';
 
 interface SpaceDetail {
   space: Omit<SpaceSummary, 'isActive'>;
@@ -26,16 +29,19 @@ export default async function SalesPage() {
   const m = MESSAGES[locale];
   const t = m.sales;
 
-  const detail = await apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`);
+  const [detail, itbisRes] = await Promise.all([apiGet<SpaceDetail>(`/v1/spaces/${spaceId}`), apiGetPublic<{ ruleSets: RuleSet[] }>('/v1/rule-sets?domain=itbis')]);
+  // Quick win: today's ITBIS rates, for the form's preview; the server draws its own.
+  const itbisRates = itbisRes.ok ? currentItbisRates(itbisRes.data.ruleSets) : null;
   if (!detail.ok || detail.data.space.kind !== 'business') redirect('/inicio');
   const { space, permissions } = detail.data;
-  const [monthRes, customersRes, accountsRes, controlsRes, stockRes, tillRes] = await Promise.all([
+  const [monthRes, customersRes, accountsRes, controlsRes, stockRes, tillRes, taxRes] = await Promise.all([
     apiGet<SalesMonth>(`/v1/spaces/${spaceId}/sales`),
     apiGet<{ customers: CustomerView[] }>(`/v1/spaces/${spaceId}/customers`),
     apiGet<{ accounts: LedgerAccount[] }>(`/v1/spaces/${spaceId}/accounts`),
     apiGet<ControlsView>(`/v1/spaces/${spaceId}/controls`),
     apiGet<StockView>(`/v1/spaces/${spaceId}/items`),
     apiGet<{ till: TillDayView }>(`/v1/spaces/${spaceId}/till`),
+    apiGet<{ tax: TaxProfileSummary }>(`/v1/spaces/${spaceId}/tax-profile`),
   ]);
   if (!monthRes.ok || !customersRes.ok || !accountsRes.ok || !controlsRes.ok || !stockRes.ok) redirect('/inicio');
   const month = monthRes.data;
@@ -66,6 +72,7 @@ export default async function SalesPage() {
         </Link>
         <h1>{t.title}</h1>
         <p className="hint-text">{t.lead}</p>
+        <Link href="/ventas/e-cf">{m.ecf.salesLink}</Link>
       </div>
       <div className="dash-grid">
         <div className="stack-lg">
@@ -132,6 +139,7 @@ export default async function SalesPage() {
                       <span className="person-name">
                         {s.reference}
                         <span className={`tag ${s.kind === 'credit' ? 'tag-orange' : 'tag-blue'}`}>{t.kinds[s.kind]}</span>
+                        {s.ncf && <span className="tag">{m.ncf.kinds[s.ncf.kind]}</span>}
                         {s.kind === 'credit' && <span className="tag">{t.states[s.state]}</span>}
                       </span>
                       <span className="hint-text">
@@ -160,6 +168,7 @@ export default async function SalesPage() {
                     </span>
                     <span className="num entry-amount">
                       {money(s.totalMinor)}
+                      {s.itbisMinor !== '0' && <span className="hint-text block">{format(m.itbis.within, { amount: money(s.itbisMinor) })}</span>}
                       {s.outstandingMinor !== '0' && s.outstandingMinor !== s.totalMinor && <span className="hint-text block">{format(t.left, { amount: money(s.outstandingMinor) })}</span>}
                     </span>
                     {permissions.canPost && s.outstandingMinor !== '0' && (
@@ -187,6 +196,12 @@ export default async function SalesPage() {
         </div>
         {permissions.canPost && (
           <div className="stack-lg side-stack">
+            {/* E16 / US-086: ITBIS is charged only with a confirmed tax profile in force. */}
+            {taxRes.ok && taxRes.data.tax.readiness.status !== 'ready' && (
+              <p className="notice notice-info" role="note">
+                {m.taxProfile.readiness.salesNote} <Link href="/perfil-fiscal">{m.taxProfile.readiness.salesLink}</Link>
+              </p>
+            )}
             <SaleForm
               spaceId={spaceId}
               customers={customersRes.data.customers}
@@ -197,6 +212,8 @@ export default async function SalesPage() {
               m={t}
               names={m.accountNames}
               items={stockRes.data.items}
+              itbisRates={itbisRates}
+              mi={m.itbis}
             />
           </div>
         )}

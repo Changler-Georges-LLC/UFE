@@ -8,7 +8,7 @@ import { AppError } from '../common/errors';
 import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
 import { accessAudit, Invitation, invitations, memberships, Role, User, users } from '../db/schema';
-import { MailQueue } from '../mail/mail-queue';
+import { Mailer } from '../mail/mailer';
 import { SpacesService } from './spaces.service';
 import { onDeparture } from '../household/departure';
 
@@ -58,7 +58,7 @@ export class InvitationsService {
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
-    private readonly mail: MailQueue,
+    private readonly mail: Mailer,
     private readonly spaces: SpacesService,
   ) {}
 
@@ -113,7 +113,7 @@ export class InvitationsService {
 
     // Written in the invitee's language when they already have an account, else the inviter's.
     const locale = [existingUser?.locale, inviter.locale].find(isLocale) ?? DEFAULT_LOCALE;
-    await this.mail.enqueue({
+    await this.mail.send({
       kind: 'space-invitation',
       to: email,
       locale,

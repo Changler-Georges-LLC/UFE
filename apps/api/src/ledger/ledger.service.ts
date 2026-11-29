@@ -373,6 +373,16 @@ export class LedgerService {
     if (original.reversesEntryId) {
       throw new AppError(HttpStatus.BAD_REQUEST, 'cannot_reverse_reversal', 'A reversal cannot itself be reversed.');
     }
+    // US-096 / FR-207: revenue behind an e-CF is never changed silently — a credit note corrects it.
+    const ecf = await this.db.execute(sql`
+      select d.id from sales s join ecf_documents d on d.sale_id = s.id and d.corrects_id is null
+       where s.entry_id = ${entryId}
+         and (select t.to_state from ecf_transitions t where t.document_id = d.id order by t.seq desc limit 1) <> 'rejected'
+       limit 1
+    `);
+    if (ecf.rows.length > 0) {
+      throw new AppError(HttpStatus.CONFLICT, 'ecf_correction_required', 'This sale has its e-CF: correct it with a credit note, not a reversal.', { documentId: (ecf.rows[0] as { id: string }).id });
+    }
     const [existing] = await this.db
       .select({ id: journalEntries.id })
       .from(journalEntries)

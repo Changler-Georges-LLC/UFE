@@ -3929,3 +3929,144 @@ form[inert] {
   gap: 6px;
   line-height: 1.5;
 }
+
+/* ---------- Rule sets (US-101) ---------- */
+
+.rule-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px 24px;
+  margin: 0 0 16px;
+}
+.rule-figures dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.rule-figures dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rule-figures .rule-figure-sign {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--green-ink);
+}
+.rule-figures .rule-figure-sign.is-unsigned {
+  color: var(--orange-ink);
+}
+.rule-scope {
+  margin: 6px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--line-strong);
+  font-style: italic;
+}
+
+/* US-103: a figure, its parts, and what has happened to it since. */
+.figure-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px 16px;
+  margin: 8px 0;
+}
+.figure-results dt {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.figure-results dd {
+  margin: 0;
+  font-weight: 600;
+}
+.figure-note {
+  display: block;
+  margin-top: 6px;
+  padding-left: 10px;
+  border-left: 3px solid var(--orange-ink);
+  font-size: 0.875rem;
+}
+.figure-tags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+/* Ley 139-97: a due date on a day nobody works. */
+.non-working-note {
+  display: block;
+  color: var(--orange-ink);
+}
+
+/* Quick win: a line's ITBIS treatment, on its own row under the line. */
+.sale-line .line-itbis,
+.bill-line .line-itbis {
+  grid-column: 1 / -1;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+}
+.sale-subtotals {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.sale-subtotals div {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* Suggested deductions: how often you are paid, and the button that works them out. */
+.payslip-suggest {
+  align-items: end;
+  margin-bottom: 8px;
+}
+.payslip-suggest .btn {
+  white-space: normal;
+}
+
+/* E20: a payroll run — its totals, then each employee's payslip. */
+.payroll-run + .payroll-run {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.payroll-slip .hint-text {
+  display: block;
+}
+
+/* E16: one questionnaire question, its answers as a column of choices. */
+.tax-question {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.tax-question legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+  padding: 0;
+}
+.tax-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.tax-steps li {
+  border-left: 3px solid var(--line-strong);
+  padding-left: 12px;
+}
+
+/* A line of a DGII data format, shown as it goes in the file: long, so it wraps anywhere. */
+.dgii-line {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
