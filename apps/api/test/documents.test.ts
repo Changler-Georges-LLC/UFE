@@ -132,7 +132,7 @@ describe('US-062 a receipt on the expense it proves', () => {
   it('FR-130: the room left is stated before upload, and a file that will not fit is refused with that room named', async () => {
     const p = await withEntry('rosa@example.com');
     const usage = (await request('GET', `/v1/spaces/${p.id}/documents/usage`, undefined, p.cookie)).json().usage;
-    expect(usage).toEqual({ usedBytes: 0, limitBytes: 200 * 1024 * 1024, maxFileBytes: 5 * 1024 * 1024 });
+    expect(usage).toEqual({ usedBytes: 0, limitBytes: 200 * 1024 * 1024, maxFileBytes: 4 * 1024 * 1024 });
     process.env.UFE_SPACE_STORAGE_BYTES = String(PNG.length + 10);
     expect((await upload(`/v1/spaces/${p.id}/entries/${p.entry}/attachments`, p.cookie, PNG, 'image/png', 'a.png')).statusCode).toBe(201);
     const full = await upload(`/v1/spaces/${p.id}/entries/${p.entry}/attachments`, p.cookie, PDF, 'application/pdf', 'b.pdf');

@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { MailModule } from '../mail/mail-queue';
+import { MailModule } from '../mail/mailer';
 import { InvitationResponseController } from '../spaces/invitation-response.controller';
 import { InvitationResponseService } from '../spaces/invitation-response.service';
 import { SpacesModule } from '../spaces/spaces.module';

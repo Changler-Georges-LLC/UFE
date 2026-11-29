@@ -494,9 +494,9 @@ describe('US-020 spending on the page', () => {
 
   it('checks a receipt before sending it', () => {
     expect(receiptProblem({ type: 'image/jpeg', size: 1000 })).toBeNull();
-    expect(receiptProblem({ type: 'application/pdf', size: 5 * 1024 * 1024 })).toBeNull();
+    expect(receiptProblem({ type: 'application/pdf', size: 4 * 1024 * 1024 })).toBeNull();
     expect(receiptProblem({ type: 'image/gif', size: 10 })).toBe('type');
-    expect(receiptProblem({ type: 'image/png', size: 5 * 1024 * 1024 + 1 })).toBe('size');
+    expect(receiptProblem({ type: 'image/png', size: 4 * 1024 * 1024 + 1 })).toBe('size');
   });
 
   it('pays with any money account, a card included; categorises with expense accounts you buy things in', () => {

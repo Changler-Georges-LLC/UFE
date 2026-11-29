@@ -366,7 +366,7 @@ export class EcfService {
     return { ruleSetId: set.id };
   }
 
-  /** The worker's run: every contingent document is sent again under its own key; answers land, the rest wait. */
+  /** The daily run: every contingent document is sent again under its own key; answers land, the rest wait. */
   async resendContingent(): Promise<{ resent: number; answered: number; waiting: number }> {
     const latest = await this.db.execute<{ document_id: string }>(
       sql`select document_id from (select distinct on (document_id) document_id, to_state from ecf_transitions order by document_id, seq desc) t where to_state = 'contingent'`,

@@ -4,12 +4,12 @@
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "dev": "node --watch-path=src --watch-path=../../packages/shared/dist -r ../../tools/swc-register.cjs src/main.ts",
+    "dev": "node --env-file-if-exists=.env --watch-path=src --watch-path=../../packages/shared/dist -r ../../tools/swc-register.cjs src/main.ts",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "node -r ../../tools/swc-register.cjs src/db/migrate.ts"
+    "db:migrate": "node --env-file-if-exists=.env -r ../../tools/swc-register.cjs src/db/migrate.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.13",
@@ -31,10 +31,8 @@
     "@node-rs/argon2": "^2.2.2",
     "@sentry/nestjs": "^11.10.0",
     "@ufe/shared": "workspace:*",
-    "bullmq": "^6.5.2",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.7",
-    "ioredis": "^6.0.0",
     "nestjs-zod": "^5.5.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

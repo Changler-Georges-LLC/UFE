@@ -10,7 +10,7 @@ import { RequestDb } from '../db/request-db';
 import { dueReminders, memberships, spaces, User, users } from '../db/schema';
 import { AttachmentsService } from '../documents/attachments.service';
 import { addDays } from '../income/schedule';
-import { MailQueue } from '../mail/mail-queue';
+import { Mailer } from '../mail/mailer';
 import { InsuranceService } from '../insurance/insurance.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { agreementsDue } from '../obligations/informal.service';
@@ -51,7 +51,7 @@ export class RemindersService {
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
-    private readonly mail: MailQueue,
+    private readonly mail: Mailer,
     private readonly requestDb: RequestDb,
     private readonly notifications: NotificationsService,
     private readonly attachments: AttachmentsService,
@@ -200,7 +200,7 @@ export class RemindersService {
       .insert(dueReminders)
       .values(fresh.map((c) => ({ userId: user.id, spaceId: space.id, itemKey: c.key, kind: c.kind, sentAt: this.clock.now() })))
       .onConflictDoNothing();
-    await this.mail.enqueue({
+    await this.mail.send({
       kind: 'documents-expiring',
       to: user.email,
       locale,
@@ -237,7 +237,7 @@ export class RemindersService {
       .insert(dueReminders)
       .values(fresh.map((c) => ({ userId: user.id, spaceId: space.id, itemKey: c.key, kind: c.kind, sentAt: this.clock.now() })))
       .onConflictDoNothing();
-    await this.mail.enqueue({
+    await this.mail.send({
       kind: 'obligations-due',
       to: user.email,
       locale,

@@ -59,7 +59,7 @@ export class SpaceDeletionController {
   }
 }
 
-/** The worker's daily call: deletions whose delay has passed (AC-12.4). */
+/** Deletions whose delay has passed (AC-12.4); the daily cron runs the same, an operator can start it here. */
 @Controller('internal/deletions')
 export class DeletionRunController {
   constructor(

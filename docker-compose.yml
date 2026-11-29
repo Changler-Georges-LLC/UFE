@@ -1,34 +1,7 @@
-# Local development: everything UFE needs, on one command.
-#   docker compose up --build
-# Web http://localhost:3000 · API http://localhost:4000/v1/health · Mailpit http://localhost:8025
+# Optional: a local Postgres for development, if you would rather not use a Supabase project.
+#   docker compose up -d
+# Then run the apps with pnpm (see README).
 name: ufe
-
-x-app: &app
-  build:
-    context: .
-    dockerfile: Dockerfile.dev
-  image: ufe-dev
-  volumes:
-    - ./apps:/repo/apps
-    - ./packages:/repo/packages
-    - /repo/node_modules
-    - /repo/apps/api/node_modules
-    - /repo/apps/worker/node_modules
-    - /repo/apps/web/node_modules
-    - /repo/packages/shared/node_modules
-  environment: &app-env
-    NODE_ENV: development
-    DATABASE_URL: postgres://ufe:ufe@postgres:5432/ufe
-    REDIS_URL: redis://redis:6379
-    WEB_URL: http://localhost:3000
-    SMTP_URL: smtp://mailpit:1025
-    API_URL: http://api:4000
-    # US-027: the worker's daily coming-due run calls the API with this (local only; set a real one per environment).
-    INTERNAL_TOKEN: local-dev-internal-token-change-me
-    # Where feedback is emailed. Locally it lands in Mailpit (http://localhost:8025); set the team's real inbox per environment.
-    FEEDBACK_EMAIL: comentarios@example.com
-    # E32: the assistant answers with Claude when this is set (export it before `docker compose up`); without it, the assistant says it is unavailable.
-    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
 services:
   postgres:
@@ -43,48 +16,6 @@ services:
       test: ["CMD-SHELL", "pg_isready -U ufe -d ufe"]
       interval: 3s
       retries: 20
-
-  redis:
-    image: redis:7-alpine
-    ports: ["6379:6379"]
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 3s
-      retries: 20
-
-  mailpit:
-    image: axllent/mailpit:latest
-    ports:
-      - "8025:8025"
-      - "1025:1025"
-
-  migrate:
-    <<: *app
-    command: pnpm --filter @ufe/api db:migrate
-    depends_on:
-      postgres: { condition: service_healthy }
-    restart: "no"
-
-  api:
-    <<: *app
-    command: pnpm --filter @ufe/api dev
-    ports: ["4000:4000"]
-    depends_on:
-      migrate: { condition: service_completed_successfully }
-      redis: { condition: service_healthy }
-
-  worker:
-    <<: *app
-    command: pnpm --filter @ufe/worker dev
-    depends_on:
-      redis: { condition: service_healthy }
-      mailpit: { condition: service_started }
-
-  web:
-    <<: *app
-    command: pnpm --filter @ufe/web dev --hostname 0.0.0.0
-    ports: ["3000:3000"]
-    depends_on: [api]
 
 volumes:
   pgdata:

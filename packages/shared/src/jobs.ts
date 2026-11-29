@@ -2,14 +2,7 @@ import type { NotificationCategory } from './notifications';
 import type { FeedbackCategory } from './feedback';
 import type { Locale } from './locale';
 
-/** BullMQ queue names shared by the API (producer) and the worker (consumer). */
-export const QUEUES = {
-  email: 'email',
-  /** US-027: the daily run that tells people what is coming due. */
-  reminders: 'reminders',
-} as const;
-
-/** One line of a coming-due digest. Amounts are minor units; the worker formats them. */
+/** One line of a coming-due digest. Amounts are minor units; the email template formats them. */
 export interface DueItem {
   label: string;
   dueOn: string;

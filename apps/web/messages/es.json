@@ -906,7 +906,7 @@
       "left": "Falta asignar {amount}",
       "over": "Te pasaste por {amount}",
       "receipt": "Recibo (opcional)",
-      "receiptHelp": "Una foto o un PDF, hasta 5 MB.",
+      "receiptHelp": "Una foto o un PDF, hasta 4 MB.",
       "note": "Nota (opcional)",
       "noteHint": "Por ejemplo: compra de la semana",
       "submit": "Guardar gasto",
@@ -922,7 +922,7 @@
         "duplicate": "Cada categoría puede aparecer una sola vez.",
         "generic": "No pudimos guardar el gasto. Inténtalo de nuevo.",
         "receiptType": "El recibo tiene que ser una foto (JPG, PNG, WebP, HEIC) o un PDF.",
-        "receiptSize": "El recibo pasa de 5 MB."
+        "receiptSize": "El recibo pasa de 4 MB."
       }
     },
     "recent": {
@@ -937,7 +937,7 @@
       "paidWith": "con {account}",
       "errors": {
         "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
-        "size": "El archivo pasa de 5 MB.",
+        "size": "El archivo pasa de 4 MB.",
         "generic": "No pudimos subir el recibo.",
         "full": "Este espacio ya no tiene espacio para documentos."
       },
@@ -1579,7 +1579,7 @@
       "basis": "En qué se basa",
       "note": "Nota (opcional)",
       "file": "Documento (opcional)",
-      "fileHelp": "Factura, tasación o foto. PDF o imagen, hasta 5 MB.",
+      "fileHelp": "Factura, tasación o foto. PDF o imagen, hasta 4 MB.",
       "submit": "Guardar valoración",
       "working": "Guardando…",
       "cancel": "Cancelar",
@@ -1610,7 +1610,7 @@
       "valuationFuture": "La valoración no puede tener fecha futura.",
       "beforeAcquired": "La valoración no puede ser anterior a la adquisición.",
       "type": "Ese archivo no es una foto ni un PDF.",
-      "size": "El archivo pasa de 5 MB.",
+      "size": "El archivo pasa de 4 MB.",
       "savedNoFile": "La valoración se guardó, pero el documento no se pudo subir.",
       "generic": "No se pudo guardar. Intenta de nuevo.",
       "full": "Guardado, pero el documento no cupo: este espacio ya no tiene espacio para documentos."
@@ -2982,7 +2982,7 @@
     "see": "Ver asiento",
     "errors": {
       "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
-      "size": "El archivo pasa de 5 MB.",
+      "size": "El archivo pasa de 4 MB.",
       "full": "Este espacio ya no tiene espacio para documentos.",
       "same": "Ese archivo ya es la versión actual.",
       "generic": "No se pudo subir. Intenta de nuevo."
@@ -3065,7 +3065,7 @@
     },
     "errors": {
       "type": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
-      "size": "El archivo pasa de 5 MB.",
+      "size": "El archivo pasa de 4 MB.",
       "full": "Este espacio ya no tiene espacio para documentos.",
       "generic": "No se pudo guardar. Intenta de nuevo."
     }
@@ -3283,7 +3283,7 @@
       "amount": "Escribe cuánto fue.",
       "category": "Elige en qué fue.",
       "payer": "Elige con qué pagaste.",
-      "photoSize": "La foto pasa de 5 MB.",
+      "photoSize": "La foto pasa de 4 MB.",
       "photoType": "Solo fotos (JPG, PNG, WebP, HEIC) o PDF.",
       "network": "Sin conexión. Toca Guardar otra vez: no se guardará dos veces.",
       "generic": "No se pudo guardar. Intenta de nuevo."
@@ -4144,7 +4144,7 @@
         "expected_before_sent": "La respuesta no puede esperarse antes del envío.",
         "dispute_closed": "Esta reclamación ya tiene resultado: solo puedes añadir notas.",
         "unsupported_type": "La prueba debe ser una foto (JPEG, PNG, WebP, HEIC) o un PDF.",
-        "too_large": "El archivo puede pesar hasta 5 MB.",
+        "too_large": "El archivo puede pesar hasta 4 MB.",
         "generic": "No se pudo guardar. Intenta de nuevo."
       }
     }

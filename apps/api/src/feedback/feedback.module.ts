@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { MailModule } from '../mail/mail-queue';
+import { MailModule } from '../mail/mailer';
 import { FeedbackController, InternalFeedbackController } from './feedback.controller';
 import { FeedbackService } from './feedback.service';
 

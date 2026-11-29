@@ -15,7 +15,7 @@ import { AppError } from '../common/errors';
 import { Env, ENV } from '../config/env';
 import { Database, DB } from '../db/database';
 import { memberships, notificationPreferences, notifications, type NotificationKind, sessions, spaces, users } from '../db/schema';
-import { MailQueue } from '../mail/mail-queue';
+import { Mailer } from '../mail/mailer';
 
 export interface NotifyInput {
   userId: string;
@@ -67,7 +67,7 @@ export class NotificationsService {
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
-    private readonly mail: MailQueue,
+    private readonly mail: Mailer,
   ) {}
 
   /** FR-172: once per event per person — the same event again is nothing. Returns whether it was new. */
@@ -271,7 +271,7 @@ export class NotificationsService {
         g.counts[c] = (g.counts[c] ?? 0) + 1;
         groups.set(key, g);
       }
-      await this.mail.enqueue({
+      await this.mail.send({
         kind: 'notifications-digest',
         to: user.email,
         locale,

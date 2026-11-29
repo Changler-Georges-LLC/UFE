@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { MailModule } from '../mail/mail-queue';
+import { MailModule } from '../mail/mailer';
 import { InvitationsController } from './invitations.controller';
 import { InvitationsService } from './invitations.service';
 import { SpacesController } from './spaces.controller';

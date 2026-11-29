@@ -6,7 +6,7 @@ import { AppError } from '../common/errors';
 import { ENV, Env } from '../config/env';
 import { Database, DB } from '../db/database';
 import { feedback, type User, users } from '../db/schema';
-import { MailQueue } from '../mail/mail-queue';
+import { Mailer } from '../mail/mailer';
 
 export interface FeedbackInput {
   category: FeedbackCategory;
@@ -42,7 +42,7 @@ export class FeedbackService {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly clock: Clock,
-    private readonly mail: MailQueue,
+    private readonly mail: Mailer,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -60,7 +60,7 @@ export class FeedbackService {
       .values({ userId: user.id, category: input.category, message: input.message.trim(), page: pathOnly(input.page), locale: input.locale, contactAllowed: input.contactAllowed, createdAt: now })
       .returning();
     if (this.env.FEEDBACK_EMAIL) {
-      await this.mail.enqueue({
+      await this.mail.send({
         kind: 'feedback-received',
         to: this.env.FEEDBACK_EMAIL,
         locale: 'es',
