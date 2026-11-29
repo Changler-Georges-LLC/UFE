@@ -121,6 +121,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <main className="main">{children}</main>
             <footer className="footer">
               <span>{m.home.promise}</span>
+              <Link href="/ayuda">{m.nav.items.help}</Link>
+              <Link href="/ayuda/glosario">{m.nav.items.glossary}</Link>
               <LanguageSwitcher current={locale} label={m.language.label} />
             </footer>
           </div>
