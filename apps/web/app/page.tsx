@@ -86,7 +86,7 @@ export default async function HomePage() {
         <div className="landing-grid">
           {apps.map((a) => {
             const item = t.downloads[a.key];
-            // The phones always have the browser route; a store button appears only once the listing exists.
+            // The phones always have the browser route; a store button appears only if a listing is ever set — no "coming soon" for them.
             const browserOnly = (a.key === 'iphone' || a.key === 'android') && !a.href;
             return (
               <article key={a.key} className="landing-card download-card">
@@ -104,10 +104,6 @@ export default async function HomePage() {
                       {item.action}
                     </Link>
                   )
-                ) : browserOnly ? (
-                  <p className="hint-text">
-                    {item.action} · <span className="tag tag-orange">{t.soon}</span>
-                  </p>
                 ) : null}
               </article>
             );
