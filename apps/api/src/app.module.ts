@@ -4,6 +4,7 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { AuthModule } from './auth/auth.module';
 import { BudgetsModule } from './budgets/budgets.module';
 import { CoreModule } from './common/core.module';
+import { CronModule } from './cron/cron.module';
 import { AppExceptionFilter } from './common/errors';
 import { DatabaseModule } from './db/database';
 import { HealthController } from './health/health.controller';
@@ -49,7 +50,7 @@ import { SpacesModule } from './spaces/spaces.module';
 import { SpendingModule } from './spending/spending.module';
 
 @Module({
-  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, RulesModule, CalendarModule, PayrollModule, TaxProfileModule, EcfModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, RetirementModule, FixedAssetsModule, AccrualsModule, FxModule, DimensionsModule, ConsolidationModule, ForecastModule, CombinedModule, PositionModule, ReviewModule, AssistantModule, CommercialModule],
+  imports: [CoreModule, DatabaseModule, AuthModule, SpacesModule, LedgerModule, IncomeModule, SpendingModule, BudgetsModule, ObligationsModule, RemindersModule, GoalsModule, AssetsModule, HouseholdModule, BusinessModule, PettyCashModule, PeriodsModule, OnboardingModule, ImportsModule, DocumentsModule, ExportModule, AuditModule, DeletionModule, GuidanceModule, RulesModule, CalendarModule, PayrollModule, TaxProfileModule, EcfModule, NotificationsModule, ConnectionsModule, CreditModule, InsuranceModule, RetirementModule, FixedAssetsModule, AccrualsModule, FxModule, DimensionsModule, ConsolidationModule, ForecastModule, CombinedModule, PositionModule, ReviewModule, AssistantModule, CommercialModule, CronModule],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

@@ -6,7 +6,7 @@ import { AppError } from '../common/errors';
 import { Database, DB } from '../db/database';
 import { spacePlans, spaces, type SpaceKind, subscriptions, users } from '../db/schema';
 import { ENV, Env } from '../config/env';
-import { MailQueue } from '../mail/mail-queue';
+import { Mailer } from '../mail/mailer';
 import { NotificationsService } from '../notifications/notifications.service';
 
 export interface SpacePlanView {
@@ -46,7 +46,7 @@ export class EntitlementsService {
     @Inject(DB) private readonly db: Database,
     @Inject(ENV) private readonly env: Env,
     private readonly clock: Clock,
-    private readonly mail: MailQueue,
+    private readonly mail: Mailer,
     private readonly notifications: NotificationsService,
   ) {}
 
@@ -70,7 +70,7 @@ export class EntitlementsService {
         .where(eq(spaces.id, c.spaceId));
       if (!row || row.deletedAt) continue;
       const locale = (['es', 'en', 'fr'].includes(row.locale) ? row.locale : 'es') as Locale;
-      await this.mail.enqueue({
+      await this.mail.send({
         kind: 'trial-ending',
         to: row.email,
         locale,

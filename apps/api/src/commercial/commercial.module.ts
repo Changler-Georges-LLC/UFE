@@ -1,6 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
-import { MailModule } from '../mail/mail-queue';
+import { MailModule } from '../mail/mailer';
 import { SpacesModule } from '../spaces/spaces.module';
 import { CatalogueService } from './catalogue.service';
 import { EntitlementGuard } from './entitlement.guard';

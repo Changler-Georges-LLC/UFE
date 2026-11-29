@@ -64,7 +64,7 @@ export class EcfController {
   }
 }
 
-/** The worker's route: contingent documents sent again (AC-19.4: queued). Never the browser. */
+/** Contingent documents sent again (AC-19.4: queued); the daily cron runs the same. Never the browser. */
 @Controller('internal/ecf')
 export class InternalEcfController {
   constructor(

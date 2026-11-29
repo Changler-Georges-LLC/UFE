@@ -906,7 +906,7 @@
       "left": "{amount} still to assign",
       "over": "Over by {amount}",
       "receipt": "Receipt (optional)",
-      "receiptHelp": "A photo or a PDF, up to 5 MB.",
+      "receiptHelp": "A photo or a PDF, up to 4 MB.",
       "note": "Note (optional)",
       "noteHint": "For example: weekly shop",
       "submit": "Save purchase",
@@ -922,7 +922,7 @@
         "duplicate": "Each category can appear only once.",
         "generic": "We couldn’t save the purchase. Please try again.",
         "receiptType": "The receipt has to be a photo (JPG, PNG, WebP, HEIC) or a PDF.",
-        "receiptSize": "The receipt is over 5 MB."
+        "receiptSize": "The receipt is over 4 MB."
       }
     },
     "recent": {
@@ -937,7 +937,7 @@
       "paidWith": "with {account}",
       "errors": {
         "type": "Only photos (JPG, PNG, WebP, HEIC) or PDF.",
-        "size": "The file is over 5 MB.",
+        "size": "The file is over 4 MB.",
         "generic": "We couldn’t upload the receipt.",
         "full": "This space has no room left for documents."
       },
@@ -1579,7 +1579,7 @@
       "basis": "Based on",
       "note": "Note (optional)",
       "file": "Document (optional)",
-      "fileHelp": "Invoice, appraisal or photo. PDF or image, up to 5 MB.",
+      "fileHelp": "Invoice, appraisal or photo. PDF or image, up to 4 MB.",
       "submit": "Save valuation",
       "working": "Saving…",
       "cancel": "Cancel",
@@ -1610,7 +1610,7 @@
       "valuationFuture": "A valuation can't be dated in the future.",
       "beforeAcquired": "A valuation can't be before the acquisition.",
       "type": "That file isn't a photo or a PDF.",
-      "size": "The file is over 5 MB.",
+      "size": "The file is over 4 MB.",
       "savedNoFile": "The valuation was saved, but the document couldn't be uploaded.",
       "generic": "Couldn't save. Try again.",
       "full": "Saved, but the document did not fit: this space has no room left for documents."
@@ -2982,7 +2982,7 @@
     "see": "See entry",
     "errors": {
       "type": "Photos (JPG, PNG, WebP, HEIC) or PDF only.",
-      "size": "The file is over 5 MB.",
+      "size": "The file is over 4 MB.",
       "full": "This space has no room left for documents.",
       "same": "That file is already the current version.",
       "generic": "Could not upload. Try again."
@@ -3065,7 +3065,7 @@
     },
     "errors": {
       "type": "Photos (JPG, PNG, WebP, HEIC) or PDF only.",
-      "size": "The file is over 5 MB.",
+      "size": "The file is over 4 MB.",
       "full": "This space has no room left for documents.",
       "generic": "Could not save. Try again."
     }
@@ -3283,7 +3283,7 @@
       "amount": "Enter how much it was.",
       "category": "Choose what it was for.",
       "payer": "Choose what you paid with.",
-      "photoSize": "The photo is over 5 MB.",
+      "photoSize": "The photo is over 4 MB.",
       "photoType": "Only photos (JPG, PNG, WebP, HEIC) or PDF.",
       "network": "No connection. Tap Save again: it will not be saved twice.",
       "generic": "It could not be saved. Try again."
@@ -4143,7 +4143,7 @@
         "expected_before_sent": "A reply cannot be expected before it was sent.",
         "dispute_closed": "This dispute has its outcome: you can only add notes.",
         "unsupported_type": "Evidence must be a photo (JPEG, PNG, WebP, HEIC) or a PDF.",
-        "too_large": "The file can be up to 5 MB.",
+        "too_large": "The file can be up to 4 MB.",
         "generic": "Could not save. Try again."
       }
     }

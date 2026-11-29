@@ -906,7 +906,7 @@
       "left": "Reste à attribuer {amount}",
       "over": "Dépassement de {amount}",
       "receipt": "Reçu (facultatif)",
-      "receiptHelp": "Une photo ou un PDF, jusqu’à 5 Mo.",
+      "receiptHelp": "Une photo ou un PDF, jusqu’à 4 Mo.",
       "note": "Note (facultatif)",
       "noteHint": "Par exemple : courses de la semaine",
       "submit": "Enregistrer la dépense",
@@ -922,7 +922,7 @@
         "duplicate": "Chaque catégorie ne peut apparaître qu’une fois.",
         "generic": "Nous n’avons pas pu enregistrer la dépense. Réessayez.",
         "receiptType": "Le reçu doit être une photo (JPG, PNG, WebP, HEIC) ou un PDF.",
-        "receiptSize": "Le reçu dépasse 5 Mo."
+        "receiptSize": "Le reçu dépasse 4 Mo."
       }
     },
     "recent": {
@@ -937,7 +937,7 @@
       "paidWith": "avec {account}",
       "errors": {
         "type": "Seulement des photos (JPG, PNG, WebP, HEIC) ou des PDF.",
-        "size": "Le fichier dépasse 5 Mo.",
+        "size": "Le fichier dépasse 4 Mo.",
         "generic": "Nous n’avons pas pu envoyer le reçu.",
         "full": "Cet espace n’a plus de place pour des documents."
       },
@@ -1579,7 +1579,7 @@
       "basis": "Fondée sur",
       "note": "Note (facultatif)",
       "file": "Document (facultatif)",
-      "fileHelp": "Facture, expertise ou photo. PDF ou image, jusqu’à 5 Mo.",
+      "fileHelp": "Facture, expertise ou photo. PDF ou image, jusqu’à 4 Mo.",
       "submit": "Enregistrer l’évaluation",
       "working": "Enregistrement…",
       "cancel": "Annuler",
@@ -1610,7 +1610,7 @@
       "valuationFuture": "Une évaluation ne peut pas être datée dans le futur.",
       "beforeAcquired": "Une évaluation ne peut pas précéder l’acquisition.",
       "type": "Ce fichier n’est ni une photo ni un PDF.",
-      "size": "Le fichier dépasse 5 Mo.",
+      "size": "Le fichier dépasse 4 Mo.",
       "savedNoFile": "L’évaluation est enregistrée, mais le document n’a pas pu être envoyé.",
       "generic": "Enregistrement impossible. Réessayez.",
       "full": "Enregistré, mais le document n’a pas pu être ajouté : cet espace n’a plus de place."
@@ -2982,7 +2982,7 @@
     "see": "Voir l’écriture",
     "errors": {
       "type": "Photos (JPG, PNG, WebP, HEIC) ou PDF uniquement.",
-      "size": "Le fichier dépasse 5 Mo.",
+      "size": "Le fichier dépasse 4 Mo.",
       "full": "Cet espace n’a plus de place pour des documents.",
       "same": "Ce fichier est déjà la version actuelle.",
       "generic": "Échec de l’envoi. Réessayez."
@@ -3065,7 +3065,7 @@
     },
     "errors": {
       "type": "Photos (JPG, PNG, WebP, HEIC) ou PDF uniquement.",
-      "size": "Le fichier dépasse 5 Mo.",
+      "size": "Le fichier dépasse 4 Mo.",
       "full": "Cet espace n’a plus de place pour des documents.",
       "generic": "Échec de l’enregistrement. Réessayez."
     }
@@ -3283,7 +3283,7 @@
       "amount": "Indiquez le montant.",
       "category": "Choisissez pour quoi.",
       "payer": "Choisissez avec quoi vous avez payé.",
-      "photoSize": "La photo dépasse 5 Mo.",
+      "photoSize": "La photo dépasse 4 Mo.",
       "photoType": "Seulement des photos (JPG, PNG, WebP, HEIC) ou un PDF.",
       "network": "Pas de connexion. Touchez Enregistrer à nouveau : rien ne sera enregistré deux fois.",
       "generic": "L'enregistrement a échoué. Réessayez."
@@ -4143,7 +4143,7 @@
         "expected_before_sent": "Une réponse ne peut être attendue avant l’envoi.",
         "dispute_closed": "Cette réclamation a son issue : vous ne pouvez ajouter que des notes.",
         "unsupported_type": "La preuve doit être une photo (JPEG, PNG, WebP, HEIC) ou un PDF.",
-        "too_large": "Le fichier peut peser jusqu’à 5 Mo.",
+        "too_large": "Le fichier peut peser jusqu’à 4 Mo.",
         "generic": "Impossible d’enregistrer. Réessayez."
       }
     }
