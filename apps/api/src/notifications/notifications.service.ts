@@ -271,7 +271,7 @@ export class NotificationsService {
         g.counts[c] = (g.counts[c] ?? 0) + 1;
         groups.set(key, g);
       }
-      await this.mail.send({
+      await this.mail.trySend({
         kind: 'notifications-digest',
         to: user.email,
         locale,

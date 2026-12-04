@@ -453,3 +453,31 @@ describe('US-096 every accepted invoice reconciled to revenue', () => {
     expect((await t.db.execute(sql`select count(*)::int as n from ecf_documents where corrects_id is not null`)).rows).toEqual([{ n: 0 }]);
   });
 });
+
+describe('B-02: production before a certified partner is contracted', () => {
+  it('issues nothing — no draft, no signature, no contingency — and the list says it is unavailable', async () => {
+    await t.close();
+    t = await createTestApp({ INTERNAL_TOKEN: TOKEN, ECF_PARTNER: 'none' });
+    const b = await withSales();
+    const listed = await b.list();
+    expect(listed).toMatchObject({ available: false, simulated: true });
+    expect(listed.issuable).toMatchObject([{ saleId: b.credit.id }]);
+
+    const res = await b.issue(b.credit.id);
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe('ecf_unavailable');
+    expect((await t.db.execute(sql`select count(*)::int as n from ecf_documents`)).rows).toEqual([{ n: 0 }]);
+    expect((await t.db.execute(sql`select count(*)::int as n from ecf_transitions`)).rows).toEqual([{ n: 0 }]);
+
+    // The daily resend has nothing to do and touches nothing.
+    const daily = await t.app.inject({ method: 'POST', url: '/v1/internal/ecf/resend', headers: internal });
+    expect(daily.statusCode).toBeLessThan(300);
+    expect(daily.json()).toMatchObject({ resent: 0, answered: 0, waiting: 0 });
+    expect((await t.db.execute(sql`select count(*)::int as n from ecf_transitions`)).rows).toEqual([{ n: 0 }]);
+  });
+
+  it('the stand-in stays available in development and tests', async () => {
+    const b = await withSales();
+    expect(await b.list()).toMatchObject({ available: true, simulated: true });
+  });
+});
