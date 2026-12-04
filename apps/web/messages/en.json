@@ -6328,6 +6328,7 @@
     "back": "← Sales",
     "lead": "Issue the e-CF of a sale you already recorded: the revenue stays where it is and the document is built from it. Every step is kept: draft, signed, submitted and the answer.",
     "simulated": "Test provider: no certified provider is contracted yet, so nothing is signed or reaches the DGII. Answers are simulated and tracking numbers start with PRUEBA.",
+    "unavailable": "Electronic invoicing (e-CF) is not available yet: UFE has not yet contracted a DGII-certified provider. For now, issue your receipts the way you do today; your sales are still recorded here.",
     "issuableTitle": "Sales with an e-NCF to issue",
     "issuableNone": "No sales with an e-NCF are waiting. Record the sale with the e-NCF the DGII authorised you (E31…, E32…).",
     "issue": "Issue e-CF",
@@ -6380,7 +6381,8 @@
       "ecf_correction_needs_unpaid": "A credit invoice is corrected here only while nothing has been collected on it.",
       "ecf_correction_with_stock": "Goods returned to stock are not corrected here yet.",
       "ecf_not_correctable": "A credit note is not corrected by another.",
-      "reason": "Write the reason."
+      "reason": "Write the reason.",
+      "ecf_unavailable": "Electronic invoicing is not available yet: nothing was issued."
     },
     "profileLink": "Go to tax profile",
     "salesLink": "Electronic invoices (e-CF) →",

@@ -6328,6 +6328,7 @@
     "back": "← Ventas",
     "lead": "Emite el e-CF de una venta ya registrada: el ingreso queda donde está y el comprobante sale de él. Cada paso queda anotado: borrador, firmado, enviado y la respuesta.",
     "simulated": "Proveedor de prueba: todavía no hay un proveedor certificado contratado, así que nada se firma ni llega a la DGII. Las respuestas son simuladas y los números de seguimiento empiezan con PRUEBA.",
+    "unavailable": "La facturación electrónica (e-CF) todavía no está disponible: UFE aún no tiene un proveedor certificado por la DGII contratado. Por ahora, emite tus comprobantes como lo haces hoy; tus ventas quedan registradas aquí igual.",
     "issuableTitle": "Ventas con e-NCF por emitir",
     "issuableNone": "No hay ventas con un e-NCF pendiente. Registra la venta con el e-NCF que la DGII te autorizó (E31…, E32…).",
     "issue": "Emitir e-CF",
@@ -6380,7 +6381,8 @@
       "ecf_correction_needs_unpaid": "Una factura a crédito se corrige aquí solo mientras no tenga cobros.",
       "ecf_correction_with_stock": "Las devoluciones de mercancía al inventario todavía no se corrigen aquí.",
       "ecf_not_correctable": "Una nota de crédito no se corrige con otra.",
-      "reason": "Escribe el motivo."
+      "reason": "Escribe el motivo.",
+      "ecf_unavailable": "La facturación electrónica todavía no está disponible: no se emitió nada."
     },
     "profileLink": "Ir al perfil fiscal",
     "salesLink": "Facturas electrónicas (e-CF) →",

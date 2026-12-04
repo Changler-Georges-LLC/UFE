@@ -32,6 +32,8 @@ export type PartnerAnswer =
 export abstract class EcfPartner {
   /** False for a stand-in: nothing it answers came from the DGII, and every surface says so. */
   abstract readonly live: boolean;
+  /** False when no partner is contracted at all: nothing is drafted, signed, sent or put in contingency. */
+  abstract readonly available: boolean;
   /** US-095: whether the authority can be reached through the partner right now. */
   abstract reachable(): Promise<boolean>;
   /** FR-204: the signing certificate's expiry, when the partner holds one. */
@@ -50,6 +52,7 @@ export abstract class EcfPartner {
 @Injectable()
 export class FakeEcfPartner extends EcfPartner {
   readonly live = false;
+  readonly available = true;
   private readonly answers = new Map<string, PartnerAnswer>();
 
   async reachable(): Promise<boolean> {
@@ -75,5 +78,30 @@ export class FakeEcfPartner extends EcfPartner {
 
   async status(key: string): Promise<PartnerAnswer> {
     return this.answers.get(key) ?? { outcome: 'unreachable' };
+  }
+}
+
+/**
+ * Production until a partner is contracted (B-02): there is no one to sign or transmit, so UFE issues
+ * nothing — not even in contingency, which would present a document as legally issued. The stand-in
+ * above stays for development and tests only.
+ */
+export class NoEcfPartner extends EcfPartner {
+  readonly live = false;
+  readonly available = false;
+  async reachable(): Promise<boolean> {
+    return false;
+  }
+  async certificate(): Promise<{ expiresOn: string } | null> {
+    return null;
+  }
+  async sign(): Promise<SigningAnswer> {
+    throw new Error('no e-CF partner is contracted');
+  }
+  async submit(): Promise<PartnerAnswer> {
+    return { outcome: 'unreachable' };
+  }
+  async status(): Promise<PartnerAnswer> {
+    return { outcome: 'unreachable' };
   }
 }

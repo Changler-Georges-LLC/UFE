@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { SESSION_COOKIE } from '../src/auth/session.service';
 import { loadEnv } from '../src/config/env';
+import { DailyReminderRun } from '../src/reminders/daily-run';
 import { createTestApp, TestApp } from './test-app';
 
 const PASSWORD = 'clave-segura-2026';
@@ -67,13 +68,14 @@ describe('the daily run Vercel Cron calls', () => {
   it('keeps going when one step fails, and answers 500 naming it', async () => {
     t = await createTestApp({ INTERNAL_TOKEN: TOKEN });
     await billDueTomorrow();
-    t.mail.send = async () => {
-      throw new Error('Resend refused a obligations-due email: HTTP 429');
+    // A step that breaks outright (one refused email no longer does: it is skipped, see reminders.test.ts).
+    t.app.get(DailyReminderRun).run = async () => {
+      throw new Error('the reminder run broke');
     };
     const res = await daily(`Bearer ${TOKEN}`);
     expect(res.statusCode).toBe(500);
     const body = res.json();
-    expect(body.reminders).toEqual({ ok: false, error: 'Resend refused a obligations-due email: HTTP 429' });
+    expect(body.reminders).toEqual({ ok: false, error: 'the reminder run broke' });
     expect(body.deletions.ok).toBe(true);
     expect(body.connections.ok).toBe(true);
     expect(body.ecf.ok).toBe(true);

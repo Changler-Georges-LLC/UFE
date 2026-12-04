@@ -70,7 +70,7 @@ export class EntitlementsService {
         .where(eq(spaces.id, c.spaceId));
       if (!row || row.deletedAt) continue;
       const locale = (['es', 'en', 'fr'].includes(row.locale) ? row.locale : 'es') as Locale;
-      await this.mail.send({
+      await this.mail.trySend({
         kind: 'trial-ending',
         to: row.email,
         locale,

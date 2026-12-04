@@ -5,7 +5,24 @@ import { RenderedEmail, renderEmail } from './templates/render';
 
 /** Sends one email. Services hand it the job; the template is rendered here. */
 export abstract class Mailer {
+  private readonly runLogger = new Logger('Mail');
+
   abstract send(job: EmailJob): Promise<void>;
+
+  /**
+   * For runs that email many people (the daily reminders, trial notices, digests): one refused or failed
+   * send is logged and skipped, so it never stops the emails to everyone after it. The address stays out
+   * of the log. Returns whether it was sent.
+   */
+  async trySend(job: EmailJob): Promise<boolean> {
+    try {
+      await this.send(job);
+      return true;
+    } catch (err) {
+      this.runLogger.error(`a ${job.kind} email was not sent: ${err instanceof Error ? err.message : String(err)}`);
+      return false;
+    }
+  }
 }
 
 const RESEND_URL = 'https://api.resend.com/emails';
