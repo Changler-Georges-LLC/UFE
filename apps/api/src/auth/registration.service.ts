@@ -37,16 +37,20 @@ export class RegistrationService {
     const locale = input.locale ?? DEFAULT_LOCALE;
     const passwordHash = await hashPassword(input.password);
 
+    const now = this.clock.now();
+
     const created = await this.db.transaction(async (tx) => {
+      // The signup moment comes from the injected clock, never the database's now(): the conversion
+      // report (FR-159) groups users by the month of created_at.
       const [user] = await tx
         .insert(users)
-        .values({ email, passwordHash, locale })
+        .values({ email, passwordHash, locale, createdAt: now, updatedAt: now })
         .onConflictDoNothing({ target: users.email })
         .returning();
       if (!user) return null;
       // FR-004 / US-003: the personal space is born with the account. It is unreachable until
       // the email is verified, because nothing reaches a space without a verified session (AC-01.1).
-      await this.spaces.createPersonalSpace(tx, user.id, this.clock.now());
+      await this.spaces.createPersonalSpace(tx, user.id, now);
       return { user, token: await this.issueToken(tx, user.id) };
     });
 
