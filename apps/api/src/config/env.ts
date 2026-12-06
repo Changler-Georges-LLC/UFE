@@ -56,6 +56,8 @@ const EnvSchema = z.object({
   PAYMENT_PROVIDER: z.enum(['none', 'fake']).optional(),
   /** E22: where facts may be connected from. 'fake' is a pretend bank (development, tests); 'none' until a provider agreement exists (B-04). */
   CONNECTION_PROVIDERS: z.enum(['none', 'fake']).optional(),
+  /** E19: who signs and sends e-CF. 'fake' is a stand-in that reaches no one (development, tests); 'none' until a partner is contracted (B-02). */
+  ECF_PARTNER: z.enum(['none', 'fake']).optional(),
   /** How many days ahead "coming due" looks. */
   // E32: the assistant's model. Claude when a key is set; a scripted fake in tests; otherwise none, and the
   // assistant says it is unavailable rather than guessing.

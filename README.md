@@ -105,12 +105,14 @@ Environment variables:
 | `CRON_SECRET` | a random string of 16+ characters; Vercel Cron sends it, and it guards every `/v1/internal` route |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1`, so Vercel uses the pnpm version in `package.json` |
 | `FEEDBACK_EMAIL` | the inbox that receives what people send from **Enviar comentarios**; without it, feedback is only kept in the database |
+| `ECF_PARTNER`, `CONNECTION_PROVIDERS`, `PAYMENT_PROVIDER` | leave unset: in production each defaults to `none` (no e-CF is issued, no bank is connected, no card is charged) until a real provider is contracted and added |
 | `ANTHROPIC_API_KEY`, `SENTRY_DSN` | optional |
 
 ### 4. Vercel: the web project
 
 Import the same repository again with **Root Directory** `apps/web`. Environment variables: `API_URL`
-(the API project's URL) and `ENABLE_EXPERIMENTAL_COREPACK=1`.
+(the API project's URL) and `ENABLE_EXPERIMENTAL_COREPACK=1`. `API_URL` is read when the site is built
+(it becomes the `/v1` forward), so it is declared in `turbo.json`; a new build-time variable must be too.
 
 ### What the free plans mean
 
@@ -121,6 +123,29 @@ Import the same repository again with **Root Directory** `apps/web`. Environment
 - Supabase's free plan has a 500 MB database (documents are stored in it), pauses after a week with no
   activity, and has no backups.
 - Resend's free plan sends 3,000 emails a month, 100 a day.
+
+## Going live on a domain
+
+The code takes every address from settings, so moving from the `*.vercel.app` addresses to a domain is
+configuration. In order:
+
+1. **Web project → Domains:** add the domain (and `www`, redirecting to it); set the DNS records Vercel
+   shows. Then make the old `*.vercel.app` production address redirect to the domain.
+2. **Resend → Domains:** add the same domain and its DNS records (SPF and DKIM; add DMARC too). Until it
+   shows *Verified*, Resend only emails the Resend account's own address, and sign-up fails for everyone
+   else because the verification email is refused.
+3. **API project → Environment Variables**, then redeploy the API:
+   - `WEB_URL` = `https://<domain>`. The API accepts changes only from this origin (and builds email links
+     from it), so the site stops working for signed-in actions if it does not match the address people use.
+   - `MAIL_FROM` = `UFE <no-reply@<domain>>`.
+   - `FEEDBACK_EMAIL` = the inbox that should receive feedback.
+4. **Desktop apps:** rebuild with the new address and publish a new release (see `apps/desktop/README.md`);
+   builds made for the old address keep opening it.
+5. **Check:** `https://<domain>/v1/health` answers `{"status":"ok"}`; sign up with an address that is not
+   the Resend account's, receive the email, confirm, sign in. Submit `https://<domain>/sitemap.xml` to
+   Google Search Console.
+
+The API keeps its own `*.vercel.app` address: browsers never call it directly, only the site's `/v1` forward.
 
 ## Database changes
 

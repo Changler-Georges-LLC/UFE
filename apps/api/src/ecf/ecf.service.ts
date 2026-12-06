@@ -65,6 +65,8 @@ export interface EcfList {
   documents: EcfDocumentView[];
   issuable: IssuableSale[];
   simulated: boolean;
+  /** False when no e-CF partner is contracted: nothing can be issued, checked or resent. */
+  available: boolean;
   /** The signing certificate the partner holds, if any: when it expires, and whether that is past or near. */
   certificate: { expiresOn: string; expired: boolean; expiresSoon: boolean } | null;
 }
@@ -129,8 +131,16 @@ export class EcfService {
       documents,
       issuable,
       simulated: !this.partner.live,
+      available: this.partner.available,
       certificate: certificate ? { expiresOn: certificate.expiresOn, expired: certificate.expiresOn < today, expiresSoon: certificate.expiresOn >= today && certificate.expiresOn <= addDays(today, 30) } : null,
     };
+  }
+
+  /** Production before a partner is contracted (B-02): refuse plainly instead of drafting, signing or going into contingency. */
+  private requirePartner(): void {
+    if (!this.partner.available) {
+      throw new AppError(HttpStatus.SERVICE_UNAVAILABLE, 'ecf_unavailable', 'Electronic invoicing is not available yet: no certified provider is contracted. Nothing was issued.');
+    }
   }
 
   /**
@@ -140,6 +150,7 @@ export class EcfService {
    */
   async issue(actor: User, spaceId: string, idempotencyKey: string, input: { saleId: string }): Promise<EcfDocumentView> {
     const space = await this.business(actor.id, spaceId, 'ledger.post');
+    this.requirePartner();
     const replay = await this.byKey(spaceId, idempotencyKey);
     if (replay) {
       // The same request again carries on from where the document stopped; one finished is returned as it is.
@@ -211,6 +222,7 @@ export class EcfService {
    */
   async correct(actor: User, spaceId: string, originalId: string, idempotencyKey: string, input: { encf: string; reason: string }): Promise<EcfDocumentView> {
     const space = await this.business(actor.id, spaceId, 'ledger.post');
+    this.requirePartner();
     const replay = await this.byKey(spaceId, idempotencyKey);
     if (replay) {
       await this.advance(actor, replay, space.timezone);
@@ -305,6 +317,7 @@ export class EcfService {
   /** US-095: carry on a document that stopped as a draft (or signed) — after a renewal, or once the authority is back. */
   async continue(actor: User, spaceId: string, id: string): Promise<EcfDocumentView> {
     const space = await this.business(actor.id, spaceId, 'ledger.post');
+    this.requirePartner();
     const doc = await this.row(spaceId, id);
     const state = await this.state(doc.id);
     if (state !== 'draft' && state !== 'signed') throw new AppError(HttpStatus.CONFLICT, 'ecf_not_draft', 'Only a draft carries on.', { state });
@@ -368,6 +381,7 @@ export class EcfService {
 
   /** The daily run: every contingent document is sent again under its own key; answers land, the rest wait. */
   async resendContingent(): Promise<{ resent: number; answered: number; waiting: number }> {
+    if (!this.partner.available) return { resent: 0, answered: 0, waiting: 0 };
     const latest = await this.db.execute<{ document_id: string }>(
       sql`select document_id from (select distinct on (document_id) document_id, to_state from ecf_transitions order by document_id, seq desc) t where to_state = 'contingent'`,
     );
@@ -398,6 +412,7 @@ export class EcfService {
    */
   async check(actor: User, spaceId: string, id: string): Promise<{ document: EcfDocumentView; answer: 'accepted' | 'rejected' | 'pending' | 'unreachable' }> {
     await this.business(actor.id, spaceId, 'ledger.post');
+    this.requirePartner();
     const doc = await this.row(spaceId, id);
     const moves = await this.db.select().from(ecfTransitions).where(eq(ecfTransitions.documentId, doc.id)).orderBy(desc(ecfTransitions.seq));
     const state = moves[0]!.toState;
