@@ -52,6 +52,19 @@ describe('US-071 the desktop shell', () => {
     expect(safeFileName(undefined)).toBe('ufe-descarga');
   });
 
+  it('packages the production app at www.ufefinancial.com, the origin the window keeps', () => {
+    const scripts = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf8')).scripts;
+    const PROD = 'https://www.ufefinancial.com';
+    expect(scripts['package:mac']).toBe(`scripts/package-mac.sh ${PROD}`);
+    expect(scripts['package:windows']).toBe(`scripts/package-windows.sh ${PROD}`);
+    const origin = appOrigin(PROD, true);
+    expect(staysInApp(origin, `${PROD}/inicio`)).toBe(true);
+    expect(staysInApp(origin, 'https://www.ufefinancial.com/entrar?next=%2Finicio')).toBe(true);
+    // The bare domain only redirects to www; a page on it would leave for the browser, not load here.
+    expect(staysInApp(origin, 'https://ufefinancial.com/inicio')).toBe(false);
+    expect(staysInApp(origin, 'https://ufe-35sv.vercel.app/inicio')).toBe(false);
+  });
+
   it('US-072 / FR-147: the native dialog shows what the input accepts; the page gets a name, a type and bytes, never a path', () => {
     expect(extensionsFor('image/jpeg,image/png,image/webp,image/heic,application/pdf')).toEqual(['heic', 'jpeg', 'jpg', 'pdf', 'png', 'webp']);
     expect(extensionsFor('.csv,.tsv,text/csv,text/tab-separated-values,text/plain')).toEqual(['csv', 'tsv', 'txt']);

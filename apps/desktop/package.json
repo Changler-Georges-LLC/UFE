@@ -8,6 +8,8 @@
     "build": "node scripts/gate.mjs && tsc -p tsconfig.build.json",
     "start": "pnpm run build && electron .",
     "dev": "tsc -p tsconfig.build.json && UFE_URL=http://localhost:3000 electron .",
+    "package:mac": "scripts/package-mac.sh https://www.ufefinancial.com",
+    "package:windows": "scripts/package-windows.sh https://www.ufefinancial.com",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run"
   },
