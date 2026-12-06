@@ -48,21 +48,21 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
  * CSRF defence alongside SameSite cookies (NFR-01): a state-changing request that says where it
- * came from must come from the web app's own origin.
+ * came from must come from the web app's own origin (or one of its aliases).
  */
 @Injectable()
 export class OriginGuard implements CanActivate {
-  private readonly allowed: string;
+  private readonly allowed: ReadonlySet<string>;
 
   constructor(@Inject(ENV) env: Env) {
-    this.allowed = new URL(env.WEB_URL).origin;
+    this.allowed = new Set([env.WEB_URL, ...env.WEB_ALIASES].map((u) => new URL(u).origin));
   }
 
   canActivate(ctx: ExecutionContext): boolean {
     const req = ctx.switchToHttp().getRequest<FastifyRequest>();
     if (SAFE_METHODS.has(req.method)) return true;
     const origin = req.headers.origin;
-    if (origin === undefined || origin === this.allowed) return true;
+    if (origin === undefined || this.allowed.has(origin)) return true;
     throw new AppError(HttpStatus.FORBIDDEN, 'origin_not_allowed', 'Request origin is not allowed.');
   }
 }
