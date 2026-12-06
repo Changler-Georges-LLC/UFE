@@ -167,6 +167,17 @@ describe('US-002 sign in', () => {
     });
     expect(same.statusCode).toBe(204);
   });
+
+  it('a request from an alias of the web app (e.g. its old address) passes; another site still does not', async () => {
+    await t.close();
+    t = await createTestApp({ WEB_ALIASES: ['https://old.ufe.test'] });
+    await registerVerified();
+    const cookie = await signedIn();
+    const res = await request('POST', '/v1/auth/sessions/revoke-all', undefined, { cookie, origin: 'https://old.ufe.test' });
+    expect(res.statusCode).toBe(204);
+    const other = await request('POST', '/v1/auth/sessions/revoke-all', undefined, { cookie: await signedIn(), origin: 'https://evil.example' });
+    expect(other.statusCode).toBe(403);
+  });
 });
 
 describe('AC-01.3 sign-in rate limiting', () => {
