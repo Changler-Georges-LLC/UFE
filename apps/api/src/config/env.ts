@@ -16,6 +16,15 @@ const EnvSchema = z.object({
   MAIL_FROM: z.string().min(3).default('UFE <no-reply@ufe.do>'),
   /** Public origin of the web app; links in emails point here. */
   WEB_URL: z.url(),
+  /**
+   * Other addresses the same web app is served from, comma-separated (e.g. the old address during a domain
+   * move). Requests from them pass the origin check; links in emails still point at WEB_URL.
+   */
+  WEB_ALIASES: z
+    .string()
+    .optional()
+    .transform((v) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean))
+    .pipe(z.array(z.url())),
   EMAIL_VERIFICATION_TTL_HOURS: z.coerce.number().int().positive().default(24),
   /** FR-002: fixed session lifetime; it does not slide with activity. */
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
