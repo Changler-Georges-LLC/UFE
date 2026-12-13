@@ -200,7 +200,7 @@ export class RemindersService {
       .insert(dueReminders)
       .values(fresh.map((c) => ({ userId: user.id, spaceId: space.id, itemKey: c.key, kind: c.kind, sentAt: this.clock.now() })))
       .onConflictDoNothing();
-    await this.mail.send({
+    await this.mail.trySend({
       kind: 'documents-expiring',
       to: user.email,
       locale,
@@ -237,7 +237,7 @@ export class RemindersService {
       .insert(dueReminders)
       .values(fresh.map((c) => ({ userId: user.id, spaceId: space.id, itemKey: c.key, kind: c.kind, sentAt: this.clock.now() })))
       .onConflictDoNothing();
-    await this.mail.send({
+    await this.mail.trySend({
       kind: 'obligations-due',
       to: user.email,
       locale,

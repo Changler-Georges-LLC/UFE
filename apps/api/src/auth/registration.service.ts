@@ -38,9 +38,11 @@ export class RegistrationService {
     const passwordHash = await hashPassword(input.password);
 
     const created = await this.db.transaction(async (tx) => {
+      // The app's clock, not the database's: the signup day decides the user's cohort (US-080).
+      const now = this.clock.now();
       const [user] = await tx
         .insert(users)
-        .values({ email, passwordHash, locale })
+        .values({ email, passwordHash, locale, createdAt: now, updatedAt: now })
         .onConflictDoNothing({ target: users.email })
         .returning();
       if (!user) return null;

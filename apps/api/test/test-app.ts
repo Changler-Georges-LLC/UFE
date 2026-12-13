@@ -31,8 +31,11 @@ export class FakeClock extends Clock {
 /** Keeps every email instead of sending it, after rendering it, so a job no template can render fails the test. */
 export class FakeMailer extends Mailer {
   readonly jobs: EmailJob[] = [];
+  /** Addresses the provider refuses, as Resend does before a domain is verified. */
+  readonly refuse = new Set<string>();
   async send(job: EmailJob): Promise<void> {
     renderEmail(job);
+    if (this.refuse.has(job.to)) throw new Error('the provider refused this recipient');
     this.jobs.push(job);
   }
 }
