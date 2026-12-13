@@ -51,5 +51,7 @@ export interface EcfList {
   documents: EcfDocumentView[];
   issuable: IssuableSale[];
   simulated: boolean;
+  /** False when no e-CF provider is contracted: nothing can be issued. */
+  available: boolean;
   certificate: { expiresOn: string; expired: boolean; expiresSoon: boolean } | null;
 }
