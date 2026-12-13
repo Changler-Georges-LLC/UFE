@@ -212,6 +212,13 @@ describe('where to go after signing in', () => {
     ['//evil.example', '/inicio'],
     ['/\\evil.example', '/inicio'],
     ['javascript:alert(1)', '/inicio'],
+    // Browsers strip tabs and line breaks, and read "\" as "/": each of these would become //evil.example.
+    ['/\t/evil.example', '/inicio'],
+    ['/\n/evil.example', '/inicio'],
+    ['/\r/evil.example', '/inicio'],
+    ['/%09/evil.example', '/%09/evil.example'],
+    ['/inicio\\..\\..\\/evil.example', '/inicio'],
+    ['/ventas?mes=2026-12#total', '/ventas?mes=2026-12#total'],
   ])('%j -> %s', (value, expected) => {
     expect(safeNext(value)).toBe(expected);
   });
