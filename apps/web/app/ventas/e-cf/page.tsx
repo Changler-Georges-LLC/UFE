@@ -28,7 +28,7 @@ export default async function EcfPage() {
   if (space.kind !== 'business') redirect('/inicio');
   const res = await apiGet<EcfList>(`/v1/spaces/${spaceId}/ecf-documents`);
   if (!res.ok) redirect('/ventas');
-  const { documents, issuable, simulated, certificate } = res.data;
+  const { documents, issuable, simulated, available, certificate } = res.data;
   const tag = locale === 'es' ? 'es-DO' : locale;
   const day = (iso: string) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
   const money = (minor: string) => formatMinor(minor, space.functionalCurrency, locale);
@@ -43,10 +43,16 @@ export default async function EcfPage() {
         <h1>{t.title}</h1>
         <p className="hint-text">{t.lead}</p>
       </div>
-      {simulated && (
+      {!available ? (
         <p className="notice notice-info" role="note">
-          {t.simulated}
+          {t.unavailable}
         </p>
+      ) : (
+        simulated && (
+          <p className="notice notice-info" role="note">
+            {t.simulated}
+          </p>
+        )
       )}
       {certificate && (certificate.expired || certificate.expiresSoon) && (
         <p className={`notice ${certificate.expired ? 'notice-error' : 'notice-info'}`} role={certificate.expired ? 'alert' : 'note'}>
@@ -64,7 +70,7 @@ export default async function EcfPage() {
               <li key={s.saleId} className="stack">
                 <span>{format(t.sale, { reference: s.reference, date: day(s.soldOn), amount: money(s.totalMinor) })}</span>
                 {s.customerName && <span className="hint-text">{format(t.customer, { name: s.customerName })}</span>}
-                {s.blocker ? <p className="notice notice-info">{t.blockers[s.blocker]}</p> : permissions.canPost && <IssueEcf spaceId={spaceId} saleId={s.saleId} m={t} />}
+                {s.blocker ? <p className="notice notice-info">{t.blockers[s.blocker]}</p> : available && permissions.canPost && <IssueEcf spaceId={spaceId} saleId={s.saleId} m={t} />}
               </li>
             ))}
           </ul>

@@ -162,6 +162,22 @@ describe('US-027 what is coming due, before it is late', () => {
     expect(await t.db.select().from(dueReminders)).toHaveLength(2);
   });
 
+  it('one email that cannot be sent is skipped: everyone after it still hears, and the run finishes', async () => {
+    const first = await setup('primero@example.com');
+    const second = await setup('segunda@example.com');
+    for (const s of [first, second]) {
+      await s.post('obligations', { kind: 'recurring_bill', payee: 'Edesur', amountMinor: '250000', cadence: 'monthly', dayOfMonth: 15, startsOn: '2026-11-01' });
+    }
+    t.mail.refuse.add('primero@example.com');
+    const res = await run();
+    expect(res.statusCode).toBe(200);
+    expect(digests().map((j) => j.to)).toEqual(['segunda@example.com']);
+    // The person whose email failed still has it in the notification centre.
+    const notices = await request('GET', '/v1/me/notifications', undefined, first.cookie);
+    expect(notices.statusCode).toBe(200);
+    expect(JSON.stringify(notices.json())).toContain('Edesur');
+  });
+
   it('only the internal token can start a run', async () => {
     await setup();
     expect((await request('POST', '/v1/internal/reminders/run')).statusCode).toBe(401);
